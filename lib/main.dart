@@ -1,7 +1,7 @@
-import 'register_screen.dart';
-import 'login_screen.dart';
+import 'screens/register_screen.dart';
+import 'screens/login_screen.dart';
 import 'package:flutter/material.dart';
-import 'customer_discover.dart';
+import 'screens/customer_discover.dart';
 
 void main() {
   runApp(const MyApp());

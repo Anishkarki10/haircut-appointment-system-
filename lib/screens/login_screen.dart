@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../constants/app_images.dart';
-import '../widgets/social_media_card.dart';
-import '../widgets/role_card.dart';
+import '../../constants/app_images.dart';
+import '../../widgets/social_media_card.dart';
+import '../../widgets/role_card.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
