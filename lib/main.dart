@@ -19,7 +19,7 @@ class MyApp extends StatelessWidget {
               backgroundColor: Colors.white
           )
       ),
-      home:   LoginScreen(),
+      home:   CustomerDiscoverScreen(),
     );
   }
 }
