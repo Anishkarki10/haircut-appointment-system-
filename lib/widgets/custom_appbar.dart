@@ -1,26 +1,28 @@
+import '../widgets/app_logo.dart';
 import 'package:flutter/material.dart';
 
 // Top bar shared by Discover, Map, Bookings and Profile
 class CustomAppBar extends StatelessWidget {
-  String role; // "Customer", "Barber" or "Admin" (later: from login)
+  final String role; // "Customer", "Barber" or "Admin" (later: from login)
 
-  CustomAppBar({super.key, this.role = "Customer"});
+  const CustomAppBar({super.key, this.role = "Customer"});
 
   // one small chip: Customer / Barber / Admin
   Widget roleChip(String label) {
     bool isSelected = role == label;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
       decoration: BoxDecoration(
-        color: isSelected ? Colors.black : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        color: isSelected ? const Color(0xFF141414) : Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Text(
         label,
         style: TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: isSelected ? Colors.white : Colors.grey,
+          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+          color: isSelected ? Colors.white : const Color(0xFF6B7280),
+          letterSpacing: 0.1,
         ),
       ),
     );
@@ -31,25 +33,20 @@ class CustomAppBar extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                "KapalTime",
-                style: TextStyle(
-                  color: Colors.teal,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 2,
-                ),
-              ),
+              AppLogo(showText: false),
               Container(
-                padding: EdgeInsets.all(4),
+                padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.grey.shade300),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     roleChip("Customer"),
                     roleChip("Barber"),
@@ -60,7 +57,7 @@ class CustomAppBar extends StatelessWidget {
             ],
           ),
         ),
-        Divider(height: 1, color: Colors.grey.shade300),
+        const Divider(height: 1, thickness: 1, color: Color(0xFFEEEEEE)),
       ],
     );
   }

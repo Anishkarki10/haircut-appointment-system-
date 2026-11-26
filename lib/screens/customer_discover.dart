@@ -1,3 +1,4 @@
+import '../constants/app_images.dart';
 import '../widgets/shop_model.dart';
 import '../widgets/custom_appbar.dart';
 import '../widgets/custom_bottom_navbar.dart';
@@ -70,7 +71,7 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
           address: "Camden High Street",
           latitude: 51.5392,
           longitude: -0.1426,
-          imageUrl: "assets/images/shop1.png",
+          imageUrl: AppImages.placeholder,
           rating: 4.9,
           reviewCount: 128,
           startingPrice: 18,
@@ -83,7 +84,7 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
           address: "Kentish Town",
           latitude: 51.5502,
           longitude: -0.1405,
-          imageUrl: "assets/images/shop2.png",
+          imageUrl: AppImages.placeholder,
           rating: 4.8,
           reviewCount: 94,
           startingPrice: 16,
@@ -96,7 +97,7 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
           address: "Mornington Crescent",
           latitude: 51.5342,
           longitude: -0.1387,
-          imageUrl: "assets/images/shop3.png",
+          imageUrl: AppImages.placeholder,
           rating: 4.7,
           reviewCount: 76,
         ),
