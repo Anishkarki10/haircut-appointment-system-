@@ -3,6 +3,7 @@ import '../widgets/shop_model.dart';
 import '../widgets/custom_appbar.dart';
 import '../widgets/custom_bottom_navbar.dart';
 import '../widgets/shop_card.dart';
+import '../widgets/workplace_signin_sheet.dart';
 import 'package:flutter/material.dart';
 
 class CustomerDiscoverScreen extends StatefulWidget {
@@ -14,6 +15,7 @@ class CustomerDiscoverScreen extends StatefulWidget {
 
 class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
   int selectedIndex = 0; // which bottom tab is open
+  String currentRole = "Customer"; // active workspace role
 
   // ---- data for the screen ----
   List<ShopModel> shops = [];
@@ -35,6 +37,37 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
   void initState() {
     super.initState();
     loadShops();
+  }
+
+  // Opens the sign-in bottom sheet when Barber or Admin is tapped
+  void handleRoleSelected(String newRole) {
+    if (newRole == "Customer") {
+      setState(() {
+        currentRole = "Customer";
+      });
+      return;
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return WorkspaceSignInSheet(
+          initialRole: newRole,
+          onSuccess: (signedInRole, idOrEmail, password) {
+            setState(() {
+              currentRole = signedInRole;
+            });
+            // LATER: call your Node.js login endpoint and navigate to
+            // BarberDashboardScreen or AdminDashboardScreen once authenticated
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text("Signed in as $signedInRole")),
+            );
+          },
+        );
+      },
+    );
   }
 
   // =========================================================================
@@ -62,7 +95,7 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
       // -----------------------------------------------------------------------
 
       // ---------- FAKE DATA (delete when the backend is ready) ----------
-      await Future.delayed(Duration(seconds: 1)); // pretend to wait for server
+      await Future.delayed(const Duration(seconds: 1)); // pretend to wait for server
 
       List<ShopModel> fakeShops = [
         ShopModel(
@@ -139,9 +172,9 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
     // one page per bottom tab (replace the Center widgets with your pages later)
     List<Widget> pages = [
       discoverPage(),
-      Center(child: Text("Map")),
-      Center(child: Text("Bookings")),
-      Center(child: Text("Profile")),
+      const Center(child: Text("Map")),
+      const Center(child: Text("Bookings")),
+      const Center(child: Text("Profile")),
     ];
 
     return Scaffold(
@@ -157,7 +190,10 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            CustomAppBar(role: "Customer"),
+            CustomAppBar(
+              role: currentRole,
+              onRoleChanged: handleRoleSelected,
+            ),
             Expanded(child: pages[selectedIndex]),
           ],
         ),
@@ -169,7 +205,7 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
   Widget discoverPage() {
     return SingleChildScrollView(
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -183,15 +219,15 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
                   children: [
                     Text(
                       "NEAR ${areaName.toUpperCase()}",
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Colors.teal,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.5,
                         fontSize: 12,
                       ),
                     ),
-                    SizedBox(height: 6),
-                    Text(
+                    const SizedBox(height: 6),
+                    const Text(
                       "Find your next cut.",
                       style: TextStyle(
                         fontSize: 28,
@@ -210,7 +246,7 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.grey.shade300),
                       ),
-                      child: Icon(Icons.notifications_none),
+                      child: const Icon(Icons.notifications_none),
                     ),
                     Positioned(
                       top: 12,
@@ -218,7 +254,7 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
                       child: Container(
                         height: 8,
                         width: 8,
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           color: Colors.red,
                           shape: BoxShape.circle,
                         ),
@@ -228,7 +264,7 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
                 ),
               ],
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
 
             // search bar and filter icon
             Row(
@@ -244,24 +280,24 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
                     },
                     decoration: InputDecoration(
                       hintText: "Shop or area",
-                      prefixIcon: Icon(Icons.search),
+                      prefixIcon: const Icon(Icons.search),
                       filled: true,
                       fillColor: Colors.grey.shade200,
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(
+                        borderSide: const BorderSide(
                           width: 1,
                           color: Colors.transparent,
                         ),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(width: 1, color: Colors.teal),
+                        borderSide: const BorderSide(width: 1, color: Colors.teal),
                       ),
                     ),
                   ),
                 ),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 Container(
                   height: 52,
                   width: 52,
@@ -270,15 +306,15 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.grey.shade300),
                   ),
-                  child: Icon(Icons.tune),
+                  child: const Icon(Icons.tune),
                 ),
               ],
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
 
             // face scan box
             Container(
-              padding: EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.brown.shade50,
                 borderRadius: BorderRadius.circular(16),
@@ -286,15 +322,15 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
               child: Row(
                 children: [
                   Container(
-                    padding: EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(Icons.face_retouching_natural),
+                    child: const Icon(Icons.face_retouching_natural),
                   ),
-                  SizedBox(width: 14),
-                  Expanded(
+                  const SizedBox(width: 14),
+                  const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -309,17 +345,17 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right),
+                  const Icon(Icons.chevron_right),
                 ],
               ),
             ),
-            SizedBox(height: 24),
+            const SizedBox(height: 24),
 
             // "Nearby shops" and Map link
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
+                const Text(
                   "Nearby shops",
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
@@ -329,7 +365,7 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
                       selectedIndex = 1; // go to the Map tab
                     });
                   },
-                  child: Row(
+                  child: const Row(
                     children: [
                       Icon(Icons.map_outlined, size: 18, color: Colors.teal),
                       SizedBox(width: 4),
@@ -345,7 +381,7 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
                 ),
               ],
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
 
             shopList(),
           ],
@@ -357,7 +393,7 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
   // Shows a spinner, an error, "no shops", or the list of cards
   Widget shopList() {
     if (isLoading) {
-      return Padding(
+      return const Padding(
         padding: EdgeInsets.only(top: 40),
         child: Center(child: CircularProgressIndicator()),
       );
@@ -365,13 +401,13 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
 
     if (errorMessage != "") {
       return Padding(
-        padding: EdgeInsets.only(top: 40),
+        padding: const EdgeInsets.only(top: 40),
         child: Center(child: Text(errorMessage)),
       );
     }
 
     if (shops.isEmpty) {
-      return Padding(
+      return const Padding(
         padding: EdgeInsets.only(top: 40),
         child: Center(child: Text("No shops found")),
       );
