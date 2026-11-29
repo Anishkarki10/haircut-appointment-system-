@@ -1,7 +1,7 @@
-import 'screens/register_screen.dart';
-import 'screens/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'screens/customer_discover.dart';
+import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -19,7 +19,7 @@ class MyApp extends StatelessWidget {
               backgroundColor: Colors.white
           )
       ),
-      home:   CustomerDiscoverScreen(),
+      home:   LoginScreen(),
     );
   }
 }
