@@ -1,0 +1,54 @@
+// One shop. Every card on the screen is made from this class.
+class ShopModel {
+  // These come from Google Maps (through your Node.js backend)
+  String placeId; // Google's unique id for the shop - use it for favourites/bookings
+  String name;
+  String address;
+  double latitude;
+  double longitude;
+  String imageUrl;
+  double rating;
+  int reviewCount;
+
+  // These come from YOUR database (not Google), so they can be missing.
+  // The "?" means the value is allowed to be empty (null).
+  int? startingPrice;
+  String? crowdLevel;
+  String? nextSlot;
+
+  bool isFavourite;
+
+  ShopModel({
+    required this.placeId,
+    required this.name,
+    required this.address,
+    required this.latitude,
+    required this.longitude,
+    this.imageUrl = "",
+    this.rating = 0,
+    this.reviewCount = 0,
+    this.startingPrice,
+    this.crowdLevel,
+    this.nextSlot,
+    this.isFavourite = false,
+  });
+
+  // Turns the JSON from your Node.js API into a ShopModel.
+  // The names inside [" "] must match what your backend sends.
+  factory ShopModel.fromJson(Map<String, dynamic> json) {
+    return ShopModel(
+      placeId: json["placeId"],
+      name: json["name"],
+      address: json["address"],
+      latitude: (json["latitude"] ?? 0).toDouble(),
+      longitude: (json["longitude"] ?? 0).toDouble(),
+      imageUrl: json["imageUrl"] ?? "",
+      rating: (json["rating"] ?? 0).toDouble(),
+      reviewCount: json["reviewCount"] ?? 0,
+      startingPrice: json["startingPrice"],
+      crowdLevel: json["crowdLevel"],
+      nextSlot: json["nextSlot"],
+      isFavourite: json["isFavourite"] ?? false,
+    );
+  }
+}
