@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import '../constants/app_images.dart';
+import '../constants/app_colors.dart';
 
 class SocialMediaCard extends StatelessWidget {
-  final String? image;
-  final String label;
-  final VoidCallback? onTap;
-
   const SocialMediaCard({
     super.key,
     this.image,
@@ -13,25 +10,47 @@ class SocialMediaCard extends StatelessWidget {
     this.onTap,
   });
 
+  final String? image;
+  final String label;
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 60,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Card(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset(
-                image ?? AppImages.logo,
-                height: 30,
-                width: 30,
-              ),
-              SizedBox(width: 10),
-              Text(label),
-            ],
+      height: 56,
+      width: double.infinity,
+
+      child: OutlinedButton(
+        onPressed: onTap,
+
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.text,
+          backgroundColor: AppColors.surface,
+
+          side: const BorderSide(
+            color: AppColors.border,
           ),
+
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Image.asset(
+              image ?? AppImages.logo,
+              height: 24,
+              width: 24,
+            ),
+
+            const SizedBox(width: 10),
+
+            Flexible(
+              child: Text(label),
+            ),
+          ],
         ),
       ),
     );

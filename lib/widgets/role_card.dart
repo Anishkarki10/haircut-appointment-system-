@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
+import '../constants/app_colors.dart';
 
 class RoleCard extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback? onTap;
-
   const RoleCard({
     super.key,
     required this.label,
@@ -14,45 +10,57 @@ class RoleCard extends StatelessWidget {
     required this.onTap,
   });
 
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
+    final color = selected
+        ? AppColors.primary
+        : AppColors.secondary;
+
     return Expanded(
-      child: GestureDetector(
+      child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+
         child: Container(
           height: 80,
+
           decoration: BoxDecoration(
             color: selected
-                ? Color(0xFFF1F6F3)
-                : Colors.white,
+                ? AppColors.selected
+                : AppColors.surface,
+
             borderRadius: BorderRadius.circular(16),
+
             border: Border.all(
               color: selected
-                  ? Color(0xFF1F5C46)
-                  : Color(0xFFE8EAE6),
+                  ? AppColors.primary
+                  : AppColors.border,
               width: selected ? 2 : 1,
             ),
           ),
+
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 icon,
                 size: 22,
-                color: selected
-                    ? Color(0xFF1F5C46)
-                    : Color(0xFF6B7370),
+                color: color,
               ),
-              SizedBox(height: 8),
+
+              const SizedBox(height: 8),
+
               Text(
                 label,
                 style: TextStyle(
+                  color: color,
                   fontSize: 12,
-                  fontFamily: 'Times New Roman',
                   fontWeight: FontWeight.bold,
-                  color: selected
-                      ? Color(0xFF1F5C46)
-                      : Color(0xFF6B7370),
                 ),
               ),
             ],

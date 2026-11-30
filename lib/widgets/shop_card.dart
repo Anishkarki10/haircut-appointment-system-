@@ -1,51 +1,56 @@
-import '../widgets/shop_model.dart';
 import 'package:flutter/material.dart';
+import '../constants/app_colors.dart';
+import 'shop_model.dart';
 
-// ONE shop card. Written once, reused for every shop.
 class ShopCard extends StatelessWidget {
-  ShopModel shop;
-  VoidCallback onTap; // runs when the card is tapped
-  VoidCallback onFavouriteTap; // runs when the heart is tapped
-
-  ShopCard({
+  const ShopCard({
     super.key,
     required this.shop,
     required this.onTap,
     required this.onFavouriteTap,
   });
 
-  // grey box shown when there is no image or it fails to load
+  final ShopModel shop;
+  final VoidCallback onTap;
+  final VoidCallback onFavouriteTap;
+
   Widget imagePlaceholder() {
     return Container(
+      width: 110,
       height: 140,
-      width: 125,
-      color: Colors.grey.shade300,
-      child: Icon(Icons.content_cut),
+      color: AppColors.muted,
+      child: const Icon(
+        Icons.content_cut,
+        color: AppColors.secondary,
+      ),
     );
   }
 
-  // picks the right way to show the image
   Widget shopImage() {
-    if (shop.imageUrl == "") {
+    if (shop.imageUrl.isEmpty) {
       return imagePlaceholder();
     }
-    if (shop.imageUrl.startsWith("http")) {
-      // picture from the internet (Google / your backend)
+
+    if (shop.imageUrl.startsWith('http')) {
       return Image.network(
         shop.imageUrl,
+        width: 110,
         height: 140,
-        width: 125,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => imagePlaceholder(),
+        errorBuilder: (_, error, stack) {
+          return imagePlaceholder();
+        },
       );
     }
-    // picture from your assets folder (for testing)
+
     return Image.asset(
       shop.imageUrl,
+      width: 110,
       height: 140,
-      width: 125,
       fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) => imagePlaceholder(),
+      errorBuilder: (_, error, stack) {
+        return imagePlaceholder();
+      },
     );
   }
 
@@ -53,97 +58,136 @@ class ShopCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
+
       child: Container(
-        margin: EdgeInsets.only(bottom: 14),
+        margin: const EdgeInsets.only(bottom: 14),
         clipBehavior: Clip.antiAlias,
+
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.grey.shade300),
+
+          border: Border.all(
+            color: AppColors.border,
+          ),
         ),
+
         child: Row(
           children: [
             shopImage(),
+
             Expanded(
               child: Padding(
-                padding: EdgeInsets.all(14),
+                padding: const EdgeInsets.all(12),
+
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // name and heart
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
                           child: Text(
                             shop.name,
-                            style: TextStyle(
+                            style: const TextStyle(
+                              color: AppColors.text,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
-                        GestureDetector(
-                          onTap: onFavouriteTap,
-                          child: Icon(
+
+                        IconButton(
+                          tooltip: shop.isFavourite
+                              ? 'Remove favourite'
+                              : 'Add favourite',
+
+                          onPressed: onFavouriteTap,
+
+                          icon: Icon(
                             shop.isFavourite
                                 ? Icons.favorite
                                 : Icons.favorite_border,
-                            color: shop.isFavourite ? Colors.red : Colors.black,
+
+                            color: shop.isFavourite
+                                ? AppColors.danger
+                                : AppColors.text,
                           ),
                         ),
                       ],
                     ),
-                    SizedBox(height: 6),
 
-                    // rating and address
                     Row(
                       children: [
-                        Icon(Icons.star, color: Colors.amber.shade700, size: 18),
-                        SizedBox(width: 4),
+                        const Icon(
+                          Icons.star,
+                          color: AppColors.star,
+                          size: 17,
+                        ),
+
+                        const SizedBox(width: 4),
+
                         Expanded(
                           child: Text(
-                            "${shop.rating} (${shop.reviewCount}) · ${shop.address}",
-                            style: TextStyle(color: Colors.grey, fontSize: 12),
+                            '${shop.rating} (${shop.reviewCount}) · ${shop.address}',
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
+
+                            style: const TextStyle(
+                              color: AppColors.secondary,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    SizedBox(height: 16),
 
-                    // price, crowd chip, next slot
-                    // (these come from your own backend, so they may be empty)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    const SizedBox(height: 12),
+
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+
                       children: [
                         Text(
-                          shop.startingPrice != null
-                              ? "From £${shop.startingPrice}"
-                              : "Price not listed",
-                          style: TextStyle(
+                          shop.startingPrice == null
+                              ? 'Price not listed'
+                              : 'From £${shop.startingPrice}',
+
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
+                            color: AppColors.text,
                           ),
                         ),
+
                         if (shop.crowdLevel != null)
                           Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
                             ),
+
                             decoration: BoxDecoration(
-                              color: Colors.teal.shade50,
+                              color: AppColors.selected,
                               borderRadius: BorderRadius.circular(20),
                             ),
+
                             child: Text(
-                              shop.crowdLevel ?? "",
-                              style: TextStyle(fontSize: 12, color: Colors.teal),
+                              shop.crowdLevel!,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.primary,
+                              ),
                             ),
                           ),
+
                         Text(
-                          shop.nextSlot ?? "No slots yet",
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                          shop.nextSlot ?? 'No slots yet',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.secondary,
+                          ),
                         ),
                       ],
                     ),
