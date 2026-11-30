@@ -8,6 +8,7 @@ class PrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.height = 54,
+    this.fontSize = 14,
     this.softShadow = false,
   });
 
@@ -15,6 +16,7 @@ class PrimaryButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final IconData? icon;
   final double height;
+  final double fontSize;
   final bool softShadow;
 
   @override
@@ -30,8 +32,9 @@ class PrimaryButton extends StatelessWidget {
             ? const [
           BoxShadow(
             color: Color(0x25235F46),
-            blurRadius: 24,
-            offset: Offset(0, 9),
+            blurRadius: 22,
+            spreadRadius: 0,
+            offset: Offset(0, 8),
           ),
         ]
             : [],
@@ -48,6 +51,7 @@ class PrimaryButton extends StatelessWidget {
           disabledForegroundColor: Colors.white,
 
           elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
 
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -60,11 +64,11 @@ class PrimaryButton extends StatelessWidget {
           children: [
             Text(
               label,
-
-              style: const TextStyle(
-                fontSize: 14,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: fontSize,
                 fontWeight: FontWeight.w700,
-                letterSpacing: 0,
+                letterSpacing: -0.3,
               ),
             ),
 

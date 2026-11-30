@@ -8,21 +8,24 @@ import '../widgets/primary_button.dart';
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({
     super.key,
-    required this.fullName,
+    required this.firstName,
+    required this.lastName,
     required this.email,
     required this.phoneNumber,
     required this.onBack,
     required this.onSave,
   });
 
-  final String fullName;
+  final String firstName;
+  final String lastName;
   final String email;
   final String phoneNumber;
 
   final VoidCallback onBack;
 
   final void Function(
-      String name,
+      String firstName,
+      String lastName,
       String email,
       String phone,
       ) onSave;
@@ -32,10 +35,9 @@ class EditProfileScreen extends StatefulWidget {
       _EditProfileScreenState();
 }
 
-class _EditProfileScreenState
-    extends State<EditProfileScreen> {
-
-  final nameController = TextEditingController();
+class _EditProfileScreenState extends State<EditProfileScreen> {
+  final firstNameController = TextEditingController();
+  final lastNameController = TextEditingController();
   final emailController = TextEditingController();
   final phoneController = TextEditingController();
 
@@ -45,14 +47,16 @@ class _EditProfileScreenState
   void initState() {
     super.initState();
 
-    nameController.text = widget.fullName;
+    firstNameController.text = widget.firstName;
+    lastNameController.text = widget.lastName;
     emailController.text = widget.email;
     phoneController.text = widget.phoneNumber;
   }
 
   @override
   void dispose() {
-    nameController.dispose();
+    firstNameController.dispose();
+    lastNameController.dispose();
     emailController.dispose();
     phoneController.dispose();
 
@@ -62,18 +66,22 @@ class _EditProfileScreenState
   // ---------------- Actions ----------------
 
   String getInitials() {
-    final name = nameController.text.trim();
+    final first = firstNameController.text.trim();
+    final last = lastNameController.text.trim();
 
-    if (name.isEmpty) return '?';
+    String initials = '';
 
-    final words = name.split(RegExp(r'\s+'));
-
-    if (words.length == 1) {
-      return words.first[0].toUpperCase();
+    if (first.isNotEmpty) {
+      initials += first[0];
     }
 
-    return (words.first[0] + words.last[0])
-        .toUpperCase();
+    if (last.isNotEmpty) {
+      initials += last[0];
+    }
+
+    return initials.isEmpty
+        ? '?'
+        : initials.toUpperCase();
   }
 
   void changePhoto() {
@@ -90,7 +98,8 @@ class _EditProfileScreenState
     FocusScope.of(context).unfocus();
 
     widget.onSave(
-      nameController.text.trim(),
+      firstNameController.text.trim(),
+      lastNameController.text.trim(),
       emailController.text.trim(),
       phoneController.text.trim(),
     );
@@ -102,8 +111,8 @@ class _EditProfileScreenState
     return Row(
       children: [
         Container(
-          width: 42,
-          height: 42,
+          width: 44,
+          height: 44,
 
           decoration: BoxDecoration(
             color: AppColors.surface,
@@ -117,6 +126,7 @@ class _EditProfileScreenState
           child: IconButton(
             onPressed: widget.onBack,
             tooltip: 'Back',
+            padding: EdgeInsets.zero,
 
             icon: const Icon(
               LucideIcons.arrowLeft,
@@ -132,15 +142,16 @@ class _EditProfileScreenState
             textAlign: TextAlign.center,
 
             style: TextStyle(
-              fontSize: 15,
+              fontFamily: 'Inter',
+              fontSize: 16,
               fontWeight: FontWeight.w700,
               color: AppColors.text,
-              letterSpacing: 0,
+              letterSpacing: -0.3,
             ),
           ),
         ),
 
-        const SizedBox(width: 42),
+        const SizedBox(width: 44),
       ],
     );
   }
@@ -150,13 +161,11 @@ class _EditProfileScreenState
   Widget photoCard() {
     return Container(
       width: double.infinity,
-
       padding: const EdgeInsets.all(16),
 
       decoration: BoxDecoration(
         color: AppColors.surface,
-
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
 
         border: Border.all(
           color: AppColors.border,
@@ -166,17 +175,17 @@ class _EditProfileScreenState
       child: Row(
         children: [
           CircleAvatar(
-            radius: 29,
+            radius: 30,
             backgroundColor: AppColors.avatar,
 
             child: Text(
               getInitials(),
 
               style: const TextStyle(
-                fontSize: 14,
+                fontFamily: 'Inter',
+                fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primary,
-                letterSpacing: 0,
               ),
             ),
           ),
@@ -185,33 +194,32 @@ class _EditProfileScreenState
 
           const Expanded(
             child: Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
                 Text(
                   'Profile photo',
 
                   style: TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.text,
-                    letterSpacing: 0,
+                    height: 1.3,
                   ),
                 ),
 
-                SizedBox(height: 5),
+                SizedBox(height: 4),
 
                 Text(
-                  'Add a photo so your barber '
-                      'can recognise you.',
+                  'Add a photo so your barber can recognise you.',
 
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontFamily: 'Inter',
+                    fontSize: 11,
                     fontWeight: FontWeight.w400,
                     color: AppColors.secondary,
                     height: 1.4,
-                    letterSpacing: 0,
                   ),
                 ),
               ],
@@ -221,7 +229,7 @@ class _EditProfileScreenState
           const SizedBox(width: 12),
 
           SizedBox(
-            height: 38,
+            height: 40,
 
             child: OutlinedButton(
               onPressed: changePhoto,
@@ -234,7 +242,7 @@ class _EditProfileScreenState
                   horizontal: 12,
                 ),
 
-                minimumSize: Size.zero,
+                minimumSize: const Size(64, 40),
 
                 tapTargetSize:
                 MaterialTapTargetSize.shrinkWrap,
@@ -244,8 +252,7 @@ class _EditProfileScreenState
                 ),
 
                 shape: RoundedRectangleBorder(
-                  borderRadius:
-                  BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
 
@@ -253,15 +260,63 @@ class _EditProfileScreenState
                 'Change',
 
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontFamily: 'Inter',
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  letterSpacing: 0,
                 ),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  // ---------------- Name Fields ----------------
+
+  Widget nameFields() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+
+      children: [
+        Expanded(
+          child: CustomTextField(
+            label: 'First name',
+            controller: firstNameController,
+            icon: LucideIcons.userRound,
+            hintText: 'First name',
+
+            textCapitalization:
+            TextCapitalization.words,
+
+            validator: FieldValidators.requiredField,
+
+            onChanged: (_) {
+              setState(() {});
+            },
+          ),
+        ),
+
+        const SizedBox(width: 12),
+
+        Expanded(
+          child: CustomTextField(
+            label: 'Last name',
+            controller: lastNameController,
+            icon: LucideIcons.userRound,
+            hintText: 'Last name',
+
+            textCapitalization:
+            TextCapitalization.words,
+
+            validator: FieldValidators.requiredField,
+
+            onChanged: (_) {
+              setState(() {});
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -274,10 +329,7 @@ class _EditProfileScreenState
 
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          32,
+          20, 20, 20, 32,
         ),
 
         keyboardDismissBehavior:
@@ -287,66 +339,49 @@ class _EditProfileScreenState
           key: formKey,
 
           child: Column(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
 
             children: [
               pageHeader(),
 
               const SizedBox(height: 24),
 
-              // Main heading
               const Text(
                 'Keep your details\ncurrent.',
 
                 style: TextStyle(
-                  fontSize: 30,
+                  fontFamily: 'Inter',
+                  fontSize: 34,
                   fontWeight: FontWeight.w700,
                   color: AppColors.text,
-                  letterSpacing: -1.1,
-                  height: 1.15,
+                  letterSpacing: -0.8,
+                  height: 1.06,
                 ),
               ),
 
               const SizedBox(height: 12),
 
-              // Description
               const Text(
-                'Shops use these details for booking '
-                    'updates and appointment reminders.',
+                'Shops use these details for booking updates and appointment reminders.',
 
                 style: TextStyle(
-                  fontSize: 14,
+                  fontFamily: 'Inter',
+                  fontSize: 15,
                   fontWeight: FontWeight.w400,
                   color: AppColors.secondary,
                   height: 1.5,
-                  letterSpacing: 0,
+                  letterSpacing: -0.1,
                 ),
               ),
 
               const SizedBox(height: 24),
 
-              // Photo section
               photoCard(),
 
               const SizedBox(height: 26),
 
-              // Full name
-              CustomTextField(
-                label: 'Full name',
-                controller: nameController,
-                icon: LucideIcons.userRound,
-
-                textCapitalization:
-                TextCapitalization.words,
-
-                validator:
-                FieldValidators.requiredField,
-
-                onChanged: (_) {
-                  setState(() {});
-                },
-              ),
+              // First name and Last name
+              nameFields(),
 
               const SizedBox(height: 18),
 
@@ -371,9 +406,7 @@ class _EditProfileScreenState
                 icon: LucideIcons.phone,
 
                 keyboardType: TextInputType.phone,
-
-                textInputAction:
-                TextInputAction.done,
+                textInputAction: TextInputAction.done,
 
                 validator: FieldValidators.phone,
 
@@ -386,7 +419,8 @@ class _EditProfileScreenState
               PrimaryButton(
                 label: 'Save changes',
                 onPressed: saveChanges,
-                height: 48,
+                height: 50,
+                fontSize: 16,
                 softShadow: true,
               ),
             ],

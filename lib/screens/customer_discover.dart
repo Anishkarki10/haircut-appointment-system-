@@ -24,13 +24,18 @@ class _CustomerDiscoverScreenState
   final searchController = TextEditingController();
 
   int selectedIndex = 0;
+
   String currentRole = 'Customer';
   String areaName = 'Camden';
 
-  // Temporary customer details
-  String fullName = 'Bardan Ali';
+  // Temporary customer information
+
+  String firstName = 'Bardan';
+  String lastName = 'Ali';
   String email = 'bardan@email.com';
   String phoneNumber = '07123 456789';
+
+  String get fullName => '$firstName $lastName'.trim();
 
   bool isEditingProfile = false;
 
@@ -46,7 +51,9 @@ class _CustomerDiscoverScreenState
 
   void showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+      SnackBar(
+        content: Text(message),
+      ),
     );
   }
 
@@ -74,11 +81,15 @@ class _CustomerDiscoverScreenState
             currentRole = role;
           });
 
-          showMessage('$role workspace selected (UI demo)');
+          showMessage(
+            '$role workspace selected (UI demo)',
+          );
         },
       ),
     );
   }
+
+  // ---------------- Profile Actions ----------------
 
   void openEditProfile() {
     setState(() {
@@ -95,19 +106,24 @@ class _CustomerDiscoverScreenState
   }
 
   void saveProfile(
-      String name,
+      String newFirstName,
+      String newLastName,
       String newEmail,
-      String phone,
+      String newPhone,
       ) {
     setState(() {
-      fullName = name;
+      firstName = newFirstName;
+      lastName = newLastName;
       email = newEmail;
-      phoneNumber = phone;
+      phoneNumber = newPhone;
+
       isEditingProfile = false;
     });
 
     showMessage('Profile updated for this session');
   }
+
+  // ---------------- Favourite Action ----------------
 
   void toggleFavourite(ShopModel shop) {
     setState(() {
@@ -140,7 +156,7 @@ class _CustomerDiscoverScreenState
             ? AppColors.background
             : AppColors.surface,
 
-        // Hide bottom navbar when editing profile
+        // Hide bottom navbar on Edit Profile
         bottomNavigationBar: isEditingProfile
             ? null
             : CustomBottomNav(
@@ -156,15 +172,19 @@ class _CustomerDiscoverScreenState
         body: SafeArea(
           child: Column(
             children: [
+
+              // Shared top navbar
               CustomAppBar(
                 role: currentRole,
                 onRoleChanged: handleRoleSelected,
               ),
 
+              // Current page
               Expanded(
                 child: isEditingProfile
                     ? EditProfileScreen(
-                  fullName: fullName,
+                  firstName: firstName,
+                  lastName: lastName,
                   email: email,
                   phoneNumber: phoneNumber,
                   onBack: closeEditProfile,
@@ -188,9 +208,12 @@ class _CustomerDiscoverScreenState
 
         child: Column(
           mainAxisSize: MainAxisSize.min,
+
           children: [
             Text(fullName),
+
             Text(email),
+
             Text(phoneNumber),
 
             const SizedBox(height: 16),
@@ -221,13 +244,18 @@ class _CustomerDiscoverScreenState
 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+
         children: [
+
+          // Page heading
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
+
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+
                   children: [
                     Text(
                       'NEAR ${areaName.toUpperCase()}',
@@ -259,7 +287,13 @@ class _CustomerDiscoverScreenState
 
               circleButton(
                 Icons.notifications_none,
-                    () => showMessage('Notifications are coming soon'),
+
+                    () {
+                  showMessage(
+                    'Notifications are coming soon',
+                  );
+                },
+
                 tooltip: 'Notifications',
                 showBadge: true,
               ),
@@ -276,8 +310,10 @@ class _CustomerDiscoverScreenState
 
           const SizedBox(height: 24),
 
+          // Nearby shops heading
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
             children: [
               const Text(
                 'Nearby shops',
@@ -318,7 +354,7 @@ class _CustomerDiscoverScreenState
     );
   }
 
-  // ---------------- Search ----------------
+  // ---------------- Search Bar ----------------
 
   Widget searchRow() {
     return Row(
@@ -326,7 +362,11 @@ class _CustomerDiscoverScreenState
         Expanded(
           child: TextField(
             controller: searchController,
-            onChanged: (_) => setState(() {}),
+
+            onChanged: (_) {
+              setState(() {});
+            },
+
             textInputAction: TextInputAction.search,
 
             decoration: InputDecoration(
@@ -347,6 +387,7 @@ class _CustomerDiscoverScreenState
 
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
+
                 borderSide: const BorderSide(
                   color: AppColors.primary,
                 ),
@@ -359,14 +400,18 @@ class _CustomerDiscoverScreenState
 
         circleButton(
           Icons.tune,
-              () => showMessage('Filters are coming soon'),
+
+              () {
+            showMessage('Filters are coming soon');
+          },
+
           tooltip: 'Filters',
         ),
       ],
     );
   }
 
-  // ---------------- Circular Button ----------------
+  // ---------------- Reusable Circular Button ----------------
 
   Widget circleButton(
       IconData icon,
@@ -453,6 +498,7 @@ class _CustomerDiscoverScreenState
             const Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+
                 children: [
                   Text(
                     'Not sure what suits you?',
@@ -497,6 +543,7 @@ class _CustomerDiscoverScreenState
     if (filtered.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(24),
+
         child: Center(
           child: Text('No shops found'),
         ),
@@ -510,7 +557,9 @@ class _CustomerDiscoverScreenState
             shop: shop,
 
             onTap: () {
-              showMessage('${shop.name} details are coming soon');
+              showMessage(
+                '${shop.name} details are coming soon',
+              );
             },
 
             onFavouriteTap: () {
