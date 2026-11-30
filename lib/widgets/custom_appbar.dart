@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
+import 'app_logo.dart';
 
 class CustomAppBar extends StatelessWidget {
   const CustomAppBar({
@@ -38,12 +39,10 @@ class CustomAppBar extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(9),
 
-          // Translucent glass effect
           gradient: selected
               ? LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-
             colors: [
               AppColors.primary.withValues(alpha: 0.05),
               AppColors.primary.withValues(alpha: 0.12),
@@ -55,7 +54,6 @@ class CustomAppBar extends StatelessWidget {
             color: selected
                 ? AppColors.primary.withValues(alpha: 0.16)
                 : Colors.transparent,
-
             width: 0.8,
           ),
         ),
@@ -129,25 +127,19 @@ class CustomAppBar extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
               children: [
-                // Existing KapalTime wordmark
-                const Text(
-                  'KapalTime',
 
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 2,
-                    color: AppColors.primary,
-                  ),
+                // Logo image only
+                const AppLogo(
+                  size: 34,
+                  showText: false,
                 ),
 
                 const SizedBox(width: 8),
 
+                // Compact role selector
                 Flexible(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-
                     child: roleSelector(),
                   ),
                 ),
