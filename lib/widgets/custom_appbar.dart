@@ -11,6 +11,8 @@ class CustomAppBar extends StatelessWidget {
   final String role;
   final ValueChanged<String>? onRoleChanged;
 
+  // ---------------- Role Button ----------------
+
   Widget roleChip(String label) {
     final selected = role == label;
 
@@ -21,8 +23,11 @@ class CustomAppBar extends StatelessWidget {
         onRoleChanged?.call(label);
       },
 
-      child: Container(
-        height: 34,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeInOut,
+
+        height: 28,
 
         padding: const EdgeInsets.symmetric(
           horizontal: 10,
@@ -31,32 +36,81 @@ class CustomAppBar extends StatelessWidget {
         alignment: Alignment.center,
 
         decoration: BoxDecoration(
-          color: selected
-              ? AppColors.text
-              : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
 
-          borderRadius: BorderRadius.circular(10),
+          // Translucent glass effect
+          gradient: selected
+              ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+
+            colors: [
+              AppColors.primary.withValues(alpha: 0.05),
+              AppColors.primary.withValues(alpha: 0.12),
+            ],
+          )
+              : null,
+
+          border: Border.all(
+            color: selected
+                ? AppColors.primary.withValues(alpha: 0.16)
+                : Colors.transparent,
+
+            width: 0.8,
+          ),
         ),
 
         child: Text(
           label,
 
           style: TextStyle(
-            fontSize: 11,
-            letterSpacing: 0,
+            fontFamily: 'Inter',
+            fontSize: 10.5,
+            letterSpacing: -0.2,
 
             fontWeight: selected
-                ? FontWeight.w700
+                ? FontWeight.w600
                 : FontWeight.w500,
 
             color: selected
-                ? AppColors.surface
+                ? AppColors.primary
                 : AppColors.secondary,
           ),
         ),
       ),
     );
   }
+
+  // ---------------- Role Selector ----------------
+
+  Widget roleSelector() {
+    return Container(
+      padding: const EdgeInsets.all(3),
+
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.025),
+
+        borderRadius: BorderRadius.circular(13),
+
+        border: Border.all(
+          color: AppColors.border,
+          width: 1,
+        ),
+      ),
+
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+
+        children: [
+          roleChip('Customer'),
+          roleChip('Barber'),
+          roleChip('Admin'),
+        ],
+      ),
+    );
+  }
+
+  // ---------------- Main UI ----------------
 
   @override
   Widget build(BuildContext context) {
@@ -72,14 +126,15 @@ class CustomAppBar extends StatelessWidget {
             ),
 
             child: Row(
-              mainAxisAlignment:
-              MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
               children: [
+                // Existing KapalTime wordmark
                 const Text(
                   'KapalTime',
 
                   style: TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 2,
@@ -90,33 +145,10 @@ class CustomAppBar extends StatelessWidget {
                 const SizedBox(width: 8),
 
                 Flexible(
-                  child: Container(
-                    padding: const EdgeInsets.all(3),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
 
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-
-                      borderRadius:
-                      BorderRadius.circular(14),
-
-                      border: Border.all(
-                        color: AppColors.border,
-                      ),
-                    ),
-
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-
-                        children: [
-                          roleChip('Customer'),
-                          roleChip('Barber'),
-                          roleChip('Admin'),
-                        ],
-                      ),
-                    ),
+                    child: roleSelector(),
                   ),
                 ),
               ],
