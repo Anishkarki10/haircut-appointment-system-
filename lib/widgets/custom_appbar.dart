@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
-import 'app_logo.dart';
 
 class CustomAppBar extends StatelessWidget {
   const CustomAppBar({
@@ -18,31 +17,36 @@ class CustomAppBar extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
 
-      onTap: onRoleChanged == null
-          ? null
-          : () => onRoleChanged!(label),
+      onTap: () {
+        onRoleChanged?.call(label);
+      },
 
       child: Container(
+        height: 34,
+
         padding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
+          horizontal: 10,
         ),
+
+        alignment: Alignment.center,
 
         decoration: BoxDecoration(
           color: selected
               ? AppColors.text
               : Colors.transparent,
 
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
         ),
 
         child: Text(
           label,
+
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 11,
+            letterSpacing: 0,
 
             fontWeight: selected
-                ? FontWeight.bold
+                ? FontWeight.w700
                 : FontWeight.w500,
 
             color: selected
@@ -56,60 +60,76 @@ class CustomAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 10,
-          ),
+    return Container(
+      color: AppColors.background,
 
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const AppLogo(showText: false),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 6,
+            ),
 
-              const SizedBox(width: 8),
+            child: Row(
+              mainAxisAlignment:
+              MainAxisAlignment.spaceBetween,
 
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.all(3),
+              children: [
+                const Text(
+                  'KapalTime',
 
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(16),
-
-                    border: Border.all(
-                      color: AppColors.border,
-                    ),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 2,
+                    color: AppColors.primary,
                   ),
+                ),
 
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
+                const SizedBox(width: 8),
 
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final label in [
-                          'Customer',
-                          'Barber',
-                          'Admin',
-                        ])
-                          roleChip(label),
-                      ],
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+
+                      borderRadius:
+                      BorderRadius.circular(14),
+
+                      border: Border.all(
+                        color: AppColors.border,
+                      ),
+                    ),
+
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+
+                        children: [
+                          roleChip('Customer'),
+                          roleChip('Barber'),
+                          roleChip('Admin'),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
 
-        const Divider(
-          height: 1,
-          color: AppColors.border,
-        ),
-      ],
+          const Divider(
+            height: 1,
+            thickness: 1,
+            color: AppColors.border,
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../constants/app_colors.dart';
 import '../widgets/custom_text_field.dart';
@@ -31,7 +32,9 @@ class EditProfileScreen extends StatefulWidget {
       _EditProfileScreenState();
 }
 
-class _EditProfileScreenState extends State<EditProfileScreen> {
+class _EditProfileScreenState
+    extends State<EditProfileScreen> {
+
   final nameController = TextEditingController();
   final emailController = TextEditingController();
   final phoneController = TextEditingController();
@@ -52,6 +55,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     nameController.dispose();
     emailController.dispose();
     phoneController.dispose();
+
     super.dispose();
   }
 
@@ -68,7 +72,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       return words.first[0].toUpperCase();
     }
 
-    return (words.first[0] + words.last[0]).toUpperCase();
+    return (words.first[0] + words.last[0])
+        .toUpperCase();
   }
 
   void changePhoto() {
@@ -97,23 +102,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Row(
       children: [
         Container(
-          width: 44,
-          height: 44,
+          width: 42,
+          height: 42,
 
           decoration: BoxDecoration(
             color: AppColors.surface,
             shape: BoxShape.circle,
+
             border: Border.all(
               color: AppColors.border,
             ),
           ),
 
           child: IconButton(
-            tooltip: 'Back',
             onPressed: widget.onBack,
+            tooltip: 'Back',
 
             icon: const Icon(
-              Icons.arrow_back,
+              LucideIcons.arrowLeft,
+              size: 20,
               color: AppColors.text,
             ),
           ),
@@ -125,26 +132,30 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             textAlign: TextAlign.center,
 
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
               color: AppColors.text,
+              letterSpacing: 0,
             ),
           ),
         ),
 
-        const SizedBox(width: 44),
+        const SizedBox(width: 42),
       ],
     );
   }
 
-  // ---------------- Photo Card ----------------
+  // ---------------- Profile Photo ----------------
 
   Widget photoCard() {
     return Container(
+      width: double.infinity,
+
       padding: const EdgeInsets.all(16),
 
       decoration: BoxDecoration(
         color: AppColors.surface,
+
         borderRadius: BorderRadius.circular(18),
 
         border: Border.all(
@@ -155,16 +166,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       child: Row(
         children: [
           CircleAvatar(
-            radius: 30,
+            radius: 29,
             backgroundColor: AppColors.avatar,
 
             child: Text(
               getInitials(),
 
               style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
                 color: AppColors.primary,
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
+                letterSpacing: 0,
               ),
             ),
           ),
@@ -173,60 +185,78 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
           const Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
+
               children: [
                 Text(
                   'Profile photo',
 
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.text,
+                    letterSpacing: 0,
                   ),
                 ),
 
                 SizedBox(height: 5),
 
                 Text(
-                  'Add a photo so your barber can recognise you.',
+                  'Add a photo so your barber '
+                      'can recognise you.',
 
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w400,
                     color: AppColors.secondary,
                     height: 1.4,
+                    letterSpacing: 0,
                   ),
                 ),
               ],
             ),
           ),
 
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
 
-          OutlinedButton(
-            onPressed: changePhoto,
+          SizedBox(
+            height: 38,
 
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.text,
+            child: OutlinedButton(
+              onPressed: changePhoto,
 
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 12,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.text,
+                backgroundColor: AppColors.surface,
+
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                ),
+
+                minimumSize: Size.zero,
+
+                tapTargetSize:
+                MaterialTapTargetSize.shrinkWrap,
+
+                side: const BorderSide(
+                  color: AppColors.border,
+                ),
+
+                shape: RoundedRectangleBorder(
+                  borderRadius:
+                  BorderRadius.circular(14),
+                ),
               ),
 
-              side: const BorderSide(
-                color: AppColors.border,
-              ),
+              child: const Text(
+                'Change',
 
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-
-            child: const Text(
-              'Change',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0,
+                ),
               ),
             ),
           ),
@@ -235,7 +265,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  // ---------------- UI ----------------
+  // ---------------- Main UI ----------------
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +274,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
-          20, 20, 20, 28,
+          20,
+          20,
+          20,
+          32,
         ),
 
         keyboardDismissBehavior:
@@ -254,79 +287,107 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           key: formKey,
 
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment:
+            CrossAxisAlignment.start,
+
             children: [
               pageHeader(),
 
               const SizedBox(height: 24),
 
+              // Main heading
               const Text(
                 'Keep your details\ncurrent.',
 
                 style: TextStyle(
-                  color: AppColors.text,
                   fontSize: 30,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                  letterSpacing: -1.1,
                   height: 1.15,
-                  letterSpacing: -0.8,
                 ),
               ),
 
               const SizedBox(height: 12),
 
+              // Description
               const Text(
-                'Shops use these details for booking updates and appointment reminders.',
+                'Shops use these details for booking '
+                    'updates and appointment reminders.',
 
                 style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
                   color: AppColors.secondary,
-                  fontSize: 15,
                   height: 1.5,
+                  letterSpacing: 0,
                 ),
               ),
 
               const SizedBox(height: 24),
 
+              // Photo section
               photoCard(),
 
               const SizedBox(height: 26),
 
+              // Full name
               CustomTextField(
                 label: 'Full name',
                 controller: nameController,
-                icon: Icons.person_outline,
-                textCapitalization: TextCapitalization.words,
-                validator: FieldValidators.requiredField,
-                onChanged: (_) => setState(() {}),
+                icon: LucideIcons.userRound,
+
+                textCapitalization:
+                TextCapitalization.words,
+
+                validator:
+                FieldValidators.requiredField,
+
+                onChanged: (_) {
+                  setState(() {});
+                },
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
 
+              // Email
               CustomTextField(
                 label: 'Email',
                 controller: emailController,
-                icon: Icons.mail_outline,
-                keyboardType: TextInputType.emailAddress,
+                icon: LucideIcons.mail,
+
+                keyboardType:
+                TextInputType.emailAddress,
+
                 validator: FieldValidators.email,
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
 
+              // Phone number
               CustomTextField(
                 label: 'Phone number',
                 controller: phoneController,
-                icon: Icons.phone_outlined,
+                icon: LucideIcons.phone,
+
                 keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.done,
+
+                textInputAction:
+                TextInputAction.done,
+
                 validator: FieldValidators.phone,
+
                 onSubmitted: (_) => saveChanges(),
               ),
 
               const SizedBox(height: 26),
 
+              // Save changes
               PrimaryButton(
                 label: 'Save changes',
                 onPressed: saveChanges,
-                height: 50,
+                height: 48,
+                softShadow: true,
               ),
             ],
           ),

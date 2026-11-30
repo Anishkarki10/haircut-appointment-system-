@@ -15,6 +15,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'KapalTime',
       theme: ThemeData(
+          fontFamily: 'Inter',
           appBarTheme: AppBarThemeData(
               backgroundColor: Colors.white
           )
