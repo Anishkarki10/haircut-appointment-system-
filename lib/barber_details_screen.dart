@@ -19,20 +19,15 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
   bool isFavourite = false;
 
-  int selectedRole = 0;
   int currentImage = 0;
 
   final List<String> shopImages = [
-
     'assets/image/barbershop_1.jpg',
-
     'assets/image/barbershop_2.jpg',
-
     'assets/image/barbershop_3.jpg',
-
     'assets/image/barbershop_4.jpg',
-
   ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -53,11 +48,6 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
             letterSpacing: 2.5,
           ),
         ),
-
-        actions: [
-          roleSelector(),
-          const SizedBox(width: 12),
-        ],
       ),
 
       body: SingleChildScrollView(
@@ -99,61 +89,6 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
       ),
 
       bottomNavigationBar: bookingBar(),
-    );
-  }
-
-  // Role selector
-
-  Widget roleSelector() {
-    return Container(
-      padding: const EdgeInsets.all(3),
-
-      decoration: BoxDecoration(
-        border: Border.all(color: borderColor),
-        borderRadius: BorderRadius.circular(12),
-      ),
-
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          roleButton('Customer', 0),
-          roleButton('Barber', 1),
-          roleButton('Admin', 2),
-        ],
-      ),
-    );
-  }
-
-  Widget roleButton(String title, int index) {
-    bool isSelected = selectedRole == index;
-
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          selectedRole = index;
-        });
-      },
-
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 12,
-        ),
-
-        decoration: BoxDecoration(
-          color: isSelected ? textColor : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-        ),
-
-        child: Text(
-          title,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : secondaryColor,
-          ),
-        ),
-      ),
     );
   }
 

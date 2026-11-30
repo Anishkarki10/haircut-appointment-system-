@@ -13,13 +13,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool bookingChanges = true;
 
   int selectedIndex = 3;
-  int selectedRole = 0;
 
   final Color primaryColor = const Color(0xFF205E48);
   final Color backgroundColor = const Color(0xFFF8FAF9);
   final Color textColor = const Color(0xFF17211C);
   final Color secondaryColor = const Color(0xFF68736D);
   final Color borderColor = const Color(0xFFDFE5E1);
+
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,11 +47,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
 
-        actions: [
-          roleSelector(),
-          const SizedBox(width: 15),
-        ],
-
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Divider(
@@ -55,6 +55,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
       ),
+
 
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(
@@ -134,9 +135,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               subtitle: 'Bookings, services and hours',
               icon: LucideIcons.store,
               onTap: () {
-                setState(() {
-                  selectedRole = 1;
-                });
+                showMessage('Barber workspace selected');
               },
             ),
 
@@ -147,9 +146,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               subtitle: 'Overview, approvals and conflicts',
               icon: LucideIcons.shieldCheck,
               onTap: () {
-                setState(() {
-                  selectedRole = 2;
-                });
+                showMessage('Admin workspace selected');
               },
             ),
 
@@ -161,63 +158,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
 
       bottomNavigationBar: bottomNavigation(),
-    );
-  }
-
-  // Role selector
-
-  Widget roleSelector() {
-    return Container(
-      padding: const EdgeInsets.all(4),
-
-      decoration: BoxDecoration(
-        border: Border.all(color: borderColor),
-        borderRadius: BorderRadius.circular(14),
-      ),
-
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          roleButton('Customer', 0),
-          roleButton('Barber', 1),
-          roleButton('Admin', 2),
-        ],
-      ),
-    );
-  }
-
-  Widget roleButton(String title, int index) {
-    bool isSelected = selectedRole == index;
-
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          selectedRole = index;
-        });
-      },
-
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 13,
-        ),
-
-        decoration: BoxDecoration(
-          color: isSelected ? textColor : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-        ),
-
-        child: Text(
-          title,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : secondaryColor,
-          ),
-        ),
-      ),
     );
   }
 
