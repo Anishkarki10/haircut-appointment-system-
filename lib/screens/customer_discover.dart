@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
@@ -22,6 +24,7 @@ class CustomerDiscoverScreen extends StatefulWidget {
 
 class _CustomerDiscoverScreenState
     extends State<CustomerDiscoverScreen> {
+
   final searchController = TextEditingController();
 
   int selectedIndex = 0;
@@ -35,6 +38,9 @@ class _CustomerDiscoverScreenState
   String lastName = 'Ali';
   String email = 'bardan@email.com';
   String phoneNumber = '07123 456789';
+  String address = '';
+
+  Uint8List? profilePhoto;
 
   bool isEditingProfile = false;
 
@@ -63,7 +69,7 @@ class _CustomerDiscoverScreenState
     );
   }
 
-  // ---------------- Reusable Workspace Switching ----------------
+  // ---------------- Workspace Switching ----------------
 
   Future<void> openWorkspaceSwitcher() async {
     FocusScope.of(context).unfocus();
@@ -115,12 +121,17 @@ class _CustomerDiscoverScreenState
       String newLastName,
       String newEmail,
       String newPhone,
+      String newAddress,
+      Uint8List? newProfilePhoto,
       ) {
     setState(() {
       firstName = newFirstName;
       lastName = newLastName;
       email = newEmail;
       phoneNumber = newPhone;
+      address = newAddress;
+
+      profilePhoto = newProfilePhoto;
 
       isEditingProfile = false;
     });
@@ -150,13 +161,25 @@ class _CustomerDiscoverScreenState
     });
   }
 
+  // ---------------- Bottom Navigation ----------------
+
+  void changeTab(int index) {
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      selectedIndex = index;
+    });
+  }
+
   // ---------------- Main UI ----------------
 
   @override
   Widget build(BuildContext context) {
     final pages = [
       // Discover
-      discoverPage(),
+      Builder(
+        builder: (context) => discoverPage(context),
+      ),
 
       // Map - Temporary
       const Center(
@@ -174,6 +197,8 @@ class _CustomerDiscoverScreenState
         lastName: lastName,
         email: email,
         phoneNumber: phoneNumber,
+        address: address,
+        profilePhoto: profilePhoto,
 
         onEditProfile: openEditProfile,
 
@@ -197,30 +222,29 @@ class _CustomerDiscoverScreenState
       },
 
       child: Scaffold(
+        // Allows content to appear behind the glass navbar
+        extendBody: !isEditingProfile,
+
         backgroundColor:
         isEditingProfile || selectedIndex == 3
             ? AppColors.background
             : AppColors.surface,
 
-        // Hide bottom navbar while editing profile
+        // Hide bottom navbar on Edit Profile
         bottomNavigationBar: isEditingProfile
             ? null
             : CustomBottomNav(
           currentIndex: selectedIndex,
-
-          onTap: (index) {
-            FocusScope.of(context).unfocus();
-
-            setState(() {
-              selectedIndex = index;
-            });
-          },
+          onTap: changeTab,
         ),
 
         body: SafeArea(
+          // Floating navbar handles the bottom safe area
+          bottom: isEditingProfile,
+
           child: Column(
             children: [
-              // Shared logo-only navbar
+              // Shared logo-only top navbar
               const CustomAppBar(),
 
               // Current page
@@ -231,6 +255,8 @@ class _CustomerDiscoverScreenState
                   lastName: lastName,
                   email: email,
                   phoneNumber: phoneNumber,
+                  address: address,
+                  profilePhoto: profilePhoto,
 
                   onBack: closeEditProfile,
                   onSave: saveProfile,
@@ -246,9 +272,17 @@ class _CustomerDiscoverScreenState
 
   // ---------------- Discover Page ----------------
 
-  Widget discoverPage() {
+  Widget discoverPage(BuildContext context) {
+    final bottomPadding =
+        MediaQuery.paddingOf(context).bottom;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(15),
+      padding: EdgeInsets.fromLTRB(
+        15,
+        15,
+        15,
+        15 + bottomPadding,
+      ),
 
       keyboardDismissBehavior:
       ScrollViewKeyboardDismissBehavior.onDrag,
@@ -318,7 +352,7 @@ class _CustomerDiscoverScreenState
 
           const SizedBox(height: 16),
 
-          // Face scan
+          // Face scan banner
           faceScanBanner(),
 
           const SizedBox(height: 24),
@@ -340,13 +374,7 @@ class _CustomerDiscoverScreenState
               ),
 
               TextButton.icon(
-                onPressed: () {
-                  FocusScope.of(context).unfocus();
-
-                  setState(() {
-                    selectedIndex = 1;
-                  });
-                },
+                onPressed: () => changeTab(1),
 
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.primary,

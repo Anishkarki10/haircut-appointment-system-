@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -10,6 +12,8 @@ class CustomerProfileScreen extends StatelessWidget {
     required this.lastName,
     required this.email,
     required this.phoneNumber,
+    required this.address,
+    required this.profilePhoto,
     required this.onEditProfile,
     required this.appointmentReminders,
     required this.bookingChanges,
@@ -22,6 +26,9 @@ class CustomerProfileScreen extends StatelessWidget {
   final String lastName;
   final String email;
   final String phoneNumber;
+  final String address;
+
+  final Uint8List? profilePhoto;
 
   final VoidCallback onEditProfile;
   final VoidCallback onSwitchWorkspace;
@@ -47,11 +54,12 @@ class CustomerProfileScreen extends StatelessWidget {
     return result.isEmpty ? '?' : result.toUpperCase();
   }
 
-  // ---------------- Account Actions ----------------
+  // ---------------- Change Password ----------------
 
   Future<void> changePassword(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
+
       builder: (_) => const _AccountPasswordDialog(
         isDeleting: false,
       ),
@@ -68,9 +76,12 @@ class CustomerProfileScreen extends StatelessWidget {
     }
   }
 
+  // ---------------- Delete Account ----------------
+
   Future<void> deleteAccount(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
+
       builder: (_) => const _AccountPasswordDialog(
         isDeleting: true,
       ),
@@ -86,9 +97,9 @@ class CustomerProfileScreen extends StatelessWidget {
       );
 
       // LATER:
-      // Verify current password through your backend.
-      // Delete the account only after successful verification.
-      // Clear the login session and return to Login.
+      // Verify current password using backend.
+      // Delete account only after verification.
+      // Clear login session and return to Login.
     }
   }
 
@@ -127,9 +138,14 @@ class CustomerProfileScreen extends StatelessWidget {
 
       child: Row(
         children: [
+          // Profile photo or initials
           CircleAvatar(
-            radius: 26,
+            radius: 27,
             backgroundColor: AppColors.avatar,
+
+            foregroundImage: profilePhoto != null
+                ? MemoryImage(profilePhoto!)
+                : null,
 
             child: Text(
               initials,
@@ -150,6 +166,7 @@ class CustomerProfileScreen extends StatelessWidget {
               CrossAxisAlignment.start,
 
               children: [
+                // Full name
                 Text(
                   fullName,
 
@@ -162,6 +179,7 @@ class CustomerProfileScreen extends StatelessWidget {
 
                 const SizedBox(height: 5),
 
+                // Email and phone
                 Text(
                   '$email · $phoneNumber',
 
@@ -171,12 +189,45 @@ class CustomerProfileScreen extends StatelessWidget {
                     height: 1.4,
                   ),
                 ),
+
+                // Optional address
+                if (address.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+
+                  Row(
+                    crossAxisAlignment:
+                    CrossAxisAlignment.start,
+
+                    children: [
+                      const Icon(
+                        LucideIcons.mapPin,
+                        size: 13,
+                        color: AppColors.secondary,
+                      ),
+
+                      const SizedBox(width: 4),
+
+                      Expanded(
+                        child: Text(
+                          address,
+
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.secondary,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
 
           const SizedBox(width: 6),
 
+          // Edit profile button
           TextButton(
             onPressed: onEditProfile,
 
@@ -287,7 +338,7 @@ class CustomerProfileScreen extends StatelessWidget {
     );
   }
 
-  // ---------------- Reusable Settings Row ----------------
+  // ---------------- Reusable Account Row ----------------
 
   Widget accountRow({
     required IconData icon,
@@ -304,6 +355,7 @@ class CustomerProfileScreen extends StatelessWidget {
       children: [
         InkWell(
           onTap: onTap,
+
           borderRadius: BorderRadius.circular(12),
 
           child: Padding(
@@ -373,13 +425,20 @@ class CustomerProfileScreen extends StatelessWidget {
     );
   }
 
-  // ---------------- Main UI ----------------
+  // ---------------- Main Profile UI ----------------
 
   @override
   Widget build(BuildContext context) {
+    final bottomPadding =
+        MediaQuery.paddingOf(context).bottom;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        20, 24, 20, 32,
+      // Dynamic padding for floating glass navbar
+      padding: EdgeInsets.fromLTRB(
+        20,
+        24,
+        20,
+        24 + bottomPadding,
       ),
 
       child: Column(
@@ -413,6 +472,7 @@ class CustomerProfileScreen extends StatelessWidget {
 
           const SizedBox(height: 26),
 
+          // Personal information
           profileCard(),
 
           const SizedBox(height: 30),
@@ -460,7 +520,7 @@ class CustomerProfileScreen extends StatelessWidget {
 
           const SizedBox(height: 30),
 
-          // Single workspace switching option
+          // Workspace
           sectionHeading('Workspace'),
 
           const SizedBox(height: 12),
@@ -479,7 +539,6 @@ class CustomerProfileScreen extends StatelessWidget {
 
 // ======================================================
 // Reusable Account Password Dialog
-// Supports both password changes and account deletion
 // ======================================================
 
 class _AccountPasswordDialog extends StatefulWidget {
@@ -496,6 +555,7 @@ class _AccountPasswordDialog extends StatefulWidget {
 
 class _AccountPasswordDialogState
     extends State<_AccountPasswordDialog> {
+
   final formKey = GlobalKey<FormState>();
 
   final currentController = TextEditingController();
@@ -624,7 +684,8 @@ class _AccountPasswordDialogState
     FocusScope.of(context).unfocus();
 
     // UI validation only.
-    // Actual password verification requires the backend.
+    // Backend must verify the current password.
+
     Navigator.pop(context, true);
   }
 
@@ -640,7 +701,6 @@ class _AccountPasswordDialogState
 
     return AlertDialog(
       backgroundColor: AppColors.surface,
-
       scrollable: true,
 
       shape: RoundedRectangleBorder(
@@ -706,7 +766,7 @@ class _AccountPasswordDialogState
 
             const SizedBox(height: 24),
 
-            // Current password required for both actions
+            // Current password
             passwordField(
               label: 'Current password',
               controller: currentController,
@@ -721,7 +781,7 @@ class _AccountPasswordDialogState
               },
             ),
 
-            // These fields appear only when changing password
+            // Only displayed when changing password
             if (!isDeleting) ...[
               const SizedBox(height: 16),
 
@@ -767,6 +827,7 @@ class _AccountPasswordDialogState
 
             const SizedBox(height: 8),
 
+            // Password visibility
             TextButton.icon(
               onPressed: () {
                 setState(() {
