@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:haircut_appointment_booking_system/login_screen.dart';
+import 'package:haircut_appointment_booking_system/screens/login_screen.dart';
 import 'package:haircut_appointment_booking_system/search_barber_shops_screen.dart';
 
 void main() {
