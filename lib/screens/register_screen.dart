@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_images.dart';
 import '../widgets/role_card.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});

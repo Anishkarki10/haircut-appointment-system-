@@ -4,7 +4,7 @@ import '../constants/app_images.dart';
 import '../widgets/social_media_card.dart';
 import '../widgets/role_card.dart';
 import 'register_screen.dart';
-import 'search_barber_shops_screen.dart';
+import '../search_barber_shops_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
