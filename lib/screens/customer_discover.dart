@@ -18,13 +18,10 @@ class CustomerDiscoverScreen extends StatefulWidget {
   const CustomerDiscoverScreen({super.key});
 
   @override
-  State<CustomerDiscoverScreen> createState() =>
-      _CustomerDiscoverScreenState();
+  State<CustomerDiscoverScreen> createState() => _CustomerDiscoverScreenState();
 }
 
-class _CustomerDiscoverScreenState
-    extends State<CustomerDiscoverScreen> {
-
+class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
   final searchController = TextEditingController();
 
   int selectedIndex = 0;
@@ -40,6 +37,7 @@ class _CustomerDiscoverScreenState
   String phoneNumber = '07123 456789';
   String address = '';
 
+  // Shared profile picture
   Uint8List? profilePhoto;
 
   bool isEditingProfile = false;
@@ -56,17 +54,16 @@ class _CustomerDiscoverScreenState
   @override
   void dispose() {
     searchController.dispose();
+
     super.dispose();
   }
 
   // ---------------- Show Message ----------------
 
   void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   // ---------------- Workspace Switching ----------------
@@ -86,13 +83,11 @@ class _CustomerDiscoverScreenState
           currentRole = role;
         });
 
-        showMessage(
-          '$role workspace selected (UI demo)',
-        );
+        showMessage('$role workspace selected (UI demo)');
 
         // LATER:
-        // Authenticate credentials using backend.
-        // Verify the user's role and permissions.
+        // Authenticate credentials through backend.
+        // Verify role permissions.
         // Navigate to the appropriate dashboard.
       },
     );
@@ -117,13 +112,13 @@ class _CustomerDiscoverScreenState
   // ---------------- Save Profile ----------------
 
   void saveProfile(
-      String newFirstName,
-      String newLastName,
-      String newEmail,
-      String newPhone,
-      String newAddress,
-      Uint8List? newProfilePhoto,
-      ) {
+    String newFirstName,
+    String newLastName,
+    String newEmail,
+    String newPhone,
+    String newAddress,
+    Uint8List? newProfilePhoto,
+  ) {
     setState(() {
       firstName = newFirstName;
       lastName = newLastName;
@@ -131,8 +126,11 @@ class _CustomerDiscoverScreenState
       phoneNumber = newPhone;
       address = newAddress;
 
+      // Save selected profile image
       profilePhoto = newProfilePhoto;
 
+      // Return to profile screen
+      selectedIndex = 3;
       isEditingProfile = false;
     });
 
@@ -177,19 +175,13 @@ class _CustomerDiscoverScreenState
   Widget build(BuildContext context) {
     final pages = [
       // Discover
-      Builder(
-        builder: (context) => discoverPage(context),
-      ),
+      Builder(builder: (context) => discoverPage(context)),
 
       // Map - Temporary
-      const Center(
-        child: Text('Map'),
-      ),
+      const Center(child: Text('Map')),
 
       // Bookings - Temporary
-      const Center(
-        child: Text('Bookings'),
-      ),
+      const Center(child: Text('Bookings')),
 
       // Customer Profile
       CustomerProfileScreen(
@@ -198,6 +190,8 @@ class _CustomerDiscoverScreenState
         email: email,
         phoneNumber: phoneNumber,
         address: address,
+
+        // Pass saved profile picture
         profilePhoto: profilePhoto,
 
         onEditProfile: openEditProfile,
@@ -222,45 +216,41 @@ class _CustomerDiscoverScreenState
       },
 
       child: Scaffold(
-        // Allows content to appear behind the glass navbar
+        // Floating glass navbar
         extendBody: !isEditingProfile,
 
-        backgroundColor:
-        isEditingProfile || selectedIndex == 3
+        backgroundColor: isEditingProfile || selectedIndex == 3
             ? AppColors.background
             : AppColors.surface,
 
         // Hide bottom navbar on Edit Profile
         bottomNavigationBar: isEditingProfile
             ? null
-            : CustomBottomNav(
-          currentIndex: selectedIndex,
-          onTap: changeTab,
-        ),
+            : CustomBottomNav(currentIndex: selectedIndex, onTap: changeTab),
 
         body: SafeArea(
-          // Floating navbar handles the bottom safe area
           bottom: isEditingProfile,
 
           child: Column(
             children: [
-              // Shared logo-only top navbar
+              // Logo-only top navbar
               const CustomAppBar(),
 
-              // Current page
               Expanded(
                 child: isEditingProfile
                     ? EditProfileScreen(
-                  firstName: firstName,
-                  lastName: lastName,
-                  email: email,
-                  phoneNumber: phoneNumber,
-                  address: address,
-                  profilePhoto: profilePhoto,
+                        firstName: firstName,
+                        lastName: lastName,
+                        email: email,
+                        phoneNumber: phoneNumber,
+                        address: address,
 
-                  onBack: closeEditProfile,
-                  onSave: saveProfile,
-                )
+                        // Pass current profile picture
+                        profilePhoto: profilePhoto,
+
+                        onBack: closeEditProfile,
+                        onSave: saveProfile,
+                      )
                     : pages[selectedIndex],
               ),
             ],
@@ -273,19 +263,12 @@ class _CustomerDiscoverScreenState
   // ---------------- Discover Page ----------------
 
   Widget discoverPage(BuildContext context) {
-    final bottomPadding =
-        MediaQuery.paddingOf(context).bottom;
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        15,
-        15,
-        15,
-        15 + bottomPadding,
-      ),
+      padding: EdgeInsets.fromLTRB(15, 15, 15, 15 + bottomPadding),
 
-      keyboardDismissBehavior:
-      ScrollViewKeyboardDismissBehavior.onDrag,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -298,8 +281,7 @@ class _CustomerDiscoverScreenState
             children: [
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
 
                   children: [
                     Text(
@@ -333,10 +315,8 @@ class _CustomerDiscoverScreenState
               circleButton(
                 Icons.notifications_none,
 
-                    () {
-                  showMessage(
-                    'Notifications are coming soon',
-                  );
+                () {
+                  showMessage('Notifications are coming soon');
                 },
 
                 tooltip: 'Notifications',
@@ -347,20 +327,17 @@ class _CustomerDiscoverScreenState
 
           const SizedBox(height: 16),
 
-          // Search bar
           searchRow(),
 
           const SizedBox(height: 16),
 
-          // Face scan banner
           faceScanBanner(),
 
           const SizedBox(height: 24),
 
           // Nearby shops heading
           Row(
-            mainAxisAlignment:
-            MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
             children: [
               const Text(
@@ -376,14 +353,9 @@ class _CustomerDiscoverScreenState
               TextButton.icon(
                 onPressed: () => changeTab(1),
 
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                ),
+                style: TextButton.styleFrom(foregroundColor: AppColors.primary),
 
-                icon: const Icon(
-                  Icons.map_outlined,
-                  size: 18,
-                ),
+                icon: const Icon(Icons.map_outlined, size: 18),
 
                 label: const Text('Map'),
               ),
@@ -392,7 +364,6 @@ class _CustomerDiscoverScreenState
 
           const SizedBox(height: 12),
 
-          // Shops
           shopList(),
         ],
       ),
@@ -417,10 +388,7 @@ class _CustomerDiscoverScreenState
             decoration: InputDecoration(
               hintText: 'Shop or area',
 
-              prefixIcon: const Icon(
-                Icons.search,
-                color: AppColors.secondary,
-              ),
+              prefixIcon: const Icon(Icons.search, color: AppColors.secondary),
 
               filled: true,
               fillColor: AppColors.muted,
@@ -433,9 +401,7 @@ class _CustomerDiscoverScreenState
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
 
-                borderSide: const BorderSide(
-                  color: AppColors.primary,
-                ),
+                borderSide: const BorderSide(color: AppColors.primary),
               ),
             ),
           ),
@@ -443,15 +409,9 @@ class _CustomerDiscoverScreenState
 
         const SizedBox(width: 10),
 
-        circleButton(
-          Icons.tune,
-
-              () {
-            showMessage('Filters are coming soon');
-          },
-
-          tooltip: 'Filters',
-        ),
+        circleButton(Icons.tune, () {
+          showMessage('Filters are coming soon');
+        }, tooltip: 'Filters'),
       ],
     );
   }
@@ -459,11 +419,11 @@ class _CustomerDiscoverScreenState
   // ---------------- Reusable Circular Button ----------------
 
   Widget circleButton(
-      IconData icon,
-      VoidCallback onTap, {
-        required String tooltip,
-        bool showBadge = false,
-      }) {
+    IconData icon,
+    VoidCallback onTap, {
+    required String tooltip,
+    bool showBadge = false,
+  }) {
     return Stack(
       children: [
         Container(
@@ -474,19 +434,14 @@ class _CustomerDiscoverScreenState
             shape: BoxShape.circle,
             color: AppColors.surface,
 
-            border: Border.all(
-              color: AppColors.border,
-            ),
+            border: Border.all(color: AppColors.border),
           ),
 
           child: IconButton(
             tooltip: tooltip,
             onPressed: onTap,
 
-            icon: Icon(
-              icon,
-              color: AppColors.text,
-            ),
+            icon: Icon(icon, color: AppColors.text),
           ),
         ),
 
@@ -496,10 +451,7 @@ class _CustomerDiscoverScreenState
             right: 13,
 
             child: IgnorePointer(
-              child: CircleAvatar(
-                radius: 4,
-                backgroundColor: AppColors.danger,
-              ),
+              child: CircleAvatar(radius: 4, backgroundColor: AppColors.danger),
             ),
           ),
       ],
@@ -542,8 +494,7 @@ class _CustomerDiscoverScreenState
 
             const Expanded(
               child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
 
                 children: [
                   Text(
@@ -558,18 +509,13 @@ class _CustomerDiscoverScreenState
                   Text(
                     'Try a private face scan',
 
-                    style: TextStyle(
-                      color: AppColors.secondary,
-                    ),
+                    style: TextStyle(color: AppColors.secondary),
                   ),
                 ],
               ),
             ),
 
-            const Icon(
-              Icons.chevron_right,
-              color: AppColors.text,
-            ),
+            const Icon(Icons.chevron_right, color: AppColors.text),
           ],
         ),
       ),
@@ -579,8 +525,7 @@ class _CustomerDiscoverScreenState
   // ---------------- Shop List ----------------
 
   Widget shopList() {
-    final query =
-    searchController.text.trim().toLowerCase();
+    final query = searchController.text.trim().toLowerCase();
 
     final filtered = shops.where((shop) {
       return shop.name.toLowerCase().contains(query) ||
@@ -591,9 +536,7 @@ class _CustomerDiscoverScreenState
       return const Padding(
         padding: EdgeInsets.all(24),
 
-        child: Center(
-          child: Text('No shops found'),
-        ),
+        child: Center(child: Text('No shops found')),
       );
     }
 
@@ -604,9 +547,7 @@ class _CustomerDiscoverScreenState
             shop: shop,
 
             onTap: () {
-              showMessage(
-                '${shop.name} details are coming soon',
-              );
+              showMessage('${shop.name} details are coming soon');
             },
 
             onFavouriteTap: () {

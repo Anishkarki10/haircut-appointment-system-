@@ -60,17 +60,13 @@ class CustomerProfileScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
 
-      builder: (_) => const _AccountPasswordDialog(
-        isDeleting: false,
-      ),
+      builder: (_) => const _AccountPasswordDialog(isDeleting: false),
     );
 
     if (confirmed == true && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Password form submitted. Backend not connected yet.',
-          ),
+          content: Text('Password form submitted. Backend not connected yet.'),
         ),
       );
     }
@@ -82,24 +78,20 @@ class CustomerProfileScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
 
-      builder: (_) => const _AccountPasswordDialog(
-        isDeleting: true,
-      ),
+      builder: (_) => const _AccountPasswordDialog(isDeleting: true),
     );
 
     if (confirmed == true && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Deletion form submitted. No account was deleted.',
-          ),
+          content: Text('Deletion form submitted. No account was deleted.'),
         ),
       );
 
       // LATER:
-      // Verify current password using backend.
-      // Delete account only after verification.
-      // Clear login session and return to Login.
+      // Verify the password through the backend.
+      // Delete the account after successful verification.
+      // Clear the login session and return to Login.
     }
   }
 
@@ -124,21 +116,18 @@ class CustomerProfileScreen extends StatelessWidget {
   Widget profileCard() {
     return Container(
       width: double.infinity,
-
       padding: const EdgeInsets.all(16),
 
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.circular(20),
 
-        border: Border.all(
-          color: AppColors.border,
-        ),
+        border: Border.all(color: AppColors.border),
       ),
 
       child: Row(
         children: [
-          // Profile photo or initials
+          // Displays saved photo or initials
           CircleAvatar(
             radius: 27,
             backgroundColor: AppColors.avatar,
@@ -162,11 +151,9 @@ class CustomerProfileScreen extends StatelessWidget {
 
           Expanded(
             child: Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
-                // Full name
                 Text(
                   fullName,
 
@@ -179,7 +166,6 @@ class CustomerProfileScreen extends StatelessWidget {
 
                 const SizedBox(height: 5),
 
-                // Email and phone
                 Text(
                   '$email · $phoneNumber',
 
@@ -190,13 +176,12 @@ class CustomerProfileScreen extends StatelessWidget {
                   ),
                 ),
 
-                // Optional address
+                // Display address only when available
                 if (address.trim().isNotEmpty) ...[
                   const SizedBox(height: 6),
 
                   Row(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
 
                     children: [
                       const Icon(
@@ -227,26 +212,19 @@ class CustomerProfileScreen extends StatelessWidget {
 
           const SizedBox(width: 6),
 
-          // Edit profile button
           TextButton(
             onPressed: onEditProfile,
 
             style: TextButton.styleFrom(
               foregroundColor: AppColors.primary,
 
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             ),
 
             child: const Text(
               'Edit',
 
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -265,16 +243,13 @@ class CustomerProfileScreen extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: 16,
-          ),
+          padding: const EdgeInsets.symmetric(vertical: 16),
 
           child: Row(
             children: [
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
 
                   children: [
                     Text(
@@ -316,24 +291,18 @@ class CustomerProfileScreen extends StatelessWidget {
                   inactiveThumbColor: Colors.white,
                   inactiveTrackColor: AppColors.disabled,
 
-                  trackOutlineColor:
-                  const WidgetStatePropertyAll(
+                  trackOutlineColor: const WidgetStatePropertyAll(
                     Colors.transparent,
                   ),
 
-                  materialTapTargetSize:
-                  MaterialTapTargetSize.shrinkWrap,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
             ],
           ),
         ),
 
-        const Divider(
-          height: 1,
-          thickness: 1,
-          color: AppColors.border,
-        ),
+        const Divider(height: 1, thickness: 1, color: AppColors.border),
       ],
     );
   }
@@ -347,36 +316,26 @@ class CustomerProfileScreen extends StatelessWidget {
     required VoidCallback onTap,
     bool isDanger = false,
   }) {
-    final color = isDanger
-        ? AppColors.danger
-        : AppColors.text;
+    final color = isDanger ? AppColors.danger : AppColors.text;
 
     return Column(
       children: [
         InkWell(
           onTap: onTap,
-
           borderRadius: BorderRadius.circular(12),
 
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              vertical: 18,
-            ),
+            padding: const EdgeInsets.symmetric(vertical: 18),
 
             child: Row(
               children: [
-                Icon(
-                  icon,
-                  size: 21,
-                  color: color,
-                ),
+                Icon(icon, size: 21, color: color),
 
                 const SizedBox(width: 14),
 
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
 
                     children: [
                       Text(
@@ -406,21 +365,13 @@ class CustomerProfileScreen extends StatelessWidget {
 
                 const SizedBox(width: 8),
 
-                Icon(
-                  LucideIcons.chevronRight,
-                  size: 17,
-                  color: color,
-                ),
+                Icon(LucideIcons.chevronRight, size: 17, color: color),
               ],
             ),
           ),
         ),
 
-        const Divider(
-          height: 1,
-          thickness: 1,
-          color: AppColors.border,
-        ),
+        const Divider(height: 1, thickness: 1, color: AppColors.border),
       ],
     );
   }
@@ -429,17 +380,10 @@ class CustomerProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomPadding =
-        MediaQuery.paddingOf(context).bottom;
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
 
     return SingleChildScrollView(
-      // Dynamic padding for floating glass navbar
-      padding: EdgeInsets.fromLTRB(
-        20,
-        24,
-        20,
-        24 + bottomPadding,
-      ),
+      padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + bottomPadding),
 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -472,7 +416,6 @@ class CustomerProfileScreen extends StatelessWidget {
 
           const SizedBox(height: 26),
 
-          // Personal information
           profileCard(),
 
           const SizedBox(height: 30),
@@ -538,24 +481,19 @@ class CustomerProfileScreen extends StatelessWidget {
 }
 
 // ======================================================
-// Reusable Account Password Dialog
+// Reusable Password Dialog
 // ======================================================
 
 class _AccountPasswordDialog extends StatefulWidget {
-  const _AccountPasswordDialog({
-    required this.isDeleting,
-  });
+  const _AccountPasswordDialog({required this.isDeleting});
 
   final bool isDeleting;
 
   @override
-  State<_AccountPasswordDialog> createState() =>
-      _AccountPasswordDialogState();
+  State<_AccountPasswordDialog> createState() => _AccountPasswordDialogState();
 }
 
-class _AccountPasswordDialogState
-    extends State<_AccountPasswordDialog> {
-
+class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
   final formKey = GlobalKey<FormState>();
 
   final currentController = TextEditingController();
@@ -573,7 +511,7 @@ class _AccountPasswordDialogState
     super.dispose();
   }
 
-  // ---------------- Password Field ----------------
+  // ---------------- Reusable Password Field ----------------
 
   Widget passwordField({
     required String label,
@@ -599,7 +537,6 @@ class _AccountPasswordDialogState
         TextFormField(
           controller: controller,
           obscureText: hidePasswords,
-
           autocorrect: false,
           enableSuggestions: false,
 
@@ -607,10 +544,7 @@ class _AccountPasswordDialogState
 
           validator: validator,
 
-          style: const TextStyle(
-            fontSize: 14,
-            color: AppColors.text,
-          ),
+          style: const TextStyle(fontSize: 14, color: AppColors.text),
 
           decoration: InputDecoration(
             hintText: 'Enter password',
@@ -629,46 +563,35 @@ class _AccountPasswordDialogState
             filled: true,
             fillColor: AppColors.surface,
 
-            contentPadding:
-            const EdgeInsets.symmetric(
+            contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 14,
             ),
 
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
 
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
 
-              borderSide: const BorderSide(
-                color: AppColors.border,
-              ),
+              borderSide: const BorderSide(color: AppColors.border),
             ),
 
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
 
-              borderSide: const BorderSide(
-                color: AppColors.primary,
-              ),
+              borderSide: const BorderSide(color: AppColors.primary),
             ),
 
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
 
-              borderSide: const BorderSide(
-                color: AppColors.danger,
-              ),
+              borderSide: const BorderSide(color: AppColors.danger),
             ),
 
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
 
-              borderSide: const BorderSide(
-                color: AppColors.danger,
-              ),
+              borderSide: const BorderSide(color: AppColors.danger),
             ),
           ),
         ),
@@ -676,60 +599,42 @@ class _AccountPasswordDialogState
     );
   }
 
-  // ---------------- Submit Action ----------------
+  // ---------------- Submit ----------------
 
   void submit() {
-    if (!formKey.currentState!.validate()) return;
+    if (!(formKey.currentState?.validate() ?? false)) {
+      return;
+    }
 
     FocusScope.of(context).unfocus();
 
-    // UI validation only.
-    // Backend must verify the current password.
+    // Form validation only.
+    // Actual password verification requires the backend.
 
     Navigator.pop(context, true);
   }
-
-  // ---------------- Dialog UI ----------------
 
   @override
   Widget build(BuildContext context) {
     final isDeleting = widget.isDeleting;
 
-    final actionColor = isDeleting
-        ? AppColors.danger
-        : AppColors.primary;
+    final actionColor = isDeleting ? AppColors.danger : AppColors.primary;
 
     return AlertDialog(
       backgroundColor: AppColors.surface,
       scrollable: true,
 
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
 
-      icon: Container(
-        width: 54,
-        height: 54,
+      icon: Icon(
+        isDeleting ? LucideIcons.trash2 : LucideIcons.lock,
 
-        decoration: BoxDecoration(
-          color: actionColor.withValues(alpha: 0.09),
-          shape: BoxShape.circle,
-        ),
-
-        child: Icon(
-          isDeleting
-              ? LucideIcons.trash2
-              : LucideIcons.lock,
-
-          color: actionColor,
-          size: 26,
-        ),
+        size: 28,
+        color: actionColor,
       ),
 
       title: Text(
-        isDeleting
-            ? 'Delete account?'
-            : 'Change password',
+        isDeleting ? 'Delete account?' : 'Change password',
 
         style: const TextStyle(
           fontSize: 22,
@@ -744,18 +649,16 @@ class _AccountPasswordDialogState
 
         child: Column(
           mainAxisSize: MainAxisSize.min,
-
-          crossAxisAlignment:
-          CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
 
           children: [
             Text(
               isDeleting
                   ? 'Enter your current password to confirm. '
-                  'Account deletion is permanent and cannot '
-                  'be undone.'
+                        'Account deletion is permanent and cannot '
+                        'be undone.'
                   : 'Keep your account secure by updating '
-                  'your password.',
+                        'your password.',
 
               style: const TextStyle(
                 fontSize: 13,
@@ -766,14 +669,12 @@ class _AccountPasswordDialogState
 
             const SizedBox(height: 24),
 
-            // Current password
             passwordField(
               label: 'Current password',
               controller: currentController,
 
               validator: (value) {
-                if (value == null ||
-                    value.trim().isEmpty) {
+                if (value == null || value.trim().isEmpty) {
                   return 'Enter your current password';
                 }
 
@@ -781,7 +682,6 @@ class _AccountPasswordDialogState
               },
             ),
 
-            // Only displayed when changing password
             if (!isDeleting) ...[
               const SizedBox(height: 16),
 
@@ -811,8 +711,7 @@ class _AccountPasswordDialogState
                 controller: confirmController,
 
                 validator: (value) {
-                  if (value == null ||
-                      value.trim().isEmpty) {
+                  if (value == null || value.trim().isEmpty) {
                     return 'Confirm your new password';
                   }
 
@@ -827,7 +726,6 @@ class _AccountPasswordDialogState
 
             const SizedBox(height: 8),
 
-            // Password visibility
             TextButton.icon(
               onPressed: () {
                 setState(() {
@@ -835,23 +733,15 @@ class _AccountPasswordDialogState
                 });
               },
 
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.primary,
-              ),
+              style: TextButton.styleFrom(foregroundColor: AppColors.primary),
 
               icon: Icon(
-                hidePasswords
-                    ? LucideIcons.eye
-                    : LucideIcons.eyeOff,
+                hidePasswords ? LucideIcons.eye : LucideIcons.eyeOff,
 
                 size: 17,
               ),
 
-              label: Text(
-                hidePasswords
-                    ? 'Show password'
-                    : 'Hide password',
-              ),
+              label: Text(hidePasswords ? 'Show password' : 'Hide password'),
             ),
           ],
         ),
@@ -859,15 +749,12 @@ class _AccountPasswordDialogState
 
       actions: [
         TextButton(
-          onPressed: () =>
-              Navigator.pop(context, false),
+          onPressed: () => Navigator.pop(context, false),
 
           child: const Text(
             'Cancel',
 
-            style: TextStyle(
-              color: AppColors.secondary,
-            ),
+            style: TextStyle(color: AppColors.secondary),
           ),
         ),
 
@@ -883,11 +770,7 @@ class _AccountPasswordDialogState
             ),
           ),
 
-          child: Text(
-            isDeleting
-                ? 'Delete account'
-                : 'Update password',
-          ),
+          child: Text(isDeleting ? 'Delete account' : 'Update password'),
         ),
       ],
     );

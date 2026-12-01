@@ -32,23 +32,21 @@ class EditProfileScreen extends StatefulWidget {
   final VoidCallback onBack;
 
   final void Function(
-      String firstName,
-      String lastName,
-      String email,
-      String phone,
-      String address,
-      Uint8List? profilePhoto,
-      ) onSave;
+    String firstName,
+    String lastName,
+    String email,
+    String phone,
+    String address,
+    Uint8List? profilePhoto,
+  )
+  onSave;
 
   @override
-  State<EditProfileScreen> createState() =>
-      _EditProfileScreenState();
+  State<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
   final formKey = GlobalKey<FormState>();
-
-  // ---------------- Controllers ----------------
 
   final firstNameController = TextEditingController();
   final lastNameController = TextEditingController();
@@ -61,8 +59,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Uint8List? selectedPhoto;
 
   bool isPickingPhoto = false;
-
-  // ---------------- Initial State ----------------
 
   @override
   void initState() {
@@ -94,22 +90,64 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final first = firstNameController.text.trim();
     final last = lastNameController.text.trim();
 
-    String initials = '';
+    final initials =
+        '${first.isNotEmpty ? first[0] : ''}'
+        '${last.isNotEmpty ? last[0] : ''}';
 
-    if (first.isNotEmpty) {
-      initials += first[0];
-    }
-
-    if (last.isNotEmpty) {
-      initials += last[0];
-    }
-
-    return initials.isEmpty
-        ? '?'
-        : initials.toUpperCase();
+    return initials.isEmpty ? '?' : initials.toUpperCase();
   }
 
-  // ---------------- Change Profile Photo ----------------
+  // ---------------- Select Photo From Device ----------------
+
+  Future<void> pickProfilePhoto() async {
+    if (isPickingPhoto) return;
+
+    setState(() {
+      isPickingPhoto = true;
+    });
+
+    try {
+      final XFile? image = await imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+        requestFullMetadata: false,
+      );
+
+      // User cancelled image selection
+      if (image == null) return;
+
+      final Uint8List bytes = await image.readAsBytes();
+
+      if (!mounted) return;
+
+      if (bytes.isEmpty) {
+        throw Exception('Selected image is empty');
+      }
+
+      // Preview the selected photo
+      setState(() {
+        selectedPhoto = bytes;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not select photo. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isPickingPhoto = false;
+        });
+      }
+    }
+  }
+
+  // ---------------- Photo Options ----------------
 
   Future<void> changePhoto() async {
     if (isPickingPhoto) return;
@@ -121,21 +159,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       backgroundColor: AppColors.surface,
 
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
 
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
 
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
+                // Bottom sheet handle
                 Center(
                   child: Container(
                     width: 36,
@@ -148,44 +185,55 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
 
                 const Text(
                   'Profile photo',
 
                   style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 20,
+                    fontSize: 22,
                     fontWeight: FontWeight.w700,
                     color: AppColors.text,
+                    letterSpacing: -0.5,
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
 
-                // Choose image
+                const Text(
+                  'Choose a photo from your device.',
+
+                  style: TextStyle(fontSize: 13, color: AppColors.secondary),
+                ),
+
+                const SizedBox(height: 20),
+
                 ListTile(
                   contentPadding: EdgeInsets.zero,
 
                   leading: const Icon(
                     LucideIcons.image,
+                    size: 22,
                     color: AppColors.primary,
-                    size: 21,
                   ),
 
                   title: const Text(
                     'Choose from gallery',
+
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                  ),
+
+                  trailing: const Icon(
+                    LucideIcons.chevronRight,
+                    size: 18,
+                    color: AppColors.secondary,
                   ),
 
                   onTap: () {
-                    Navigator.pop(
-                      sheetContext,
-                      'gallery',
-                    );
+                    Navigator.pop(sheetContext, 'gallery');
                   },
                 ),
 
-                // Remove existing image
                 if (selectedPhoto != null)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -193,22 +241,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     leading: const Icon(
                       LucideIcons.trash2,
                       color: AppColors.danger,
-                      size: 21,
+                      size: 22,
                     ),
 
                     title: const Text(
                       'Remove photo',
 
-                      style: TextStyle(
-                        color: AppColors.danger,
-                      ),
+                      style: TextStyle(fontSize: 14, color: AppColors.danger),
                     ),
 
                     onTap: () {
-                      Navigator.pop(
-                        sheetContext,
-                        'remove',
-                      );
+                      Navigator.pop(sheetContext, 'remove');
                     },
                   ),
               ],
@@ -220,53 +263,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     if (!mounted || action == null) return;
 
-    // Remove profile photo
-    if (action == 'remove') {
+    if (action == 'gallery') {
+      await pickProfilePhoto();
+    } else if (action == 'remove') {
       setState(() {
         selectedPhoto = null;
       });
-
-      return;
-    }
-
-    setState(() {
-      isPickingPhoto = true;
-    });
-
-    // Select profile photo
-    try {
-      final image = await imagePicker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 85,
-      );
-
-      if (image == null) return;
-
-      final bytes = await image.readAsBytes();
-
-      if (!mounted) return;
-
-      setState(() {
-        selectedPhoto = bytes;
-      });
-    } catch (error) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Could not select the photo. Please try again.',
-          ),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          isPickingPhoto = false;
-        });
-      }
     }
   }
 
@@ -275,7 +277,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void saveChanges() {
     if (isPickingPhoto) return;
 
-    if (!formKey.currentState!.validate()) return;
+    if (!(formKey.currentState?.validate() ?? false)) {
+      return;
+    }
 
     FocusScope.of(context).unfocus();
 
@@ -302,9 +306,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             color: AppColors.surface,
             shape: BoxShape.circle,
 
-            border: Border.all(
-              color: AppColors.border,
-            ),
+            border: Border.all(color: AppColors.border),
           ),
 
           child: IconButton(
@@ -340,77 +342,70 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  // ---------------- Profile Photo Card ----------------
+  // ---------------- Profile Photo ----------------
 
   Widget photoCard() {
     return Container(
       width: double.infinity,
-
       padding: const EdgeInsets.all(16),
 
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
 
-        border: Border.all(
-          color: AppColors.border,
-        ),
+        border: Border.all(color: AppColors.border),
       ),
 
       child: Row(
         children: [
-          // Profile photo or initials
-          CircleAvatar(
-            radius: 30,
-            backgroundColor: AppColors.avatar,
+          // Tapping the avatar also opens the photo options
+          GestureDetector(
+            onTap: isPickingPhoto ? null : changePhoto,
 
-            foregroundImage: selectedPhoto != null
-                ? MemoryImage(selectedPhoto!)
-                : null,
+            child: CircleAvatar(
+              radius: 30,
+              backgroundColor: AppColors.avatar,
 
-            child: Text(
-              getInitials(),
+              foregroundImage: selectedPhoto != null
+                  ? MemoryImage(selectedPhoto!)
+                  : null,
 
-              style: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+              child: Text(
+                getInitials(),
+
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
               ),
             ),
           ),
 
           const SizedBox(width: 12),
 
-          // Profile photo description
           const Expanded(
             child: Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
                 Text(
                   'Profile photo',
 
                   style: TextStyle(
-                    fontFamily: 'Inter',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.text,
-                    height: 1.3,
                   ),
                 ),
 
-                SizedBox(height: 4),
+                SizedBox(height: 5),
 
                 Text(
-                  'Add a photo so your barber '
-                      'can recognise you.',
+                  'Add a photo so your barber can recognise you.',
 
                   style: TextStyle(
-                    fontFamily: 'Inter',
                     fontSize: 11,
-                    fontWeight: FontWeight.w400,
                     color: AppColors.secondary,
                     height: 1.4,
                   ),
@@ -421,31 +416,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
           const SizedBox(width: 12),
 
-          // Change photo button
           SizedBox(
             height: 40,
 
             child: OutlinedButton(
-              onPressed: isPickingPhoto
-                  ? null
-                  : changePhoto,
+              onPressed: isPickingPhoto ? null : changePhoto,
 
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.text,
-                backgroundColor: AppColors.surface,
 
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
 
                 minimumSize: const Size(64, 40),
 
-                tapTargetSize:
-                MaterialTapTargetSize.shrinkWrap,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
 
-                side: const BorderSide(
-                  color: AppColors.border,
-                ),
+                side: const BorderSide(color: AppColors.border),
 
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -454,23 +440,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               child: isPickingPhoto
                   ? const SizedBox(
-                width: 16,
-                height: 16,
+                      width: 16,
+                      height: 16,
 
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.primary,
-                ),
-              )
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.primary,
+                      ),
+                    )
                   : const Text(
-                'Change',
+                      'Change',
 
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
             ),
           ),
         ],
@@ -478,7 +463,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  // ---------------- First and Last Name ----------------
+  // ---------------- Name Fields ----------------
 
   Widget nameFields() {
     return Row(
@@ -488,21 +473,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Expanded(
           child: CustomTextField(
             label: 'First name',
+            hintText: 'First name',
             controller: firstNameController,
             icon: LucideIcons.userRound,
-            hintText: 'First name',
 
-            textCapitalization:
-            TextCapitalization.words,
-
-            textInputAction:
-            TextInputAction.next,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
 
             validator: FieldValidators.requiredField,
 
-            onChanged: (_) {
-              setState(() {});
-            },
+            onChanged: (_) => setState(() {}),
           ),
         ),
 
@@ -511,21 +491,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Expanded(
           child: CustomTextField(
             label: 'Last name',
+            hintText: 'Last name',
             controller: lastNameController,
             icon: LucideIcons.userRound,
-            hintText: 'Last name',
 
-            textCapitalization:
-            TextCapitalization.words,
-
-            textInputAction:
-            TextInputAction.next,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
 
             validator: FieldValidators.requiredField,
 
-            onChanged: (_) {
-              setState(() {});
-            },
+            onChanged: (_) => setState(() {}),
           ),
         ),
       ],
@@ -540,30 +515,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       color: AppColors.background,
 
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          32,
-        ),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
 
-        keyboardDismissBehavior:
-        ScrollViewKeyboardDismissBehavior.onDrag,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
 
         child: Form(
           key: formKey,
 
           child: Column(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
 
             children: [
-              // Page header
               pageHeader(),
 
               const SizedBox(height: 24),
 
-              // Main heading
               const Text(
                 'Keep your details\ncurrent.',
 
@@ -579,34 +545,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               const SizedBox(height: 12),
 
-              // Description
               const Text(
                 'Shops use these details for booking '
-                    'updates and appointment reminders.',
+                'updates and appointment reminders.',
 
                 style: TextStyle(
-                  fontFamily: 'Inter',
                   fontSize: 15,
-                  fontWeight: FontWeight.w400,
                   color: AppColors.secondary,
                   height: 1.5,
-                  letterSpacing: -0.1,
                 ),
               ),
 
               const SizedBox(height: 24),
 
-              // Profile photo
               photoCard(),
 
               const SizedBox(height: 26),
 
-              // First name and last name
               nameFields(),
 
               const SizedBox(height: 18),
 
-              // Phone number
               CustomTextField(
                 label: 'Phone number',
                 hintText: 'Enter your phone number',
@@ -614,48 +573,36 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 icon: LucideIcons.phone,
 
                 keyboardType: TextInputType.phone,
-
-                textInputAction:
-                TextInputAction.next,
+                textInputAction: TextInputAction.next,
 
                 validator: FieldValidators.phone,
               ),
 
               const SizedBox(height: 18),
 
-              // Email
               CustomTextField(
                 label: 'Email',
                 hintText: 'you@email.com',
                 controller: emailController,
                 icon: LucideIcons.mail,
 
-                keyboardType:
-                TextInputType.emailAddress,
-
-                textInputAction:
-                TextInputAction.next,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
 
                 validator: FieldValidators.email,
               ),
 
               const SizedBox(height: 18),
 
-              // Address
               CustomTextField(
                 label: 'Address (optional)',
                 hintText: 'Enter your address',
                 controller: addressController,
                 icon: LucideIcons.mapPin,
 
-                keyboardType:
-                TextInputType.streetAddress,
-
-                textCapitalization:
-                TextCapitalization.words,
-
-                textInputAction:
-                TextInputAction.done,
+                keyboardType: TextInputType.streetAddress,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.done,
 
                 validator: (_) => null,
 
@@ -664,13 +611,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               const SizedBox(height: 26),
 
-              // Save changes
               PrimaryButton(
                 label: 'Save changes',
-
-                onPressed: isPickingPhoto
-                    ? null
-                    : saveChanges,
+                onPressed: isPickingPhoto ? null : saveChanges,
 
                 height: 50,
                 fontSize: 16,
