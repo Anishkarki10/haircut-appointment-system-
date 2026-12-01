@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_images.dart';
+
 import '../widgets/custom_appbar.dart';
 import '../widgets/custom_bottom_navbar.dart';
 import '../widgets/shop_card.dart';
@@ -9,6 +10,7 @@ import '../widgets/shop_model.dart';
 import '../widgets/workplace_signin_sheet.dart';
 
 import 'edit_profile_screen.dart';
+import 'customer_profile_screen.dart';
 
 class CustomerDiscoverScreen extends StatefulWidget {
   const CustomerDiscoverScreen({super.key});
@@ -20,7 +22,6 @@ class CustomerDiscoverScreen extends StatefulWidget {
 
 class _CustomerDiscoverScreenState
     extends State<CustomerDiscoverScreen> {
-
   final searchController = TextEditingController();
 
   int selectedIndex = 0;
@@ -28,16 +29,21 @@ class _CustomerDiscoverScreenState
   String currentRole = 'Customer';
   String areaName = 'Camden';
 
-  // Temporary customer information
+  // ---------------- Customer Information ----------------
 
   String firstName = 'Bardan';
   String lastName = 'Ali';
   String email = 'bardan@email.com';
   String phoneNumber = '07123 456789';
 
-  String get fullName => '$firstName $lastName'.trim();
-
   bool isEditingProfile = false;
+
+  // ---------------- Notification Preferences ----------------
+
+  bool appointmentReminders = true;
+  bool bookingChanges = true;
+
+  // ---------------- Temporary Shop Data ----------------
 
   final List<ShopModel> shops = demoShops();
 
@@ -47,7 +53,7 @@ class _CustomerDiscoverScreenState
     super.dispose();
   }
 
-  // ---------------- Actions ----------------
+  // ---------------- Show Message ----------------
 
   void showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -57,39 +63,36 @@ class _CustomerDiscoverScreenState
     );
   }
 
-  void handleRoleSelected(String newRole) {
-    if (newRole == 'Customer') {
-      setState(() {
-        currentRole = newRole;
-      });
+  // ---------------- Reusable Workspace Switching ----------------
 
-      return;
-    }
+  Future<void> openWorkspaceSwitcher() async {
+    FocusScope.of(context).unfocus();
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    await WorkspaceSignInSheet.show(
+      context,
 
-      builder: (_) => WorkspaceSignInSheet(
-        initialRole: newRole,
+      initialRole: currentRole,
 
-        onSuccess: (role, idOrEmail, password) {
-          if (!mounted) return;
+      onSuccess: (role, idOrEmail, password) {
+        if (!mounted) return;
 
-          setState(() {
-            currentRole = role;
-          });
+        setState(() {
+          currentRole = role;
+        });
 
-          showMessage(
-            '$role workspace selected (UI demo)',
-          );
-        },
-      ),
+        showMessage(
+          '$role workspace selected (UI demo)',
+        );
+
+        // LATER:
+        // Authenticate credentials using backend.
+        // Verify the user's role and permissions.
+        // Navigate to the appropriate dashboard.
+      },
     );
   }
 
-  // ---------------- Profile Actions ----------------
+  // ---------------- Profile Navigation ----------------
 
   void openEditProfile() {
     setState(() {
@@ -104,6 +107,8 @@ class _CustomerDiscoverScreenState
       isEditingProfile = false;
     });
   }
+
+  // ---------------- Save Profile ----------------
 
   void saveProfile(
       String newFirstName,
@@ -123,6 +128,20 @@ class _CustomerDiscoverScreenState
     showMessage('Profile updated for this session');
   }
 
+  // ---------------- Notification Actions ----------------
+
+  void updateAppointmentReminders(bool value) {
+    setState(() {
+      appointmentReminders = value;
+    });
+  }
+
+  void updateBookingChanges(bool value) {
+    setState(() {
+      bookingChanges = value;
+    });
+  }
+
   // ---------------- Favourite Action ----------------
 
   void toggleFavourite(ShopModel shop) {
@@ -136,10 +155,36 @@ class _CustomerDiscoverScreenState
   @override
   Widget build(BuildContext context) {
     final pages = [
+      // Discover
       discoverPage(),
-      const Center(child: Text('Map')),
-      const Center(child: Text('Bookings')),
-      profilePlaceholder(),
+
+      // Map - Temporary
+      const Center(
+        child: Text('Map'),
+      ),
+
+      // Bookings - Temporary
+      const Center(
+        child: Text('Bookings'),
+      ),
+
+      // Customer Profile
+      CustomerProfileScreen(
+        firstName: firstName,
+        lastName: lastName,
+        email: email,
+        phoneNumber: phoneNumber,
+
+        onEditProfile: openEditProfile,
+
+        appointmentReminders: appointmentReminders,
+        bookingChanges: bookingChanges,
+
+        onRemindersChanged: updateAppointmentReminders,
+        onBookingChangesChanged: updateBookingChanges,
+
+        onSwitchWorkspace: openWorkspaceSwitcher,
+      ),
     ];
 
     return PopScope(
@@ -152,17 +197,20 @@ class _CustomerDiscoverScreenState
       },
 
       child: Scaffold(
-        backgroundColor: isEditingProfile
+        backgroundColor:
+        isEditingProfile || selectedIndex == 3
             ? AppColors.background
             : AppColors.surface,
 
-        // Hide bottom navbar on Edit Profile
+        // Hide bottom navbar while editing profile
         bottomNavigationBar: isEditingProfile
             ? null
             : CustomBottomNav(
           currentIndex: selectedIndex,
 
           onTap: (index) {
+            FocusScope.of(context).unfocus();
+
             setState(() {
               selectedIndex = index;
             });
@@ -172,12 +220,8 @@ class _CustomerDiscoverScreenState
         body: SafeArea(
           child: Column(
             children: [
-
-              // Shared top navbar
-              CustomAppBar(
-                role: currentRole,
-                onRoleChanged: handleRoleSelected,
-              ),
+              // Shared logo-only navbar
+              const CustomAppBar(),
 
               // Current page
               Expanded(
@@ -187,6 +231,7 @@ class _CustomerDiscoverScreenState
                   lastName: lastName,
                   email: email,
                   phoneNumber: phoneNumber,
+
                   onBack: closeEditProfile,
                   onSave: saveProfile,
                 )
@@ -194,40 +239,6 @@ class _CustomerDiscoverScreenState
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  // ---------------- Temporary Profile ----------------
-
-  Widget profilePlaceholder() {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-
-          children: [
-            Text(fullName),
-
-            Text(email),
-
-            Text(phoneNumber),
-
-            const SizedBox(height: 16),
-
-            OutlinedButton(
-              onPressed: openEditProfile,
-
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-              ),
-
-              child: const Text('Edit profile'),
-            ),
-          ],
         ),
       ),
     );
@@ -246,7 +257,6 @@ class _CustomerDiscoverScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
-
           // Page heading
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,7 +264,8 @@ class _CustomerDiscoverScreenState
             children: [
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
 
                   children: [
                     Text(
@@ -302,17 +313,20 @@ class _CustomerDiscoverScreenState
 
           const SizedBox(height: 16),
 
+          // Search bar
           searchRow(),
 
           const SizedBox(height: 16),
 
+          // Face scan
           faceScanBanner(),
 
           const SizedBox(height: 24),
 
           // Nearby shops heading
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment:
+            MainAxisAlignment.spaceBetween,
 
             children: [
               const Text(
@@ -327,6 +341,8 @@ class _CustomerDiscoverScreenState
 
               TextButton.icon(
                 onPressed: () {
+                  FocusScope.of(context).unfocus();
+
                   setState(() {
                     selectedIndex = 1;
                   });
@@ -348,6 +364,7 @@ class _CustomerDiscoverScreenState
 
           const SizedBox(height: 12),
 
+          // Shops
           shopList(),
         ],
       ),
@@ -497,7 +514,8 @@ class _CustomerDiscoverScreenState
 
             const Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment:
+                CrossAxisAlignment.start,
 
                 children: [
                   Text(
@@ -533,7 +551,8 @@ class _CustomerDiscoverScreenState
   // ---------------- Shop List ----------------
 
   Widget shopList() {
-    final query = searchController.text.trim().toLowerCase();
+    final query =
+    searchController.text.trim().toLowerCase();
 
     final filtered = shops.where((shop) {
       return shop.name.toLowerCase().contains(query) ||
@@ -571,7 +590,9 @@ class _CustomerDiscoverScreenState
   }
 }
 
-// ---------------- Temporary Shop Data ----------------
+// ======================================================
+// Temporary Shop Data
+// ======================================================
 
 List<ShopModel> demoShops() {
   return [
