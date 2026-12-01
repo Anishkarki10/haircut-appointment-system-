@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'screens/customer_discover.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
-
+import 'screens/customer_discover.dart';
+import 'barber_details_screen.dart';
+import 'profile_screen.dart';
+import 'screens/barber_booking_status.dart';
+import 'screens/barber_edit_services.dart';
 void main() {
   runApp(const MyApp());
 }
@@ -20,7 +24,7 @@ class MyApp extends StatelessWidget {
               backgroundColor: Colors.white
           )
       ),
-      home:   CustomerDiscoverScreen(),
+      home:   BarberBookingStatusScreen(),
     );
   }
 }
