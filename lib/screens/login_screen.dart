@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
+import '../widgets/app_message.dart';
 import '../constants/app_images.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/custom_text_field.dart';
@@ -36,7 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    AppMessage.show(context, title: 'Sign in', message: message);
   }
 
   void goToRegister() {
@@ -69,12 +70,23 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!mounted) return;
     if (success) {
+      AppMessage.show(
+        context,
+        title: 'Logged in successfully',
+        message: 'Welcome back to KapalTime.',
+        type: MessageType.success,
+      );
+
       Navigator.pushAndRemoveUntil(context,
         MaterialPageRoute(builder: (_) => const CustomerDiscoverScreen()),
             (route) => false,
       );
     } else {
-      showMessage(userViewModel.error ?? 'Login failed');
+      AppMessage.show(context,
+        title: 'Unable to log in',
+        message: AppMessage.friendlyError(userViewModel.error),
+        type: MessageType.error,
+      );
     }
   }
 

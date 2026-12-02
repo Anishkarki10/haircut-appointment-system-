@@ -7,6 +7,7 @@ import '../model/user_model.dart';
 import '../viewmodel/user_view_model.dart';
 
 import '../constants/app_colors.dart';
+import '../widgets/app_message.dart';
 import '../constants/app_images.dart';
 
 import '../widgets/custom_appbar.dart';
@@ -50,12 +51,11 @@ class _CustomerDiscoverScreenState
 
   // ---------------- Show Message ----------------
 
-  void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-      ),
-    );
+  void showMessage(String message, {
+    String title = 'KapalTime',
+    MessageType type = MessageType.info,
+  }) {
+    AppMessage.show(context, title: title, message: message, type: type);
   }
 
   // ---------------- Workspace Switching ----------------
@@ -141,7 +141,8 @@ class _CustomerDiscoverScreenState
     final user = userViewModel.users;
     if (user == null || userViewModel.loading || isSavingProfile) return;
     if (newProfilePhoto != null && newProfilePhoto.lengthInBytes > 384 * 1024) {
-      showMessage('Please choose a smaller profile photo');
+      showMessage('Please choose a smaller profile photo.',
+          title: 'Photo too large', type: MessageType.error);
       return;
     }
 
@@ -156,7 +157,8 @@ class _CustomerDiscoverScreenState
         );
         if (!mounted) return;
         if (!success) {
-          showMessage(userViewModel.error ?? 'Unable to change email');
+          showMessage(AppMessage.friendlyError(userViewModel.error, currentPassword: true),
+              title: 'Unable to change email', type: MessageType.error);
           return;
         }
         emailChangeRequested = true;
@@ -182,11 +184,13 @@ class _CustomerDiscoverScreenState
         });
         showMessage(emailChangeRequested
             ? 'Profile saved. Verify your new email, then sign in again.'
-            : 'Profile updated successfully');
+            : 'Your changes have been saved.',
+            title: 'Profile updated', type: MessageType.success);
       } else {
-        final error = userViewModel.error ?? 'Unable to save profile';
+        final error = AppMessage.friendlyError(userViewModel.error);
         showMessage(emailChangeRequested
-            ? '$error. Email verification was requested separately.' : error);
+            ? '$error Email verification was requested separately.' : error,
+            title: 'Unable to save profile', type: MessageType.error);
       }
     } finally {
       if (mounted) setState(() => isSavingProfile = false);
@@ -213,7 +217,8 @@ class _CustomerDiscoverScreenState
     );
     final success = await userViewModel.editProfile(user.id, model);
     if (!mounted) return;
-    if (!success) showMessage(userViewModel.error ?? 'Unable to save preferences');
+    if (!success) showMessage(AppMessage.friendlyError(userViewModel.error),
+        title: 'Unable to save preferences', type: MessageType.error);
   }
 
   void updateAppointmentReminders(bool value) {
@@ -264,7 +269,8 @@ class _CustomerDiscoverScreenState
                 navigator.pushAndRemoveUntil(MaterialPageRoute(
                     builder: (_) => const LoginScreen()), (route) => false);
               } else {
-                showMessage(userViewModel.error ?? 'Unable to sign out');
+                showMessage(AppMessage.friendlyError(userViewModel.error),
+                    title: 'Unable to sign out', type: MessageType.error);
               }
             },
             child: const Text('Return to sign in'),

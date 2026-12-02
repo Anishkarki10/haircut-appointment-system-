@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../constants/app_colors.dart';
-import '../../viewmodel/user_view_model.dart';
-import '../../widgets/app_logo.dart';
-import '../../widgets/custom_text_field.dart';
-import '../../widgets/primary_button.dart';
+import '../constants/app_colors.dart';
+import '../widgets/app_message.dart';
+import '../viewmodel/user_view_model.dart';
+import '../widgets/app_logo.dart';
+import '../widgets/custom_text_field.dart';
+import '../widgets/primary_button.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key, this.initialEmail = ''});
@@ -40,10 +41,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     final success = await userViewModel.forgetPassword(emailController.text.trim());
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-      success ? 'If an account exists, check your email for a password reset link.'
-          : userViewModel.error ?? 'Unable to request a reset link',
-    )));
+    // Avoid revealing whether an email address has an account.
+    final accepted = success || (userViewModel.error ?? '').contains('user-not-found');
+    AppMessage.show(context,
+      title: accepted ? 'Reset link requested' : 'Unable to request reset link',
+      message: accepted
+          ? 'If an account exists, check your email for reset instructions.'
+          : AppMessage.friendlyError(userViewModel.error),
+      type: accepted ? MessageType.success : MessageType.error,
+    );
   }
 
   @override

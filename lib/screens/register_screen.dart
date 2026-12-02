@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
+import '../widgets/app_message.dart';
 import '../model/user_model.dart';
 import '../viewmodel/user_view_model.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/primary_button.dart';
 import 'login_screen.dart';
-import 'customer_discover.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -26,6 +26,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final addressController = TextEditingController();
   final formKey = GlobalKey<FormState>();
   int selectedRole = 0;
+  bool isSubmitting = false;
+  bool needsSignOut = false;
+
+  bool get isBusy => isSubmitting || context.read<UserViewModel>().loading;
 
   bool get isFormReady => firstNameController.text.trim().isNotEmpty &&
       lastNameController.text.trim().isNotEmpty &&
@@ -45,11 +49,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    AppMessage.show(context, title: 'Registration', message: message);
   }
 
   void goToLogin() {
-    if (context.read<UserViewModel>().loading) return;
+    if (isBusy || needsSignOut) return;
     if (Navigator.canPop(context)) {
       Navigator.pop(context);
     } else {
@@ -65,9 +69,57 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
+  // Firebase signs in new accounts automatically. Finish registration
+  // by signing out only AFTER the ViewModel has saved the user document.
+  Future<void> finishRegistration(UserViewModel userViewModel) async {
+    final signedOut = await userViewModel.signOut();
+    if (!mounted) return;
+
+    if (!signedOut) {
+      AppMessage.show(context,
+        title: 'Account created',
+        message: 'Your account is saved. Tap Finish registration to retry signing out.',
+        type: MessageType.error,
+      );
+      return;
+    }
+
+    formKey.currentState?.reset();
+    firstNameController.clear();
+    lastNameController.clear();
+    phoneController.clear();
+    emailController.clear();
+    passwordController.clear();
+    addressController.clear();
+
+    setState(() {
+      needsSignOut = false;
+      selectedRole = 0;
+    });
+
+    AppMessage.show(context,
+      title: 'Account created successfully',
+      message: 'You can now log in to your account.',
+      type: MessageType.success,
+    );
+    // No navigation. Stay on the Register screen.
+  }
+
   Future<void> createAccount() async {
     final userViewModel = context.read<UserViewModel>();
-    if (userViewModel.loading) return;
+    if (isBusy) return;
+
+    // If sign-out previously failed, do not create a duplicate account.
+    if (needsSignOut) {
+      setState(() => isSubmitting = true);
+      try {
+        await finishRegistration(userViewModel);
+      } finally {
+        if (mounted) setState(() => isSubmitting = false);
+      }
+      return;
+    }
+
     if (selectedRole != 0) {
       showMessage('Only Customer registration is connected right now.');
       return;
@@ -84,31 +136,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
       address: addressController.text.trim(),
     );
 
-    final success = await userViewModel.register(
-      emailController.text.trim(), passwordController.text, model,
-    );
-
-    if (!mounted) return;
-    if (success) {
-      Navigator.pushAndRemoveUntil(context,
-        MaterialPageRoute(builder: (_) => const CustomerDiscoverScreen()),
-            (route) => false,
+    setState(() => isSubmitting = true);
+    try {
+      final success = await userViewModel.register(
+        model.email, passwordController.text, model,
       );
-    } else {
-      showMessage(userViewModel.error ?? 'Registration failed');
+      if (!mounted) return;
+      if (!success) {
+        AppMessage.show(context,
+          title: 'Unable to create account',
+          message: AppMessage.friendlyError(userViewModel.error),
+          type: MessageType.error,
+        );
+        return;
+      }
+      setState(() => needsSignOut = true);
+      await finishRegistration(userViewModel);
+    } finally {
+      if (mounted) setState(() => isSubmitting = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final loading = context.watch<UserViewModel>().loading;
+    final loading = context.watch<UserViewModel>().loading || isSubmitting;
     return PopScope(
-      canPop: !loading,
+      canPop: !loading && !needsSignOut,
       child: AuthLayout(
         isRegister: true,
         selectedRole: selectedRole,
         onRoleChanged: (index) {
-          if (!loading) setState(() => selectedRole = index);
+          if (!loading && !needsSignOut) setState(() => selectedRole = index);
         },
         onSwitch: goToLogin,
         formKey: formKey,
@@ -169,13 +227,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           const SizedBox(height: 24),
           PrimaryButton(
-            label: loading ? 'Creating account...' : 'Create account',
+            label: loading ? (needsSignOut ? 'Finishing...' : 'Creating account...')
+                : needsSignOut ? 'Finish registration' : 'Create account',
             icon: Icons.login,
-            onPressed: isFormReady && !loading ? createAccount : null,
+            onPressed: !loading && (isFormReady || needsSignOut) ? createAccount : null,
           ),
           const SizedBox(height: 12),
           Center(child: TextButton(
-            onPressed: loading ? null : goToLogin,
+            onPressed: loading || needsSignOut ? null : goToLogin,
             child: const Text('Already have an account? Log in',
                 style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
           )),

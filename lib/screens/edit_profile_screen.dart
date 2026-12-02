@@ -7,6 +7,7 @@ import '../viewmodel/user_view_model.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../constants/app_colors.dart';
+import '../widgets/app_message.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/primary_button.dart';
 
@@ -121,17 +122,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       final bytes = await image.readAsBytes();
       if (!mounted) return;
       if (bytes.isEmpty || bytes.lengthInBytes > 384 * 1024) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Choose a valid photo smaller than 384 KB'),
-        ));
+        AppMessage.show(context, title: 'Photo not supported',
+            message: 'Choose a valid photo smaller than 384 KiB.', type: MessageType.error);
         return;
       }
       setState(() => selectedPhoto = bytes);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Could not select the photo. Please try again.'),
-      ));
+      AppMessage.show(context, title: 'Unable to select photo',
+          message: 'Please try again.', type: MessageType.error);
     } finally {
       if (mounted) setState(() => isPickingPhoto = false);
     }

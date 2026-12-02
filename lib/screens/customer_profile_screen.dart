@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
+import '../widgets/app_message.dart';
 import '../viewmodel/user_view_model.dart';
 import 'login_screen.dart';
 
@@ -58,9 +59,8 @@ class CustomerProfileScreen extends StatelessWidget {
       builder: (_) => const _AccountPasswordDialog(isDeleting: false),
     );
     if (confirmed == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Password updated successfully'),
-      ));
+      AppMessage.show(context, title: 'Password updated',
+          message: 'Your new password has been saved.', type: MessageType.success);
     }
   }
 
@@ -78,23 +78,116 @@ class CustomerProfileScreen extends StatelessWidget {
         MaterialPageRoute(builder: (_) => const LoginScreen()),
             (route) => false,
       );
+      AppMessage.show(
+        navigator.context,
+        title: 'Account deleted successfully',
+        message: 'Your account has been deleted.',
+        type: MessageType.success,
+      );
     }
   }
 
   Future<void> signOut(BuildContext context) async {
     final userViewModel = context.read<UserViewModel>();
     if (userViewModel.loading) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          icon: Center(
+            child: Container(
+              width: 54,
+              height: 54,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                LucideIcons.logOut,
+                size: 25,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+          title: const Text(
+            'Sign out?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: AppColors.text,
+              letterSpacing: -0.5,
+            ),
+          ),
+          content: const Text(
+            'Are you sure you want to sign out of your account?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.secondary,
+              height: 1.5,
+            ),
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.secondary,
+                side: const BorderSide(color: AppColors.border),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text('Sign out'),
+            ),
+          ],
+        );
+      },
+    );
+
+    // Cancel or dismiss: keep the current session.
+    if (!context.mounted || confirmed != true) return;
+    if (userViewModel.loading) return;
+
     final navigator = Navigator.of(context);
     final success = await userViewModel.signOut();
+
     if (success && navigator.mounted) {
       navigator.pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const LoginScreen()),
             (route) => false,
       );
+      AppMessage.show(
+        navigator.context,
+        title: 'Signed out successfully',
+        message: 'You have been signed out of your account.',
+        type: MessageType.success,
+      );
     } else if (!success && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(userViewModel.error ?? 'Unable to sign out'),
-      ));
+      AppMessage.show(
+        context,
+        title: 'Unable to sign out',
+        message: AppMessage.friendlyError(userViewModel.error),
+        type: MessageType.error,
+      );
     }
   }
 
@@ -330,7 +423,8 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
     if (success) {
       Navigator.pop(context, true);
     } else {
-      setState(() => submitError = userViewModel.error ?? 'Unable to complete request');
+      setState(() => submitError = AppMessage.friendlyError(
+          userViewModel.error, currentPassword: true));
     }
   }
 
@@ -428,7 +522,7 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
                 ),
                 if (submitError != null) ...[
                   const SizedBox(height: 12),
-                  Text(submitError!, style: const TextStyle(fontSize: 12, color: AppColors.danger)),
+                  AppMessage.inlineError(submitError!),
                 ],
               ]),
         ),
