@@ -56,7 +56,6 @@ class DefaultFirebaseOptions {
     projectId: 'kapaltime',
     storageBucket: 'kapaltime.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBCyr2t0aNyNtrUOaSCMXZ9f2VwpVKImsM',
     appId: '1:865034163386:ios:5982d964720ce85eb61e83',

@@ -1,6 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../model/user_model.dart';
+import '../viewmodel/user_view_model.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_images.dart';
@@ -13,39 +17,26 @@ import '../widgets/workplace_signin_sheet.dart';
 
 import 'edit_profile_screen.dart';
 import 'customer_profile_screen.dart';
+import 'login_screen.dart';
 
 class CustomerDiscoverScreen extends StatefulWidget {
   const CustomerDiscoverScreen({super.key});
 
   @override
-  State<CustomerDiscoverScreen> createState() => _CustomerDiscoverScreenState();
+  State<CustomerDiscoverScreen> createState() =>
+      _CustomerDiscoverScreenState();
 }
 
-class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
+class _CustomerDiscoverScreenState
+    extends State<CustomerDiscoverScreen> {
+
   final searchController = TextEditingController();
 
   int selectedIndex = 0;
 
-  String currentRole = 'Customer';
   String areaName = 'Camden';
-
-  // ---------------- Customer Information ----------------
-
-  String firstName = 'Bardan';
-  String lastName = 'Ali';
-  String email = 'bardan@email.com';
-  String phoneNumber = '07123 456789';
-  String address = '';
-
-  // Shared profile picture
-  Uint8List? profilePhoto;
-
   bool isEditingProfile = false;
-
-  // ---------------- Notification Preferences ----------------
-
-  bool appointmentReminders = true;
-  bool bookingChanges = true;
+  bool isSavingProfile = false;
 
   // ---------------- Temporary Shop Data ----------------
 
@@ -54,101 +45,183 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
   @override
   void dispose() {
     searchController.dispose();
-
     super.dispose();
   }
 
   // ---------------- Show Message ----------------
 
   void showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+      ),
+    );
   }
 
   // ---------------- Workspace Switching ----------------
 
   Future<void> openWorkspaceSwitcher() async {
+    if (context.read<UserViewModel>().loading) return;
     FocusScope.of(context).unfocus();
-
-    await WorkspaceSignInSheet.show(
-      context,
-
-      initialRole: currentRole,
-
-      onSuccess: (role, idOrEmail, password) {
-        if (!mounted) return;
-
-        setState(() {
-          currentRole = role;
-        });
-
-        showMessage('$role workspace selected (UI demo)');
-
-        // LATER:
-        // Authenticate credentials through backend.
-        // Verify role permissions.
-        // Navigate to the appropriate dashboard.
-      },
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      builder: (_) => WorkspaceSignInSheet(
+        initialRole: 'Customer',
+        onSuccess: (role, idOrEmail, password) {
+          if (!mounted) return;
+          showMessage(role == 'Customer'
+              ? 'Use Sign out to sign in with a different customer account.'
+              : '$role authentication is not connected yet.');
+        },
+      ),
     );
   }
 
   // ---------------- Profile Navigation ----------------
 
   void openEditProfile() {
-    setState(() {
-      isEditingProfile = true;
-    });
+    if (context.read<UserViewModel>().loading) return;
+    setState(() => isEditingProfile = true);
   }
 
   void closeEditProfile() {
+    if (isSavingProfile || context.read<UserViewModel>().loading) return;
     FocusScope.of(context).unfocus();
+    setState(() => isEditingProfile = false);
+  }
 
-    setState(() {
-      isEditingProfile = false;
-    });
+  Future<String?> askCurrentPassword() {
+    String password = '';
+    return showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirm your password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Enter your current password to change your email address.'),
+            const SizedBox(height: 16),
+            TextField(
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              onChanged: (value) => password = value,
+              decoration: const InputDecoration(labelText: 'Current password'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              if (password.isNotEmpty) Navigator.pop(dialogContext, password);
+            },
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
   }
 
   // ---------------- Save Profile ----------------
 
-  void saveProfile(
-    String newFirstName,
-    String newLastName,
-    String newEmail,
-    String newPhone,
-    String newAddress,
-    Uint8List? newProfilePhoto,
-  ) {
-    setState(() {
-      firstName = newFirstName;
-      lastName = newLastName;
-      email = newEmail;
-      phoneNumber = newPhone;
-      address = newAddress;
+  Future<void> saveProfile(
+      String newFirstName,
+      String newLastName,
+      String newEmail,
+      String newPhone,
+      String newAddress,
+      Uint8List? newProfilePhoto,
+      ) async {
+    final userViewModel = context.read<UserViewModel>();
+    final user = userViewModel.users;
+    if (user == null || userViewModel.loading || isSavingProfile) return;
+    if (newProfilePhoto != null && newProfilePhoto.lengthInBytes > 384 * 1024) {
+      showMessage('Please choose a smaller profile photo');
+      return;
+    }
 
-      // Save selected profile image
-      profilePhoto = newProfilePhoto;
+    setState(() => isSavingProfile = true);
+    bool emailChangeRequested = false;
+    try {
+      if (newEmail.toLowerCase() != user.email.toLowerCase()) {
+        final password = await askCurrentPassword();
+        if (!mounted || password == null) return;
+        final success = await userViewModel.requestEmailChange(
+          user.id, newEmail, password,
+        );
+        if (!mounted) return;
+        if (!success) {
+          showMessage(userViewModel.error ?? 'Unable to change email');
+          return;
+        }
+        emailChangeRequested = true;
+      }
 
-      // Return to profile screen
-      selectedIndex = 3;
-      isEditingProfile = false;
-    });
-
-    showMessage('Profile updated for this session');
+      final model = UserModel(
+        id: user.id,
+        firstName: newFirstName,
+        lastName: newLastName,
+        contact: newPhone,
+        email: user.email,
+        address: newAddress,
+        profilePhoto: newProfilePhoto,
+        appointmentReminders: user.appointmentReminders,
+        bookingChanges: user.bookingChanges,
+      );
+      final success = await userViewModel.editProfile(user.id, model);
+      if (!mounted) return;
+      if (success) {
+        setState(() {
+          selectedIndex = 3;
+          isEditingProfile = false;
+        });
+        showMessage(emailChangeRequested
+            ? 'Profile saved. Verify your new email, then sign in again.'
+            : 'Profile updated successfully');
+      } else {
+        final error = userViewModel.error ?? 'Unable to save profile';
+        showMessage(emailChangeRequested
+            ? '$error. Email verification was requested separately.' : error);
+      }
+    } finally {
+      if (mounted) setState(() => isSavingProfile = false);
+    }
   }
 
   // ---------------- Notification Actions ----------------
 
+  Future<void> updatePreferences({bool? reminders, bool? changes}) async {
+    final userViewModel = context.read<UserViewModel>();
+    final user = userViewModel.users;
+    if (user == null || userViewModel.loading || isSavingProfile) return;
+
+    final model = UserModel(
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      contact: user.contact,
+      email: user.email,
+      address: user.address,
+      profilePhoto: user.profilePhoto,
+      appointmentReminders: reminders ?? user.appointmentReminders,
+      bookingChanges: changes ?? user.bookingChanges,
+    );
+    final success = await userViewModel.editProfile(user.id, model);
+    if (!mounted) return;
+    if (!success) showMessage(userViewModel.error ?? 'Unable to save preferences');
+  }
+
   void updateAppointmentReminders(bool value) {
-    setState(() {
-      appointmentReminders = value;
-    });
+    updatePreferences(reminders: value);
   }
 
   void updateBookingChanges(bool value) {
-    setState(() {
-      bookingChanges = value;
-    });
+    updatePreferences(changes: value);
   }
 
   // ---------------- Favourite Action ----------------
@@ -162,6 +235,7 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
   // ---------------- Bottom Navigation ----------------
 
   void changeTab(int index) {
+    if (context.read<UserViewModel>().loading) return;
     FocusScope.of(context).unfocus();
 
     setState(() {
@@ -173,15 +247,56 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final userViewModel = context.watch<UserViewModel>();
+    final user = userViewModel.users;
+    if (user == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(
+          child: userViewModel.loading
+              ? const CircularProgressIndicator()
+              : TextButton(
+            onPressed: () async {
+              final navigator = Navigator.of(context);
+              final success = await userViewModel.signOut();
+              if (!mounted) return;
+              if (success) {
+                navigator.pushAndRemoveUntil(MaterialPageRoute(
+                    builder: (_) => const LoginScreen()), (route) => false);
+              } else {
+                showMessage(userViewModel.error ?? 'Unable to sign out');
+              }
+            },
+            child: const Text('Return to sign in'),
+          ),
+        ),
+      );
+    }
+
+    final firstName = user.firstName;
+    final lastName = user.lastName;
+    final email = user.email;
+    final phoneNumber = user.contact;
+    final address = user.address;
+    final profilePhoto = user.profilePhoto;
+    final appointmentReminders = user.appointmentReminders;
+    final bookingChanges = user.bookingChanges;
+
     final pages = [
       // Discover
-      Builder(builder: (context) => discoverPage(context)),
+      Builder(
+        builder: (context) => discoverPage(context),
+      ),
 
       // Map - Temporary
-      const Center(child: Text('Map')),
+      const Center(
+        child: Text('Map'),
+      ),
 
       // Bookings - Temporary
-      const Center(child: Text('Bookings')),
+      const Center(
+        child: Text('Bookings'),
+      ),
 
       // Customer Profile
       CustomerProfileScreen(
@@ -190,8 +305,6 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
         email: email,
         phoneNumber: phoneNumber,
         address: address,
-
-        // Pass saved profile picture
         profilePhoto: profilePhoto,
 
         onEditProfile: openEditProfile,
@@ -207,50 +320,55 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
     ];
 
     return PopScope(
-      canPop: !isEditingProfile,
+      canPop: !isEditingProfile && !userViewModel.loading,
 
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && isEditingProfile) {
+        if (!didPop && isEditingProfile && !isSavingProfile && !userViewModel.loading) {
           closeEditProfile();
         }
       },
 
       child: Scaffold(
-        // Floating glass navbar
+        // Allows content to appear behind the glass navbar
         extendBody: !isEditingProfile,
 
-        backgroundColor: isEditingProfile || selectedIndex == 3
+        backgroundColor:
+        isEditingProfile || selectedIndex == 3
             ? AppColors.background
             : AppColors.surface,
 
         // Hide bottom navbar on Edit Profile
         bottomNavigationBar: isEditingProfile
             ? null
-            : CustomBottomNav(currentIndex: selectedIndex, onTap: changeTab),
+            : CustomBottomNav(
+          currentIndex: selectedIndex,
+          onTap: changeTab,
+        ),
 
         body: SafeArea(
+          // Floating navbar handles the bottom safe area
           bottom: isEditingProfile,
 
           child: Column(
             children: [
-              // Logo-only top navbar
+              // Shared logo-only top navbar
               const CustomAppBar(),
 
+              // Current page
               Expanded(
                 child: isEditingProfile
                     ? EditProfileScreen(
-                        firstName: firstName,
-                        lastName: lastName,
-                        email: email,
-                        phoneNumber: phoneNumber,
-                        address: address,
+                  firstName: firstName,
+                  lastName: lastName,
+                  email: email,
+                  phoneNumber: phoneNumber,
+                  address: address,
+                  profilePhoto: profilePhoto,
 
-                        // Pass current profile picture
-                        profilePhoto: profilePhoto,
-
-                        onBack: closeEditProfile,
-                        onSave: saveProfile,
-                      )
+                  onBack: closeEditProfile,
+                  saving: isSavingProfile,
+                  onSave: saveProfile,
+                )
                     : pages[selectedIndex],
               ),
             ],
@@ -263,12 +381,19 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
   // ---------------- Discover Page ----------------
 
   Widget discoverPage(BuildContext context) {
-    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final bottomPadding =
+        MediaQuery.paddingOf(context).bottom;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(15, 15, 15, 15 + bottomPadding),
+      padding: EdgeInsets.fromLTRB(
+        15,
+        15,
+        15,
+        15 + bottomPadding,
+      ),
 
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      keyboardDismissBehavior:
+      ScrollViewKeyboardDismissBehavior.onDrag,
 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -281,7 +406,8 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
             children: [
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
 
                   children: [
                     Text(
@@ -315,8 +441,10 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
               circleButton(
                 Icons.notifications_none,
 
-                () {
-                  showMessage('Notifications are coming soon');
+                    () {
+                  showMessage(
+                    'Notifications are coming soon',
+                  );
                 },
 
                 tooltip: 'Notifications',
@@ -327,17 +455,20 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
 
           const SizedBox(height: 16),
 
+          // Search bar
           searchRow(),
 
           const SizedBox(height: 16),
 
+          // Face scan banner
           faceScanBanner(),
 
           const SizedBox(height: 24),
 
           // Nearby shops heading
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment:
+            MainAxisAlignment.spaceBetween,
 
             children: [
               const Text(
@@ -353,9 +484,14 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
               TextButton.icon(
                 onPressed: () => changeTab(1),
 
-                style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                ),
 
-                icon: const Icon(Icons.map_outlined, size: 18),
+                icon: const Icon(
+                  Icons.map_outlined,
+                  size: 18,
+                ),
 
                 label: const Text('Map'),
               ),
@@ -364,6 +500,7 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
 
           const SizedBox(height: 12),
 
+          // Shops
           shopList(),
         ],
       ),
@@ -388,7 +525,10 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
             decoration: InputDecoration(
               hintText: 'Shop or area',
 
-              prefixIcon: const Icon(Icons.search, color: AppColors.secondary),
+              prefixIcon: const Icon(
+                Icons.search,
+                color: AppColors.secondary,
+              ),
 
               filled: true,
               fillColor: AppColors.muted,
@@ -401,7 +541,9 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
 
-                borderSide: const BorderSide(color: AppColors.primary),
+                borderSide: const BorderSide(
+                  color: AppColors.primary,
+                ),
               ),
             ),
           ),
@@ -409,9 +551,15 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
 
         const SizedBox(width: 10),
 
-        circleButton(Icons.tune, () {
-          showMessage('Filters are coming soon');
-        }, tooltip: 'Filters'),
+        circleButton(
+          Icons.tune,
+
+              () {
+            showMessage('Filters are coming soon');
+          },
+
+          tooltip: 'Filters',
+        ),
       ],
     );
   }
@@ -419,11 +567,11 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
   // ---------------- Reusable Circular Button ----------------
 
   Widget circleButton(
-    IconData icon,
-    VoidCallback onTap, {
-    required String tooltip,
-    bool showBadge = false,
-  }) {
+      IconData icon,
+      VoidCallback onTap, {
+        required String tooltip,
+        bool showBadge = false,
+      }) {
     return Stack(
       children: [
         Container(
@@ -434,14 +582,19 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
             shape: BoxShape.circle,
             color: AppColors.surface,
 
-            border: Border.all(color: AppColors.border),
+            border: Border.all(
+              color: AppColors.border,
+            ),
           ),
 
           child: IconButton(
             tooltip: tooltip,
             onPressed: onTap,
 
-            icon: Icon(icon, color: AppColors.text),
+            icon: Icon(
+              icon,
+              color: AppColors.text,
+            ),
           ),
         ),
 
@@ -451,7 +604,10 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
             right: 13,
 
             child: IgnorePointer(
-              child: CircleAvatar(radius: 4, backgroundColor: AppColors.danger),
+              child: CircleAvatar(
+                radius: 4,
+                backgroundColor: AppColors.danger,
+              ),
             ),
           ),
       ],
@@ -494,7 +650,8 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
 
             const Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment:
+                CrossAxisAlignment.start,
 
                 children: [
                   Text(
@@ -509,13 +666,18 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
                   Text(
                     'Try a private face scan',
 
-                    style: TextStyle(color: AppColors.secondary),
+                    style: TextStyle(
+                      color: AppColors.secondary,
+                    ),
                   ),
                 ],
               ),
             ),
 
-            const Icon(Icons.chevron_right, color: AppColors.text),
+            const Icon(
+              Icons.chevron_right,
+              color: AppColors.text,
+            ),
           ],
         ),
       ),
@@ -525,7 +687,8 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
   // ---------------- Shop List ----------------
 
   Widget shopList() {
-    final query = searchController.text.trim().toLowerCase();
+    final query =
+    searchController.text.trim().toLowerCase();
 
     final filtered = shops.where((shop) {
       return shop.name.toLowerCase().contains(query) ||
@@ -536,7 +699,9 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
       return const Padding(
         padding: EdgeInsets.all(24),
 
-        child: Center(child: Text('No shops found')),
+        child: Center(
+          child: Text('No shops found'),
+        ),
       );
     }
 
@@ -547,7 +712,9 @@ class _CustomerDiscoverScreenState extends State<CustomerDiscoverScreen> {
             shop: shop,
 
             onTap: () {
-              showMessage('${shop.name} details are coming soon');
+              showMessage(
+                '${shop.name} details are coming soon',
+              );
             },
 
             onFavouriteTap: () {
