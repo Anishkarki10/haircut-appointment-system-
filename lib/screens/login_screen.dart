@@ -9,6 +9,7 @@ import '../widgets/social_media_card.dart';
 
 import 'register_screen.dart';
 import 'customer_discover.dart';
+import '../search_barber_shops_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -63,6 +64,14 @@ class _LoginScreenState extends State<LoginScreen> {
         context,
         MaterialPageRoute(
           builder: (_) => const CustomerDiscoverScreen(),
+        ),
+      );
+    } else if (selectedRole == 1) {
+      // Open Search Barber Shops screen when logging in as Barber
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const SearchBarberShopsScreen(),
         ),
       );
     } else {
