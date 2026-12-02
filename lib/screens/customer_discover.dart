@@ -1,6 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../model/user_model.dart';
+import '../viewmodel/user_view_model.dart';
 
 import '../constants/app_colors.dart';
+import '../widgets/app_message.dart';
 import '../constants/app_images.dart';
 
 import '../widgets/custom_appbar.dart';
@@ -11,6 +18,7 @@ import '../widgets/workplace_signin_sheet.dart';
 
 import 'edit_profile_screen.dart';
 import 'customer_profile_screen.dart';
+import 'login_screen.dart';
 
 class CustomerDiscoverScreen extends StatefulWidget {
   const CustomerDiscoverScreen({super.key});
@@ -22,26 +30,14 @@ class CustomerDiscoverScreen extends StatefulWidget {
 
 class _CustomerDiscoverScreenState
     extends State<CustomerDiscoverScreen> {
+
   final searchController = TextEditingController();
 
   int selectedIndex = 0;
 
-  String currentRole = 'Customer';
   String areaName = 'Camden';
-
-  // ---------------- Customer Information ----------------
-
-  String firstName = 'Bardan';
-  String lastName = 'Ali';
-  String email = 'bardan@email.com';
-  String phoneNumber = '07123 456789';
-
   bool isEditingProfile = false;
-
-  // ---------------- Notification Preferences ----------------
-
-  bool appointmentReminders = true;
-  bool bookingChanges = true;
+  bool isSavingProfile = false;
 
   // ---------------- Temporary Shop Data ----------------
 
@@ -55,91 +51,182 @@ class _CustomerDiscoverScreenState
 
   // ---------------- Show Message ----------------
 
-  void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-      ),
-    );
+  void showMessage(String message, {
+    String title = 'KapalTime',
+    MessageType type = MessageType.info,
+  }) {
+    AppMessage.show(context, title: title, message: message, type: type);
   }
 
-  // ---------------- Reusable Workspace Switching ----------------
+  // ---------------- Workspace Switching ----------------
 
   Future<void> openWorkspaceSwitcher() async {
+    if (context.read<UserViewModel>().loading) return;
     FocusScope.of(context).unfocus();
-
-    await WorkspaceSignInSheet.show(
-      context,
-
-      initialRole: currentRole,
-
-      onSuccess: (role, idOrEmail, password) {
-        if (!mounted) return;
-
-        setState(() {
-          currentRole = role;
-        });
-
-        showMessage(
-          '$role workspace selected (UI demo)',
-        );
-
-        // LATER:
-        // Authenticate credentials using backend.
-        // Verify the user's role and permissions.
-        // Navigate to the appropriate dashboard.
-      },
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      builder: (_) => WorkspaceSignInSheet(
+        initialRole: 'Customer',
+        onSuccess: (role, idOrEmail, password) {
+          if (!mounted) return;
+          showMessage(role == 'Customer'
+              ? 'Use Sign out to sign in with a different customer account.'
+              : '$role authentication is not connected yet.');
+        },
+      ),
     );
   }
 
   // ---------------- Profile Navigation ----------------
 
   void openEditProfile() {
-    setState(() {
-      isEditingProfile = true;
-    });
+    if (context.read<UserViewModel>().loading) return;
+    setState(() => isEditingProfile = true);
   }
 
   void closeEditProfile() {
+    if (isSavingProfile || context.read<UserViewModel>().loading) return;
     FocusScope.of(context).unfocus();
+    setState(() => isEditingProfile = false);
+  }
 
-    setState(() {
-      isEditingProfile = false;
-    });
+  Future<String?> askCurrentPassword() {
+    String password = '';
+    return showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirm your password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Enter your current password to change your email address.'),
+            const SizedBox(height: 16),
+            TextField(
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              onChanged: (value) => password = value,
+              decoration: const InputDecoration(labelText: 'Current password'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              if (password.isNotEmpty) Navigator.pop(dialogContext, password);
+            },
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
   }
 
   // ---------------- Save Profile ----------------
 
-  void saveProfile(
+  Future<void> saveProfile(
       String newFirstName,
       String newLastName,
       String newEmail,
       String newPhone,
-      ) {
-    setState(() {
-      firstName = newFirstName;
-      lastName = newLastName;
-      email = newEmail;
-      phoneNumber = newPhone;
+      String newAddress,
+      Uint8List? newProfilePhoto,
+      ) async {
+    final userViewModel = context.read<UserViewModel>();
+    final user = userViewModel.users;
+    if (user == null || userViewModel.loading || isSavingProfile) return;
+    if (newProfilePhoto != null && newProfilePhoto.lengthInBytes > 384 * 1024) {
+      showMessage('Please choose a smaller profile photo.',
+          title: 'Photo too large', type: MessageType.error);
+      return;
+    }
 
-      isEditingProfile = false;
-    });
+    setState(() => isSavingProfile = true);
+    bool emailChangeRequested = false;
+    try {
+      if (newEmail.toLowerCase() != user.email.toLowerCase()) {
+        final password = await askCurrentPassword();
+        if (!mounted || password == null) return;
+        final success = await userViewModel.requestEmailChange(
+          user.id, newEmail, password,
+        );
+        if (!mounted) return;
+        if (!success) {
+          showMessage(AppMessage.friendlyError(userViewModel.error, currentPassword: true),
+              title: 'Unable to change email', type: MessageType.error);
+          return;
+        }
+        emailChangeRequested = true;
+      }
 
-    showMessage('Profile updated for this session');
+      final model = UserModel(
+        id: user.id,
+        firstName: newFirstName,
+        lastName: newLastName,
+        contact: newPhone,
+        email: user.email,
+        address: newAddress,
+        profilePhoto: newProfilePhoto,
+        appointmentReminders: user.appointmentReminders,
+        bookingChanges: user.bookingChanges,
+      );
+      final success = await userViewModel.editProfile(user.id, model);
+      if (!mounted) return;
+      if (success) {
+        setState(() {
+          selectedIndex = 3;
+          isEditingProfile = false;
+        });
+        showMessage(emailChangeRequested
+            ? 'Profile saved. Verify your new email, then sign in again.'
+            : 'Your changes have been saved.',
+            title: 'Profile updated', type: MessageType.success);
+      } else {
+        final error = AppMessage.friendlyError(userViewModel.error);
+        showMessage(emailChangeRequested
+            ? '$error Email verification was requested separately.' : error,
+            title: 'Unable to save profile', type: MessageType.error);
+      }
+    } finally {
+      if (mounted) setState(() => isSavingProfile = false);
+    }
   }
 
   // ---------------- Notification Actions ----------------
 
+  Future<void> updatePreferences({bool? reminders, bool? changes}) async {
+    final userViewModel = context.read<UserViewModel>();
+    final user = userViewModel.users;
+    if (user == null || userViewModel.loading || isSavingProfile) return;
+
+    final model = UserModel(
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      contact: user.contact,
+      email: user.email,
+      address: user.address,
+      profilePhoto: user.profilePhoto,
+      appointmentReminders: reminders ?? user.appointmentReminders,
+      bookingChanges: changes ?? user.bookingChanges,
+    );
+    final success = await userViewModel.editProfile(user.id, model);
+    if (!mounted) return;
+    if (!success) showMessage(AppMessage.friendlyError(userViewModel.error),
+        title: 'Unable to save preferences', type: MessageType.error);
+  }
+
   void updateAppointmentReminders(bool value) {
-    setState(() {
-      appointmentReminders = value;
-    });
+    updatePreferences(reminders: value);
   }
 
   void updateBookingChanges(bool value) {
-    setState(() {
-      bookingChanges = value;
-    });
+    updatePreferences(changes: value);
   }
 
   // ---------------- Favourite Action ----------------
@@ -150,13 +237,62 @@ class _CustomerDiscoverScreenState
     });
   }
 
+  // ---------------- Bottom Navigation ----------------
+
+  void changeTab(int index) {
+    if (context.read<UserViewModel>().loading) return;
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      selectedIndex = index;
+    });
+  }
+
   // ---------------- Main UI ----------------
 
   @override
   Widget build(BuildContext context) {
+    final userViewModel = context.watch<UserViewModel>();
+    final user = userViewModel.users;
+    if (user == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(
+          child: userViewModel.loading
+              ? const CircularProgressIndicator()
+              : TextButton(
+            onPressed: () async {
+              final navigator = Navigator.of(context);
+              final success = await userViewModel.signOut();
+              if (!mounted) return;
+              if (success) {
+                navigator.pushAndRemoveUntil(MaterialPageRoute(
+                    builder: (_) => const LoginScreen()), (route) => false);
+              } else {
+                showMessage(AppMessage.friendlyError(userViewModel.error),
+                    title: 'Unable to sign out', type: MessageType.error);
+              }
+            },
+            child: const Text('Return to sign in'),
+          ),
+        ),
+      );
+    }
+
+    final firstName = user.firstName;
+    final lastName = user.lastName;
+    final email = user.email;
+    final phoneNumber = user.contact;
+    final address = user.address;
+    final profilePhoto = user.profilePhoto;
+    final appointmentReminders = user.appointmentReminders;
+    final bookingChanges = user.bookingChanges;
+
     final pages = [
       // Discover
-      discoverPage(),
+      Builder(
+        builder: (context) => discoverPage(context),
+      ),
 
       // Map - Temporary
       const Center(
@@ -174,6 +310,8 @@ class _CustomerDiscoverScreenState
         lastName: lastName,
         email: email,
         phoneNumber: phoneNumber,
+        address: address,
+        profilePhoto: profilePhoto,
 
         onEditProfile: openEditProfile,
 
@@ -188,39 +326,38 @@ class _CustomerDiscoverScreenState
     ];
 
     return PopScope(
-      canPop: !isEditingProfile,
+      canPop: !isEditingProfile && !userViewModel.loading,
 
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && isEditingProfile) {
+        if (!didPop && isEditingProfile && !isSavingProfile && !userViewModel.loading) {
           closeEditProfile();
         }
       },
 
       child: Scaffold(
+        // Allows content to appear behind the glass navbar
+        extendBody: !isEditingProfile,
+
         backgroundColor:
         isEditingProfile || selectedIndex == 3
             ? AppColors.background
             : AppColors.surface,
 
-        // Hide bottom navbar while editing profile
+        // Hide bottom navbar on Edit Profile
         bottomNavigationBar: isEditingProfile
             ? null
             : CustomBottomNav(
           currentIndex: selectedIndex,
-
-          onTap: (index) {
-            FocusScope.of(context).unfocus();
-
-            setState(() {
-              selectedIndex = index;
-            });
-          },
+          onTap: changeTab,
         ),
 
         body: SafeArea(
+          // Floating navbar handles the bottom safe area
+          bottom: isEditingProfile,
+
           child: Column(
             children: [
-              // Shared logo-only navbar
+              // Shared logo-only top navbar
               const CustomAppBar(),
 
               // Current page
@@ -231,8 +368,11 @@ class _CustomerDiscoverScreenState
                   lastName: lastName,
                   email: email,
                   phoneNumber: phoneNumber,
+                  address: address,
+                  profilePhoto: profilePhoto,
 
                   onBack: closeEditProfile,
+                  saving: isSavingProfile,
                   onSave: saveProfile,
                 )
                     : pages[selectedIndex],
@@ -246,9 +386,17 @@ class _CustomerDiscoverScreenState
 
   // ---------------- Discover Page ----------------
 
-  Widget discoverPage() {
+  Widget discoverPage(BuildContext context) {
+    final bottomPadding =
+        MediaQuery.paddingOf(context).bottom;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(15),
+      padding: EdgeInsets.fromLTRB(
+        15,
+        15,
+        15,
+        15 + bottomPadding,
+      ),
 
       keyboardDismissBehavior:
       ScrollViewKeyboardDismissBehavior.onDrag,
@@ -318,7 +466,7 @@ class _CustomerDiscoverScreenState
 
           const SizedBox(height: 16),
 
-          // Face scan
+          // Face scan banner
           faceScanBanner(),
 
           const SizedBox(height: 24),
@@ -340,13 +488,7 @@ class _CustomerDiscoverScreenState
               ),
 
               TextButton.icon(
-                onPressed: () {
-                  FocusScope.of(context).unfocus();
-
-                  setState(() {
-                    selectedIndex = 1;
-                  });
-                },
+                onPressed: () => changeTab(1),
 
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.primary,

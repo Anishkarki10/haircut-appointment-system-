@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "865034163386",
+    "project_id": "kapaltime",
+    "storage_bucket": "kapaltime.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:865034163386:android:bd2f4ef3918ca3f0b61e83",
+        "android_client_info": {
+          "package_name": "com.example.haircut_appointment_booking_system"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA-AVcTQsWLURIs1mgoWM2xBb-J29S9qSk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

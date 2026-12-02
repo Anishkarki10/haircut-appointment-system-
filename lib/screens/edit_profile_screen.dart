@@ -1,7 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import '../viewmodel/user_view_model.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../constants/app_colors.dart';
+import '../widgets/app_message.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/primary_button.dart';
 
@@ -12,6 +18,9 @@ class EditProfileScreen extends StatefulWidget {
     required this.lastName,
     required this.email,
     required this.phoneNumber,
+    required this.address,
+    required this.profilePhoto,
+    this.saving = false,
     required this.onBack,
     required this.onSave,
   });
@@ -20,14 +29,19 @@ class EditProfileScreen extends StatefulWidget {
   final String lastName;
   final String email;
   final String phoneNumber;
+  final String address;
+  final Uint8List? profilePhoto;
+  final bool saving;
 
   final VoidCallback onBack;
 
-  final void Function(
+  final Future<void> Function(
       String firstName,
       String lastName,
       String email,
       String phone,
+      String address,
+      Uint8List? profilePhoto,
       ) onSave;
 
   @override
@@ -40,6 +54,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final lastNameController = TextEditingController();
   final emailController = TextEditingController();
   final phoneController = TextEditingController();
+  final addressController = TextEditingController();
+  final ImagePicker imagePicker = ImagePicker();
+  Uint8List? selectedPhoto;
+  bool isPickingPhoto = false;
+
+  bool get isBusy => widget.saving || isPickingPhoto || context.read<UserViewModel>().loading;
 
   final formKey = GlobalKey<FormState>();
 
@@ -51,6 +71,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     lastNameController.text = widget.lastName;
     emailController.text = widget.email;
     phoneController.text = widget.phoneNumber;
+    addressController.text = widget.address;
+    selectedPhoto = widget.profilePhoto;
   }
 
   @override
@@ -59,6 +81,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     lastNameController.dispose();
     emailController.dispose();
     phoneController.dispose();
+    addressController.dispose();
 
     super.dispose();
   }
@@ -84,25 +107,96 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         : initials.toUpperCase();
   }
 
-  void changePhoto() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Change photo is coming soon'),
-      ),
-    );
+  Future<void> pickProfilePhoto() async {
+    if (isBusy) return;
+    setState(() => isPickingPhoto = true);
+    try {
+      final image = await imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 70,
+        requestFullMetadata: false,
+      );
+      if (image == null) return;
+      final bytes = await image.readAsBytes();
+      if (!mounted) return;
+      if (bytes.isEmpty || bytes.lengthInBytes > 384 * 1024) {
+        AppMessage.show(context, title: 'Photo not supported',
+            message: 'Choose a valid photo smaller than 384 KiB.', type: MessageType.error);
+        return;
+      }
+      setState(() => selectedPhoto = bytes);
+    } catch (e) {
+      if (!mounted) return;
+      AppMessage.show(context, title: 'Unable to select photo',
+          message: 'Please try again.', type: MessageType.error);
+    } finally {
+      if (mounted) setState(() => isPickingPhoto = false);
+    }
   }
 
-  void saveChanges() {
-    if (!formKey.currentState!.validate()) return;
-
+  Future<void> changePhoto() async {
+    if (isBusy) return;
     FocusScope.of(context).unfocus();
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Profile photo', style: TextStyle(
+                  fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text)),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: const Icon(LucideIcons.image, color: AppColors.primary),
+                title: const Text('Choose from gallery'),
+                onTap: () => Navigator.pop(sheetContext, 'gallery'),
+              ),
+              if (selectedPhoto != null)
+                ListTile(
+                  leading: const Icon(LucideIcons.trash2, color: AppColors.danger),
+                  title: const Text('Remove photo', style: TextStyle(color: AppColors.danger)),
+                  onTap: () => Navigator.pop(sheetContext, 'remove'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'remove') {
+      setState(() => selectedPhoto = null);
+    } else if (action == 'gallery') {
+      await pickProfilePhoto();
+    }
+  }
 
-    widget.onSave(
+  Future<void> saveChanges() async {
+    if (isBusy) return;
+    if (!(formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
+    await widget.onSave(
       firstNameController.text.trim(),
       lastNameController.text.trim(),
       emailController.text.trim(),
       phoneController.text.trim(),
+      addressController.text.trim(),
+      selectedPhoto,
     );
+  }
+
+  String? validateName(String? value) {
+    final error = FieldValidators.requiredField(value);
+    if (error != null) return error;
+    return value!.trim().length > 80 ? 'Use at most 80 characters' : null;
   }
 
   // ---------------- Page Header ----------------
@@ -124,7 +218,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
 
           child: IconButton(
-            onPressed: widget.onBack,
+            onPressed: isBusy ? null : widget.onBack,
             tooltip: 'Back',
             padding: EdgeInsets.zero,
 
@@ -177,6 +271,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           CircleAvatar(
             radius: 30,
             backgroundColor: AppColors.avatar,
+            foregroundImage: selectedPhoto == null ? null : MemoryImage(selectedPhoto!),
 
             child: Text(
               getInitials(),
@@ -232,7 +327,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             height: 40,
 
             child: OutlinedButton(
-              onPressed: changePhoto,
+              onPressed: isBusy ? null : changePhoto,
 
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.text,
@@ -256,8 +351,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
               ),
 
-              child: const Text(
-                'Change',
+              child: Text(
+                isPickingPhoto ? 'Loading...' : 'Change',
 
                 style: TextStyle(
                   fontFamily: 'Inter',
@@ -289,7 +384,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             textCapitalization:
             TextCapitalization.words,
 
-            validator: FieldValidators.requiredField,
+            validator: validateName,
 
             onChanged: (_) {
               setState(() {});
@@ -309,7 +404,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             textCapitalization:
             TextCapitalization.words,
 
-            validator: FieldValidators.requiredField,
+            validator: validateName,
 
             onChanged: (_) {
               setState(() {});
@@ -324,6 +419,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final loading = context.watch<UserViewModel>().loading || widget.saving;
     return ColoredBox(
       color: AppColors.background,
 
@@ -406,19 +502,30 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 icon: LucideIcons.phone,
 
                 keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.done,
-
-                validator: FieldValidators.phone,
-
-                onSubmitted: (_) => saveChanges(),
+                textInputAction: TextInputAction.next,
+                validator: (value) => (value ?? '').trim().length > 30
+                    ? 'Phone number is too long' : FieldValidators.phone(value),
               ),
 
+              const SizedBox(height: 18),
+              CustomTextField(
+                label: 'Address (optional)',
+                controller: addressController,
+                icon: LucideIcons.mapPin,
+                hintText: 'Enter your address',
+                keyboardType: TextInputType.streetAddress,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.done,
+                validator: (value) => (value ?? '').trim().length > 500
+                    ? 'Use at most 500 characters' : null,
+                onSubmitted: (_) => saveChanges(),
+              ),
               const SizedBox(height: 26),
 
               // Save changes
               PrimaryButton(
-                label: 'Save changes',
-                onPressed: saveChanges,
+                label: loading ? 'Saving changes...' : 'Save changes',
+                onPressed: loading || isPickingPhoto ? null : saveChanges,
                 height: 50,
                 fontSize: 16,
                 softShadow: true,
