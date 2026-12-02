@@ -1,6 +1,5 @@
-
-import 'dart:async';
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -14,13 +13,11 @@ class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
 
   late AnimationController _controller;
-  late Animation<double> _fade;
-  late Animation<double> _scale;
-  late Animation<Offset> _slide;
+  late Animation<double> _fadeAnimation;
+  late Animation<double> _scaleAnimation;
 
-  static const Color green = Color(0xFF075B46);
-  static const Color darkGreen = Color(0xFF043D31);
-  static const Color cream = Color(0xFFF8FAF7);
+  static const Color primaryGreen = Color(0xFF075B46);
+  static const Color lightGreen = Color(0xFFE8F3EF);
 
   @override
   void initState() {
@@ -28,16 +25,16 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1200),
     );
 
-    _fade = CurvedAnimation(
+    _fadeAnimation = CurvedAnimation(
       parent: _controller,
-      curve: Curves.easeInOut,
+      curve: Curves.easeIn,
     );
 
-    _scale = Tween<double>(
-      begin: 0.7,
+    _scaleAnimation = Tween<double>(
+      begin: 0.75,
       end: 1.0,
     ).animate(
       CurvedAnimation(
@@ -46,33 +43,15 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     );
 
-    _slide = Tween<Offset>(
-      begin: const Offset(0, 0.25),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeOutCubic,
-      ),
-    );
-
     _controller.forward();
 
-    Timer(const Duration(seconds: 4), () {
+    Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
 
       Navigator.pushReplacement(
         context,
-        PageRouteBuilder(
-          pageBuilder: (_, animation, secondaryAnimation) =>
-          const LoginScreen(),
-          transitionsBuilder: (_, animation, secondaryAnimation, child) {
-            return FadeTransition(
-              opacity: animation,
-              child: child,
-            );
-          },
-          transitionDuration: const Duration(milliseconds: 700),
+        MaterialPageRoute(
+          builder: (context) => const LoginScreen(),
         ),
       );
     });
@@ -87,177 +66,127 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: cream,
+      backgroundColor: Colors.white,
       body: Stack(
         children: [
 
-          // Background decoration
+          // Decorative background circles
           Positioned(
-            top: -130,
+            top: -100,
             right: -100,
             child: Container(
-              height: 300,
-              width: 300,
+              height: 260,
+              width: 260,
               decoration: BoxDecoration(
+                color: lightGreen.withOpacity(0.65),
                 shape: BoxShape.circle,
-                color: green.withOpacity(0.045),
               ),
             ),
           ),
 
           Positioned(
-            bottom: -150,
+            bottom: -120,
             left: -100,
             child: Container(
-              height: 350,
-              width: 350,
+              height: 280,
+              width: 280,
               decoration: BoxDecoration(
+                color: lightGreen.withOpacity(0.65),
                 shape: BoxShape.circle,
-                color: green.withOpacity(0.05),
               ),
             ),
           ),
 
-          SafeArea(
-            child: Column(
-              children: [
+          // Main content
+          Center(
+            child: FadeTransition(
+              opacity: _fadeAnimation,
+              child: ScaleTransition(
+                scale: _scaleAnimation,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
 
-                const Spacer(flex: 2),
-
-                // Logo animation
-                FadeTransition(
-                  opacity: _fade,
-                  child: ScaleTransition(
-                    scale: _scale,
-                    child: Container(
-                      height: 220,
-                      width: 220,
+                    // App logo
+                    Container(
+                      height: 190,
+                      width: 190,
+                      padding: const EdgeInsets.all(15),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(55),
-                        border: Border.all(
-                          color: green.withOpacity(0.08),
-                          width: 1,
-                        ),
+                        borderRadius: BorderRadius.circular(35),
                         boxShadow: [
                           BoxShadow(
-                            color: darkGreen.withOpacity(0.10),
-                            blurRadius: 45,
+                            color: primaryGreen.withOpacity(0.12),
+                            blurRadius: 30,
                             spreadRadius: 2,
-                            offset: const Offset(0, 20),
+                            offset: const Offset(0, 10),
                           ),
                         ],
                       ),
-                      padding: const EdgeInsets.all(22),
                       child: Image.asset(
                         'assets/images/kapal_time_logo.png',
                         fit: BoxFit.contain,
                       ),
                     ),
-                  ),
-                ),
 
-                const SizedBox(height: 42),
+                    const SizedBox(height: 35),
 
-                // App branding
-                FadeTransition(
-                  opacity: _fade,
-                  child: SlideTransition(
-                    position: _slide,
-                    child: Column(
-                      children: [
-
-                        const Text(
-                          'KAPAL TIME',
-                          style: TextStyle(
-                            color: darkGreen,
-                            fontSize: 34,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 5,
-                          ),
-                        ),
-
-                        const SizedBox(height: 13),
-
-                        Container(
-                          height: 2,
-                          width: 48,
-                          decoration: BoxDecoration(
-                            color: green,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-
-                        const SizedBox(height: 18),
-
-                        const Text(
-                          'YOUR STYLE. YOUR TIME.',
-                          style: TextStyle(
-                            color: green,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 3,
-                          ),
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        Text(
-                          'The art of looking sharp.',
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontSize: 14,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
+                    // App name
+                    const Text(
+                      'KAPAL TIME',
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 3,
+                        color: primaryGreen,
+                      ),
                     ),
+
+                    const SizedBox(height: 10),
+
+                    // Tagline
+                    const Text(
+                      'Your Style, Your Time.',
+                      style: TextStyle(
+                        fontSize: 15,
+                        letterSpacing: 1,
+                        color: Colors.black54,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Bottom loading section
+          Positioned(
+            bottom: 55,
+            left: 0,
+            right: 0,
+            child: Column(
+              children: [
+
+                const SizedBox(
+                  height: 25,
+                  width: 25,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: primaryGreen,
                   ),
                 ),
 
-                const Spacer(flex: 2),
+                const SizedBox(height: 18),
 
-                // Bottom loading section
-                FadeTransition(
-                  opacity: _fade,
-                  child: Column(
-                    children: [
-
-                      const SizedBox(
-                        height: 24,
-                        width: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: green,
-                        ),
-                      ),
-
-                      const SizedBox(height: 18),
-
-                      Text(
-                        'CRAFTING YOUR EXPERIENCE',
-                        style: TextStyle(
-                          fontSize: 9,
-                          color: green.withOpacity(0.7),
-                          letterSpacing: 2.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-
-                      const SizedBox(height: 35),
-
-                      Text(
-                        'MADE FOR YOUR STYLE',
-                        style: TextStyle(
-                          fontSize: 9,
-                          letterSpacing: 2,
-                          color: Colors.grey.shade500,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-
-                      const SizedBox(height: 18),
-                    ],
+                Text(
+                  'PREPARING YOUR EXPERIENCE',
+                  style: TextStyle(
+                    fontSize: 10,
+                    letterSpacing: 2,
+                    fontWeight: FontWeight.w600,
+                    color: primaryGreen.withOpacity(0.65),
                   ),
                 ),
               ],
