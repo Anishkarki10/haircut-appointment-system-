@@ -482,7 +482,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               const SizedBox(height: 18),
 
               // Email
-              CustomTextField(
+              if (context.watch<UserViewModel>().hasGoogle)
+                TextFormField(
+                  controller: emailController,
+                  readOnly: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Email (Google account)',
+                    prefixIcon: Icon(LucideIcons.mail),
+                    helperText: 'Managed by your Google-linked account',
+                    border: OutlineInputBorder(),
+                  ),
+                )
+              else CustomTextField(
                 label: 'Email',
                 controller: emailController,
                 icon: LucideIcons.mail,

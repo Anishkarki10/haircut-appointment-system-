@@ -12,6 +12,16 @@ class AppMessage {
     final code = error ?? '';
     bool has(String value) => code.contains(value);
 
+    if (has('email-not-verified')) return 'Verify your email before logging in. You can resend the verification email below.';
+    if (has('email-already-verified')) return 'Your email is already verified. Log in to continue.';
+    if (has('google-email-managed')) return 'Your email is linked to Google and cannot be changed here.';
+    if (has('password-provider-required')) return 'This account uses Google Sign-In.';
+    if (has('google-local-disabled')) return 'Use email and password in local testing mode.';
+    if (has('google-missing-token') || has('clientConfigurationError') || has('providerConfigurationError')) return 'Google Sign-In is not configured correctly. Contact support.';
+    if (has('canceled') || has('cancelled')) return 'Google Sign-In was cancelled or could not finish.';
+    if (has('user-mismatch')) return 'Please select the Google account linked to this profile.';
+    if (has('account-exists-with-different-credential') || has('credential-already-in-use')) return 'Use your existing sign-in method for this email.';
+    if (has('photo-too-large')) return 'Please choose a smaller profile photo.';
     if (has('wrong-password') || has('invalid-credential') ||
         has('invalid-login-credentials') || has('INVALID_LOGIN_CREDENTIALS') ||
         has('user-not-found')) {

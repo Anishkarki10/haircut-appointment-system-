@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/firebase_mode.dart';
+import 'google_profile_screen.dart';
 import '../widgets/app_message.dart';
 import '../constants/app_images.dart';
 import '../widgets/auth_layout.dart';
@@ -25,6 +27,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final passwordController = TextEditingController();
   final formKey = GlobalKey<FormState>();
   int selectedRole = 0;
+  bool showResend = false;
+  DateTime? lastResendAttempt;
 
   bool get isFormReady => emailController.text.trim().isNotEmpty &&
       passwordController.text.isNotEmpty;
@@ -63,6 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!(formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
 
+    setState(() => showResend = false);
     final success = await userViewModel.login(
       emailController.text.trim(),
       passwordController.text,
@@ -82,12 +87,63 @@ class _LoginScreenState extends State<LoginScreen> {
             (route) => false,
       );
     } else {
+      setState(() => showResend = (userViewModel.error ?? '').contains('email-not-verified'));
       AppMessage.show(context,
-        title: 'Unable to log in',
+        title: showResend ? 'Verify your email' : 'Unable to log in',
         message: AppMessage.friendlyError(userViewModel.error),
         type: MessageType.error,
       );
     }
+  }
+
+  Future<void> resendVerification() async {
+    final vm = context.read<UserViewModel>();
+    if (vm.loading || selectedRole != 0) return;
+    if (!(formKey.currentState?.validate() ?? false)) return;
+    final now = DateTime.now();
+    if (lastResendAttempt != null && now.difference(lastResendAttempt!).inSeconds < 60) {
+      showMessage('Please wait 60 seconds between verification requests.');
+      return;
+    }
+    lastResendAttempt = now;
+    FocusScope.of(context).unfocus();
+    final success = await vm.resendVerification(emailController.text.trim(), passwordController.text);
+    if (!mounted) return;
+    AppMessage.show(context,
+      title: success ? 'Verification email sent' : 'Unable to resend',
+      message: success ? 'Check your inbox and spam folder, then log in.' : AppMessage.friendlyError(vm.error),
+      type: success ? MessageType.success : MessageType.error,
+    );
+  }
+
+  Future<void> loginWithGoogle() async {
+    final vm = context.read<UserViewModel>();
+    if (vm.loading) return;
+    if (selectedRole != 0) {
+      showMessage('Google Sign-In is available for customers only.');
+      return;
+    }
+    if (useFirebaseEmulator) {
+      showMessage('Use email and password in local testing mode.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    final success = await vm.googleLogin();
+    if (!mounted) return;
+    if (!success) {
+      AppMessage.show(context, title: 'Unable to continue with Google',
+          message: AppMessage.friendlyError(vm.error, fallback: 'Google Sign-In could not finish. Please try again.'),
+          type: MessageType.error);
+      return;
+    }
+    if (vm.needsGoogleProfile) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const GoogleProfileScreen()));
+      return;
+    }
+    AppMessage.show(context, title: 'Logged in successfully',
+        message: 'Welcome back to KapalTime.', type: MessageType.success);
+    Navigator.pushAndRemoveUntil(context,
+        MaterialPageRoute(builder: (_) => const CustomerDiscoverScreen()), (route) => false);
   }
 
   @override
@@ -106,6 +162,11 @@ class _LoginScreenState extends State<LoginScreen> {
         onSwitch: goToRegister,
         formKey: formKey,
         children: [
+          if (useFirebaseEmulator) ...[
+            const Text('Local testing mode — email/password only',
+                style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 12),
+          ],
           CustomTextField(
             label: 'Email',
             controller: emailController,
@@ -138,6 +199,11 @@ class _LoginScreenState extends State<LoginScreen> {
             icon: Icons.login,
             onPressed: isFormReady && !loading ? login : null,
           ),
+          if (showResend) ...[
+            const SizedBox(height: 8),
+            TextButton(onPressed: loading ? null : resendVerification,
+                child: const Text('Resend verification email', style: TextStyle(color: AppColors.primary))),
+          ],
           const SizedBox(height: 16),
           const Row(children: [
             Expanded(child: Divider(color: AppColors.border)),
@@ -149,7 +215,7 @@ class _LoginScreenState extends State<LoginScreen> {
           SocialMediaCard(
             image: AppImages.google,
             label: 'Continue with Google',
-            onTap: loading ? null : () => showMessage('Google sign-in is not connected yet.'),
+            onTap: loading ? null : loginWithGoogle,
           ),
         ],
       ),

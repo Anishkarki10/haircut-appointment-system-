@@ -99,7 +99,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     AppMessage.show(context,
       title: 'Account created successfully',
-      message: 'You can now log in to your account.',
+      message: userViewModel.verificationSent
+          ? 'Check your email and verify your account before logging in.'
+          : 'Account saved, but the verification email could not be sent. Use Resend verification on Login.',
       type: MessageType.success,
     );
     // No navigation. Stay on the Register screen.

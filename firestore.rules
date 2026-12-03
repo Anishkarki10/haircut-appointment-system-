@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return verified() && request.auth.token.get('admin', false) == true;
+    }
+    function validUser(userId) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+        'id', 'firstName', 'lastName', 'name', 'contact', 'email',
+        'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges'
+      ]) && data.keys().hasOnly([
+        'id', 'firstName', 'lastName', 'name', 'contact', 'email',
+        'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges'
+      ])
+      && data.id == userId
+      && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 80
+      && data.lastName is string && data.lastName.size() > 0 && data.lastName.size() <= 80
+      && data.name is string && data.name == data.firstName + ' ' + data.lastName
+      && data.contact is string && data.contact.size() <= 30
+      && data.email is string && data.email == request.auth.token.email
+      && data.address is string && data.address.size() <= 500
+      && data.appointmentReminders is bool && data.bookingChanges is bool
+      && (data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 524288));
+    }
+    match /users/{userId} {
+      allow get: if (isOwner(userId) && verified()) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && validUser(userId);
+      allow update: if isOwner(userId) && verified() && validUser(userId);
+      allow delete: if isOwner(userId);
+    }
+  }
+}

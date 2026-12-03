@@ -353,9 +353,10 @@ class CustomerProfileScreen extends StatelessWidget {
         const SizedBox(height: 30),
         sectionHeading('Account settings'),
         const SizedBox(height: 12),
-        accountRow(icon: LucideIcons.lock, title: 'Change password',
-            subtitle: 'Update your account password',
-            onTap: loading ? null : () => changePassword(context)),
+        if (context.watch<UserViewModel>().hasPassword)
+          accountRow(icon: LucideIcons.lock, title: 'Change password',
+              subtitle: 'Update your account password',
+              onTap: loading ? null : () => changePassword(context)),
         accountRow(icon: LucideIcons.trash2, title: 'Delete account',
             subtitle: 'Permanently remove your account', isDanger: true,
             onTap: loading ? null : () => deleteAccount(context)),
@@ -424,7 +425,8 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
       Navigator.pop(context, true);
     } else {
       setState(() => submitError = AppMessage.friendlyError(
-          userViewModel.error, currentPassword: true));
+          userViewModel.error, currentPassword: userViewModel.hasPassword,
+          fallback: 'Unable to confirm your account. Please try again.'));
     }
   }
 
@@ -474,6 +476,7 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
   Widget build(BuildContext context) {
     final loading = context.watch<UserViewModel>().loading;
     final isDeleting = widget.isDeleting;
+    final useGoogle = isDeleting && !context.watch<UserViewModel>().hasPassword;
     final actionColor = isDeleting ? AppColors.danger : AppColors.primary;
 
     return PopScope(
@@ -492,11 +495,12 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
           child: Column(mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(isDeleting
-                    ? 'Enter your current password to permanently delete your account. This cannot be undone.'
+                    ? (useGoogle ? 'Confirm with your Google account to permanently delete your KapalTime account. This cannot be undone.'
+                    : 'Enter your current password to permanently delete your account. This cannot be undone.')
                     : 'Keep your account secure by updating your password.',
                     style: const TextStyle(fontSize: 13, color: AppColors.secondary, height: 1.5)),
                 const SizedBox(height: 24),
-                passwordField(label: 'Current password', controller: currentController,
+                if (!useGoogle) passwordField(label: 'Current password', controller: currentController,
                     loading: loading,
                     validator: (value) => (value ?? '').isEmpty ? 'Enter your current password' : null),
                 if (!isDeleting) ...[
@@ -514,7 +518,7 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
                           ? 'Passwords do not match' : null),
                 ],
                 const SizedBox(height: 8),
-                TextButton.icon(
+                if (!useGoogle) TextButton.icon(
                   onPressed: loading ? null : () => setState(() => hidePasswords = !hidePasswords),
                   style: TextButton.styleFrom(foregroundColor: AppColors.primary),
                   icon: Icon(hidePasswords ? LucideIcons.eye : LucideIcons.eyeOff, size: 17),
@@ -536,7 +540,7 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
             style: FilledButton.styleFrom(backgroundColor: actionColor,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-            child: Text(loading ? 'Processing...' : isDeleting ? 'Delete account' : 'Update password'),
+            child: Text(loading ? 'Processing...' : isDeleting ? (useGoogle ? 'Confirm with Google' : 'Delete account') : 'Update password'),
           ),
         ],
       ),
