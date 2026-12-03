@@ -1,8 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'widgets/shop_model.dart';
+
 class BarberDetailsScreen extends StatefulWidget {
-  const BarberDetailsScreen({super.key});
+  const BarberDetailsScreen({
+    super.key,
+    required this.shop,
+    this.onFavouriteTap,
+  });
+
+  // The shop the customer selected on the discover screen
+  final ShopModel shop;
+
+  // Lets the previous screen keep its favourite state in sync
+  final VoidCallback? onFavouriteTap;
 
   @override
   State<BarberDetailsScreen> createState() =>
@@ -21,12 +33,64 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
   int currentImage = 0;
 
-  final List<String> shopImages = [
+  final List<String> galleryImages = [
     'assets/image/barbershop_1.jpg',
     'assets/image/barbershop_2.jpg',
     'assets/image/barbershop_3.jpg',
     'assets/image/barbershop_4.jpg',
   ];
+
+  ShopModel get shop => widget.shop;
+
+  // Shop's own photo first (if it has a real one), then the gallery
+  List<String> get shopImages {
+    final images = <String>[];
+
+    if (shop.imageUrl.isNotEmpty &&
+        !shop.imageUrl.contains('placeholder')) {
+      images.add(shop.imageUrl);
+    }
+
+    images.addAll(galleryImages);
+    return images;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    isFavourite = shop.isFavourite;
+  }
+
+  void toggleFavourite() {
+    setState(() {
+      isFavourite = !isFavourite;
+    });
+
+    if (widget.onFavouriteTap != null) {
+      widget.onFavouriteTap!();
+    } else {
+      shop.isFavourite = isFavourite;
+    }
+  }
+
+  // Shows a network image or an asset depending on the path
+  Widget shopImage(String path, Widget fallback) {
+    if (path.startsWith('http')) {
+      return Image.network(
+        path,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        errorBuilder: (context, error, stackTrace) => fallback,
+      );
+    }
+
+    return Image.asset(
+      path,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      errorBuilder: (context, error, stackTrace) => fallback,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,13 +175,10 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
             },
 
             itemBuilder: (context, index) {
-              return Image.asset(
+              return shopImage(
                 shopImages[index],
-                fit: BoxFit.cover,
-                width: double.infinity,
 
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
+                Container(
                     color: const Color(0xFFD8DFDA),
 
                     child: Column(
@@ -132,15 +193,14 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
                         const SizedBox(height: 10),
 
                         Text(
-                          'Barbershop Image ${index + 1}',
+                          '${shop.name} · Image ${index + 1}',
                           style: TextStyle(
                             color: secondaryColor,
                           ),
                         ),
                       ],
                     ),
-                  );
-                },
+                ),
               );
             },
           ),
@@ -173,11 +233,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
               color: isFavourite ? Colors.red : textColor,
 
-              onTap: () {
-                setState(() {
-                  isFavourite = !isFavourite;
-                });
-              },
+              onTap: toggleFavourite,
             ),
           ),
 
@@ -245,7 +301,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'North & Co.',
+          shop.name,
           style: TextStyle(
             fontSize: 30,
             fontWeight: FontWeight.bold,
@@ -256,12 +312,26 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
         const SizedBox(height: 8),
 
-        Text(
-          '18 Camden High Street · Open until 19:00',
-          style: TextStyle(
-            fontSize: 13,
-            color: secondaryColor,
-          ),
+        Row(
+          children: [
+            Icon(
+              LucideIcons.mapPin,
+              size: 14,
+              color: secondaryColor,
+            ),
+
+            const SizedBox(width: 5),
+
+            Expanded(
+              child: Text(
+                '${shop.address} · Open until 19:00',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: secondaryColor,
+                ),
+              ),
+            ),
+          ],
         ),
 
         const SizedBox(height: 20),
@@ -269,7 +339,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
         Row(
           children: [
             Text(
-              '4.9',
+              shop.rating.toStringAsFixed(1),
               style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.bold,
@@ -285,12 +355,13 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
                 starRating(
                   color: const Color(0xFFD28B20),
                   size: 14,
+                  rating: shop.rating,
                 ),
 
                 const SizedBox(height: 3),
 
                 Text(
-                  '128 reviews',
+                  '${shop.reviewCount} reviews',
                   style: TextStyle(
                     fontSize: 9,
                     color: secondaryColor,
@@ -301,6 +372,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
             const Spacer(),
 
+            if (shop.crowdLevel != null)
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: 12,
@@ -313,7 +385,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
               ),
 
               child: Text(
-                'Quiet now',
+                '${shop.crowdLevel} now',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -332,17 +404,28 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
   Widget starRating({
     required Color color,
     double size = 16,
+    double rating = 5,
   }) {
     return Row(
       mainAxisSize: MainAxisSize.min,
 
       children: List.generate(
         5,
-            (index) => Icon(
-          Icons.star,
-          color: color,
-          size: size,
-        ),
+            (index) {
+          IconData icon = Icons.star;
+
+          if (rating < index + 0.25) {
+            icon = Icons.star_border;
+          } else if (rating < index + 0.75) {
+            icon = Icons.star_half;
+          }
+
+          return Icon(
+            icon,
+            color: color,
+            size: size,
+          );
+        },
       ),
     );
   }
@@ -359,7 +442,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
             sectionTitle('Services'),
 
             Text(
-              'From £18',
+              'From £${shop.startingPrice ?? 14}',
               style: TextStyle(
                 fontSize: 12,
                 color: secondaryColor,
@@ -603,6 +686,18 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
     );
   }
 
+  // Next free slot text for the booking bar
+
+  String nextAvailable() {
+    final slot = shop.nextSlot;
+
+    if (slot == null || slot.isEmpty) {
+      return 'Check availability';
+    }
+
+    return 'Today, ${slot.replaceAll(' next', '')}';
+  }
+
   // Fixed bottom booking bar
 
   Widget bookingBar() {
@@ -642,7 +737,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
                 const SizedBox(height: 4),
 
                 Text(
-                  'Today, 10:30',
+                  nextAvailable(),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
