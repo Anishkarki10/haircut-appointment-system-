@@ -20,6 +20,7 @@ import '../widgets/workplace_signin_sheet.dart';
 import 'edit_profile_screen.dart';
 import 'customer_profile_screen.dart';
 import 'login_screen.dart';
+import '../barber_details_screen.dart';
 
 class CustomerDiscoverScreen extends StatefulWidget {
   const CustomerDiscoverScreen({super.key});
@@ -252,6 +253,24 @@ class _CustomerDiscoverScreenState
     setState(() {
       shop.isFavourite = !shop.isFavourite;
     });
+  }
+
+  // ---------------- Shop Details ----------------
+
+  void openShopDetails(ShopModel shop) {
+    FocusScope.of(context).unfocus();
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BarberDetailsScreen(
+          shop: shop,
+          onFavouriteTap: () {
+            toggleFavourite(shop);
+          },
+        ),
+      ),
+    );
   }
 
   // ---------------- Bottom Navigation ----------------
@@ -735,9 +754,7 @@ class _CustomerDiscoverScreenState
             shop: shop,
 
             onTap: () {
-              showMessage(
-                '${shop.name} details are coming soon',
-              );
+              openShopDetails(shop);
             },
 
             onFavouriteTap: () {
