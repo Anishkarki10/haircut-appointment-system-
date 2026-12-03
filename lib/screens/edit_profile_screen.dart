@@ -7,6 +7,8 @@ import '../viewmodel/user_view_model.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../constants/app_colors.dart';
+import '../utils/app_validators.dart';
+import '../widgets/validated_fields.dart';
 import '../widgets/app_message.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/primary_button.dart';
@@ -70,7 +72,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     firstNameController.text = widget.firstName;
     lastNameController.text = widget.lastName;
     emailController.text = widget.email;
-    phoneController.text = widget.phoneNumber;
+    phoneController.text = AppValidators.nationalPhone(widget.phoneNumber);
     addressController.text = widget.address;
     selectedPhoto = widget.profilePhoto;
   }
@@ -187,17 +189,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       firstNameController.text.trim(),
       lastNameController.text.trim(),
       emailController.text.trim(),
-      phoneController.text.trim(),
+      AppValidators.internationalPhone(phoneController.text),
       addressController.text.trim(),
       selectedPhoto,
     );
   }
 
-  String? validateName(String? value) {
-    final error = FieldValidators.requiredField(value);
-    if (error != null) return error;
-    return value!.trim().length > 80 ? 'Use at most 80 characters' : null;
-  }
 
   // ---------------- Page Header ----------------
 
@@ -384,7 +381,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             textCapitalization:
             TextCapitalization.words,
 
-            validator: validateName,
+            validator: AppValidators.name,
 
             onChanged: (_) {
               setState(() {});
@@ -404,7 +401,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             textCapitalization:
             TextCapitalization.words,
 
-            validator: validateName,
+            validator: AppValidators.name,
 
             onChanged: (_) {
               setState(() {});
@@ -501,22 +498,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 keyboardType:
                 TextInputType.emailAddress,
 
-                validator: FieldValidators.email,
+                validator: AppValidators.email,
               ),
 
               const SizedBox(height: 18),
 
               // Phone number
-              CustomTextField(
-                label: 'Phone number',
-                controller: phoneController,
-                icon: LucideIcons.phone,
-
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.next,
-                validator: (value) => (value ?? '').trim().length > 30
-                    ? 'Phone number is too long' : FieldValidators.phone(value),
-              ),
+              NepalPhoneField(controller: phoneController,
+                  enabled: !loading && !isPickingPhoto),
 
               const SizedBox(height: 18),
               CustomTextField(
@@ -527,8 +516,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 keyboardType: TextInputType.streetAddress,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.done,
-                validator: (value) => (value ?? '').trim().length > 500
-                    ? 'Use at most 500 characters' : null,
+                validator: AppValidators.address,
                 onSubmitted: (_) => saveChanges(),
               ),
               const SizedBox(height: 26),

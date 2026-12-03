@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
+import '../utils/app_validators.dart';
+import '../widgets/validated_fields.dart';
 import '../widgets/app_message.dart';
 import '../model/user_model.dart';
 import '../viewmodel/user_view_model.dart';
@@ -23,6 +25,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final phoneController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  final confirmPasswordController = TextEditingController();
   final addressController = TextEditingController();
   final formKey = GlobalKey<FormState>();
   int selectedRole = 0;
@@ -31,11 +34,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool get isBusy => isSubmitting || context.read<UserViewModel>().loading;
 
-  bool get isFormReady => firstNameController.text.trim().isNotEmpty &&
-      lastNameController.text.trim().isNotEmpty &&
-      phoneController.text.trim().isNotEmpty &&
-      emailController.text.trim().isNotEmpty &&
-      passwordController.text.isNotEmpty;
 
   @override
   void dispose() {
@@ -44,6 +42,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     phoneController.dispose();
     emailController.dispose();
     passwordController.dispose();
+    confirmPasswordController.dispose();
     addressController.dispose();
     super.dispose();
   }
@@ -62,23 +61,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  String? validateName(String? value) {
-    final error = FieldValidators.requiredField(value);
-    if (error != null) return error;
-    if (value!.trim().length > 80) return 'Use at most 80 characters';
-    return null;
-  }
 
   // Firebase signs in new accounts automatically. Finish registration
   // by signing out only AFTER the ViewModel has saved the user document.
   Future<void> finishRegistration(UserViewModel userViewModel) async {
+    final verificationSent = userViewModel.verificationSent;
     final signedOut = await userViewModel.signOut();
     if (!mounted) return;
 
     if (!signedOut) {
       AppMessage.show(context,
-        title: 'Account created',
-        message: 'Your account is saved. Tap Finish registration to retry signing out.',
+        title: 'Registration pending',
+        message: 'Your details are saved. Tap Finish registration to retry signing out.',
         type: MessageType.error,
       );
       return;
@@ -90,6 +84,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     phoneController.clear();
     emailController.clear();
     passwordController.clear();
+    confirmPasswordController.clear();
     addressController.clear();
 
     setState(() {
@@ -98,11 +93,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     AppMessage.show(context,
-      title: 'Account created successfully',
-      message: userViewModel.verificationSent
-          ? 'Check your email and verify your account before logging in.'
-          : 'Account saved, but the verification email could not be sent. Use Resend verification on Login.',
-      type: MessageType.success,
+      title: verificationSent ? 'Verification email sent' : 'Verification email not sent',
+      message: verificationSent
+          ? 'Check your inbox or spam folder to complete registration. Verify your email before logging in.'
+          : 'Your details are saved, but email verification is pending. Go to Login, enter your credentials and use Resend verification.',
+      type: verificationSent ? MessageType.success : MessageType.error,
     );
     // No navigation. Stay on the Register screen.
   }
@@ -133,7 +128,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       id: '',
       firstName: firstNameController.text.trim(),
       lastName: lastNameController.text.trim(),
-      contact: phoneController.text.trim(),
+      contact: AppValidators.internationalPhone(phoneController.text),
       email: emailController.text.trim(),
       address: addressController.text.trim(),
     );
@@ -179,7 +174,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               icon: Icons.person_outline, hintText: 'First name',
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
-              validator: validateName, onChanged: (_) => setState(() {}),
+              validator: AppValidators.name,
             )),
             const SizedBox(width: 10),
             Expanded(child: CustomTextField(
@@ -187,27 +182,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
               icon: Icons.person_outline, hintText: 'Last name',
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
-              validator: validateName, onChanged: (_) => setState(() {}),
+              validator: AppValidators.name,
             )),
           ]),
           const SizedBox(height: 16),
-          CustomTextField(
-            label: 'Phone number', controller: phoneController,
-            icon: Icons.phone_outlined, hintText: 'Enter your phone number',
-            keyboardType: TextInputType.phone,
-            textInputAction: TextInputAction.next,
-            validator: (value) => (value ?? '').trim().length > 30
-                ? 'Phone number is too long' : FieldValidators.phone(value),
-            onChanged: (_) => setState(() {}),
-          ),
+          NepalPhoneField(controller: phoneController,
+              enabled: !loading && !needsSignOut),
           const SizedBox(height: 16),
           CustomTextField(
             label: 'Email', controller: emailController,
             icon: Icons.mail_outline, hintText: 'you@email.com',
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
-            validator: FieldValidators.email,
-            onChanged: (_) => setState(() {}),
+            validator: AppValidators.email,
           ),
           const SizedBox(height: 16),
           CustomTextField(
@@ -216,23 +203,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
             keyboardType: TextInputType.streetAddress,
             textInputAction: TextInputAction.next,
             textCapitalization: TextCapitalization.words,
-            validator: (value) => (value ?? '').trim().length > 500
-                ? 'Use at most 500 characters' : null,
+            validator: AppValidators.address,
           ),
           const SizedBox(height: 16),
           PasswordField(
             controller: passwordController,
-            validator: (value) => (value ?? '').length < 8
-                ? 'Use at least 8 characters' : null,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) { if (isFormReady && !loading) createAccount(); },
+            validator: AppValidators.newPassword,
+          ),
+          const SizedBox(height: 16),
+          ConfirmPasswordField(
+            controller: confirmPasswordController,
+            passwordController: passwordController,
+            enabled: !loading && !needsSignOut,
+            onSubmitted: (_) { if (!loading) createAccount(); },
           ),
           const SizedBox(height: 24),
           PrimaryButton(
             label: loading ? (needsSignOut ? 'Finishing...' : 'Creating account...')
                 : needsSignOut ? 'Finish registration' : 'Create account',
             icon: Icons.login,
-            onPressed: !loading && (isFormReady || needsSignOut) ? createAccount : null,
+            onPressed: loading ? null : createAccount,
           ),
           const SizedBox(height: 12),
           Center(child: TextButton(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../constants/app_colors.dart';
+import '../utils/app_validators.dart';
+import '../widgets/validated_fields.dart';
 import '../model/user_model.dart';
 import '../viewmodel/user_view_model.dart';
 import '../widgets/app_logo.dart';
@@ -28,12 +30,6 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
     super.dispose();
   }
 
-  String? validateName(String? value) {
-    final name = (value ?? '').trim();
-    if (name.isEmpty) return 'Enter your name';
-    if (name.length > 80) return 'Use at most 80 characters';
-    return null;
-  }
 
   Future<void> save() async {
     final vm = context.read<UserViewModel>();
@@ -41,7 +37,7 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
     if (!(formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
     final model = UserModel(id: vm.userId!, firstName: firstName.text.trim(),
-        lastName: lastName.text.trim(), contact: contact.text.trim(),
+        lastName: lastName.text.trim(), contact: AppValidators.internationalPhone(contact.text),
         email: vm.currentEmail, address: address.text.trim());
     final success = await vm.completeGoogleProfile(model);
     if (!mounted) return;
@@ -84,18 +80,15 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
             Text('Signed in with ${vm.currentEmail}', style: const TextStyle(color: AppColors.secondary)),
             const SizedBox(height: 28),
             CustomTextField(label: 'First name', controller: firstName, icon: Icons.person_outline,
-                textCapitalization: TextCapitalization.words, validator: validateName),
+                textCapitalization: TextCapitalization.words, validator: AppValidators.name),
             const SizedBox(height: 16),
             CustomTextField(label: 'Last name', controller: lastName, icon: Icons.person_outline,
-                textCapitalization: TextCapitalization.words, validator: validateName),
+                textCapitalization: TextCapitalization.words, validator: AppValidators.name),
             const SizedBox(height: 16),
-            CustomTextField(label: 'Phone number', controller: contact, icon: Icons.phone_outlined,
-                keyboardType: TextInputType.phone, validator: (v) => (v ?? '').trim().length > 30
-                    ? 'Phone number is too long' : FieldValidators.phone(v)),
+            NepalPhoneField(controller: contact, enabled: !vm.loading),
             const SizedBox(height: 16),
             CustomTextField(label: 'Address (optional)', controller: address, icon: Icons.location_on_outlined,
-                keyboardType: TextInputType.streetAddress, validator: (v) => (v ?? '').trim().length > 500
-                    ? 'Use at most 500 characters' : null),
+                keyboardType: TextInputType.streetAddress, validator: AppValidators.address),
             const SizedBox(height: 24),
             PrimaryButton(label: vm.loading ? 'Saving...' : 'Continue', onPressed: vm.loading ? null : save),
             Center(child: TextButton(onPressed: vm.loading ? null : cancel,

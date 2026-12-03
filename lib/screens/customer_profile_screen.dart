@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
+import '../utils/app_validators.dart';
 import '../widgets/app_message.dart';
 import '../viewmodel/user_view_model.dart';
 import 'login_screen.dart';
@@ -226,7 +227,7 @@ class CustomerProfileScreen extends StatelessWidget {
               fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.text,
             )),
             const SizedBox(height: 5),
-            Text('$email · $phoneNumber', style: const TextStyle(
+            Text('$email · ${AppValidators.phone(phoneNumber) == null ? AppValidators.internationalPhone(phoneNumber) : phoneNumber}', style: const TextStyle(
               fontSize: 11, color: AppColors.secondary, height: 1.4,
             )),
             if (address.trim().isNotEmpty) ...[
@@ -502,20 +503,20 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
                 const SizedBox(height: 24),
                 if (!useGoogle) passwordField(label: 'Current password', controller: currentController,
                     loading: loading,
-                    validator: (value) => (value ?? '').isEmpty ? 'Enter your current password' : null),
+                    validator: AppValidators.currentPassword),
                 if (!isDeleting) ...[
                   const SizedBox(height: 16),
                   passwordField(label: 'New password', controller: newController, loading: loading,
                       validator: (value) {
-                        if ((value ?? '').length < 8) return 'Use at least 8 characters';
+                        final error = AppValidators.newPassword(value);
+                        if (error != null) return error;
                         if (value == currentController.text) return 'Choose a different password';
                         return null;
                       }),
                   const SizedBox(height: 16),
                   passwordField(label: 'Confirm new password', controller: confirmController,
                       loading: loading,
-                      validator: (value) => value != newController.text || (value ?? '').isEmpty
-                          ? 'Passwords do not match' : null),
+                      validator: (value) => AppValidators.confirmPassword(value, newController.text)),
                 ],
                 const SizedBox(height: 8),
                 if (!useGoogle) TextButton.icon(

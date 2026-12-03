@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
+import '../utils/app_validators.dart';
 import '../constants/firebase_mode.dart';
 import 'google_profile_screen.dart';
 import '../widgets/app_message.dart';
@@ -30,8 +31,6 @@ class _LoginScreenState extends State<LoginScreen> {
   bool showResend = false;
   DateTime? lastResendAttempt;
 
-  bool get isFormReady => emailController.text.trim().isNotEmpty &&
-      passwordController.text.isNotEmpty;
 
   @override
   void dispose() {
@@ -174,15 +173,13 @@ class _LoginScreenState extends State<LoginScreen> {
             hintText: 'you@email.com',
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
-            validator: FieldValidators.email,
-            onChanged: (_) => setState(() {}),
+            validator: AppValidators.email,
           ),
           const SizedBox(height: 16),
           PasswordField(
             controller: passwordController,
-            validator: (value) => (value ?? '').isEmpty ? 'Enter your password' : null,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) { if (isFormReady && !loading) login(); },
+            validator: AppValidators.password,
+            onSubmitted: (_) { if (!loading) login(); },
           ),
           const SizedBox(height: 8),
           Align(
@@ -197,7 +194,7 @@ class _LoginScreenState extends State<LoginScreen> {
           PrimaryButton(
             label: loading ? 'Signing in...' : 'Log in',
             icon: Icons.login,
-            onPressed: isFormReady && !loading ? login : null,
+            onPressed: loading ? null : login,
           ),
           if (showResend) ...[
             const SizedBox(height: 8),
