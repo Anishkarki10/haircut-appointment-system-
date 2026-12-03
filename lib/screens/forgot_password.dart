@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../constants/app_colors.dart';
+import '../utils/app_validators.dart';
 import '../widgets/app_message.dart';
 import '../viewmodel/user_view_model.dart';
 import '../widgets/app_logo.dart';
@@ -95,7 +96,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   icon: LucideIcons.mail, hintText: 'you@email.com',
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.done,
-                  validator: FieldValidators.email,
+                  validator: AppValidators.email,
                   onSubmitted: (_) => sendResetLink(),
                 ),
                 const SizedBox(height: 24),

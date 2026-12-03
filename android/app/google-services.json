@@ -12,7 +12,20 @@
           "package_name": "com.example.haircut_appointment_booking_system"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "865034163386-p1m9t2j9g2acq52jg0a3qtjvl3rgaevu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.haircut_appointment_booking_system",
+            "certificate_hash": "134b4dc36f46fb753b93c693701a3f48088b5969"
+          }
+        },
+        {
+          "client_id": "865034163386-4q9edmn2jgtsfkm87rta99m8op81q4p6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyA-AVcTQsWLURIs1mgoWM2xBb-J29S9qSk"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "865034163386-4q9edmn2jgtsfkm87rta99m8op81q4p6.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "865034163386-euh6gj6vk0pc7p4hm5ddjt6igkgmdv02.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.haircutAppointmentBookingSystem"
+              }
+            }
+          ]
         }
       }
     }

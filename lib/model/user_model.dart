@@ -8,9 +8,7 @@ class UserModel {
   String contact;
   String email;
   String address;
-
   Uint8List? profilePhoto;
-
   bool appointmentReminders;
   bool bookingChanges;
 
@@ -27,7 +25,6 @@ class UserModel {
   });
 
   String get name => '$firstName $lastName'.trim();
-
   String get phoneNumber => contact;
 
   Map<String, dynamic> toMap() {
@@ -39,11 +36,7 @@ class UserModel {
       'contact': this.contact,
       'email': this.email,
       'address': this.address,
-
-      'profilePhoto': this.profilePhoto == null
-          ? null
-          : base64Encode(this.profilePhoto!),
-
+      'profilePhoto': profilePhoto == null ? null : base64Encode(profilePhoto!),
       'appointmentReminders': this.appointmentReminders,
       'bookingChanges': this.bookingChanges,
     };
@@ -57,16 +50,10 @@ class UserModel {
       contact: map['contact'] as String? ?? '',
       email: map['email'] as String? ?? '',
       address: map['address'] as String? ?? '',
-
       profilePhoto: map['profilePhoto'] == null
-          ? null
-          : base64Decode(map['profilePhoto'] as String),
-
-      appointmentReminders:
-      map['appointmentReminders'] as bool? ?? true,
-
-      bookingChanges:
-      map['bookingChanges'] as bool? ?? true,
+          ? null : base64Decode(map['profilePhoto'] as String),
+      appointmentReminders: map['appointmentReminders'] as bool? ?? true,
+      bookingChanges: map['bookingChanges'] as bool? ?? true,
     );
   }
 }

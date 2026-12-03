@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
+import '../utils/app_validators.dart';
 import '../widgets/app_message.dart';
 import '../viewmodel/user_view_model.dart';
 import 'login_screen.dart';
@@ -226,7 +227,7 @@ class CustomerProfileScreen extends StatelessWidget {
               fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.text,
             )),
             const SizedBox(height: 5),
-            Text('$email · $phoneNumber', style: const TextStyle(
+            Text('$email · ${AppValidators.phone(phoneNumber) == null ? AppValidators.internationalPhone(phoneNumber) : phoneNumber}', style: const TextStyle(
               fontSize: 11, color: AppColors.secondary, height: 1.4,
             )),
             if (address.trim().isNotEmpty) ...[
@@ -353,9 +354,10 @@ class CustomerProfileScreen extends StatelessWidget {
         const SizedBox(height: 30),
         sectionHeading('Account settings'),
         const SizedBox(height: 12),
-        accountRow(icon: LucideIcons.lock, title: 'Change password',
-            subtitle: 'Update your account password',
-            onTap: loading ? null : () => changePassword(context)),
+        if (context.watch<UserViewModel>().hasPassword)
+          accountRow(icon: LucideIcons.lock, title: 'Change password',
+              subtitle: 'Update your account password',
+              onTap: loading ? null : () => changePassword(context)),
         accountRow(icon: LucideIcons.trash2, title: 'Delete account',
             subtitle: 'Permanently remove your account', isDanger: true,
             onTap: loading ? null : () => deleteAccount(context)),
@@ -424,7 +426,8 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
       Navigator.pop(context, true);
     } else {
       setState(() => submitError = AppMessage.friendlyError(
-          userViewModel.error, currentPassword: true));
+          userViewModel.error, currentPassword: userViewModel.hasPassword,
+          fallback: 'Unable to confirm your account. Please try again.'));
     }
   }
 
@@ -474,6 +477,7 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
   Widget build(BuildContext context) {
     final loading = context.watch<UserViewModel>().loading;
     final isDeleting = widget.isDeleting;
+    final useGoogle = isDeleting && !context.watch<UserViewModel>().hasPassword;
     final actionColor = isDeleting ? AppColors.danger : AppColors.primary;
 
     return PopScope(
@@ -492,29 +496,30 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
           child: Column(mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(isDeleting
-                    ? 'Enter your current password to permanently delete your account. This cannot be undone.'
+                    ? (useGoogle ? 'Confirm with your Google account to permanently delete your KapalTime account. This cannot be undone.'
+                    : 'Enter your current password to permanently delete your account. This cannot be undone.')
                     : 'Keep your account secure by updating your password.',
                     style: const TextStyle(fontSize: 13, color: AppColors.secondary, height: 1.5)),
                 const SizedBox(height: 24),
-                passwordField(label: 'Current password', controller: currentController,
+                if (!useGoogle) passwordField(label: 'Current password', controller: currentController,
                     loading: loading,
-                    validator: (value) => (value ?? '').isEmpty ? 'Enter your current password' : null),
+                    validator: AppValidators.currentPassword),
                 if (!isDeleting) ...[
                   const SizedBox(height: 16),
                   passwordField(label: 'New password', controller: newController, loading: loading,
                       validator: (value) {
-                        if ((value ?? '').length < 8) return 'Use at least 8 characters';
+                        final error = AppValidators.newPassword(value);
+                        if (error != null) return error;
                         if (value == currentController.text) return 'Choose a different password';
                         return null;
                       }),
                   const SizedBox(height: 16),
                   passwordField(label: 'Confirm new password', controller: confirmController,
                       loading: loading,
-                      validator: (value) => value != newController.text || (value ?? '').isEmpty
-                          ? 'Passwords do not match' : null),
+                      validator: (value) => AppValidators.confirmPassword(value, newController.text)),
                 ],
                 const SizedBox(height: 8),
-                TextButton.icon(
+                if (!useGoogle) TextButton.icon(
                   onPressed: loading ? null : () => setState(() => hidePasswords = !hidePasswords),
                   style: TextButton.styleFrom(foregroundColor: AppColors.primary),
                   icon: Icon(hidePasswords ? LucideIcons.eye : LucideIcons.eyeOff, size: 17),
@@ -536,7 +541,7 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
             style: FilledButton.styleFrom(backgroundColor: actionColor,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-            child: Text(loading ? 'Processing...' : isDeleting ? 'Delete account' : 'Update password'),
+            child: Text(loading ? 'Processing...' : isDeleting ? (useGoogle ? 'Confirm with Google' : 'Delete account') : 'Update password'),
           ),
         ],
       ),

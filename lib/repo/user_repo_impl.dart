@@ -1,270 +1,248 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
+import '../constants/firebase_mode.dart';
 import '../model/user_model.dart';
 import 'user_repo.dart';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-
 class UserRepoImpl implements UserRepo {
+  final FirebaseAuth auth;
+  final FirebaseFirestore db;
 
-  final auth = FirebaseAuth.instance;
-  final db = FirebaseFirestore.instance;
+  UserRepoImpl({FirebaseAuth? auth, FirebaseFirestore? db})
+      : auth = auth ?? FirebaseAuth.instance,
+        db = db ?? FirebaseFirestore.instance;
 
   late final CollectionReference<Map<String, dynamic>> collection =
-  db.collection("users");
-
-  // ---------------- Authentication ----------------
-
-  @override
-  Future<String> login(String email, String password) async {
-    final user = await auth.signInWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
-
-    final userId = user.user?.uid;
-
-    if (userId == null) {
-      throw Exception("login failed");
-    }
-
-    return userId;
-  }
-
-  @override
-  Future<String> register(String email, String password) async {
-    final user = await auth.createUserWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
-
-    final userId = user.user?.uid;
-
-    if (userId == null) {
-      throw Exception("registration failed");
-    }
-
-    return userId;
-  }
-
-  @override
-  Future<void> forgetPassword(String email) {
-    return auth.sendPasswordResetEmail(email: email);
-  }
-
-  @override
-  Future<void> signOut() {
-    return auth.signOut();
-  }
-
-  // ---------------- Current User ----------------
+  db.collection('users');
+  Future<void>? _googleInitialization;
 
   User getCurrentUser(String id) {
     final user = auth.currentUser;
-
     if (user == null || user.uid != id) {
-      throw Exception("Please sign in again");
+      throw FirebaseAuthException(code: 'requires-recent-login');
     }
-
     return user;
   }
 
-  // ---------------- Password Verification ----------------
+  @override
+  String get currentEmail => auth.currentUser?.email ?? '';
+  @override
+  bool get hasPassword => auth.currentUser?.providerData
+      .any((p) => p.providerId == 'password') ?? false;
+  @override
+  bool get hasGoogle => auth.currentUser?.providerData
+      .any((p) => p.providerId == 'google.com') ?? false;
 
-  Future<User> verifyPassword(
-      String id,
-      String password,
-      ) async {
-    final user = getCurrentUser(id);
-
-    final email = user.email;
-
-    if (email == null) {
-      throw Exception("User email not found");
+  Future<AuthCredential> googleCredential() async {
+    if (useFirebaseEmulator) {
+      throw FirebaseAuthException(code: 'google-local-disabled');
     }
-
-    final credential = EmailAuthProvider.credential(
-      email: email,
-      password: password,
-    );
-
-    await user.reauthenticateWithCredential(credential);
-
-    return user;
-  }
-
-  // ---------------- Change Password ----------------
-
-  @override
-  Future<void> changePassword(
-      String id,
-      String currentPassword,
-      String newPassword,
-      ) async {
-    final user = await verifyPassword(
-      id,
-      currentPassword,
-    );
-
-    await user.updatePassword(newPassword);
-  }
-
-  // ---------------- Change Email ----------------
-
-  @override
-  Future<void> requestEmailChange(
-      String id,
-      String newEmail,
-      String currentPassword,
-      ) async {
-    final user = await verifyPassword(
-      id,
-      currentPassword,
-    );
-
-    await user.verifyBeforeUpdateEmail(newEmail);
-  }
-
-  // ---------------- Profile Photo Validation ----------------
-
-  void validateProfilePhoto(UserModel model) {
-    final photo = model.profilePhoto;
-
-    if (photo != null &&
-        photo.lengthInBytes > 384 * 1024) {
-      throw Exception(
-        "Profile photo is too large. "
-            "Choose an image smaller than 384 KB.",
-      );
+    _googleInitialization ??= GoogleSignIn.instance.initialize();
+    await _googleInitialization;
+    final account = await GoogleSignIn.instance.authenticate();
+    final token = account.authentication.idToken;
+    if (token == null) {
+      throw FirebaseAuthException(code: 'google-missing-token');
     }
+    return GoogleAuthProvider.credential(idToken: token);
   }
 
-  // ---------------- Add User ----------------
-
-  @override
-  Future<void> addUser(String id, UserModel model) {
-    final user = getCurrentUser(id);
-
-    validateProfilePhoto(model);
-
-    model.id = id;
-    model.email = user.email ?? model.email;
-
-    return collection.doc(id).set(model.toMap());
+  Future<String> requireVerifiedUser(User? user) async {
+    if (user == null) throw FirebaseAuthException(code: 'user-not-found');
+    await user.reload();
+    final refreshed = getCurrentUser(user.uid);
+    if (!refreshed.emailVerified) {
+      throw FirebaseAuthException(code: 'email-not-verified');
+    }
+    await refreshed.getIdToken(true);
+    return refreshed.uid;
   }
 
-  // ---------------- Edit Profile ----------------
-
   @override
-  Future<void> editProfile(
-      String id,
-      UserModel model,
-      ) {
-    final user = getCurrentUser(id);
-
-    validateProfilePhoto(model);
-
-    model.id = id;
-
-    // Email must come from Firebase Authentication.
-    model.email = user.email ?? model.email;
-
-    return collection.doc(id).update(model.toMap());
-  }
-
-  // ---------------- Delete Firestore User ----------------
-
-  @override
-  Future<void> deleteUser(String id) {
-    getCurrentUser(id);
-
-    return collection.doc(id).delete();
-  }
-
-  // ---------------- Delete Complete Account ----------------
-
-  @override
-  Future<void> deleteAccount(
-      String id,
-      String password,
-      ) async {
-    final user = await verifyPassword(
-      id,
-      password,
-    );
-
-    final snapshot = await collection.doc(id).get();
-    final oldData = snapshot.data();
-
-    await deleteUser(id);
-
+  Future<String> login(String email, String password) async {
+    final result = await auth.signInWithEmailAndPassword(email: email, password: password);
     try {
-      await user.delete();
-    } catch (e) {
-
-      // Try to restore the profile if account deletion fails.
-      if (oldData != null &&
-          auth.currentUser?.uid == id) {
-        try {
-          await collection.doc(id).set(oldData);
-        } catch (_) {
-          throw Exception(
-            "Account deletion failed and the profile "
-                "could not be restored. Contact support.",
-          );
-        }
-      }
-
+      return await requireVerifiedUser(result.user);
+    } catch (_) {
+      await signOut();
       rethrow;
     }
   }
 
-  // ---------------- Get User By ID ----------------
+  @override
+  Future<String> register(String email, String password) async {
+    final result = await auth.createUserWithEmailAndPassword(email: email, password: password);
+    final user = result.user;
+    if (user == null) throw FirebaseAuthException(code: 'registration-failed');
+    return user.uid;
+  }
+
+  @override
+  Future<String> googleLogin() async {
+    final credential = await googleCredential();
+    final result = await auth.signInWithCredential(credential);
+    try {
+      return await requireVerifiedUser(result.user);
+    } catch (_) {
+      await signOut();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> sendVerification() async {
+    final user = auth.currentUser;
+    if (user == null) throw FirebaseAuthException(code: 'requires-recent-login');
+    if (!user.emailVerified) await user.sendEmailVerification();
+  }
+
+  @override
+  Future<void> resendVerification(String email, String password) async {
+    final result = await auth.signInWithEmailAndPassword(email: email, password: password);
+    try {
+      final user = result.user!;
+      await user.reload();
+      if (getCurrentUser(user.uid).emailVerified) {
+        throw FirebaseAuthException(code: 'email-already-verified');
+      }
+      await sendVerification();
+    } finally {
+      await signOut();
+    }
+  }
+
+  @override
+  Future<void> forgetPassword(String email) => auth.sendPasswordResetEmail(email: email);
+
+  @override
+  Future<void> signOut() async {
+    await auth.signOut();
+    if (_googleInitialization != null) {
+      try {
+        await _googleInitialization;
+        await GoogleSignIn.instance.signOut();
+      } catch (e) {
+        debugPrint('Google account picker sign-out failed.');
+      }
+    }
+  }
+
+  void prepareModel(String id, UserModel model) {
+    final user = getCurrentUser(id);
+    if (model.profilePhoto != null && model.profilePhoto!.lengthInBytes > 384 * 1024) {
+      throw Exception('photo-too-large');
+    }
+    model.id = id;
+    model.email = user.email ?? '';
+  }
+
+  @override
+  Future<void> addUser(String id, UserModel model) async {
+    prepareModel(id, model);
+    await collection.doc(id).set(model.toMap());
+  }
+
+  @override
+  Future<void> editProfile(String id, UserModel model) async {
+    prepareModel(id, model);
+    await collection.doc(id).update(model.toMap());
+  }
+
+  @override
+  Future<void> deleteUser(String id) async {
+    getCurrentUser(id);
+    await collection.doc(id).delete();
+  }
+
+  @override
+  Future<UserModel?> findUserByID(String id) async {
+    final doc = await collection.doc(id).get(const GetOptions(source: Source.server));
+    final data = doc.data();
+    if (data == null) return null;
+    final model = UserModel.fromMap(data);
+    final user = auth.currentUser;
+    if (user != null && user.uid == id && user.email != null && model.email != user.email) {
+      model.email = user.email!;
+      await collection.doc(id).update({'email': model.email});
+    }
+    return model;
+  }
 
   @override
   Future<UserModel> getUserByID(String id) async {
-    final data = await collection.doc(id).get();
-
-    final user = data.data();
-
-    if (user != null) {
-      final model = UserModel.fromMap(user);
-
-      final currentUser = auth.currentUser;
-
-      // Synchronise the email after a verified email change.
-      if (currentUser != null &&
-          currentUser.uid == id &&
-          currentUser.email != null &&
-          currentUser.email != model.email) {
-
-        model.email = currentUser.email!;
-
-        await collection.doc(id).update({
-          'email': model.email,
-        });
-      }
-
-      return model;
-    }
-
-    throw Exception("unable to fetch user");
+    final model = await findUserByID(id);
+    if (model == null) throw Exception('unable to fetch');
+    return model;
   }
-
-  // ---------------- Get All Users ----------------
 
   @override
   Future<List<UserModel>> getAllUser() async {
     final data = await collection.get();
-
-    List<UserModel> allUsers = [];
-
+    final allUsers = <UserModel>[];
     for (int i = 0; i < data.docs.length; i++) {
-      allUsers.add(
-        UserModel.fromMap(data.docs[i].data()),
-      );
+      allUsers.add(UserModel.fromMap(data.docs[i].data()));
     }
-
     return allUsers;
   }
 
+  Future<User> verifyPassword(String id, String password) async {
+    final user = getCurrentUser(id);
+    if (!hasPassword || user.email == null) {
+      throw FirebaseAuthException(code: 'password-provider-required');
+    }
+    final credential = EmailAuthProvider.credential(email: user.email!, password: password);
+    await user.reauthenticateWithCredential(credential);
+    return getCurrentUser(id);
+  }
+
+  @override
+  Future<void> changePassword(String id, String currentPassword, String newPassword) async {
+    final user = await verifyPassword(id, currentPassword);
+    await user.updatePassword(newPassword);
+  }
+
+  @override
+  Future<void> requestEmailChange(String id, String newEmail, String currentPassword) async {
+    if (hasGoogle) throw FirebaseAuthException(code: 'google-email-managed');
+    final user = await verifyPassword(id, currentPassword);
+    await user.verifyBeforeUpdateEmail(newEmail);
+  }
+
+  @override
+  Future<void> deleteAccount(String id, String password) async {
+    User user = getCurrentUser(id);
+    if (hasPassword) {
+      user = await verifyPassword(id, password);
+    } else if (hasGoogle) {
+      final credential = await googleCredential();
+      await user.reauthenticateWithCredential(credential);
+      user = getCurrentUser(id);
+    } else {
+      throw FirebaseAuthException(code: 'requires-recent-login');
+    }
+    // During registration rollback an unverified account may have no profile.
+    final old = user.emailVerified
+        ? (await collection.doc(id).get(const GetOptions(source: Source.server))).data()
+        : null;
+    await collection.doc(id).delete();
+    try {
+      await user.delete();
+    } catch (_) {
+      if (old != null) {
+        try {
+          await collection.doc(id).set(old);
+        } catch (_) {
+          throw Exception('Account deletion failed and profile could not be restored');
+        }
+      }
+      rethrow;
+    }
+    // Deletion succeeded; clean up the Google picker session as well.
+    if (_googleInitialization != null) {
+      try { await GoogleSignIn.instance.signOut(); } catch (_) {}
+    }
+  }
 }
