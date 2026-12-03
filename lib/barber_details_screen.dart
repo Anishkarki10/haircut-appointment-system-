@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'widgets/app_message.dart';
 import 'widgets/shop_model.dart';
 
 class BarberDetailsScreen extends StatefulWidget {
@@ -139,6 +140,14 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
                   const SizedBox(height: 25),
 
                   barbersSection(),
+
+                  const SizedBox(height: 25),
+
+                  openingHoursSection(),
+
+                  const SizedBox(height: 25),
+
+                  locationSection(),
 
                   const SizedBox(height: 25),
 
@@ -615,6 +624,151 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
                 style: TextStyle(
                   fontSize: 9,
                   color: secondaryColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Opening hours section
+
+  final List<List<String>> openingHours = const [
+    ['Monday', '09:00 – 19:00'],
+    ['Tuesday', '09:00 – 19:00'],
+    ['Wednesday', '09:00 – 19:00'],
+    ['Thursday', '09:00 – 20:00'],
+    ['Friday', '09:00 – 20:00'],
+    ['Saturday', '08:30 – 18:00'],
+    ['Sunday', 'Closed'],
+  ];
+
+  Widget openingHoursSection() {
+    final today = DateTime.now().weekday - 1;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        sectionTitle('Opening hours'),
+
+        const SizedBox(height: 12),
+
+        for (int i = 0; i < openingHours.length; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  openingHours[i][0],
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight:
+                    i == today ? FontWeight.bold : FontWeight.normal,
+                    color: i == today ? primaryColor : textColor,
+                  ),
+                ),
+
+                Text(
+                  openingHours[i][1],
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight:
+                    i == today ? FontWeight.bold : FontWeight.normal,
+                    color: i == today ? primaryColor : secondaryColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  // Location section
+
+  Widget locationSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        sectionTitle('Location'),
+
+        const SizedBox(height: 12),
+
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+
+          decoration: BoxDecoration(
+            border: Border.all(color: borderColor),
+            borderRadius: BorderRadius.circular(18),
+          ),
+
+          child: Row(
+            children: [
+              Container(
+                height: 44,
+                width: 44,
+
+                decoration: BoxDecoration(
+                  color: lightGreen,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+
+                child: Icon(
+                  LucideIcons.mapPin,
+                  color: primaryColor,
+                  size: 20,
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      shop.address,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: textColor,
+                      ),
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    Text(
+                      '${shop.latitude.toStringAsFixed(4)}, '
+                          '${shop.longitude.toStringAsFixed(4)}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: secondaryColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              TextButton(
+                onPressed: () {
+                  AppMessage.show(
+                    context,
+                    title: shop.name,
+                    message: 'Directions are coming soon',
+                  );
+                },
+
+                child: Text(
+                  'Directions',
+                  style: TextStyle(
+                    color: primaryColor,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
