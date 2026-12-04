@@ -15,6 +15,7 @@ import '../widgets/custom_appbar.dart';
 import '../widgets/custom_bottom_navbar.dart';
 import '../widgets/shop_card.dart';
 import '../widgets/shop_model.dart';
+import '../widgets/shop_filter_sheet.dart';
 import '../widgets/workplace_signin_sheet.dart';
 
 import 'edit_profile_screen.dart';
@@ -44,6 +45,35 @@ class _CustomerDiscoverScreenState
   // ---------------- Temporary Shop Data ----------------
 
   final List<ShopModel> shops = demoShops();
+  ShopFilters filters = const ShopFilters();
+
+  List<ShopModel> get filteredShops =>
+      filters.apply(shops, searchController.text);
+
+  // ---------------- Shop Filters ----------------
+
+  Future<void> openFilters() async {
+    FocusScope.of(context).unfocus();
+
+    final result = await showModalBottomSheet<ShopFilters>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ShopFilterSheet(
+        shops: shops,
+        searchQuery: searchController.text,
+        initialFilters: filters,
+      ),
+    );
+
+    if (!mounted || result == null) return;
+    setState(() => filters = result);
+  }
+
+  void clearFilters() {
+    setState(() => filters = const ShopFilters());
+  }
 
   @override
   void dispose() {
@@ -542,6 +572,32 @@ class _CustomerDiscoverScreenState
 
           const SizedBox(height: 12),
 
+          if (filters.activeCount > 0 ||
+              searchController.text.trim().isNotEmpty) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${filteredShops.length} ${filteredShops.length == 1 ? 'shop' : 'shops'} found',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.secondary,
+                    ),
+                  ),
+                ),
+                if (filters.activeCount > 0)
+                  TextButton(
+                    onPressed: clearFilters,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                    ),
+                    child: const Text('Clear filters'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+
           // Shops
           shopList(),
         ],
@@ -595,12 +651,9 @@ class _CustomerDiscoverScreenState
 
         circleButton(
           Icons.tune,
-
-              () {
-            showMessage('Filters are coming soon');
-          },
-
+          openFilters,
           tooltip: 'Filters',
+          filterCount: filters.activeCount,
         ),
       ],
     );
@@ -613,6 +666,7 @@ class _CustomerDiscoverScreenState
       VoidCallback onTap, {
         required String tooltip,
         bool showBadge = false,
+        int filterCount = 0,
       }) {
     return Stack(
       children: [
@@ -622,10 +676,12 @@ class _CustomerDiscoverScreenState
 
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.surface,
+            color: filterCount > 0
+                ? AppColors.primary.withValues(alpha: 0.08)
+                : AppColors.surface,
 
             border: Border.all(
-              color: AppColors.border,
+              color: filterCount > 0 ? AppColors.primary : AppColors.border,
             ),
           ),
 
@@ -635,11 +691,33 @@ class _CustomerDiscoverScreenState
 
             icon: Icon(
               icon,
-              color: AppColors.text,
+              color: filterCount > 0 ? AppColors.primary : AppColors.text,
             ),
           ),
         ),
 
+        if (filterCount > 0)
+          Positioned(
+            top: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '$filterCount',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (showBadge)
           const Positioned(
             top: 12,
@@ -729,20 +807,43 @@ class _CustomerDiscoverScreenState
   // ---------------- Shop List ----------------
 
   Widget shopList() {
-    final query =
-    searchController.text.trim().toLowerCase();
-
-    final filtered = shops.where((shop) {
-      return shop.name.toLowerCase().contains(query) ||
-          shop.address.toLowerCase().contains(query);
-    }).toList();
+    final filtered = filteredShops;
 
     if (filtered.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(24),
-
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
         child: Center(
-          child: Text('No shops found'),
+          child: Column(
+            children: [
+              const Icon(Icons.search_off, size: 34, color: AppColors.secondary),
+              const SizedBox(height: 12),
+              const Text(
+                'No shops found',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.text,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Try a different search or change your filters.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: AppColors.secondary),
+              ),
+              if (filters.activeCount > 0 || searchController.text.trim().isNotEmpty)
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      searchController.clear();
+                      filters = const ShopFilters();
+                    });
+                  },
+                  style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+                  child: const Text('Clear search and filters'),
+                ),
+            ],
+          ),
         ),
       );
     }
