@@ -1,8 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'widgets/app_message.dart';
+import 'widgets/shop_model.dart';
+
 class BarberDetailsScreen extends StatefulWidget {
-  const BarberDetailsScreen({super.key});
+  const BarberDetailsScreen({
+    super.key,
+    required this.shop,
+    this.onFavouriteTap,
+  });
+
+  // The shop the customer selected on the discover screen
+  final ShopModel shop;
+
+  // Lets the previous screen keep its favourite state in sync
+  final VoidCallback? onFavouriteTap;
 
   @override
   State<BarberDetailsScreen> createState() =>
@@ -19,20 +32,67 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
   bool isFavourite = false;
 
-  int selectedRole = 0;
   int currentImage = 0;
 
-  final List<String> shopImages = [
-
+  final List<String> galleryImages = [
     'assets/image/barbershop_1.jpg',
-
     'assets/image/barbershop_2.jpg',
-
     'assets/image/barbershop_3.jpg',
-
     'assets/image/barbershop_4.jpg',
-
   ];
+
+  ShopModel get shop => widget.shop;
+
+  // Shop's own photo first (if it has a real one), then the gallery
+  List<String> get shopImages {
+    final images = <String>[];
+
+    if (shop.imageUrl.isNotEmpty &&
+        !shop.imageUrl.contains('placeholder')) {
+      images.add(shop.imageUrl);
+    }
+
+    images.addAll(galleryImages);
+    return images;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    isFavourite = shop.isFavourite;
+  }
+
+  void toggleFavourite() {
+    setState(() {
+      isFavourite = !isFavourite;
+    });
+
+    if (widget.onFavouriteTap != null) {
+      widget.onFavouriteTap!();
+    } else {
+      shop.isFavourite = isFavourite;
+    }
+  }
+
+  // Shows a network image or an asset depending on the path
+  Widget shopImage(String path, Widget fallback) {
+    if (path.startsWith('http')) {
+      return Image.network(
+        path,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        errorBuilder: (context, error, stackTrace) => fallback,
+      );
+    }
+
+    return Image.asset(
+      path,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      errorBuilder: (context, error, stackTrace) => fallback,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -53,11 +113,6 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
             letterSpacing: 2.5,
           ),
         ),
-
-        actions: [
-          roleSelector(),
-          const SizedBox(width: 12),
-        ],
       ),
 
       body: SingleChildScrollView(
@@ -88,6 +143,14 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
                   const SizedBox(height: 25),
 
+                  openingHoursSection(),
+
+                  const SizedBox(height: 25),
+
+                  locationSection(),
+
+                  const SizedBox(height: 25),
+
                   reviewCard(),
 
                   const SizedBox(height: 20),
@@ -99,61 +162,6 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
       ),
 
       bottomNavigationBar: bookingBar(),
-    );
-  }
-
-  // Role selector
-
-  Widget roleSelector() {
-    return Container(
-      padding: const EdgeInsets.all(3),
-
-      decoration: BoxDecoration(
-        border: Border.all(color: borderColor),
-        borderRadius: BorderRadius.circular(12),
-      ),
-
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          roleButton('Customer', 0),
-          roleButton('Barber', 1),
-          roleButton('Admin', 2),
-        ],
-      ),
-    );
-  }
-
-  Widget roleButton(String title, int index) {
-    bool isSelected = selectedRole == index;
-
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          selectedRole = index;
-        });
-      },
-
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 12,
-        ),
-
-        decoration: BoxDecoration(
-          color: isSelected ? textColor : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-        ),
-
-        child: Text(
-          title,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : secondaryColor,
-          ),
-        ),
-      ),
     );
   }
 
@@ -176,13 +184,10 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
             },
 
             itemBuilder: (context, index) {
-              return Image.asset(
+              return shopImage(
                 shopImages[index],
-                fit: BoxFit.cover,
-                width: double.infinity,
 
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
+                Container(
                     color: const Color(0xFFD8DFDA),
 
                     child: Column(
@@ -197,15 +202,14 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
                         const SizedBox(height: 10),
 
                         Text(
-                          'Barbershop Image ${index + 1}',
+                          '${shop.name} · Image ${index + 1}',
                           style: TextStyle(
                             color: secondaryColor,
                           ),
                         ),
                       ],
                     ),
-                  );
-                },
+                ),
               );
             },
           ),
@@ -238,11 +242,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
               color: isFavourite ? Colors.red : textColor,
 
-              onTap: () {
-                setState(() {
-                  isFavourite = !isFavourite;
-                });
-              },
+              onTap: toggleFavourite,
             ),
           ),
 
@@ -310,7 +310,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'North & Co.',
+          shop.name,
           style: TextStyle(
             fontSize: 30,
             fontWeight: FontWeight.bold,
@@ -321,12 +321,26 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
         const SizedBox(height: 8),
 
-        Text(
-          '18 Camden High Street · Open until 19:00',
-          style: TextStyle(
-            fontSize: 13,
-            color: secondaryColor,
-          ),
+        Row(
+          children: [
+            Icon(
+              LucideIcons.mapPin,
+              size: 14,
+              color: secondaryColor,
+            ),
+
+            const SizedBox(width: 5),
+
+            Expanded(
+              child: Text(
+                '${shop.address} · Open until 19:00',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: secondaryColor,
+                ),
+              ),
+            ),
+          ],
         ),
 
         const SizedBox(height: 20),
@@ -334,7 +348,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
         Row(
           children: [
             Text(
-              '4.9',
+              shop.rating.toStringAsFixed(1),
               style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.bold,
@@ -350,12 +364,13 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
                 starRating(
                   color: const Color(0xFFD28B20),
                   size: 14,
+                  rating: shop.rating,
                 ),
 
                 const SizedBox(height: 3),
 
                 Text(
-                  '128 reviews',
+                  '${shop.reviewCount} reviews',
                   style: TextStyle(
                     fontSize: 9,
                     color: secondaryColor,
@@ -366,6 +381,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
             const Spacer(),
 
+            if (shop.crowdLevel != null)
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: 12,
@@ -378,7 +394,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
               ),
 
               child: Text(
-                'Quiet now',
+                '${shop.crowdLevel} now',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -397,17 +413,28 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
   Widget starRating({
     required Color color,
     double size = 16,
+    double rating = 5,
   }) {
     return Row(
       mainAxisSize: MainAxisSize.min,
 
       children: List.generate(
         5,
-            (index) => Icon(
-          Icons.star,
-          color: color,
-          size: size,
-        ),
+            (index) {
+          IconData icon = Icons.star;
+
+          if (rating < index + 0.25) {
+            icon = Icons.star_border;
+          } else if (rating < index + 0.75) {
+            icon = Icons.star_half;
+          }
+
+          return Icon(
+            icon,
+            color: color,
+            size: size,
+          );
+        },
       ),
     );
   }
@@ -424,7 +451,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
             sectionTitle('Services'),
 
             Text(
-              'From £18',
+              'From £${shop.startingPrice ?? 14}',
               style: TextStyle(
                 fontSize: 12,
                 color: secondaryColor,
@@ -606,6 +633,151 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
     );
   }
 
+  // Opening hours section
+
+  final List<List<String>> openingHours = const [
+    ['Monday', '09:00 – 19:00'],
+    ['Tuesday', '09:00 – 19:00'],
+    ['Wednesday', '09:00 – 19:00'],
+    ['Thursday', '09:00 – 20:00'],
+    ['Friday', '09:00 – 20:00'],
+    ['Saturday', '08:30 – 18:00'],
+    ['Sunday', 'Closed'],
+  ];
+
+  Widget openingHoursSection() {
+    final today = DateTime.now().weekday - 1;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        sectionTitle('Opening hours'),
+
+        const SizedBox(height: 12),
+
+        for (int i = 0; i < openingHours.length; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  openingHours[i][0],
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight:
+                    i == today ? FontWeight.bold : FontWeight.normal,
+                    color: i == today ? primaryColor : textColor,
+                  ),
+                ),
+
+                Text(
+                  openingHours[i][1],
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight:
+                    i == today ? FontWeight.bold : FontWeight.normal,
+                    color: i == today ? primaryColor : secondaryColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  // Location section
+
+  Widget locationSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        sectionTitle('Location'),
+
+        const SizedBox(height: 12),
+
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+
+          decoration: BoxDecoration(
+            border: Border.all(color: borderColor),
+            borderRadius: BorderRadius.circular(18),
+          ),
+
+          child: Row(
+            children: [
+              Container(
+                height: 44,
+                width: 44,
+
+                decoration: BoxDecoration(
+                  color: lightGreen,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+
+                child: Icon(
+                  LucideIcons.mapPin,
+                  color: primaryColor,
+                  size: 20,
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      shop.address,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: textColor,
+                      ),
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    Text(
+                      '${shop.latitude.toStringAsFixed(4)}, '
+                          '${shop.longitude.toStringAsFixed(4)}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: secondaryColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              TextButton(
+                onPressed: () {
+                  AppMessage.show(
+                    context,
+                    title: shop.name,
+                    message: 'Directions are coming soon',
+                  );
+                },
+
+                child: Text(
+                  'Directions',
+                  style: TextStyle(
+                    color: primaryColor,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   // Customer review card
 
   Widget reviewCard() {
@@ -668,6 +840,18 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
     );
   }
 
+  // Next free slot text for the booking bar
+
+  String nextAvailable() {
+    final slot = shop.nextSlot;
+
+    if (slot == null || slot.isEmpty) {
+      return 'Check availability';
+    }
+
+    return 'Today, ${slot.replaceAll(' next', '')}';
+  }
+
   // Fixed bottom booking bar
 
   Widget bookingBar() {
@@ -707,7 +891,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
                 const SizedBox(height: 4),
 
                 Text(
-                  'Today, 10:30',
+                  nextAvailable(),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,

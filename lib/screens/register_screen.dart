@@ -1,8 +1,15 @@
-
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../constants/app_images.dart';
-import '../widgets/role_card.dart';
+import '../constants/app_colors.dart';
+import '../utils/app_validators.dart';
+import '../widgets/validated_fields.dart';
+import '../widgets/app_message.dart';
+import '../model/user_model.dart';
+import '../viewmodel/user_view_model.dart';
+import '../widgets/auth_layout.dart';
+import '../widgets/custom_text_field.dart';
+import '../widgets/primary_button.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -13,18 +20,20 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  TextEditingController firstNameController = TextEditingController();
-  TextEditingController lastNameController = TextEditingController();
-  TextEditingController phoneController = TextEditingController();
-  TextEditingController emailController = TextEditingController();
-  TextEditingController passwordController = TextEditingController();
-
+  final firstNameController = TextEditingController();
+  final lastNameController = TextEditingController();
+  final phoneController = TextEditingController();
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
+  final confirmPasswordController = TextEditingController();
+  final addressController = TextEditingController();
   final formKey = GlobalKey<FormState>();
-
-  bool visibility = true;
   int selectedRole = 0;
+  bool isSubmitting = false;
+  bool needsSignOut = false;
 
-  List<String> roles = ['Customer', 'Barber'];
+  bool get isBusy => isSubmitting || context.read<UserViewModel>().loading;
+
 
   @override
   void dispose() {
@@ -33,558 +42,195 @@ class _RegisterScreenState extends State<RegisterScreen> {
     phoneController.dispose();
     emailController.dispose();
     passwordController.dispose();
+    confirmPasswordController.dispose();
+    addressController.dispose();
     super.dispose();
   }
 
-  // Return to login screen
-  void goToLogin() {
-    Navigator.pop(context);
+  void showMessage(String message) {
+    AppMessage.show(context, title: 'Registration', message: message);
   }
 
-  // Create account
-  void createAccount() {
-    if (formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            "Account created as ${roles[selectedRole]}",
-          ),
-        ),
-      );
-
+  void goToLogin() {
+    if (isBusy || needsSignOut) return;
+    if (Navigator.canPop(context)) {
       Navigator.pop(context);
+    } else {
+      Navigator.pushReplacement(context,
+          MaterialPageRoute(builder: (_) => const LoginScreen()));
+    }
+  }
+
+
+  // Firebase signs in new accounts automatically. Finish registration
+  // by signing out only AFTER the ViewModel has saved the user document.
+  Future<void> finishRegistration(UserViewModel userViewModel) async {
+    final verificationSent = userViewModel.verificationSent;
+    final signedOut = await userViewModel.signOut();
+    if (!mounted) return;
+
+    if (!signedOut) {
+      AppMessage.show(context,
+        title: 'Registration pending',
+        message: 'Your details are saved. Tap Finish registration to retry signing out.',
+        type: MessageType.error,
+      );
+      return;
+    }
+
+    formKey.currentState?.reset();
+    firstNameController.clear();
+    lastNameController.clear();
+    phoneController.clear();
+    emailController.clear();
+    passwordController.clear();
+    confirmPasswordController.clear();
+    addressController.clear();
+
+    setState(() {
+      needsSignOut = false;
+      selectedRole = 0;
+    });
+
+    AppMessage.show(context,
+      title: verificationSent ? 'Verification email sent' : 'Verification email not sent',
+      message: verificationSent
+          ? 'Check your inbox or spam folder to complete registration. Verify your email before logging in.'
+          : 'Your details are saved, but email verification is pending. Go to Login, enter your credentials and use Resend verification.',
+      type: verificationSent ? MessageType.success : MessageType.error,
+    );
+    // No navigation. Stay on the Register screen.
+  }
+
+  Future<void> createAccount() async {
+    final userViewModel = context.read<UserViewModel>();
+    if (isBusy) return;
+
+    // If sign-out previously failed, do not create a duplicate account.
+    if (needsSignOut) {
+      setState(() => isSubmitting = true);
+      try {
+        await finishRegistration(userViewModel);
+      } finally {
+        if (mounted) setState(() => isSubmitting = false);
+      }
+      return;
+    }
+
+    if (selectedRole != 0) {
+      showMessage('Only Customer registration is connected right now.');
+      return;
+    }
+    if (!(formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
+
+    final model = UserModel(
+      id: '',
+      firstName: firstNameController.text.trim(),
+      lastName: lastNameController.text.trim(),
+      contact: AppValidators.internationalPhone(phoneController.text),
+      email: emailController.text.trim(),
+      address: addressController.text.trim(),
+    );
+
+    setState(() => isSubmitting = true);
+    try {
+      final success = await userViewModel.register(
+        model.email, passwordController.text, model,
+      );
+      if (!mounted) return;
+      if (!success) {
+        AppMessage.show(context,
+          title: 'Unable to create account',
+          message: AppMessage.friendlyError(userViewModel.error),
+          type: MessageType.error,
+        );
+        return;
+      }
+      setState(() => needsSignOut = true);
+      await finishRegistration(userViewModel);
+    } finally {
+      if (mounted) setState(() => isSubmitting = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    bool isFormReady =
-        firstNameController.text.isNotEmpty &&
-            lastNameController.text.isNotEmpty &&
-            phoneController.text.isNotEmpty &&
-            emailController.text.isNotEmpty &&
-            passwordController.text.isNotEmpty;
-
-    return Scaffold(
-      backgroundColor: Color(0xFFFCFCFA),
-
-      // Adjust the screen when the keyboard opens
-      resizeToAvoidBottomInset: true,
-
-      body: SafeArea(
-        child: SingleChildScrollView(
-          // Allow scrolling and dismiss the keyboard when dragging
-          physics: AlwaysScrollableScrollPhysics(),
-          keyboardDismissBehavior:
-          ScrollViewKeyboardDismissBehavior.onDrag,
-
-          // Extra space below the last widget
-          padding: EdgeInsets.only(bottom: 40),
-
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24),
-            child: Form(
-              key: formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(height: 20),
-
-                  // Logo
-                  Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.asset(
-                          AppImages.logo,
-                          height: 44,
-                          width: 44,
-                        ),
-                      ),
-                      SizedBox(width: 12),
-                      Text(
-                        "KapalTime",
-                        style: TextStyle(
-                          color: Color(0xFF1F5C46),
-                          fontSize: 16,
-                          fontFamily: 'Times New Roman',
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 2,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 40),
-
-                  Text(
-                    "WELCOME",
-                    style: TextStyle(
-                      color: Color(0xFF1F5C46),
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-
-                  SizedBox(height: 8),
-
-                  Text(
-                    "Create your account.",
-                    style: TextStyle(
-                      color: Color(0xFF151A18),
-                      fontSize: 34,
-                      fontFamily: 'Times New Roman',
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  SizedBox(height: 8),
-
-                  Text(
-                    "A few details and you're ready to get started.",
-                    style: TextStyle(
-                      color: Color(0xFF6B7370),
-                      fontSize: 15,
-                    ),
-                  ),
-
-                  SizedBox(height: 24),
-
-                  // Login and Register tabs
-                  Container(
-                    padding: EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Color(0xFFF1F3F0),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: goToLogin,
-                            child: Container(
-                              height: 44,
-                              color: Colors.transparent,
-                              child: Center(
-                                child: Text("Log in"),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Container(
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Center(
-                              child: Text(
-                                "Register",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  SizedBox(height: 14),
-
-                  // Choose a role
-                  Row(
-                    children: [
-                      RoleCard(
-                        label: "Customer",
-                        icon: Icons.person_outline,
-                        selected: selectedRole == 0,
-                        onTap: () {
-                          setState(() {
-                            selectedRole = 0;
-                          });
-                        },
-                      ),
-
-                      SizedBox(width: 10),
-
-                      RoleCard(
-                        label: "Barber",
-                        icon: Icons.storefront_outlined,
-                        selected: selectedRole == 1,
-                        onTap: () {
-                          setState(() {
-                            selectedRole = 1;
-                          });
-                        },
-                      ),
-
-                      SizedBox(width: 10),
-
-                      // Admin cannot register directly
-                      RoleCard(
-                        label: "Admin",
-                        icon: Icons.gpp_good_outlined,
-                        selected: false,
-                        onTap: null,
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 20),
-
-                  // First name and last name
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 1,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "First name",
-                              style: TextStyle(
-                                color: Color(0xFF5F6663),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-
-                            SizedBox(height: 8),
-
-                            TextFormField(
-                              controller: firstNameController,
-                              textCapitalization:
-                              TextCapitalization.words,
-                              textInputAction: TextInputAction.next,
-                              onChanged: (value) {
-                                setState(() {});
-                              },
-                              validator: (value) {
-                                if ((value ?? "").trim().isEmpty) {
-                                  return "Enter first name";
-                                }
-                                return null;
-                              },
-                              decoration: InputDecoration(
-                                prefixIcon:
-                                Icon(Icons.person_outline),
-                                hintText: "First name",
-                                filled: true,
-                                fillColor: Colors.white,
-                                contentPadding:
-                                EdgeInsets.symmetric(
-                                  vertical: 18,
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius:
-                                  BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: Color(0xFFE8EAE6),
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius:
-                                  BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: Color(0xFF1F5C46),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      SizedBox(width: 10),
-
-                      Expanded(
-                        flex: 1,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "Last name",
-                              style: TextStyle(
-                                color: Color(0xFF5F6663),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-
-                            SizedBox(height: 8),
-
-                            TextFormField(
-                              controller: lastNameController,
-                              textCapitalization:
-                              TextCapitalization.words,
-                              textInputAction: TextInputAction.next,
-                              onChanged: (value) {
-                                setState(() {});
-                              },
-                              validator: (value) {
-                                if ((value ?? "").trim().isEmpty) {
-                                  return "Enter last name";
-                                }
-                                return null;
-                              },
-                              decoration: InputDecoration(
-                                prefixIcon:
-                                Icon(Icons.person_outline),
-                                hintText: "Last name",
-                                filled: true,
-                                fillColor: Colors.white,
-                                contentPadding:
-                                EdgeInsets.symmetric(
-                                  vertical: 18,
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius:
-                                  BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: Color(0xFFE8EAE6),
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius:
-                                  BorderRadius.circular(16),
-                                  borderSide: BorderSide(
-                                    color: Color(0xFF1F5C46),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 16),
-
-                  // Phone number
-                  Text(
-                    "Phone number",
-                    style: TextStyle(
-                      color: Color(0xFF5F6663),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-
-                  SizedBox(height: 8),
-
-                  TextFormField(
-                    controller: phoneController,
-                    keyboardType: TextInputType.phone,
-                    textInputAction: TextInputAction.next,
-                    onChanged: (value) {
-                      setState(() {});
-                    },
-                    validator: (value) {
-                      if ((value ?? "").trim().length < 7) {
-                        return "Enter a valid phone number";
-                      }
-                      return null;
-                    },
-                    decoration: InputDecoration(
-                      prefixIcon: Icon(Icons.phone_outlined),
-                      hintText: "Enter your phone number",
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding:
-                      EdgeInsets.symmetric(vertical: 18),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(
-                          color: Color(0xFFE8EAE6),
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(
-                          color: Color(0xFF1F5C46),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  SizedBox(height: 16),
-
-                  // Email
-                  Text(
-                    "Email",
-                    style: TextStyle(
-                      color: Color(0xFF5F6663),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-
-                  SizedBox(height: 8),
-
-                  TextFormField(
-                    controller: emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    onChanged: (value) {
-                      setState(() {});
-                    },
-                    validator: (value) {
-                      String email = (value ?? "").trim();
-
-                      if (!RegExp(
-                        r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                      ).hasMatch(email)) {
-                        return "Enter a valid email";
-                      }
-
-                      return null;
-                    },
-                    decoration: InputDecoration(
-                      prefixIcon: Icon(Icons.mail_outline),
-                      hintText: "you@email.com",
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding:
-                      EdgeInsets.symmetric(vertical: 18),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(
-                          color: Color(0xFFE8EAE6),
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(
-                          color: Color(0xFF1F5C46),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  SizedBox(height: 16),
-
-                  // Password
-                  Text(
-                    "Password",
-                    style: TextStyle(
-                      color: Color(0xFF5F6663),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-
-                  SizedBox(height: 8),
-
-                  TextFormField(
-                    controller: passwordController,
-                    obscureText: visibility,
-                    textInputAction: TextInputAction.done,
-                    onChanged: (value) {
-                      setState(() {});
-                    },
-                    onFieldSubmitted: (value) {
-                      if (isFormReady) {
-                        createAccount();
-                      }
-                    },
-                    validator: (value) {
-                      if ((value ?? "").length < 6) {
-                        return "Password must be at least 6 characters";
-                      }
-                      return null;
-                    },
-                    decoration: InputDecoration(
-                      prefixIcon: Icon(Icons.key_outlined),
-                      hintText: "Enter your password",
-                      suffixIcon: IconButton(
-                        onPressed: () {
-                          setState(() {
-                            visibility = !visibility;
-                          });
-                        },
-                        icon: Icon(
-                          visibility
-                              ? Icons.visibility_off
-                              : Icons.visibility,
-                        ),
-                      ),
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding:
-                      EdgeInsets.symmetric(vertical: 18),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(
-                          color: Color(0xFFE8EAE6),
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(
-                          color: Color(0xFF1F5C46),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  SizedBox(height: 24),
-
-                  // Create account button
-                  SizedBox(
-                    height: 54,
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Color(0xFF1F5C46),
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: Color(0xFF9BB5A9),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      onPressed:
-                      isFormReady ? createAccount : null,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text("Create account"),
-                          SizedBox(width: 8),
-                          Icon(Icons.login),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  SizedBox(height: 12),
-
-                  // Already have an account?
-                  Center(
-                    child: TextButton(
-                      onPressed: goToLogin,
-                      child: Text(
-                        "Already have an account? Log in",
-                        style: TextStyle(
-                          color: Color(0xFF1F5C46),
-                          fontSize: 14,
-                          fontFamily: 'Times New Roman',
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  SizedBox(height: 16),
-                ],
-              ),
-            ),
+    final loading = context.watch<UserViewModel>().loading || isSubmitting;
+    return PopScope(
+      canPop: !loading && !needsSignOut,
+      child: AuthLayout(
+        isRegister: true,
+        selectedRole: selectedRole,
+        onRoleChanged: (index) {
+          if (!loading && !needsSignOut) setState(() => selectedRole = index);
+        },
+        onSwitch: goToLogin,
+        formKey: formKey,
+        children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: CustomTextField(
+              label: 'First name', controller: firstNameController,
+              icon: Icons.person_outline, hintText: 'First name',
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              validator: AppValidators.name,
+            )),
+            const SizedBox(width: 10),
+            Expanded(child: CustomTextField(
+              label: 'Last name', controller: lastNameController,
+              icon: Icons.person_outline, hintText: 'Last name',
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              validator: AppValidators.name,
+            )),
+          ]),
+          const SizedBox(height: 16),
+          NepalPhoneField(controller: phoneController,
+              enabled: !loading && !needsSignOut),
+          const SizedBox(height: 16),
+          CustomTextField(
+            label: 'Email', controller: emailController,
+            icon: Icons.mail_outline, hintText: 'you@email.com',
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            validator: AppValidators.email,
           ),
-        ),
+          const SizedBox(height: 16),
+          CustomTextField(
+            label: 'Address (optional)', controller: addressController,
+            icon: Icons.location_on_outlined, hintText: 'Enter your address',
+            keyboardType: TextInputType.streetAddress,
+            textInputAction: TextInputAction.next,
+            textCapitalization: TextCapitalization.words,
+            validator: AppValidators.address,
+          ),
+          const SizedBox(height: 16),
+          PasswordField(
+            controller: passwordController,
+            validator: AppValidators.newPassword,
+          ),
+          const SizedBox(height: 16),
+          ConfirmPasswordField(
+            controller: confirmPasswordController,
+            passwordController: passwordController,
+            enabled: !loading && !needsSignOut,
+            onSubmitted: (_) { if (!loading) createAccount(); },
+          ),
+          const SizedBox(height: 24),
+          PrimaryButton(
+            label: loading ? (needsSignOut ? 'Finishing...' : 'Creating account...')
+                : needsSignOut ? 'Finish registration' : 'Create account',
+            icon: Icons.login,
+            onPressed: loading ? null : createAccount,
+          ),
+          const SizedBox(height: 12),
+          Center(child: TextButton(
+            onPressed: loading || needsSignOut ? null : goToLogin,
+            child: const Text('Already have an account? Log in',
+                style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
+          )),
+        ],
       ),
     );
   }

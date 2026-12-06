@@ -1,32 +1,44 @@
-import '../constants/app_images.dart';
 import 'package:flutter/material.dart';
+import '../constants/app_images.dart';
+import '../constants/app_colors.dart';
 
 class AppLogo extends StatelessWidget {
-  double size; // width and height of the logo picture
-  bool showText; // false = only the picture
+  const AppLogo({
+    super.key,
+    this.size = 44,
+    this.showText = true,
+  });
 
-  AppLogo({super.key, this.size = 44, this.showText = true});
+  final double size;
+  final bool showText;
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: Image.asset(AppImages.logo, height: size, width: size),
+          child: Image.asset(
+            AppImages.logo,
+            height: size,
+            width: size,
+          ),
         ),
-        if (showText) SizedBox(width: 12),
-        if (showText)
-          Text(
-            "KapalTime",
+
+        if (showText) ...[
+          const SizedBox(width: 12),
+
+          const Text(
+            'KapalTime',
             style: TextStyle(
-              color: Color(0xFF1F5C46),
+              color: AppColors.primary,
               fontSize: 16,
-              fontFamily: 'Times New Roman',
               fontWeight: FontWeight.bold,
               letterSpacing: 2,
             ),
           ),
+        ],
       ],
     );
   }

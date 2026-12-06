@@ -1,0 +1,142 @@
+import 'package:flutter/material.dart';
+
+import '../constants/app_colors.dart';
+
+enum MessageType { success, error, info }
+
+class AppMessage {
+  // The ViewModel already returns errors as strings.
+  // Convert known Firebase codes into readable messages.
+  static String friendlyError(String? error, {String? fallback,
+    bool currentPassword = false}) {
+    final code = error ?? '';
+    bool has(String value) => code.contains(value);
+
+    if (has('email-not-verified')) return 'Verify your email before logging in. You can resend the verification email below.';
+    if (has('email-already-verified')) return 'Your email is already verified. Log in to continue.';
+    if (has('google-email-managed')) return 'Your email is linked to Google and cannot be changed here.';
+    if (has('password-provider-required')) return 'This account uses Google Sign-In.';
+    if (has('google-local-disabled')) return 'Use email and password in local testing mode.';
+    if (has('google-missing-token') || has('clientConfigurationError') || has('providerConfigurationError')) return 'Google Sign-In is not configured correctly. Contact support.';
+    if (has('canceled') || has('cancelled')) return 'Google Sign-In was cancelled or could not finish.';
+    if (has('user-mismatch')) return 'Please select the Google account linked to this profile.';
+    if (has('account-exists-with-different-credential') || has('credential-already-in-use')) return 'Use your existing sign-in method for this email.';
+    if (has('photo-too-large')) return 'Please choose a smaller profile photo.';
+    if (has('wrong-password') || has('invalid-credential') ||
+        has('invalid-login-credentials') || has('INVALID_LOGIN_CREDENTIALS') ||
+        has('user-not-found')) {
+      return currentPassword
+          ? 'Your current password could not be verified. Please try again.'
+          : 'Incorrect email or password. Please try again.';
+    }
+    if (has('email-already-in-use')) {
+      return 'This email is already registered. Try logging in instead.';
+    }
+    if (has('invalid-email')) return 'Enter a valid email address.';
+    if (has('weak-password')) return 'Choose a stronger password.';
+    if (has('network-request-failed') || has('unavailable') ||
+        has('deadline-exceeded')) {
+      return 'Could not connect. Check your internet and try again.';
+    }
+    if (has('too-many-requests')) return 'Too many attempts. Try again later.';
+    if (has('user-disabled')) return 'This account is disabled. Contact support.';
+    if (has('requires-recent-login') || has('user-token-expired') ||
+        has('invalid-user-token')) return 'Please sign in again to continue.';
+    if (has('permission-denied') || has('operation-not-allowed')) {
+      return 'This action is not permitted. Please contact support if it continues.';
+    }
+    if (has('Registration was incomplete')) {
+      return 'Registration was incomplete. Contact support before retrying.';
+    }
+    if (has('could not be restored')) {
+      return 'Account deletion could not be completed. Please contact support.';
+    }
+    if (has('unable to fetch')) {
+      return 'Your account details could not be loaded. Please contact support.';
+    }
+    return fallback ?? 'Something went wrong. Please try again.';
+  }
+
+  static void show(BuildContext context, {
+    required String title,
+    required String message,
+    MessageType type = MessageType.info,
+  }) {
+    final messenger = ScaffoldMessenger.of(context);
+    final isError = type == MessageType.error;
+    final color = isError ? AppColors.danger : AppColors.primary;
+    messenger.clearSnackBars();
+    messenger.showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: AppColors.surface,
+      elevation: 4,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+      duration: Duration(seconds: isError ? 6 : 4),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: color.withValues(alpha: 0.18)),
+      ),
+      content: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              isError ? Icons.error_outline : type == MessageType.success
+                  ? Icons.check_circle_outline : Icons.info_outline,
+              color: color, size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: TextStyle(
+                fontFamily: 'Inter', color: color, fontSize: 13,
+                fontWeight: FontWeight.w700,
+              )),
+              const SizedBox(height: 4),
+              Text(message, style: const TextStyle(
+                fontFamily: 'Inter', color: AppColors.secondary,
+                fontSize: 12, height: 1.4,
+              )),
+            ],
+          )),
+          IconButton(
+            tooltip: 'Dismiss',
+            onPressed: messenger.hideCurrentSnackBar,
+            icon: const Icon(Icons.close, size: 17, color: AppColors.secondary),
+          ),
+        ],
+      ),
+    ));
+  }
+
+  static Widget inlineError(String message) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.danger.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline, color: AppColors.danger, size: 18),
+          const SizedBox(width: 8),
+          Expanded(child: Text(message, style: const TextStyle(
+            fontFamily: 'Inter', color: AppColors.danger, fontSize: 12, height: 1.4,
+          ))),
+        ],
+      ),
+    );
+  }
+}

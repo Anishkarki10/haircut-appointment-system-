@@ -1,23 +1,60 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../constants/app_colors.dart';
 
 class WorkspaceSignInSheet extends StatefulWidget {
-  final String initialRole; // "Barber" or "Admin"
-  final Function(String role, String idOrEmail, String password) onSuccess;
-
   const WorkspaceSignInSheet({
     super.key,
     required this.initialRole,
     required this.onSuccess,
   });
 
+  final String initialRole;
+
+  final void Function(
+      String role,
+      String idOrEmail,
+      String password,
+      ) onSuccess;
+
+  // Reusable function to open the workspace sheet
+  static Future<void> show(
+      BuildContext context, {
+        required String initialRole,
+        required void Function(
+            String role,
+            String idOrEmail,
+            String password,
+            ) onSuccess,
+      }) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      builder: (_) => WorkspaceSignInSheet(
+        initialRole: initialRole,
+        onSuccess: onSuccess,
+      ),
+    );
+  }
+
   @override
-  State<WorkspaceSignInSheet> createState() => _WorkspaceSignInSheetState();
+  State<WorkspaceSignInSheet> createState() =>
+      _WorkspaceSignInSheetState();
 }
 
-class _WorkspaceSignInSheetState extends State<WorkspaceSignInSheet> {
+class _WorkspaceSignInSheetState
+    extends State<WorkspaceSignInSheet> {
+  final formKey = GlobalKey<FormState>();
+
+  final idController = TextEditingController();
+  final passwordController = TextEditingController();
+
   late String selectedRole;
-  final TextEditingController idController = TextEditingController();
-  final TextEditingController passwordController = TextEditingController();
+
+  bool hidePassword = true;
 
   @override
   void initState() {
@@ -32,49 +69,97 @@ class _WorkspaceSignInSheetState extends State<WorkspaceSignInSheet> {
     super.dispose();
   }
 
-  Widget roleOptionCard({
+  // ---------------- Actions ----------------
+
+  void selectRole(String role) {
+    if (selectedRole == role) return;
+
+    setState(() {
+      selectedRole = role;
+      idController.clear();
+      passwordController.clear();
+      hidePassword = true;
+    });
+
+    formKey.currentState?.reset();
+  }
+
+  void signIn() {
+    if (!formKey.currentState!.validate()) return;
+
+    FocusScope.of(context).unfocus();
+
+    final role = selectedRole;
+    final id = idController.text.trim();
+    final password = passwordController.text;
+    final onSuccess = widget.onSuccess;
+
+    Navigator.pop(context);
+
+    // UI demo only.
+    // Connect actual authentication here later.
+    onSuccess(role, id, password);
+  }
+
+  // ---------------- Role Option ----------------
+
+  Widget roleOption({
     required String label,
     required IconData icon,
   }) {
-    bool isSelected = selectedRole == label;
+    final selected = selectedRole == label;
+
     return Expanded(
       child: GestureDetector(
-        onTap: () {
-          setState(() {
-            selectedRole = label;
-          });
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+        onTap: () => selectRole(label),
+
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+
+          padding: const EdgeInsets.symmetric(
+            vertical: 14,
+            horizontal: 4,
+          ),
+
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFF6FAF8) : Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            color: selected
+                ? AppColors.primary.withValues(alpha: 0.08)
+                : AppColors.surface,
+
+            borderRadius: BorderRadius.circular(14),
+
             border: Border.all(
-              color: isSelected
-                  ? const Color(0xFF1F5C46)
-                  : const Color(0xFFE5E7EB),
-              width: isSelected ? 1.5 : 1,
+              color: selected
+                  ? AppColors.primary
+                  : AppColors.border,
+
+              width: selected ? 1.3 : 1,
             ),
           ),
+
           child: Column(
             mainAxisSize: MainAxisSize.min,
+
             children: [
               Icon(
                 icon,
-                size: 20,
-                color: isSelected
-                    ? const Color(0xFF1F5C46)
-                    : const Color(0xFF4B5563),
+                size: 22,
+                color: selected
+                    ? AppColors.primary
+                    : AppColors.secondary,
               ),
-              const SizedBox(height: 6),
+
+              const SizedBox(height: 8),
+
               Text(
                 label,
+
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected
-                      ? const Color(0xFF1F5C46)
-                      : const Color(0xFF4B5563),
+                  fontWeight: FontWeight.w600,
+                  color: selected
+                      ? AppColors.primary
+                      : AppColors.secondary,
                 ),
               ),
             ],
@@ -84,210 +169,342 @@ class _WorkspaceSignInSheetState extends State<WorkspaceSignInSheet> {
     );
   }
 
+  // ---------------- Reusable Input Field ----------------
+
+  Widget signInField({
+    required String label,
+    required String hint,
+    required TextEditingController controller,
+    required IconData icon,
+    bool isPassword = false,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+
+      children: [
+        Text(
+          label,
+
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: AppColors.secondary,
+          ),
+        ),
+
+        const SizedBox(height: 8),
+
+        TextFormField(
+          controller: controller,
+
+          obscureText: isPassword && hidePassword,
+
+          autocorrect: !isPassword,
+          enableSuggestions: !isPassword,
+
+          keyboardType: isPassword
+              ? TextInputType.visiblePassword
+              : TextInputType.text,
+
+          textInputAction: isPassword
+              ? TextInputAction.done
+              : TextInputAction.next,
+
+          onFieldSubmitted: isPassword
+              ? (_) => signIn()
+              : null,
+
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return isPassword
+                  ? 'Enter your password'
+                  : 'Enter your account ID or email';
+            }
+
+            return null;
+          },
+
+          style: const TextStyle(
+            fontSize: 14,
+            color: AppColors.text,
+          ),
+
+          decoration: InputDecoration(
+            hintText: hint,
+
+            hintStyle: const TextStyle(
+              fontSize: 13,
+              color: AppColors.secondary,
+            ),
+
+            prefixIcon: Icon(
+              icon,
+              size: 19,
+              color: AppColors.secondary,
+            ),
+
+            suffixIcon: isPassword
+                ? IconButton(
+              onPressed: () {
+                setState(() {
+                  hidePassword = !hidePassword;
+                });
+              },
+
+              icon: Icon(
+                hidePassword
+                    ? LucideIcons.eye
+                    : LucideIcons.eyeOff,
+
+                size: 19,
+                color: AppColors.secondary,
+              ),
+            )
+                : null,
+
+            filled: true,
+            fillColor: AppColors.surface,
+
+            contentPadding:
+            const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 16,
+            ),
+
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+
+              borderSide: const BorderSide(
+                color: AppColors.border,
+              ),
+            ),
+
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+
+              borderSide: const BorderSide(
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ---------------- Main UI ----------------
+
   @override
   Widget build(BuildContext context) {
-    String roleLower = selectedRole.toLowerCase();
-    double bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final keyboardHeight =
+        MediaQuery.of(context).viewInsets.bottom;
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, 24 + bottomInset),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: keyboardHeight,
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top row: key icon + close button
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  height: 44,
-                  width: 44,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFDECEC),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.vpn_key_outlined,
-                    color: Color(0xFFD9534F),
-                    size: 20,
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Container(
-                    height: 36,
-                    width: 36,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF3F4F6),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.close,
-                      size: 18,
-                      color: Color(0xFF374151),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
 
-            const Text(
-              "SWITCH WORKSPACE",
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.4,
-                color: Color(0xFF1F5C46),
-              ),
-            ),
-            const SizedBox(height: 6),
+      child: Material(
+        color: AppColors.background,
 
-            Text(
-              "Sign in as $roleLower",
-              style: const TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF111827),
-              ),
-            ),
-            const SizedBox(height: 4),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(28),
+        ),
 
-            const Text(
-              "Enter the ID and password for this role.",
-              style: TextStyle(
-                fontSize: 14,
-                color: Color(0xFF6B7280),
-              ),
-            ),
-            const SizedBox(height: 18),
+        clipBehavior: Clip.antiAlias,
 
-            // Role selector cards
-            Row(
-              children: [
-                roleOptionCard(label: "Customer", icon: Icons.person_outline),
-                const SizedBox(width: 10),
-                roleOptionCard(label: "Barber", icon: Icons.storefront_outlined),
-                const SizedBox(width: 10),
-                roleOptionCard(label: "Admin", icon: Icons.verified_user_outlined),
-              ],
-            ),
-            const SizedBox(height: 18),
+        child: SafeArea(
+          top: false,
 
-            // Account ID or email
-            const Text(
-              "Account ID or email",
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1F2937),
-              ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              24, 12, 24, 24,
             ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: idController,
-              decoration: InputDecoration(
-                hintText: "Enter your ID",
-                hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                prefixIcon: const Icon(
-                  Icons.mail_outline,
-                  color: Color(0xFF9CA3AF),
-                  size: 20,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 14,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFF1F5C46)),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
 
-            // Password
-            const Text(
-              "Password",
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1F2937),
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: passwordController,
-              obscureText: true,
-              decoration: InputDecoration(
-                hintText: "Enter your password",
-                hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                prefixIcon: const Icon(
-                  Icons.key_outlined,
-                  color: Color(0xFF9CA3AF),
-                  size: 20,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 14,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFF1F5C46)),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
+            keyboardDismissBehavior:
+            ScrollViewKeyboardDismissBehavior.onDrag,
 
-            // Continue button
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: () {
-                  String idVal = idController.text.trim();
-                  String passVal = passwordController.text;
-                  Navigator.pop(context);
-                  widget.onSuccess(selectedRole, idVal, passVal);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF96B0A6),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      "Continue as $roleLower",
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+            child: Form(
+              key: formKey,
+
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+
+                crossAxisAlignment:
+                CrossAxisAlignment.start,
+
+                children: [
+                  // Bottom sheet handle
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+
+                      decoration: BoxDecoration(
+                        color: AppColors.border,
+                        borderRadius:
+                        BorderRadius.circular(8),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.login, size: 18),
-                  ],
-                ),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  Row(
+                    mainAxisAlignment:
+                    MainAxisAlignment.spaceBetween,
+
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+
+                        decoration: BoxDecoration(
+                          color: AppColors.avatar,
+                          borderRadius:
+                          BorderRadius.circular(14),
+                        ),
+
+                        child: const Icon(
+                          LucideIcons.lock,
+                          color: AppColors.primary,
+                          size: 21,
+                        ),
+                      ),
+
+                      IconButton(
+                        onPressed: () =>
+                            Navigator.pop(context),
+
+                        icon: const Icon(
+                          LucideIcons.x,
+                          size: 21,
+                          color: AppColors.secondary,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  const Text(
+                    'SWITCH WORKSPACE',
+
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.5,
+                      color: AppColors.primary,
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  Text(
+                    'Sign in as ${selectedRole.toLowerCase()}',
+
+                    style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.8,
+                      color: AppColors.text,
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  const Text(
+                    'Choose a workspace and enter your credentials.',
+
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: AppColors.secondary,
+                    ),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // Common role selection
+                  Row(
+                    children: [
+                      roleOption(
+                        label: 'Customer',
+                        icon: LucideIcons.userRound,
+                      ),
+
+                      const SizedBox(width: 10),
+
+                      roleOption(
+                        label: 'Barber',
+                        icon: LucideIcons.store,
+                      ),
+
+                      const SizedBox(width: 10),
+
+                      roleOption(
+                        label: 'Admin',
+                        icon: LucideIcons.shieldCheck,
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  signInField(
+                    label: 'Account ID or email',
+                    hint: 'Enter your ID or email',
+                    controller: idController,
+                    icon: LucideIcons.mail,
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  signInField(
+                    label: 'Password',
+                    hint: 'Enter your password',
+                    controller: passwordController,
+                    icon: LucideIcons.lock,
+                    isPassword: true,
+                  ),
+
+                  const SizedBox(height: 26),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+
+                    child: FilledButton(
+                      onPressed: signIn,
+
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+
+                        shape: RoundedRectangleBorder(
+                          borderRadius:
+                          BorderRadius.circular(14),
+                        ),
+                      ),
+
+                      child: const Text(
+                        'Sign in',
+
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
