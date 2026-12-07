@@ -381,11 +381,40 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
             ),
           ),
 
-          if (button)
-            OutlinedButton(
-              onPressed: () {
-                showMessage('Booking again selected');
-              },
+    if (button)
+    OutlinedButton(
+    onPressed: () {
+    Navigator.push(
+    context,
+    MaterialPageRoute(
+    builder: (context) => CustomerReviewScreen(
+    appointmentId: 'demo_appointment_001',
+    barberName: name,
+    ),
+    ),
+    );
+    },
+    style: OutlinedButton.styleFrom(
+    foregroundColor: textColor,
+    side: const BorderSide(
+    color: Color(0xFFE5EAE6),
+    ),
+    padding: const EdgeInsets.symmetric(
+    horizontal: 17,
+    vertical: 13,
+    ),
+    shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(15),
+    ),
+    ),
+    child: const Text(
+    'Review',
+    style: TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    ),
+    ),
+    )
 
               style: OutlinedButton.styleFrom(
                 foregroundColor: textColor,
