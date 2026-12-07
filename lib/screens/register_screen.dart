@@ -27,10 +27,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
   final addressController = TextEditingController();
+  final shopNameController = TextEditingController();
   final formKey = GlobalKey<FormState>();
   int selectedRole = 0;
   bool isSubmitting = false;
   bool needsSignOut = false;
+
+  bool get isBarber => selectedRole == 1;
 
   bool get isBusy => isSubmitting || context.read<UserViewModel>().loading;
 
@@ -44,6 +47,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     passwordController.dispose();
     confirmPasswordController.dispose();
     addressController.dispose();
+    shopNameController.dispose();
     super.dispose();
   }
 
@@ -86,6 +90,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     passwordController.clear();
     confirmPasswordController.clear();
     addressController.clear();
+    shopNameController.clear();
 
     setState(() {
       needsSignOut = false;
@@ -117,8 +122,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    if (selectedRole != 0) {
-      showMessage('Only Customer registration is connected right now.');
+    if (selectedRole == 2) {
+      showMessage('Admin accounts cannot be registered here.');
       return;
     }
     if (!(formKey.currentState?.validate() ?? false)) return;
@@ -131,6 +136,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       contact: AppValidators.internationalPhone(phoneController.text),
       email: emailController.text.trim(),
       address: addressController.text.trim(),
+      role: isBarber ? 'barber' : 'customer',
+      shopName: isBarber ? shopNameController.text.trim() : '',
     );
 
     setState(() => isSubmitting = true);
@@ -196,14 +203,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
             textInputAction: TextInputAction.next,
             validator: AppValidators.email,
           ),
+          if (isBarber) ...[
+            const SizedBox(height: 16),
+            CustomTextField(
+              label: 'Shop name', controller: shopNameController,
+              icon: Icons.storefront_outlined, hintText: 'Enter your shop name',
+              textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.words,
+              validator: AppValidators.shopName,
+            ),
+          ],
           const SizedBox(height: 16),
           CustomTextField(
-            label: 'Address (optional)', controller: addressController,
-            icon: Icons.location_on_outlined, hintText: 'Enter your address',
+            key: ValueKey(isBarber),
+            label: isBarber ? 'Shop address' : 'Address (optional)',
+            controller: addressController,
+            icon: Icons.location_on_outlined,
+            hintText: isBarber ? 'Enter your shop address' : 'Enter your address',
             keyboardType: TextInputType.streetAddress,
             textInputAction: TextInputAction.next,
             textCapitalization: TextCapitalization.words,
-            validator: AppValidators.address,
+            validator: isBarber ? AppValidators.shopAddress : AppValidators.address,
           ),
           const SizedBox(height: 16),
           PasswordField(

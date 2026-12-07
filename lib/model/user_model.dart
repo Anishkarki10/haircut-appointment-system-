@@ -11,6 +11,10 @@ class UserModel {
   Uint8List? profilePhoto;
   bool appointmentReminders;
   bool bookingChanges;
+  // 'customer' or 'barber'
+  String role;
+  // Only used by barbers.
+  String shopName;
 
   UserModel({
     required this.id,
@@ -22,8 +26,11 @@ class UserModel {
     this.profilePhoto,
     this.appointmentReminders = true,
     this.bookingChanges = true,
+    this.role = 'customer',
+    this.shopName = '',
   });
 
+  bool get isBarber => role == 'barber';
   String get name => '$firstName $lastName'.trim();
   String get phoneNumber => contact;
 
@@ -39,6 +46,8 @@ class UserModel {
       'profilePhoto': profilePhoto == null ? null : base64Encode(profilePhoto!),
       'appointmentReminders': this.appointmentReminders,
       'bookingChanges': this.bookingChanges,
+      'role': this.role,
+      'shopName': this.shopName,
     };
   }
 
@@ -54,6 +63,8 @@ class UserModel {
           ? null : base64Decode(map['profilePhoto'] as String),
       appointmentReminders: map['appointmentReminders'] as bool? ?? true,
       bookingChanges: map['bookingChanges'] as bool? ?? true,
+      role: map['role'] as String? ?? 'customer',
+      shopName: map['shopName'] as String? ?? '',
     );
   }
 }

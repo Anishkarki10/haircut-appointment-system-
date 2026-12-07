@@ -78,4 +78,18 @@ class AppValidators {
     if ((value ?? '').trim().length > 500) return 'Use at most 500 characters';
     return null;
   }
+
+  static String? shopName(String? value) {
+    final text = (value ?? '').trim();
+    if (text.isEmpty) return 'Enter your shop name';
+    if (text.length > 100) return 'Use at most 100 characters';
+    return null;
+  }
+
+  static String? shopAddress(String? value) {
+    final text = (value ?? '').trim();
+    if (text.isEmpty) return 'Enter your shop address';
+    if (text.length > 500) return 'Use at most 500 characters';
+    return null;
+  }
 }
