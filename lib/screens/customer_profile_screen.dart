@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_images.dart';
 import '../model/user_model.dart';
 import '../utils/app_validators.dart';
 import '../widgets/app_message.dart';
@@ -282,11 +283,13 @@ class CustomerProfileScreen extends StatelessWidget {
   }
 
   Widget accountRow({
-    required IconData icon,
+    IconData? icon,
+    String? image,
     required String title,
     required String subtitle,
     required VoidCallback? onTap,
     bool isDanger = false,
+    bool showChevron = true,
   }) {
     final color = isDanger ? AppColors.danger : AppColors.text;
     return Column(children: [
@@ -296,7 +299,10 @@ class CustomerProfileScreen extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 18),
           child: Row(children: [
-            Icon(icon, size: 21, color: color),
+            if (image != null)
+              Image.asset(image, width: 21, height: 21)
+            else
+              Icon(icon, size: 21, color: color),
             const SizedBox(width: 14),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: TextStyle(fontSize: 13,
@@ -305,8 +311,10 @@ class CustomerProfileScreen extends StatelessWidget {
               Text(subtitle, style: const TextStyle(fontSize: 11,
                   color: AppColors.secondary, height: 1.4)),
             ])),
-            const SizedBox(width: 8),
-            Icon(LucideIcons.chevronRight, size: 17, color: color),
+            if (showChevron) ...[
+              const SizedBox(width: 8),
+              Icon(LucideIcons.chevronRight, size: 17, color: color),
+            ],
           ]),
         ),
       ),
@@ -316,7 +324,8 @@ class CustomerProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final loading = context.watch<UserViewModel>().loading;
+    final userViewModel = context.watch<UserViewModel>();
+    final loading = userViewModel.loading;
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + bottomPadding),
@@ -343,10 +352,19 @@ class CustomerProfileScreen extends StatelessWidget {
         const SizedBox(height: 30),
         sectionHeading('Account settings'),
         const SizedBox(height: 12),
-        if (context.watch<UserViewModel>().hasPassword)
+        // Google-only accounts do not have a KapalTime password.
+        if (userViewModel.hasPassword)
           accountRow(icon: LucideIcons.lock, title: 'Change password',
               subtitle: 'Update your account password',
-              onTap: loading ? null : () => changePassword(context)),
+              onTap: loading ? null : () => changePassword(context))
+        else if (userViewModel.hasGoogle)
+          accountRow(
+            image: AppImages.google,
+            title: 'Google Sign-In',
+            subtitle: 'Password managed by Google',
+            onTap: null,
+            showChevron: false,
+          ),
         accountRow(icon: LucideIcons.trash2, title: 'Delete account',
             subtitle: 'Permanently remove your account', isDanger: true,
             onTap: loading ? null : () => deleteAccount(context)),
