@@ -1,3 +1,4 @@
+// Keep the same glass navigation bar on every customer tab.
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -15,8 +16,7 @@ class CustomBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
-  // ---------------- Navigation Item ----------------
-
+  // Navigation Item
   Widget navItem({
     required int index,
     required String label,
@@ -29,41 +29,30 @@ class CustomBottomNav extends StatelessWidget {
         button: true,
         selected: isSelected,
         label: label,
-
         child: Tooltip(
           message: label,
           excludeFromSemantics: true,
-
           child: InkWell(
             onTap: () => onTap(index),
-
             borderRadius: BorderRadius.circular(16),
-
             splashColor:
             AppColors.primary.withValues(alpha: 0.05),
-
             highlightColor: Colors.transparent,
-
             child: Center(
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 curve: Curves.easeInOut,
-
                 width: 44,
                 height: 36,
-
                 decoration: BoxDecoration(
                   color: isSelected
                       ? AppColors.primary.withValues(alpha: 0.07)
                       : Colors.transparent,
-
                   borderRadius: BorderRadius.circular(12),
                 ),
-
                 child: Icon(
                   icon,
                   size: 20,
-
                   color: isSelected
                       ? AppColors.primary
                       : AppColors.text.withValues(alpha: 0.80),
@@ -76,8 +65,7 @@ class CustomBottomNav extends StatelessWidget {
     );
   }
 
-  // ---------------- Floating Glass Navbar ----------------
-
+  // Floating Glass Navbar
   @override
   Widget build(BuildContext context) {
     final backgroundColor =
@@ -86,27 +74,21 @@ class CustomBottomNav extends StatelessWidget {
 
     return SafeArea(
       top: false,
-
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           20, 0, 20, 8,
         ),
-
         child: Align(
           alignment: Alignment.bottomCenter,
           heightFactor: 1,
-
           child: ConstrainedBox(
             constraints: const BoxConstraints(
               maxWidth: 380,
             ),
-
             child: Container(
               height: 50,
-
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.05),
@@ -116,21 +98,17 @@ class CustomBottomNav extends StatelessWidget {
                   ),
                 ],
               ),
-
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-
                 child: BackdropFilter(
                   filter: ImageFilter.blur(
                     sigmaX: 20,
                     sigmaY: 20,
                   ),
-
                   child: Material(
                     color: backgroundColor.withValues(
                       alpha: 0.72,
                     ),
-
                     child: Row(
                       children: [
                         navItem(
@@ -138,19 +116,16 @@ class CustomBottomNav extends StatelessWidget {
                           label: 'Discover',
                           icon: LucideIcons.compass,
                         ),
-
                         navItem(
                           index: 1,
                           label: 'Map',
                           icon: LucideIcons.map,
                         ),
-
                         navItem(
                           index: 2,
                           label: 'Bookings',
                           icon: LucideIcons.calendarDays,
                         ),
-
                         navItem(
                           index: 3,
                           label: 'Profile',

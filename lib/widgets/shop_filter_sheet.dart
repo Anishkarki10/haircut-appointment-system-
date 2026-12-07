@@ -1,3 +1,4 @@
+// Filters are shared by the sheet and the discover page.
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
@@ -24,39 +25,40 @@ class ShopFilters {
   final bool hasNextSlot;
   final bool favouritesOnly;
 
-  int get activeCount => [
-    sort != ShopSort.recommended,
-    maxPrice != null,
-    minRating > 0,
-    crowdLevel != null,
-    hasNextSlot,
-    favouritesOnly,
-  ].where((selected) => selected).length;
+  // Count only the filters that are switched on.
+  int get activeCount {
+    int count = 0;
+    if (sort != ShopSort.recommended) count++;
+    if (maxPrice != null) count++;
+    if (minRating > 0) count++;
+    if (crowdLevel != null) count++;
+    if (hasNextSlot) count++;
+    if (favouritesOnly) count++;
+    return count;
+  }
 
   List<ShopModel> apply(List<ShopModel> shops, String search) {
     final query = search.trim().toLowerCase();
+    List<ShopModel> results = [];
 
-    // Create a new list so sorting does not change the original shop list.
-    final results = shops.where((shop) {
+    // Skip shops that do not match the selected filters.
+    for (int i = 0; i < shops.length; i++) {
+      final shop = shops[i];
       final matchesSearch = shop.name.toLowerCase().contains(query) ||
           shop.address.toLowerCase().contains(query);
       final price = shop.startingPrice;
       final slot = shop.nextSlot?.trim() ?? '';
-
-      if (!matchesSearch) return false;
-      if (maxPrice != null && (price == null || price > maxPrice!)) {
-        return false;
-      }
-      if (shop.rating < minRating) return false;
+      if (!matchesSearch) continue;
+      if (maxPrice != null && (price == null || price > maxPrice!)) continue;
+      if (shop.rating < minRating) continue;
       if (crowdLevel != null &&
-          shop.crowdLevel?.trim().toLowerCase() !=
-              crowdLevel!.trim().toLowerCase()) {
-        return false;
+          shop.crowdLevel?.trim().toLowerCase() != crowdLevel!.trim().toLowerCase()) {
+        continue;
       }
-      if (hasNextSlot && slot.isEmpty) return false;
-      if (favouritesOnly && !shop.isFavourite) return false;
-      return true;
-    }).toList();
+      if (hasNextSlot && slot.isEmpty) continue;
+      if (favouritesOnly && !shop.isFavourite) continue;
+      results.add(shop);
+    }
 
     // Preserve the original order when shops have equal sort values.
     int originalOrder(ShopModel a, ShopModel b) =>
@@ -155,13 +157,21 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     for (final shop in widget.shops) {
       final level = shop.crowdLevel?.trim();
       if (level != null && level.isNotEmpty) {
-        options.putIfAbsent(level.toLowerCase(), () => level);
+        final key = level.toLowerCase();
+        if (!options.containsKey(key)) {
+          options[key] = level;
+        }
       }
     }
     if (crowdLevel != null) {
-      options.putIfAbsent(crowdLevel!.toLowerCase(), () => crowdLevel!);
+      final key = crowdLevel!.toLowerCase();
+      if (!options.containsKey(key)) {
+        options[key] = crowdLevel!;
+      }
     }
-    return options.values.toList()..sort();
+    final levels = options.values.toList();
+    levels.sort();
+    return levels;
   }
 
   void resetFilters() {

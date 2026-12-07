@@ -1,3 +1,4 @@
+// Reusable button for social sign-in.
 import 'package:flutter/material.dart';
 import '../constants/app_images.dart';
 import '../constants/app_colors.dart';
@@ -19,23 +20,18 @@ class SocialMediaCard extends StatelessWidget {
     return SizedBox(
       height: 56,
       width: double.infinity,
-
       child: OutlinedButton(
         onPressed: onTap,
-
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.text,
           backgroundColor: AppColors.surface,
-
           side: const BorderSide(
             color: AppColors.border,
           ),
-
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
         ),
-
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -44,9 +40,7 @@ class SocialMediaCard extends StatelessWidget {
               height: 24,
               width: 24,
             ),
-
             const SizedBox(width: 10),
-
             Flexible(
               child: Text(label),
             ),

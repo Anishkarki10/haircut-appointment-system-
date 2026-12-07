@@ -1,7 +1,9 @@
+// Shared text input styling for the customer forms.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../constants/app_colors.dart';
+import '../utils/app_validators.dart';
 
 class CustomTextField extends StatelessWidget {
   const CustomTextField({
@@ -36,12 +38,10 @@ class CustomTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
-  // ---------------- Field Border ----------------
-
+  // Field Border
   OutlineInputBorder fieldBorder(Color color) {
     return OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-
       borderSide: BorderSide(
         color: color,
         width: 1,
@@ -49,19 +49,16 @@ class CustomTextField extends StatelessWidget {
     );
   }
 
-  // ---------------- UI ----------------
-
+  // UI
   @override
   Widget build(BuildContext context) {
+    // All regular customer fields share these styles.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-
       children: [
-
         // Field label
         Text(
           label,
-
           style: const TextStyle(
             fontFamily: 'Inter',
             fontSize: 12,
@@ -70,9 +67,7 @@ class CustomTextField extends StatelessWidget {
             letterSpacing: 0,
           ),
         ),
-
         const SizedBox(height: 8),
-
         // Input field
         TextFormField(
           controller: controller,
@@ -80,13 +75,10 @@ class CustomTextField extends StatelessWidget {
           textInputAction: textInputAction,
           textCapitalization: textCapitalization,
           obscureText: obscureText,
-
           validator: validator,
           onChanged: onChanged,
           onFieldSubmitted: onSubmitted,
-
           cursorColor: AppColors.primary,
-
           style: const TextStyle(
             fontFamily: 'Inter',
             fontSize: 16,
@@ -95,12 +87,9 @@ class CustomTextField extends StatelessWidget {
             letterSpacing: 0,
             height: 1.25,
           ),
-
           decoration: InputDecoration(
-
             // Placeholder
             hintText: hintText,
-
             hintStyle: const TextStyle(
               fontFamily: 'Inter',
               fontSize: 14,
@@ -108,53 +97,41 @@ class CustomTextField extends StatelessWidget {
               color: AppColors.secondary,
               letterSpacing: 0,
             ),
-
             // Left icon
             prefixIcon: Icon(
               icon,
               color: AppColors.secondary,
               size: 18,
             ),
-
             prefixIconConstraints: const BoxConstraints(
               minWidth: 42,
               minHeight: 48,
             ),
-
             // Right icon
             suffixIcon: suffixIcon,
-
             filled: true,
             fillColor: AppColors.surface,
-
             isDense: true,
-
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 16,
             ),
-
             // Borders
             border: fieldBorder(
               AppColors.border,
             ),
-
             enabledBorder: fieldBorder(
               AppColors.border,
             ),
-
             focusedBorder: fieldBorder(
               AppColors.primary,
             ),
-
             errorBorder: fieldBorder(
               AppColors.danger,
             ),
-
             focusedErrorBorder: fieldBorder(
               AppColors.danger,
             ),
-
             errorStyle: const TextStyle(
               fontFamily: 'Inter',
               fontSize: 11,
@@ -168,9 +145,7 @@ class CustomTextField extends StatelessWidget {
   }
 }
 
-// ==================================================
 // Reusable Password Field
-// ==================================================
 
 class PasswordField extends StatefulWidget {
   const PasswordField({
@@ -200,106 +175,33 @@ class _PasswordFieldState extends State<PasswordField> {
   Widget build(BuildContext context) {
     return CustomTextField(
       label: 'Password',
-
       controller: widget.controller,
-
       icon: LucideIcons.lock,
-
       hintText: 'Enter your password',
-
       textInputAction: TextInputAction.done,
-
       obscureText: hidden,
-
       validator:
-      widget.validator ?? FieldValidators.password,
-
+      widget.validator ?? AppValidators.legacyPassword,
       onChanged: widget.onChanged,
-
       onSubmitted: widget.onSubmitted,
-
       // Show and hide password
       suffixIcon: IconButton(
         tooltip: hidden
             ? 'Show password'
             : 'Hide password',
-
         onPressed: () {
           setState(() {
             hidden = !hidden;
           });
         },
-
         icon: Icon(
           hidden
               ? LucideIcons.eyeOff
               : LucideIcons.eye,
-
           color: AppColors.secondary,
           size: 18,
         ),
       ),
     );
-  }
-}
-
-// ==================================================
-// Common Frontend Validation
-// ==================================================
-
-class FieldValidators {
-
-  // Required fields
-  static String? requiredField(String? value) {
-
-    if ((value ?? '').trim().isEmpty) {
-      return 'This field is required';
-    }
-
-    return null;
-  }
-
-  // Email validation
-  static String? email(String? value) {
-
-    final email = (value ?? '').trim();
-
-    if (!RegExp(
-      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-    ).hasMatch(email)) {
-      return 'Enter a valid email';
-    }
-
-    return null;
-  }
-
-  // Password validation
-  static String? password(String? value) {
-
-    if ((value ?? '').length < 6) {
-      return 'Use at least 6 characters';
-    }
-
-    return null;
-  }
-
-  // Phone number validation
-  static String? phone(String? value) {
-
-    final phone = (value ?? '').trim();
-
-    final digits = phone.replaceAll(
-      RegExp(r'\D'),
-      '',
-    );
-
-    if (!RegExp(r'^\+?[0-9 ()-]+$').hasMatch(phone) ||
-        digits.length < 7 ||
-        digits.length > 15) {
-
-      return 'Enter a valid phone number';
-    }
-
-    return null;
   }
 }

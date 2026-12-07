@@ -1,3 +1,4 @@
+// Common messages so screens show errors and success the same way.
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';

@@ -1,3 +1,4 @@
+// Shop data passed between discover, filters and shop details.
 // One shop. Every card on the screen is made from this class.
 class ShopModel {
   // These come from Google Maps (through your Node.js backend)

@@ -1,3 +1,4 @@
+// Use the same button style across the customer screens.
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 
@@ -24,10 +25,8 @@ class PrimaryButton extends StatelessWidget {
     return Container(
       width: double.infinity,
       height: height,
-
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-
         boxShadow: softShadow && onPressed != null
             ? const [
           BoxShadow(
@@ -39,28 +38,21 @@ class PrimaryButton extends StatelessWidget {
         ]
             : [],
       ),
-
       child: ElevatedButton(
         onPressed: onPressed,
-
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-
           disabledBackgroundColor: AppColors.disabled,
           disabledForegroundColor: Colors.white,
-
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
         ),
-
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
-
           children: [
             Text(
               label,
@@ -71,7 +63,6 @@ class PrimaryButton extends StatelessWidget {
                 letterSpacing: -0.3,
               ),
             ),
-
             if (icon != null) ...[
               const SizedBox(width: 8),
               Icon(icon, size: 18),

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
@@ -13,75 +11,40 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-
-  late AnimationController _controller;
-  late Animation<double> _fadeAnimation;
-  late Animation<double> _scaleAnimation;
-
-  Timer? _splashTimer;
+class _SplashScreenState extends State<SplashScreen> {
+  bool showLogo = false;
 
   @override
   void initState() {
     super.initState();
+    navigate();
 
-    // Animation controller
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
+    // Start the logo animation after the first frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {
+        showLogo = true;
+      });
+    });
+  }
 
-    // Smooth fade animation
-    _fadeAnimation = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeIn,
-    );
+  // Open login after three seconds.
+  Future<void> navigate() async {
+    await Future.delayed(const Duration(seconds: 3));
 
-    // Smooth logo scale animation
-    _scaleAnimation = Tween<double>(
-      begin: 0.90,
-      end: 1.0,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeOutCubic,
-      ),
-    );
+    if (!mounted) return;
 
-    _controller.forward();
-
-    // Navigate to Login after 3 seconds
-    _splashTimer = Timer(
-      const Duration(seconds: 3),
-          () {
-        if (!mounted) return;
-
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const LoginScreen(),
-          ),
-        );
-      },
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
     );
   }
 
-  @override
-  void dispose() {
-    _splashTimer?.cancel();
-    _controller.dispose();
-
-    super.dispose();
-  }
-
-  // ---------------- Background Circle ----------------
-
+  // Same circle used in both corners.
   Widget backgroundCircle(double size) {
     return Container(
       width: size,
       height: size,
-
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(
           alpha: 0.045,
@@ -91,24 +54,18 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  // ---------------- App Logo ----------------
-
+  // Logo from the shared image constants.
   Widget buildLogo() {
     return Container(
       width: 172,
       height: 172,
-
       padding: const EdgeInsets.all(12),
-
       decoration: BoxDecoration(
         color: AppColors.surface,
-
         borderRadius: BorderRadius.circular(34),
-
         border: Border.all(
           color: AppColors.border,
         ),
-
         boxShadow: [
           BoxShadow(
             color: AppColors.primary.withValues(
@@ -119,47 +76,39 @@ class _SplashScreenState extends State<SplashScreen>
           ),
         ],
       ),
-
       child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
-
         child: Image.asset(
           AppImages.logo,
-
           width: double.infinity,
           height: double.infinity,
-
           fit: BoxFit.contain,
           alignment: Alignment.center,
-
           filterQuality: FilterQuality.high,
         ),
       ),
     );
   }
 
-  // ---------------- Main Content ----------------
-
+  // Fade and scale the logo and title together.
   Widget buildMainContent() {
-    return FadeTransition(
-      opacity: _fadeAnimation,
-
-      child: ScaleTransition(
-        scale: _scaleAnimation,
-
+    return AnimatedOpacity(
+      opacity: showLogo ? 1.0 : 0.0,
+      duration: const Duration(milliseconds: 1200),
+      curve: Curves.easeIn,
+      child: AnimatedScale(
+        scale: showLogo ? 1.0 : 0.90,
+        duration: const Duration(milliseconds: 1200),
+        curve: Curves.easeOutCubic,
         child: Column(
           mainAxisSize: MainAxisSize.min,
-
           children: [
             // Logo
             buildLogo(),
-
             const SizedBox(height: 30),
-
             // App name
             const Text(
               'KapalTime',
-
               style: TextStyle(
                 fontSize: 34,
                 fontWeight: FontWeight.w700,
@@ -168,13 +117,10 @@ class _SplashScreenState extends State<SplashScreen>
                 height: 1.2,
               ),
             ),
-
             const SizedBox(height: 10),
-
             // App tagline
             const Text(
               'Your Style, Your Time.',
-
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
@@ -188,30 +134,23 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  // ---------------- Loading Section ----------------
-
+  // Loading message at the bottom.
   Widget buildLoadingSection() {
     return Column(
       mainAxisSize: MainAxisSize.min,
-
       children: [
         const SizedBox(
           width: 23,
           height: 23,
-
           child: CircularProgressIndicator(
             strokeWidth: 2.2,
             color: AppColors.primary,
-
             strokeCap: StrokeCap.round,
           ),
         ),
-
         const SizedBox(height: 16),
-
         const Text(
           'Getting things ready...',
-
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w500,
@@ -223,37 +162,30 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  // ---------------- Main Screen ----------------
-
+  // Splash screen layout.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-
       body: Stack(
         children: [
           // Top decorative circle
           Positioned(
             top: -120,
             right: -100,
-
             child: backgroundCircle(270),
           ),
-
           // Bottom decorative circle
           Positioned(
             bottom: -130,
             left: -110,
-
             child: backgroundCircle(290),
           ),
-
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 24,
               ),
-
               child: Column(
                 children: [
                   // Centered logo and app information
@@ -262,10 +194,8 @@ class _SplashScreenState extends State<SplashScreen>
                       child: buildMainContent(),
                     ),
                   ),
-
                   // Bottom loading indicator
                   buildLoadingSection(),
-
                   const SizedBox(height: 42),
                 ],
               ),

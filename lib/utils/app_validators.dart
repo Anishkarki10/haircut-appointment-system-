@@ -7,7 +7,11 @@ class AppValidators {
     if (text.isEmpty) return 'Enter your name';
     if (text.length > 80) return 'Use at most 80 characters';
     // Unicode letters and marks support Nepali and other writing systems.
-    if (!RegExp(r"^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-]\p{L}[\p{L}\p{M}]*)*$", unicode: true).hasMatch(text)) {
+    final pattern = RegExp(
+      r"^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-]\p{L}[\p{L}\p{M}]*)*$",
+      unicode: true,
+    );
+    if (!pattern.hasMatch(text)) {
       return 'Use letters, spaces, hyphens or apostrophes';
     }
     return null;
@@ -35,7 +39,10 @@ class AppValidators {
   // Also accepts previously saved local numbers and pasted +977 numbers.
   static String nationalPhone(String value) {
     final text = value.trim().replaceAll(RegExp(r'[\s-]'), '');
-    return text.startsWith('+977') ? text.substring(4) : text;
+    if (text.startsWith('+977')) {
+      return text.substring(4);
+    }
+    return text;
   }
 
   static String? phone(String? value) {
@@ -52,6 +59,12 @@ class AppValidators {
 
   static String? password(String? value) {
     if ((value ?? '').isEmpty) return 'Enter your password';
+    return null;
+  }
+
+  // Older password fields used a six-character minimum.
+  static String? legacyPassword(String? value) {
+    if ((value ?? '').length < 6) return 'Use at least 6 characters';
     return null;
   }
 

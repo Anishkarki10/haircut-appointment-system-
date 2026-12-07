@@ -1,13 +1,13 @@
+// Reuse the email field and send the reset request through the ViewModel.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../constants/app_colors.dart';
-import '../utils/app_validators.dart';
 import '../widgets/app_message.dart';
 import '../viewmodel/user_view_model.dart';
 import '../widgets/app_logo.dart';
-import '../widgets/custom_text_field.dart';
+import '../widgets/validated_fields.dart';
 import '../widgets/primary_button.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -91,12 +91,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const Text('Enter your registered email address and we will send you a link to reset your password.',
                     style: TextStyle(color: AppColors.secondary, fontSize: 15, height: 1.5)),
                 const SizedBox(height: 28),
-                CustomTextField(
-                  label: 'Email', controller: emailController,
-                  icon: LucideIcons.mail, hintText: 'you@email.com',
-                  keyboardType: TextInputType.emailAddress,
+                // Same email validation as login.
+                EmailField(
+                  controller: emailController,
+                  icon: LucideIcons.mail,
                   textInputAction: TextInputAction.done,
-                  validator: AppValidators.email,
                   onSubmitted: (_) => sendResetLink(),
                 ),
                 const SizedBox(height: 24),

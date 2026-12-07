@@ -1,3 +1,4 @@
+// Use the ViewModel for sign-in and shared widgets for the form.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -9,6 +10,7 @@ import '../widgets/app_message.dart';
 import '../constants/app_images.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/custom_text_field.dart';
+import '../widgets/validated_fields.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/social_media_card.dart';
 import '../viewmodel/user_view_model.dart';
@@ -30,7 +32,6 @@ class _LoginScreenState extends State<LoginScreen> {
   int selectedRole = 0;
   bool showResend = false;
   DateTime? lastResendAttempt;
-
 
   @override
   void dispose() {
@@ -74,17 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!mounted) return;
     if (success) {
-      AppMessage.show(
-        context,
-        title: 'Logged in successfully',
-        message: 'Welcome back to KapalTime.',
-        type: MessageType.success,
-      );
-
-      Navigator.pushAndRemoveUntil(context,
-        MaterialPageRoute(builder: (_) => const CustomerDiscoverScreen()),
-            (route) => false,
-      );
+      openCustomerHome();
     } else {
       setState(() => showResend = (userViewModel.error ?? '').contains('email-not-verified'));
       AppMessage.show(context,
@@ -139,6 +130,11 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const GoogleProfileScreen()));
       return;
     }
+    openCustomerHome();
+  }
+
+  // Both sign-in methods open the same customer screen.
+  void openCustomerHome() {
     AppMessage.show(context, title: 'Logged in successfully',
         message: 'Welcome back to KapalTime.', type: MessageType.success);
     Navigator.pushAndRemoveUntil(context,
@@ -166,15 +162,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
             const SizedBox(height: 12),
           ],
-          CustomTextField(
-            label: 'Email',
-            controller: emailController,
-            icon: Icons.mail_outline,
-            hintText: 'you@email.com',
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            validator: AppValidators.email,
-          ),
+          // Shared email field from validated_fields.dart.
+          EmailField(controller: emailController),
           const SizedBox(height: 16),
           PasswordField(
             controller: passwordController,

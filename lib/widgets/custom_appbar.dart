@@ -1,3 +1,4 @@
+// Use the shared logo without showing the app name.
 import 'package:flutter/material.dart';
 import 'app_logo.dart';
 
@@ -18,7 +19,6 @@ class CustomAppBar extends StatelessWidget {
         horizontal: 16,
         vertical: 8,
       ),
-
       child: Row(
         children: [
           AppLogo(

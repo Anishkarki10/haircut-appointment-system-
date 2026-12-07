@@ -1,3 +1,4 @@
+// Reuse the same logo on the login and customer screens.
 import 'package:flutter/material.dart';
 import '../constants/app_images.dart';
 import '../constants/app_colors.dart';
@@ -25,10 +26,8 @@ class AppLogo extends StatelessWidget {
             width: size,
           ),
         ),
-
         if (showText) ...[
           const SizedBox(width: 12),
-
           const Text(
             'KapalTime',
             style: TextStyle(

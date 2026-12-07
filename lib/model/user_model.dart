@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 class UserModel {
+  // Customer details saved in Firestore.
   String id;
   String firstName;
   String lastName;
@@ -24,9 +25,11 @@ class UserModel {
     this.bookingChanges = true,
   });
 
+  // Full name for the profile screen.
   String get name => '$firstName $lastName'.trim();
   String get phoneNumber => contact;
 
+  // Convert the user to a map before saving.
   Map<String, dynamic> toMap() {
     return {
       'id': this.id,
@@ -42,6 +45,7 @@ class UserModel {
     };
   }
 
+  // Read the saved user details.
   factory UserModel.fromMap(Map<String, dynamic> map) {
     return UserModel(
       id: map['id'] as String,
@@ -51,7 +55,8 @@ class UserModel {
       email: map['email'] as String? ?? '',
       address: map['address'] as String? ?? '',
       profilePhoto: map['profilePhoto'] == null
-          ? null : base64Decode(map['profilePhoto'] as String),
+          ? null
+          : base64Decode(map['profilePhoto'] as String),
       appointmentReminders: map['appointmentReminders'] as bool? ?? true,
       bookingChanges: map['bookingChanges'] as bool? ?? true,
     );
