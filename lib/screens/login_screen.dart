@@ -14,6 +14,7 @@ import '../widgets/social_media_card.dart';
 import '../viewmodel/user_view_model.dart';
 import 'register_screen.dart';
 import 'customer_discover.dart';
+import 'barber_home_screen.dart';
 import 'forgot_password.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -56,11 +57,27 @@ class _LoginScreenState extends State<LoginScreen> {
     ));
   }
 
+  bool get isBarber => selectedRole == 1;
+
+  // Barber home with a logout that returns to the login screen.
+  Widget buildBarberHome() {
+    final navigator = Navigator.of(context);
+    final vm = context.read<UserViewModel>();
+    return BarberHomeScreen(onLogout: () async {
+      if (await vm.signOut()) {
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (route) => false,
+        );
+      }
+    });
+  }
+
   Future<void> login() async {
     final userViewModel = context.read<UserViewModel>();
     if (userViewModel.loading) return;
-    if (selectedRole != 0) {
-      showMessage('Only Customer authentication is connected right now.');
+    if (selectedRole == 2) {
+      showMessage('Admin sign in is not connected right now.');
       return;
     }
     if (!(formKey.currentState?.validate() ?? false)) return;
@@ -70,6 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final success = await userViewModel.login(
       emailController.text.trim(),
       passwordController.text,
+      role: isBarber ? 'barber' : 'customer',
     );
 
     if (!mounted) return;
@@ -81,8 +99,9 @@ class _LoginScreenState extends State<LoginScreen> {
         type: MessageType.success,
       );
 
+      final home = isBarber ? buildBarberHome() : const CustomerDiscoverScreen();
       Navigator.pushAndRemoveUntil(context,
-        MaterialPageRoute(builder: (_) => const CustomerDiscoverScreen()),
+        MaterialPageRoute(builder: (_) => home),
             (route) => false,
       );
     } else {
@@ -97,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> resendVerification() async {
     final vm = context.read<UserViewModel>();
-    if (vm.loading || selectedRole != 0) return;
+    if (vm.loading || selectedRole == 2) return;
     if (!(formKey.currentState?.validate() ?? false)) return;
     final now = DateTime.now();
     if (lastResendAttempt != null && now.difference(lastResendAttempt!).inSeconds < 60) {

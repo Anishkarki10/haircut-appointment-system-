@@ -14,10 +14,12 @@ service cloud.firestore {
       let data = request.resource.data;
       return data.keys().hasAll([
         'id', 'firstName', 'lastName', 'name', 'contact', 'email',
-        'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges'
+        'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
+        'role', 'shopName'
       ]) && data.keys().hasOnly([
         'id', 'firstName', 'lastName', 'name', 'contact', 'email',
-        'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges'
+        'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
+        'role', 'shopName'
       ])
       && data.id == userId
       && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 80
@@ -27,13 +29,18 @@ service cloud.firestore {
       && data.email is string && data.email == request.auth.token.email
       && data.address is string && data.address.size() <= 500
       && data.appointmentReminders is bool && data.bookingChanges is bool
+      && data.role in ['customer', 'barber']
+      && data.shopName is string && data.shopName.size() <= 100
+      && (data.role == 'customer' || data.shopName.size() > 0)
       && (data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 524288));
     }
     match /users/{userId} {
       allow get: if (isOwner(userId) && verified()) || isAdmin();
       allow list: if isAdmin();
       allow create: if isOwner(userId) && validUser(userId);
-      allow update: if isOwner(userId) && verified() && validUser(userId);
+      // Role is fixed at registration and cannot be changed by the user.
+      allow update: if isOwner(userId) && verified() && validUser(userId)
+        && request.resource.data.role == resource.data.get('role', 'customer');
       allow delete: if isOwner(userId);
     }
   }
