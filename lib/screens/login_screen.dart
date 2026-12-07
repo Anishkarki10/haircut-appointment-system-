@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
 import '../utils/app_validators.dart';
-import '../constants/firebase_mode.dart';
 import 'google_profile_screen.dart';
 import '../widgets/app_message.dart';
 import '../constants/app_images.dart';
@@ -117,10 +116,6 @@ class _LoginScreenState extends State<LoginScreen> {
       showMessage('Google Sign-In is available for customers only.');
       return;
     }
-    if (useFirebaseEmulator) {
-      showMessage('Use email and password in local testing mode.');
-      return;
-    }
     FocusScope.of(context).unfocus();
     final success = await vm.googleLogin();
     if (!mounted) return;
@@ -183,11 +178,6 @@ class _LoginScreenState extends State<LoginScreen> {
         onSwitch: goToRegister,
         formKey: formKey,
         children: [
-          if (useFirebaseEmulator) ...[
-            const Text('Local testing mode — email/password only',
-                style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 12),
-          ],
           // Shared email field from validated_fields.dart.
           EmailField(controller: emailController),
           const SizedBox(height: 16),

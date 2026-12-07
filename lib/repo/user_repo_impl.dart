@@ -3,18 +3,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-import '../constants/firebase_mode.dart';
 import '../model/user_model.dart';
 import 'user_repo.dart';
 
 class UserRepoImpl implements UserRepo {
-  final FirebaseAuth auth;
-  final FirebaseFirestore db;
-
-  // Use the Firebase instances passed from main.dart.
-  UserRepoImpl({FirebaseAuth? auth, FirebaseFirestore? db})
-      : auth = auth ?? FirebaseAuth.instance,
-        db = db ?? FirebaseFirestore.instance;
+  // Use the real Firebase project initialized in main.dart.
+  final auth = FirebaseAuth.instance;
+  final db = FirebaseFirestore.instance;
 
   // All customer documents are stored here.
   late final CollectionReference<Map<String, dynamic>> collection =
@@ -42,9 +37,6 @@ class UserRepoImpl implements UserRepo {
 
   // Get the Google account credential.
   Future<AuthCredential> googleCredential() async {
-    if (useFirebaseEmulator) {
-      throw FirebaseAuthException(code: 'google-local-disabled');
-    }
     _googleInitialization ??= GoogleSignIn.instance.initialize();
     await _googleInitialization;
     final account = await GoogleSignIn.instance.authenticate();

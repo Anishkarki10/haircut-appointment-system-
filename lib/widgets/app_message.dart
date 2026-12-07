@@ -20,7 +20,6 @@ class AppMessage {
     if (has('email-already-verified')) return 'Your email is already verified. Log in to continue.';
     if (has('google-email-managed')) return 'Your email is linked to Google and cannot be changed here.';
     if (has('password-provider-required')) return 'This account uses Google Sign-In.';
-    if (has('google-local-disabled')) return 'Use email and password in local testing mode.';
     if (has('google-missing-token') || has('clientConfigurationError') || has('providerConfigurationError')) return 'Google Sign-In is not configured correctly. Contact support.';
     if (has('canceled') || has('cancelled')) return 'Google Sign-In was cancelled or could not finish.';
     if (has('user-mismatch')) return 'Please select the Google account linked to this profile.';
