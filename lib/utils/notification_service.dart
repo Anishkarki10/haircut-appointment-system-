@@ -1,4 +1,5 @@
 
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -8,26 +9,31 @@ class NotificationService {
   static final FlutterLocalNotificationsPlugin _notifications =
   FlutterLocalNotificationsPlugin();
 
-  static const String appointmentChannel = 'appointment_reminders';
-  static const String reviewChannel = 'review_reminders';
+  static const Color primaryGreen = Color(0xFF075B46);
 
+  static const String reviewChannelId = 'review_reminders';
+
+  // Initialize notification system
   static Future<void> initialize() async {
     tz.initializeTimeZones();
 
-    // Kapal Time's initial timezone.
-    tz.setLocalLocation(tz.getLocation('Asia/Kathmandu'));
+    tz.setLocalLocation(
+      tz.getLocation('Asia/Kathmandu'),
+    );
 
     const androidSettings =
     AndroidInitializationSettings('@mipmap/ic_launcher');
 
     const iosSettings = DarwinInitializationSettings();
 
-    const settings = InitializationSettings(
+    const initializationSettings = InitializationSettings(
       android: androidSettings,
       iOS: iosSettings,
     );
 
-    await _notifications.initialize(settings: settings);
+    await _notifications.initialize(
+      settings: initializationSettings,
+    );
 
     await _notifications
         .resolvePlatformSpecificImplementation<
@@ -35,137 +41,191 @@ class NotificationService {
         ?.requestNotificationsPermission();
   }
 
-  static int _notificationId(String value) {
-    return value.codeUnits.fold<int>(
-      0,
-          (previous, unit) =>
-      (previous * 31 + unit) & 0x7fffffff,
-    ) % 2000000000;
+  // Generate a stable notification ID from appointment ID
+  static int _generateNotificationId(String appointmentId) {
+    const int prime = 31;
+    int hash = 0;
+
+    for (final code in appointmentId.codeUnits) {
+      hash = (hash * prime + code) & 0x7fffffff;
+    }
+
+    return hash == 0 ? 1 : hash;
   }
 
-  static Future<bool> _isEnabled(String key) async {
+  // Check whether review notifications are enabled
+  static Future<bool> _isReviewReminderEnabled() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(key) ?? true;
+
+    return prefs.getBool('reviewReminders') ?? true;
   }
 
-  // Schedule appointment reminder 2 hours before appointment.
-  static Future<void> scheduleAppointmentReminder({
-    required String appointmentId,
-    required String barberName,
-    required DateTime appointmentTime,
-  }) async {
-    if (!await _isEnabled('appointmentReminders')) return;
-
-    final reminderTime =
-    appointmentTime.subtract(const Duration(hours: 2));
-
-    if (!reminderTime.isAfter(DateTime.now())) return;
-
-    final id = _notificationId('appointment_$appointmentId');
-
-    const androidDetails = AndroidNotificationDetails(
-      appointmentChannel,
-      'Appointment Reminders',
-      channelDescription: 'Reminders for upcoming haircut appointments',
-      importance: Importance.max,
-      priority: Priority.high,
-      color: Color(0xFF075B46),
-      styleInformation: BigTextStyleInformation(
-        'Your haircut appointment is coming up. Get ready for your fresh look!',
-      ),
-    );
-
-    const notificationDetails = NotificationDetails(
-      android: androidDetails,
-      iOS: DarwinNotificationDetails(),
-    );
-
-    await _notifications.zonedSchedule(
-      id: id,
-      title: 'Your Appointment is Coming!',
-      body: 'You have a haircut appointment with $barberName in 2 hours.',
-      scheduledDate: tz.TZDateTime.from(reminderTime, tz.local),
-      notificationDetails: notificationDetails,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      payload: appointmentId,
-    );
-  }
-
-  // Cancel appointment reminder.
-  static Future<void> cancelAppointmentReminder(
-      String appointmentId,
-      ) async {
-    final id = _notificationId('appointment_$appointmentId');
-
-    await _notifications.cancel(id: id);
-  }
-
-  // Schedule review reminder 1 hour after completion.
+  // Schedule review reminder
   static Future<void> scheduleReviewReminder({
     required String appointmentId,
     required String barberName,
     required DateTime completedAt,
   }) async {
-    if (!await _isEnabled('reviewReminders')) return;
 
-    final reminderTime =
-    completedAt.add(const Duration(hours: 1));
+    final enabled = await _isReviewReminderEnabled();
+
+    if (!enabled) return;
+
+    final reminderTime = completedAt.add(
+      const Duration(hours: 1),
+    );
 
     if (!reminderTime.isAfter(DateTime.now())) return;
 
-    final id = _notificationId('review_$appointmentId');
+    final notificationId =
+    _generateNotificationId(appointmentId);
 
     const androidDetails = AndroidNotificationDetails(
-      reviewChannel,
+      reviewChannelId,
       'Review Reminders',
-      channelDescription: 'Reminders to review completed appointments',
+      channelDescription:
+      'Reminders to review completed haircut appointments',
       importance: Importance.high,
       priority: Priority.high,
-      color: Color(0xFF075B46),
+      color: primaryGreen,
+      playSound: true,
+      enableVibration: true,
+      styleInformation: BigTextStyleInformation(
+        'Your haircut appointment is complete. '
+            'Share your experience and help others choose their barber!',
+      ),
     );
 
     const notificationDetails = NotificationDetails(
       android: androidDetails,
-      iOS: DarwinNotificationDetails(),
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      ),
     );
 
     await _notifications.zonedSchedule(
-      id: id,
+      id: notificationId,
       title: 'How Was Your Haircut?',
-      body: 'Share your experience with $barberName. Leave a review!',
-      scheduledDate: tz.TZDateTime.from(reminderTime, tz.local),
+      body:
+      'Your appointment with $barberName is complete. '
+          'Leave a review on Kapal Time!',
+      scheduledDate: tz.TZDateTime.from(
+        reminderTime,
+        tz.local,
+      ),
       notificationDetails: notificationDetails,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode:
+      AndroidScheduleMode.inexactAllowWhileIdle,
       payload: appointmentId,
     );
+
+    // Save scheduled notification ID
+    final prefs = await SharedPreferences.getInstance();
+
+    final notificationIds =
+        prefs.getStringList('reviewNotificationIds') ?? [];
+
+    if (!notificationIds.contains(notificationId.toString())) {
+      notificationIds.add(notificationId.toString());
+
+      await prefs.setStringList(
+        'reviewNotificationIds',
+        notificationIds,
+      );
+    }
   }
 
+  // Cancel review reminder after review submission
   static Future<void> cancelReviewReminder(
       String appointmentId,
       ) async {
-    final id = _notificationId('review_$appointmentId');
 
-    await _notifications.cancel(id: id);
+    final notificationId =
+    _generateNotificationId(appointmentId);
+
+    await _notifications.cancel(
+      id: notificationId,
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+
+    final notificationIds =
+        prefs.getStringList('reviewNotificationIds') ?? [];
+
+    notificationIds.remove(notificationId.toString());
+
+    await prefs.setStringList(
+      'reviewNotificationIds',
+      notificationIds,
+    );
   }
 
-  // Show an instant test notification.
-  static Future<void> showTestNotification() async {
+  // Cancel all pending review reminders
+  static Future<void> cancelAllReviewReminders() async {
+
+    final prefs = await SharedPreferences.getInstance();
+
+    final notificationIds =
+        prefs.getStringList('reviewNotificationIds') ?? [];
+
+    for (final id in notificationIds) {
+      final notificationId = int.tryParse(id);
+
+      if (notificationId != null) {
+        await _notifications.cancel(
+          id: notificationId,
+        );
+      }
+    }
+
+    await prefs.setStringList(
+      'reviewNotificationIds',
+      [],
+    );
+  }
+
+  // Enable or disable review reminders
+  static Future<void> setReviewReminders(
+      bool enabled,
+      ) async {
+
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setBool(
+      'reviewReminders',
+      enabled,
+    );
+
+    if (!enabled) {
+      await cancelAllReviewReminders();
+    }
+  }
+
+  // Test notification immediately
+  static Future<void> showTestReviewNotification() async {
+
+    const androidDetails = AndroidNotificationDetails(
+      reviewChannelId,
+      'Review Reminders',
+      channelDescription: 'Kapal Time review notifications',
+      importance: Importance.high,
+      priority: Priority.high,
+      color: primaryGreen,
+    );
+
     const details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        appointmentChannel,
-        'Appointment Reminders',
-        channelDescription: 'Reminders for appointments',
-        importance: Importance.max,
-        priority: Priority.high,
-      ),
+      android: androidDetails,
       iOS: DarwinNotificationDetails(),
     );
 
     await _notifications.show(
       id: 999999,
-      title: 'Kapal Time',
-      body: 'Your notifications are working successfully!',
+      title: 'How Was Your Haircut?',
+      body: 'Your haircut experience matters! Leave a review.',
       notificationDetails: details,
+      payload: 'test_appointment',
     );
   }
 }
