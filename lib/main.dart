@@ -1,7 +1,9 @@
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 
+import 'utils/notification_service.dart';
 import 'firebase_options.dart';
 import 'constants/app_colors.dart';
 import 'repo/user_repo.dart';
@@ -12,46 +14,56 @@ import 'screens/splash_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Connect to the real Firebase project.
+  // Initialize Firebase
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // Initialize local notifications
+  await NotificationService.initialize();
+
   runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // Use the same theme throughout the app.
   @override
   Widget build(BuildContext context) {
-    // Share the repository and ViewModel with the screens.
     return MultiProvider(
       providers: [
-        Provider<UserRepo>(create: (_) => UserRepoImpl()),
+        Provider<UserRepo>(
+          create: (_) => UserRepoImpl(),
+        ),
+
         ChangeNotifierProvider<UserViewModel>(
           create: (context) => UserViewModel(
             userRepo: context.read<UserRepo>(),
           ),
         ),
       ],
+
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'KapalTime',
+
         theme: ThemeData(
           useMaterial3: true,
           fontFamily: 'Inter',
           scaffoldBackgroundColor: AppColors.background,
+
           colorScheme: ColorScheme.fromSeed(
             seedColor: AppColors.primary,
             brightness: Brightness.light,
           ),
+
           appBarTheme: const AppBarThemeData(
             backgroundColor: AppColors.background,
             elevation: 0,
             surfaceTintColor: Colors.transparent,
           ),
         ),
+
         home: const SplashScreen(),
       ),
     );
