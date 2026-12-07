@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 class UserModel {
-  // Customer details saved in Firestore.
+  // User details saved in Firestore.
   String id;
   String firstName;
   String lastName;
@@ -12,6 +12,10 @@ class UserModel {
   Uint8List? profilePhoto;
   bool appointmentReminders;
   bool bookingChanges;
+
+  // Account type and shop details.
+  String role;
+  String shopName;
 
   UserModel({
     required this.id,
@@ -23,7 +27,11 @@ class UserModel {
     this.profilePhoto,
     this.appointmentReminders = true,
     this.bookingChanges = true,
+    this.role = 'customer',
+    this.shopName = '',
   });
+
+  bool get isBarber => role == 'barber';
 
   // Full name for the profile screen.
   String get name => '$firstName $lastName'.trim();
@@ -42,6 +50,8 @@ class UserModel {
       'profilePhoto': profilePhoto == null ? null : base64Encode(profilePhoto!),
       'appointmentReminders': this.appointmentReminders,
       'bookingChanges': this.bookingChanges,
+      'role': this.role,
+      'shopName': this.shopName,
     };
   }
 
@@ -59,6 +69,8 @@ class UserModel {
           : base64Decode(map['profilePhoto'] as String),
       appointmentReminders: map['appointmentReminders'] as bool? ?? true,
       bookingChanges: map['bookingChanges'] as bool? ?? true,
+      role: map['role'] as String? ?? 'customer',
+      shopName: map['shopName'] as String? ?? '',
     );
   }
 }

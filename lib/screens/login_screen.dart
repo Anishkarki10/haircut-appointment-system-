@@ -16,6 +16,7 @@ import '../widgets/social_media_card.dart';
 import '../viewmodel/user_view_model.dart';
 import 'register_screen.dart';
 import 'customer_discover.dart';
+import 'barber_home_screen.dart';
 import 'forgot_password.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -32,6 +33,8 @@ class _LoginScreenState extends State<LoginScreen> {
   int selectedRole = 0;
   bool showResend = false;
   DateTime? lastResendAttempt;
+
+  bool get isBarber => selectedRole == 1;
 
   @override
   void dispose() {
@@ -60,8 +63,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> login() async {
     final userViewModel = context.read<UserViewModel>();
     if (userViewModel.loading) return;
-    if (selectedRole != 0) {
-      showMessage('Only Customer authentication is connected right now.');
+    if (selectedRole == 2) {
+      showMessage('Admin sign in is not connected right now.');
       return;
     }
     if (!(formKey.currentState?.validate() ?? false)) return;
@@ -71,11 +74,12 @@ class _LoginScreenState extends State<LoginScreen> {
     final success = await userViewModel.login(
       emailController.text.trim(),
       passwordController.text,
+      role: isBarber ? 'barber' : 'customer',
     );
 
     if (!mounted) return;
     if (success) {
-      openCustomerHome();
+      openHome(isBarber: isBarber);
     } else {
       setState(() => showResend = (userViewModel.error ?? '').contains('email-not-verified'));
       AppMessage.show(context,
@@ -88,7 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> resendVerification() async {
     final vm = context.read<UserViewModel>();
-    if (vm.loading || selectedRole != 0) return;
+    if (vm.loading || selectedRole == 2) return;
     if (!(formKey.currentState?.validate() ?? false)) return;
     final now = DateTime.now();
     if (lastResendAttempt != null && now.difference(lastResendAttempt!).inSeconds < 60) {
@@ -130,15 +134,37 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const GoogleProfileScreen()));
       return;
     }
-    openCustomerHome();
+    openHome();
   }
 
-  // Both sign-in methods open the same customer screen.
-  void openCustomerHome() {
-    AppMessage.show(context, title: 'Logged in successfully',
-        message: 'Welcome back to KapalTime.', type: MessageType.success);
-    Navigator.pushAndRemoveUntil(context,
-        MaterialPageRoute(builder: (_) => const CustomerDiscoverScreen()), (route) => false);
+  // Return to login when the barber signs out.
+  Widget buildBarberHome() {
+    final navigator = Navigator.of(context);
+    final vm = context.read<UserViewModel>();
+    return BarberHomeScreen(onLogout: () async {
+      if (await vm.signOut() && navigator.mounted) {
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+              (route) => false,
+        );
+      }
+    });
+  }
+
+  // Both sign-in methods use the same success message and navigation.
+  void openHome({bool isBarber = false}) {
+    AppMessage.show(
+      context,
+      title: 'Logged in successfully',
+      message: 'Welcome back to KapalTime.',
+      type: MessageType.success,
+    );
+    final home = isBarber ? buildBarberHome() : const CustomerDiscoverScreen();
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => home),
+          (route) => false,
+    );
   }
 
   @override

@@ -178,6 +178,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       profilePhoto: selectedPhoto,
       appointmentReminders: widget.user.appointmentReminders,
       bookingChanges: widget.user.bookingChanges,
+      // Editing a profile should not change the account type.
+      role: widget.user.role,
+      shopName: widget.user.shopName,
     );
     await widget.onSave(model);
   }

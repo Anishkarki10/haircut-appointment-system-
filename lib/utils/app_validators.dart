@@ -1,4 +1,4 @@
-// Shared validation for customer authentication and profile forms.
+// Shared validation for customer and barber forms.
 class AppValidators {
   AppValidators._();
 
@@ -89,6 +89,21 @@ class AppValidators {
 
   static String? address(String? value) {
     if ((value ?? '').trim().length > 500) return 'Use at most 500 characters';
+    return null;
+  }
+
+  // Shop details are required for barber accounts.
+  static String? shopName(String? value) {
+    final text = (value ?? '').trim();
+    if (text.isEmpty) return 'Enter your shop name';
+    if (text.length > 100) return 'Use at most 100 characters';
+    return null;
+  }
+
+  static String? shopAddress(String? value) {
+    final text = (value ?? '').trim();
+    if (text.isEmpty) return 'Enter your shop address';
+    if (text.length > 500) return 'Use at most 500 characters';
     return null;
   }
 }

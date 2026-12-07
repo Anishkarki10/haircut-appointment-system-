@@ -207,6 +207,9 @@ class _CustomerDiscoverScreenState
         profilePhoto: photo,
         appointmentReminders: user.appointmentReminders,
         bookingChanges: user.bookingChanges,
+        // Keep the saved account role and shop details.
+        role: user.role,
+        shopName: user.shopName,
       );
       final success = await userViewModel.editProfile(user.id, model);
       if (!mounted) return;
@@ -246,6 +249,8 @@ class _CustomerDiscoverScreenState
       profilePhoto: user.profilePhoto,
       appointmentReminders: reminders ?? user.appointmentReminders,
       bookingChanges: changes ?? user.bookingChanges,
+      role: user.role,
+      shopName: user.shopName,
     );
     final success = await userViewModel.editProfile(user.id, model);
     if (!mounted) return;

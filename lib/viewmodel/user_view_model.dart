@@ -54,14 +54,20 @@ class UserViewModel extends ChangeNotifier {
     _allUsers = [];
   }
 
-  // Sign in and load the customer profile.
-  Future<bool> login(String email, String password) async {
+  // Check the saved account role before opening the home screen.
+  Future<bool> login(String email, String password, {
+    String role = 'customer',
+  }) async {
     if (loading) return false;
     setLoading(true);
     setError(null);
     try {
       final uid = await _userRepo.login(email, password);
-      _users = await _userRepo.getUserByID(uid);
+      final user = await _userRepo.getUserByID(uid);
+      if (user.role != role) {
+        throw Exception('wrong-role-${user.role}');
+      }
+      _users = user;
       setUserId(uid);
       return true;
     } catch (e) {
@@ -123,7 +129,12 @@ class UserViewModel extends ChangeNotifier {
     setError(null);
     try {
       final uid = await _userRepo.googleLogin();
-      _users = await _userRepo.findUserByID(uid);
+      final user = await _userRepo.findUserByID(uid);
+      // Google Sign-In is only for customers.
+      if (user != null && user.isBarber) {
+        throw Exception('wrong-role-barber');
+      }
+      _users = user;
       setUserId(uid);
       return true;
     } catch (e) {
