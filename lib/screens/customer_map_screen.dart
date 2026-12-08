@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -35,6 +37,8 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   final tileProvider = NetworkTileProvider(headers: {
     'User-Agent': 'KapalTime/1.0 (+https://github.com/Anishkarki10/haircut-appointment-system-)',
   });
+  final reloadTiles = StreamController<void>.broadcast();
+  bool tileError = false;
   bool mapReady = false;
   Set<String>? areaShopIds;
 
@@ -81,8 +85,35 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
 
   @override
   void dispose() {
+    reloadTiles.close();
     mapController.dispose();
     super.dispose();
+  }
+
+  void onTileError(Object error) {
+    if (tileError || !mounted) return;
+    debugPrint('KapalTime map tile error: $error');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !tileError) setState(() => tileError = true);
+    });
+  }
+
+  void retryMap() {
+    setState(() => tileError = false);
+    reloadTiles.add(null);
+  }
+
+  void zoomMap(double change) {
+    if (!mapReady) return;
+    final camera = mapController.camera;
+    final zoom = (camera.zoom + change).clamp(3.0, 19.0).toDouble();
+    mapController.move(camera.center, zoom);
+  }
+
+  void centerMap() {
+    if (!mapReady) return;
+    final shop = selectedShop;
+    mapController.move(shop == null ? initialCenter : position(shop), 14);
   }
 
   // Reuse the shop coordinates and show the price on each marker.
@@ -94,9 +125,9 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       final isSelected = shop.placeId == selected?.placeId;
       items.add(Marker(
         point: position(shop),
-        width: 86,
-        height: 44,
-        alignment: Alignment.topCenter,
+        width: 96,
+        height: 46,
+        alignment: Alignment.center,
         child: Center(
           child: GestureDetector(
             onTap: () => setState(() => selectedId = shop.placeId),
@@ -119,7 +150,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
                 shop.startingPrice == null ? 'Shop' : '£${shop.startingPrice}',
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -282,8 +313,8 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(32),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
         boxShadow: const [BoxShadow(color: Color(0x12000000), blurRadius: 18)],
       ),
       child: Row(
@@ -308,9 +339,11 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       style: TextButton.styleFrom(
         foregroundColor: AppColors.text,
         backgroundColor: AppColors.surface,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        elevation: 2,
+        shadowColor: const Color(0x20000000),
       ),
     );
   }
@@ -344,6 +377,27 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     );
   }
 
+  Widget mapControls() {
+    return Material(
+      color: AppColors.surface,
+      elevation: 3,
+      borderRadius: BorderRadius.circular(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(tooltip: 'Zoom in', onPressed: () => zoomMap(1),
+              icon: const Icon(Icons.add, color: AppColors.text)),
+          const SizedBox(width: 28, child: Divider(height: 1)),
+          IconButton(tooltip: 'Zoom out', onPressed: () => zoomMap(-1),
+              icon: const Icon(Icons.remove, color: AppColors.text)),
+          const SizedBox(width: 28, child: Divider(height: 1)),
+          IconButton(tooltip: 'Center on shop', onPressed: centerMap,
+              icon: const Icon(Icons.center_focus_strong, color: AppColors.primary)),
+        ],
+      ),
+    );
+  }
+
   Widget mapView(double bottomPadding) {
     final shop = selectedShop;
     return ColoredBox(
@@ -358,8 +412,11 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
                     mapController: mapController,
                     options: MapOptions(
                       initialCenter: initialCenter,
-                      initialZoom: 13,
+                      initialZoom: 14,
+                      minZoom: 3,
                       maxZoom: 19,
+                      backgroundColor: const Color(0xFFEAF0E9),
+                      backgroundGridOptions: null,
                       interactionOptions: const InteractionOptions(
                         flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                       ),
@@ -368,75 +425,81 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
                     children: [
                       TileLayer(
                         urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName: 'kapaltime.haircut_appointment_booking_system',
                         tileProvider: tileProvider,
                         maxNativeZoom: 19,
+                        reset: reloadTiles.stream,
+                        tileDisplay: const TileDisplay.instantaneous(),
+                        errorTileCallback: (_, error, stackTrace) => onTileError(error),
                       ),
                       MarkerLayer(markers: markers),
                     ],
                   ),
                 ),
-                // Keep OpenStreetMap credits visible on the map.
+                Positioned(top: 12, left: 14, right: 14, child: header()),
                 Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: Material(
-                    color: Colors.white.withValues(alpha: 0.94),
-                    child: InkWell(
-                      onTap: openAttribution,
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-                        child: Text(
-                          '© OpenStreetMap contributors',
-                          style: TextStyle(fontSize: 10, color: AppColors.text),
+                  top: 80, left: 8, right: 8,
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    children: [
+                      mapButton('Search this area', Icons.search, searchArea),
+                      mapButton('List', Icons.format_list_bulleted, () {
+                        setState(() => showList = true);
+                      }),
+                    ],
+                  ),
+                ),
+                Positioned(right: 14, bottom: 32, child: mapControls()),
+                if (tileError)
+                  Positioned(
+                    left: 14, right: 76, bottom: 32,
+                    child: Material(
+                      color: AppColors.surface,
+                      elevation: 2,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Map unavailable', style: TextStyle(fontWeight: FontWeight.w700)),
+                            const Text('Some map tiles could not load.', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+                            TextButton(onPressed: retryMap, child: const Text('Retry map')),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                ),
+                // Credits must stay visible even when a shop is selected.
                 Positioned(
-                  top: 12, left: 14, right: 14,
-                  child: header(),
-                ),
-                Positioned(
-                  top: 78, left: 8, right: 8,
-                  child: Column(
-                    children: [
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 8,
+                  bottom: 0, left: 0, right: 0,
+                  child: Material(
+                    color: AppColors.surface.withValues(alpha: 0.94),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          mapButton(
-                            'Search this area',
-                            Icons.search,
-                            searchArea,
+                          if (widget.isDemo)
+                            const Text('Sample shops', style: TextStyle(fontSize: 11, color: AppColors.secondary))
+                          else
+                            const SizedBox.shrink(),
+                          InkWell(
+                            onTap: openAttribution,
+                            child: const Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 10, color: AppColors.text)),
                           ),
-                          mapButton('List', Icons.format_list_bulleted, () {
-                            setState(() => showList = true);
-                          }),
                         ],
                       ),
-                      if (widget.isDemo)
-                        Container(
-                          margin: const EdgeInsets.only(top: 4),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Text('Sample shops', style: TextStyle(
-                            fontSize: 11, color: AppColors.secondary,
-                          )),
-                        ),
-                    ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(12, 6, 12, bottomPadding + 10),
+            padding: EdgeInsets.fromLTRB(12, 8, 12, bottomPadding + 10),
             child: shop == null ? emptyMessage() : preview(shop),
           ),
         ],
