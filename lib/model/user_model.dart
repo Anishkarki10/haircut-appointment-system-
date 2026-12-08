@@ -17,6 +17,12 @@ class UserModel {
   String role;
   String shopName;
 
+  // Barber public profile.
+  String title;
+  String about;
+  String specialties; // comma-separated
+  bool acceptingClients;
+
   UserModel({
     required this.id,
     required this.firstName,
@@ -29,9 +35,41 @@ class UserModel {
     this.bookingChanges = true,
     this.role = 'customer',
     this.shopName = '',
+    this.title = '',
+    this.about = '',
+    this.specialties = '',
+    this.acceptingClients = true,
   });
 
   bool get isBarber => role == 'barber';
+
+  // Copy with some details changed; everything else is kept.
+  UserModel copyWith({
+    String? firstName,
+    String? lastName,
+    String? title,
+    String? about,
+    String? specialties,
+    bool? acceptingClients,
+  }) {
+    return UserModel(
+      id: id,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
+      contact: contact,
+      email: email,
+      address: address,
+      profilePhoto: profilePhoto,
+      appointmentReminders: appointmentReminders,
+      bookingChanges: bookingChanges,
+      role: role,
+      shopName: shopName,
+      title: title ?? this.title,
+      about: about ?? this.about,
+      specialties: specialties ?? this.specialties,
+      acceptingClients: acceptingClients ?? this.acceptingClients,
+    );
+  }
 
   // Full name for the profile screen.
   String get name => '$firstName $lastName'.trim();
@@ -52,6 +90,10 @@ class UserModel {
       'bookingChanges': this.bookingChanges,
       'role': this.role,
       'shopName': this.shopName,
+      'title': title,
+      'about': about,
+      'specialties': specialties,
+      'acceptingClients': acceptingClients,
     };
   }
 
@@ -71,6 +113,10 @@ class UserModel {
       bookingChanges: map['bookingChanges'] as bool? ?? true,
       role: map['role'] as String? ?? 'customer',
       shopName: map['shopName'] as String? ?? '',
+      title: map['title'] as String? ?? '',
+      about: map['about'] as String? ?? '',
+      specialties: map['specialties'] as String? ?? '',
+      acceptingClients: map['acceptingClients'] as bool? ?? true,
     );
   }
 }

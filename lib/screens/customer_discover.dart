@@ -19,6 +19,7 @@ import '../widgets/workplace_signin_sheet.dart';
 
 import 'edit_profile_screen.dart';
 import 'customer_profile_screen.dart';
+import 'customer_map_screen.dart';
 import 'login_screen.dart';
 import '../barber_details_screen.dart';
 
@@ -335,9 +336,11 @@ class _CustomerDiscoverScreenState
       Builder(
         builder: (context) => discoverPage(context),
       ),
-      // Map - Temporary
-      const Center(
-        child: Text('Map'),
+      // Map uses the same shop data as Discover.
+      CustomerMapScreen(
+        shops: filteredShops,
+        onBack: () => changeTab(0),
+        onBook: openShopDetails,
       ),
       // Bookings - Temporary
       const Center(
