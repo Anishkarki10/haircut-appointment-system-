@@ -16,6 +16,7 @@ import '../widgets/barber_toast.dart';
 import '../widgets/barber_today_summary.dart';
 import 'barber_view_appointment.dart';
 
+
 class BarberTodayScreen extends StatelessWidget {
   const BarberTodayScreen({super.key, this.barberName = 'Ram'});
 
@@ -36,15 +37,35 @@ class BarberTodayScreen extends StatelessWidget {
       ),
     ));
     if (!context.mounted) return;
-    // US70 – "Mark as completed" on the appointment screen (it already asked).
-    if (result == BookingStatus.completed.label) await _complete(context, vm, b, ask: false);
+    if (result == BookingStatus.completed.label) await _markCompleted(context, vm, b);
+
+    if (result == BookingStatus.noShow.label) await _markNoShow(context, vm, b);
   }
 
-  Future<void> _complete(BuildContext context, BookingViewModel vm, BookingModel b, {bool ask = true}) async {
-    if (ask && !await showCompleteAppointmentSheet(context, b)) return;
+
+  Future<void> _complete(BuildContext context, BookingViewModel vm, BookingModel b) async {
+    final choice = await showCompleteAppointmentSheet(context, b, allowNoShow: vm.canMarkNoShow(b));
+    if (!context.mounted) return;
+    if (choice == BookingStatus.completed) await _markCompleted(context, vm, b);
+    if (choice == BookingStatus.noShow) await _markNoShow(context, vm, b);
+  }
+
+  Future<void> _markCompleted(BuildContext context, BookingViewModel vm, BookingModel b) async {
     final ok = await vm.completeAppointment(b.id);
     if (!context.mounted) return;
     showBarberToast(context, ok ? '${b.customerName} completed' : 'Could not complete the appointment. Please try again.');
+  }
+
+
+  Future<void> _markNoShow(BuildContext context, BookingViewModel vm, BookingModel b) async {
+    if (!vm.canMarkNoShow(b)) {
+      showBarberToast(context, 'You can mark a no-show once it is ${formatHhMm(b.startTime)}.');
+      return;
+    }
+    if (!await confirmNoShow(context, b) || !context.mounted) return;
+    final ok = await vm.markNoShow(b.id);
+    if (!context.mounted) return;
+    showBarberToast(context, ok ? '${b.customerName} marked as no-show' : 'Could not save the no-show. Please try again.');
   }
 
   Future<void> _reply(BuildContext context, BookingViewModel vm, BookingModel b, {required bool confirm}) async {

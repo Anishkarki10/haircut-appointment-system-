@@ -16,7 +16,6 @@ class BookingViewModel extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
-
   List<BookingModel> get todayAppointments {
     final list = _bookings
         .where((b) => b.status != BookingStatus.pending && b.status != BookingStatus.cancelled)
@@ -45,7 +44,6 @@ class BookingViewModel extends ChangeNotifier {
 
   Future<bool> declineRequest(String bookingId) => _changeStatus(bookingId, BookingStatus.cancelled);
 
-
   BookingModel? get currentAppointment {
     for (final b in todayAppointments) {
       if (b.status == BookingStatus.confirmed) return b;
@@ -54,6 +52,15 @@ class BookingViewModel extends ChangeNotifier {
   }
 
   Future<bool> completeAppointment(String bookingId) => _changeStatus(bookingId, BookingStatus.completed);
+
+  bool canMarkNoShow(BookingModel b) =>
+      b.status == BookingStatus.confirmed && !DateTime.now().isBefore(b.startTime);
+
+  Future<bool> markNoShow(String bookingId) async {
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i == -1 || !canMarkNoShow(_bookings[i])) return false;
+    return _changeStatus(bookingId, BookingStatus.noShow);
+  }
 
   Future<bool> _changeStatus(String bookingId, BookingStatus status) async {
     final i = _bookings.indexWhere((b) => b.id == bookingId);
