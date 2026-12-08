@@ -1,13 +1,41 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../model/booking_event.dart';
 import '../model/booking_model.dart';
 import '../repo/booking_repo.dart';
 
 class BookingViewModel extends ChangeNotifier {
-  BookingViewModel({required BookingRepo repo, required this.barberId}) : _repo = repo;
+  BookingViewModel({required BookingRepo repo, required this.barberId}) : _repo = repo {
+
+    _events = _repo.watchBookingEvents(barberId).listen(_applyEvent);
+  }
 
   final BookingRepo _repo;
   final String barberId;
+  late final StreamSubscription<BookingEvent> _events;
+
+  void _applyEvent(BookingEvent e) {
+    final now = DateTime.now();
+    final b = e.booking;
+    final isToday = b.startTime.year == now.year && b.startTime.month == now.month && b.startTime.day == now.day;
+    final i = _bookings.indexWhere((x) => x.id == b.id);
+    if (i != -1) {
+      _bookings[i] = b;
+    } else if (isToday) {
+      _bookings.add(b);
+    } else {
+      return;
+    }
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _events.cancel();
+    super.dispose();
+  }
 
   List<BookingModel> _bookings = [];
   bool _isLoading = false;
@@ -15,6 +43,7 @@ class BookingViewModel extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   String? get error => _error;
+
 
   List<BookingModel> get todayAppointments {
     final list = _bookings
@@ -53,8 +82,10 @@ class BookingViewModel extends ChangeNotifier {
 
   Future<bool> completeAppointment(String bookingId) => _changeStatus(bookingId, BookingStatus.completed);
 
+
   bool canMarkNoShow(BookingModel b) =>
       b.status == BookingStatus.confirmed && !DateTime.now().isBefore(b.startTime);
+
 
   Future<bool> markNoShow(String bookingId) async {
     final i = _bookings.indexWhere((b) => b.id == bookingId);

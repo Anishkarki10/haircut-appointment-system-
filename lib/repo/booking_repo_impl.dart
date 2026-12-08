@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import '../model/booking_event.dart';
 import '../model/booking_model.dart';
 import 'booking_repo.dart';
 
@@ -25,6 +28,54 @@ class BookingRepoImpl implements BookingRepo {
     final i = _bookings.indexWhere((b) => b.id == bookingId);
     if (i == -1) throw StateError('Booking $bookingId not found');
     _bookings[i] = _bookings[i].copyWith(status: status);
+  }
+
+  final _events = StreamController<BookingEvent>.broadcast();
+  final List<Timer> _demoTimers = [];
+
+
+  @override
+  Stream<BookingEvent> watchBookingEvents(String barberId) {
+    if (_demoTimers.isEmpty) {
+      _demoTimers
+        ..add(Timer(const Duration(seconds: 8), () => _demoNewRequest(barberId)))
+        ..add(Timer(const Duration(seconds: 25), () => _demoCustomerCancels('bk-103')));
+    }
+    return _events.stream.where((e) => e.booking.barberId == barberId);
+  }
+
+  void _demoNewRequest(String barberId) {
+    final now = DateTime.now();
+    var start = now.add(const Duration(minutes: 90));
+    start = DateTime(start.year, start.month, start.day, start.hour, (start.minute ~/ 15) * 15);
+    if (start.day != now.day) start = DateTime(now.year, now.month, now.day, 23, 30); // stay on today
+    final booking = BookingModel(
+      id: 'bk-${now.millisecondsSinceEpoch}',
+      barberId: barberId,
+      customerName: 'Aiden Clarke',
+      customerPhone: '07888 123456',
+      service: 'Skin fade',
+      price: 26,
+      durationMinutes: 45,
+      startTime: start,
+      status: BookingStatus.pending,
+    );
+    _bookings.add(booking);
+    _events.add(BookingEvent(type: BookingEventType.newRequest, booking: booking, at: now));
+  }
+
+  void _demoCustomerCancels(String bookingId) {
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i == -1 || _bookings[i].status != BookingStatus.confirmed) return; // already handled by the barber
+    _bookings[i] = _bookings[i].copyWith(status: BookingStatus.cancelled);
+    _events.add(BookingEvent(type: BookingEventType.cancelledByCustomer, booking: _bookings[i], at: DateTime.now()));
+  }
+
+  void dispose() {
+    for (final t in _demoTimers) {
+      t.cancel();
+    }
+    _events.close();
   }
 
   static List<BookingModel> _sampleBookings() {
