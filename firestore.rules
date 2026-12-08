@@ -15,11 +15,11 @@ service cloud.firestore {
       return data.keys().hasAll([
         'id', 'firstName', 'lastName', 'name', 'contact', 'email',
         'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
-        'role', 'shopName'
+        'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients'
       ]) && data.keys().hasOnly([
         'id', 'firstName', 'lastName', 'name', 'contact', 'email',
         'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
-        'role', 'shopName'
+        'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients'
       ])
       && data.id == userId
       && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 80
@@ -32,6 +32,10 @@ service cloud.firestore {
       && data.role in ['customer', 'barber']
       && data.shopName is string && data.shopName.size() <= 100
       && (data.role == 'customer' || data.shopName.size() > 0)
+      && data.title is string && data.title.size() <= 60
+      && data.about is string && data.about.size() <= 180
+      && data.specialties is string && data.specialties.size() <= 200
+      && data.acceptingClients is bool
       && (data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 524288));
     }
     match /users/{userId} {
