@@ -5,14 +5,27 @@ import '../model/booking_model.dart';
 import '../utils/barber_date_format.dart';
 import 'barber_badge.dart';
 
-/// One row of the Today list: time and dot, customer and service, and an
-/// action on the right (Figma `timeline-item`).
 class BarberAppointmentTile extends StatelessWidget {
-  const BarberAppointmentTile({super.key, required this.booking, this.onTap, this.actionLabel = 'View'});
+  const BarberAppointmentTile({
+    super.key,
+    required this.booking,
+    this.onTap,
+    this.actionLabel = 'View',
+    this.onAction,
+    this.isCurrent = false,
+    this.busy = false,
+  });
 
   final BookingModel booking;
+
   final VoidCallback? onTap;
   final String actionLabel;
+
+  final VoidCallback? onAction;
+
+  final bool isCurrent;
+
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +60,13 @@ class BarberAppointmentTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (isCurrent) ...[
+                    Text(
+                      DateTime.now().isBefore(booking.startTime) ? 'NEXT' : 'NOW',
+                      style: barberText(10, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.4),
+                    ),
+                    const SizedBox(height: 2),
+                  ],
                   Text(booking.customerName, style: barberText(14, weight: FontWeight.w800)),
                   const SizedBox(height: 2),
                   Text(booking.service, style: barberText(12, color: BarberColors.muted)),
@@ -60,10 +80,20 @@ class BarberAppointmentTile extends StatelessWidget {
               ),
               const SizedBox(width: 4),
             ],
-            TextButton(
-              onPressed: onTap,
-              child: Text(actionLabel, style: barberText(13, weight: FontWeight.w800, color: BarberColors.green)),
-            ),
+            if (busy)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 18),
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: BarberColors.green),
+                ),
+              )
+            else
+              TextButton(
+                onPressed: onAction ?? onTap,
+                child: Text(actionLabel, style: barberText(13, weight: FontWeight.w800, color: BarberColors.green)),
+              ),
           ],
         ),
       ),
