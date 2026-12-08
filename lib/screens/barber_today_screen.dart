@@ -9,6 +9,7 @@ import '../widgets/barber_appointment_tile.dart';
 import '../widgets/barber_badge.dart';
 import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_button.dart';
+import '../widgets/barber_complete_sheet.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_request_card.dart';
 import '../widgets/barber_toast.dart';
@@ -20,8 +21,8 @@ class BarberTodayScreen extends StatelessWidget {
 
   final String barberName;
 
-  void _open(BuildContext context, BookingModel b) {
-    Navigator.of(context).push(MaterialPageRoute(
+  Future<void> _open(BuildContext context, BookingViewModel vm, BookingModel b) async {
+    final result = await Navigator.of(context).push<String>(MaterialPageRoute(
       builder: (_) => BarberViewAppointmentScreen(
         customerName: b.customerName,
         customerPhone: b.customerPhone,
@@ -34,6 +35,16 @@ class BarberTodayScreen extends StatelessWidget {
         notes: b.notes,
       ),
     ));
+    if (!context.mounted) return;
+    // US70 – "Mark as completed" on the appointment screen (it already asked).
+    if (result == BookingStatus.completed.label) await _complete(context, vm, b, ask: false);
+  }
+
+  Future<void> _complete(BuildContext context, BookingViewModel vm, BookingModel b, {bool ask = true}) async {
+    if (ask && !await showCompleteAppointmentSheet(context, b)) return;
+    final ok = await vm.completeAppointment(b.id);
+    if (!context.mounted) return;
+    showBarberToast(context, ok ? '${b.customerName} completed' : 'Could not complete the appointment. Please try again.');
   }
 
   Future<void> _reply(BuildContext context, BookingViewModel vm, BookingModel b, {required bool confirm}) async {
@@ -53,6 +64,7 @@ class BarberTodayScreen extends StatelessWidget {
     final now = DateTime.now();
     final appointments = vm.todayAppointments;
     final requests = vm.pendingRequests;
+    final current = vm.currentAppointment;
 
     return Scaffold(
       backgroundColor: BarberColors.paper,
@@ -112,7 +124,16 @@ class BarberTodayScreen extends StatelessWidget {
               else if (appointments.isEmpty)
                   _message(Icons.event_available_outlined, 'No appointments today.\nNew bookings will appear here.')
                 else
-                  for (final b in appointments) BarberAppointmentTile(booking: b, onTap: () => _open(context, b)),
+                  for (final b in appointments)
+                    BarberAppointmentTile(
+                      booking: b,
+                      onTap: () => _open(context, vm, b),
+                      // US70 – the current appointment gets "Complete" (Figma), the rest "View".
+                      isCurrent: b.id == current?.id,
+                      actionLabel: b.id == current?.id ? 'Complete' : 'View',
+                      onAction: b.id == current?.id ? () => _complete(context, vm, b) : null,
+                      busy: vm.isBusy(b.id),
+                    ),
             ],
           ),
         ),
