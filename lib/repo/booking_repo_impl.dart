@@ -19,6 +19,14 @@ class BookingRepoImpl implements BookingRepo {
         .toList();
   }
 
+  @override
+  Future<void> updateStatus(String bookingId, BookingStatus status) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i == -1) throw StateError('Booking $bookingId not found');
+    _bookings[i] = _bookings[i].copyWith(status: status);
+  }
+
   static List<BookingModel> _sampleBookings() {
     final now = DateTime.now();
     DateTime at(int hour, int minute) => DateTime(now.year, now.month, now.day, hour, minute);

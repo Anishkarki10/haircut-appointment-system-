@@ -6,19 +6,18 @@ import '../model/booking_model.dart';
 import '../utils/barber_date_format.dart';
 import '../viewmodel/booking_viewmodel.dart';
 import '../widgets/barber_appointment_tile.dart';
+import '../widgets/barber_badge.dart';
 import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
+import '../widgets/barber_request_card.dart';
+import '../widgets/barber_toast.dart';
 import '../widgets/barber_today_summary.dart';
 import 'barber_view_appointment.dart';
 
-/// US39 – View today's appointments (Figma: Barber → Today).
-///
-/// Needs a [BookingViewModel] above it (BarberHomeScreen provides one).
 class BarberTodayScreen extends StatelessWidget {
   const BarberTodayScreen({super.key, this.barberName = 'Ram'});
 
-  /// First name used in the greeting.
   final String barberName;
 
   void _open(BuildContext context, BookingModel b) {
@@ -37,11 +36,23 @@ class BarberTodayScreen extends StatelessWidget {
     ));
   }
 
+  Future<void> _reply(BuildContext context, BookingViewModel vm, BookingModel b, {required bool confirm}) async {
+    final ok = confirm ? await vm.confirmRequest(b.id) : await vm.declineRequest(b.id);
+    if (!context.mounted) return;
+    showBarberToast(
+      context,
+      ok
+          ? '${b.customerName} ${confirm ? 'confirmed' : 'declined'}'
+          : 'Could not save your reply. Please try again.',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<BookingViewModel>();
     final now = DateTime.now();
     final appointments = vm.todayAppointments;
+    final requests = vm.pendingRequests;
 
     return Scaffold(
       backgroundColor: BarberColors.paper,
@@ -70,6 +81,21 @@ class BarberTodayScreen extends StatelessWidget {
                 bookedValue: vm.bookedValue,
                 firstClient: vm.firstClientTime == null ? '—' : formatHhMm(vm.firstClientTime!),
               ),
+
+              // US69 – Needs your reply
+              if (requests.isNotEmpty) ...[
+                BarberSectionRow(
+                  'Needs your reply',
+                  trailing: BarberBadge('${requests.length}', tone: BarberTone.amber),
+                ),
+                for (final b in requests)
+                  BarberRequestCard(
+                    booking: b,
+                    busy: vm.isBusy(b.id),
+                    onConfirm: () => _reply(context, vm, b, confirm: true),
+                    onDecline: () => _reply(context, vm, b, confirm: false),
+                  ),
+              ],
 
               BarberSectionRow(
                 'Today',
