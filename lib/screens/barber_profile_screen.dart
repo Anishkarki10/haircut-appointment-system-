@@ -1,54 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
+import '../model/user_model.dart';
+import '../viewmodel/user_view_model.dart';
+import '../widgets/app_message.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
 import 'barber_edit_profile_screen.dart';
-
-/// Barber's details shown on the profile.
-class BarberProfile {
-  const BarberProfile({
-    required this.name,
-    required this.email,
-    required this.phone,
-    required this.specialty,
-    this.title = 'Senior barber',
-    this.about = '',
-    this.acceptingClients = true,
-    this.photo,
-  });
-
-  final String name;
-  final String email;
-  final String phone;
-  // Comma-separated list, shown as chips.
-  final String specialty;
-  final String title;
-  final String about;
-  final bool acceptingClients;
-
-  final String? photo;
-
-  BarberProfile copyWith({
-    String? name,
-    String? specialty,
-    String? title,
-    String? about,
-    bool? acceptingClients,
-  }) {
-    return BarberProfile(
-      name: name ?? this.name,
-      email: email,
-      phone: phone,
-      specialty: specialty ?? this.specialty,
-      title: title ?? this.title,
-      about: about ?? this.about,
-      acceptingClients: acceptingClients ?? this.acceptingClients,
-      photo: photo,
-    );
-  }
-}
 
 class BarberProfileScreen extends StatefulWidget {
   const BarberProfileScreen({super.key, this.onLogout});
@@ -60,26 +20,33 @@ class BarberProfileScreen extends StatefulWidget {
 }
 
 class _BarberProfileScreenState extends State<BarberProfileScreen> {
-  BarberProfile profile = const BarberProfile(
-    name: 'Ram Malik',
-    email: 'ram@northandco.com',
-    phone: '07123 456789',
-    specialty: 'Skin fades, Textured cuts, Beard work',
-    about: "Clean fades, textured cuts and relaxed appointments. I'll always take time to understand the look you want.",
-  );
+  // The logged-in barber, loaded from Firestore at login.
+  late UserModel profile;
 
-  // Placeholder public-profile details until the barber data is connected.
-  static const _shopName = 'North & Co.';
-  static const _rating = '4.9';
-  static const _reviews = '128';
-  static const _cuts = '342';
-  static const _healthScore = 0.85;
+  // Ratings, reviews and completed cuts are not stored yet.
+  static const _rating = '–';
+  static const _reviews = '0';
+  static const _cuts = '0';
 
-  List<String> get _tags => profile.specialty
+  List<String> get _tags => profile.specialties
       .split(',')
       .map((t) => t.trim())
       .where((t) => t.isNotEmpty)
       .toList();
+
+  String get _title => profile.title.isEmpty ? 'Barber' : profile.title;
+
+  // How complete the public profile is: name, title, about, specialties, photo.
+  double get _healthScore {
+    final done = [
+      profile.name.isNotEmpty,
+      profile.title.isNotEmpty,
+      profile.about.isNotEmpty,
+      _tags.isNotEmpty,
+      profile.profilePhoto != null,
+    ].where((v) => v).length;
+    return done / 5;
+  }
 
   String get _initials {
     final parts = profile.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
@@ -89,12 +56,20 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
   }
 
   Future<void> _edit() async {
-    final updated = await Navigator.of(context).push<BarberProfile>(
+    final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => BarberEditProfileScreen(profile: profile)),
     );
-    if (updated == null || !mounted) return;
-    setState(() => profile = updated);
-    showBarberToast(context, 'Profile updated');
+    if (saved == true && mounted) showBarberToast(context, 'Profile updated');
+  }
+
+  Future<void> _toggleAccepting() async {
+    final vm = context.read<UserViewModel>();
+    if (vm.loading) return;
+    final ok = await vm.editProfile(
+      profile.id,
+      profile.copyWith(acceptingClients: !profile.acceptingClients),
+    );
+    if (!ok && mounted) showBarberToast(context, AppMessage.friendlyError(vm.error));
   }
 
   Future<void> _logout() async {
@@ -151,8 +126,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GestureDetector(
-            onTap: () => setState(() =>
-                profile = profile.copyWith(acceptingClients: !profile.acceptingClients)),
+            onTap: _toggleAccepting,
             child: Container(
               padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
               decoration: BoxDecoration(
@@ -196,7 +170,10 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: barberText(24, weight: FontWeight.w600, color: Colors.white, spacing: -0.6)),
                     const SizedBox(height: 3),
-                    Text('${profile.title} · $_shopName', style: barberText(12.5, color: Colors.white70)),
+                    Text(
+                        profile.shopName.isEmpty ? _title : '$_title · ${profile.shopName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis, style: barberText(12.5, color: Colors.white70)),
                   ],
                 ),
               ),
@@ -233,8 +210,8 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       ),
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
-      child: profile.photo != null
-          ? Image.asset(profile.photo!, width: 52, height: 52, fit: BoxFit.cover)
+      child: profile.profilePhoto != null
+          ? Image.memory(profile.profilePhoto!, width: 52, height: 52, fit: BoxFit.cover)
           : Text(_initials, style: barberText(16, weight: FontWeight.w800, color: BarberColors.greenDark)),
     );
   }
@@ -299,8 +276,12 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          if (profile.about.isNotEmpty)
-            Text(profile.about, style: barberText(13, color: BarberColors.muted, height: 1.5)),
+          Text(
+            profile.about.isNotEmpty
+                ? profile.about
+                : 'Tell customers about your style. Tap Edit public profile to add it.',
+            style: barberText(13, color: BarberColors.muted, height: 1.5),
+          ),
           if (_tags.isNotEmpty) ...[
             const SizedBox(height: 12),
             Wrap(spacing: 6, runSpacing: 6, children: [for (final t in _tags) _pill(t)]),
@@ -361,11 +342,11 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
-            child: const LinearProgressIndicator(
+            child: LinearProgressIndicator(
               value: _healthScore,
               minHeight: 5,
               backgroundColor: BarberColors.soft,
-              valueColor: AlwaysStoppedAnimation(BarberColors.green),
+              valueColor: const AlwaysStoppedAnimation(BarberColors.green),
             ),
           ),
           const SizedBox(height: 14),
@@ -384,6 +365,27 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final user = context.watch<UserViewModel>().users;
+    if (user == null) {
+      // Should not happen after login; offer a way back to sign in.
+      return Scaffold(
+        backgroundColor: BarberColors.paper,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Your profile could not be loaded.', style: barberText(15, weight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                BarberButton(label: 'Log out', variant: BarberButtonVariant.quiet, onPressed: _logout),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    profile = user;
     return Scaffold(
       backgroundColor: BarberColors.paper,
       body: SafeArea(

@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
+import '../model/user_model.dart';
+import '../utils/app_validators.dart';
+import '../viewmodel/user_view_model.dart';
+import '../widgets/app_message.dart';
 import '../widgets/barber_switch.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/barber_top_bar.dart';
-import 'barber_profile_screen.dart';
 
-/// Edit public profile ("Your storefront"). Returns the updated
-/// [BarberProfile] when "Publish changes" is tapped.
+/// Edit public profile ("Your storefront"). Saves to Firestore and pops
+/// `true` when "Publish changes" succeeds.
 class BarberEditProfileScreen extends StatefulWidget {
   const BarberEditProfileScreen({super.key, required this.profile});
-  final BarberProfile profile;
+  final UserModel profile;
 
   @override
   State<BarberEditProfileScreen> createState() => _BarberEditProfileScreenState();
@@ -22,10 +26,12 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
   late final name = TextEditingController(text: widget.profile.name);
   late final title = TextEditingController(text: widget.profile.title);
   late final about = TextEditingController(text: widget.profile.about);
-  late final specialty = TextEditingController(text: widget.profile.specialty);
+  late final specialty = TextEditingController(text: widget.profile.specialties);
   late bool acceptingClients = widget.profile.acceptingClients;
+  bool saving = false;
 
-  bool get _canSave => name.text.trim().isNotEmpty && title.text.trim().isNotEmpty;
+  // Title is optional: the profile shows "Barber" when it is empty.
+  bool get _canSave => !saving && name.text.trim().isNotEmpty;
 
   @override
   void dispose() {
@@ -35,23 +41,58 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
     super.dispose();
   }
 
-  void _publish() {
+  Future<void> _publish() async {
+    FocusScope.of(context).unfocus();
+
+    // Display name is saved as first + last name: last word is the last name.
+    final parts = name.text.trim().split(RegExp(r'\s+'));
+    if (parts.length < 2) {
+      showBarberToast(context, 'Enter your first and last name');
+      return;
+    }
+    final firstName = parts.sublist(0, parts.length - 1).join(' ');
+    final lastName = parts.last;
+    final nameError = AppValidators.name(firstName) ?? AppValidators.name(lastName);
+    if (nameError != null) {
+      showBarberToast(context, nameError);
+      return;
+    }
+    if (title.text.trim().length > 60) {
+      showBarberToast(context, 'Use at most 60 characters for your title');
+      return;
+    }
+
     // Tidy the comma-separated list: trim each item and drop empty ones.
     final specialties = specialty.text
         .split(',')
         .map((s) => s.trim())
         .where((s) => s.isNotEmpty)
         .join(', ');
-    Navigator.pop(
-      context,
+    if (specialties.length > 200) {
+      showBarberToast(context, 'Use fewer specialties (200 characters max)');
+      return;
+    }
+
+    final vm = context.read<UserViewModel>();
+    setState(() => saving = true);
+    final ok = await vm.editProfile(
+      widget.profile.id,
       widget.profile.copyWith(
-        name: name.text.trim(),
+        firstName: firstName,
+        lastName: lastName,
         title: title.text.trim(),
         about: about.text.trim(),
-        specialty: specialties,
+        specialties: specialties,
         acceptingClients: acceptingClients,
       ),
     );
+    if (!mounted) return;
+    setState(() => saving = false);
+    if (ok) {
+      Navigator.pop(context, true);
+    } else {
+      showBarberToast(context, AppMessage.friendlyError(vm.error));
+    }
   }
 
   // ---------------- Pieces ----------------
@@ -249,7 +290,7 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
                     shadowColor: BarberColors.green.withValues(alpha: 0.3),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: Text('Publish changes',
+                  child: Text(saving ? 'Publishing...' : 'Publish changes',
                       style: barberText(15, weight: FontWeight.w800, color: Colors.white)),
                 ),
               ),
