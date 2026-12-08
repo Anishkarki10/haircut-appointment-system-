@@ -15,6 +15,7 @@ class NotificationViewModel extends ChangeNotifier {
   final String barberId;
   late final StreamSubscription<BookingEvent> _events;
 
+  // Settings (Profile → Notifications). TODO: save them with the barber's profile.
   bool _notifyNewRequests = true;
   bool _notifyBookingChanges = true;
 
@@ -38,6 +39,21 @@ class NotificationViewModel extends ChangeNotifier {
   BookingNotificationModel? get latest => _notifications.isEmpty ? null : _notifications.first;
 
   int get unreadCount => _notifications.where((n) => !n.isRead).length;
+
+  void markRead(String notificationId) {
+    final i = _notifications.indexWhere((n) => n.id == notificationId);
+    if (i == -1 || _notifications[i].isRead) return;
+    _notifications[i] = _notifications[i].copyWith(isRead: true);
+    notifyListeners();
+  }
+
+  void markAllRead() {
+    if (unreadCount == 0) return;
+    for (var i = 0; i < _notifications.length; i++) {
+      _notifications[i] = _notifications[i].copyWith(isRead: true);
+    }
+    notifyListeners();
+  }
 
   void _onEvent(BookingEvent e) {
     final wanted = switch (e.type) {

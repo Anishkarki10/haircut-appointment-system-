@@ -89,6 +89,7 @@ class _BarberNotificationBannerState extends State<BarberNotificationBanner> {
                 onTap: _visible
                     ? () {
                   _hide();
+                  _vm?.markRead(n.id); // US72 – seen via the banner
                   widget.onOpen?.call(n);
                 }
                     : null,

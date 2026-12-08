@@ -5,6 +5,7 @@ import '../constants/barber_theme.dart';
 import '../model/booking_model.dart';
 import '../utils/barber_date_format.dart';
 import '../viewmodel/booking_viewmodel.dart';
+import '../viewmodel/notification_viewmodel.dart';
 import '../widgets/barber_appointment_tile.dart';
 import '../widgets/barber_badge.dart';
 import '../widgets/barber_brand_header.dart';
@@ -14,6 +15,7 @@ import '../widgets/barber_heading.dart';
 import '../widgets/barber_request_card.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/barber_today_summary.dart';
+import 'barber_alerts_screen.dart';
 import 'barber_view_appointment.dart';
 
 
@@ -37,9 +39,21 @@ class BarberTodayScreen extends StatelessWidget {
       ),
     ));
     if (!context.mounted) return;
+    // US70 – "Mark as completed" on the appointment screen (it already asked).
     if (result == BookingStatus.completed.label) await _markCompleted(context, vm, b);
-
+    // US38 – "Mark as no-show" on the appointment screen.
     if (result == BookingStatus.noShow.label) await _markNoShow(context, vm, b);
+  }
+
+  Future<void> _openAlerts(BuildContext context, BookingViewModel vm) async {
+    final alerts = context.read<NotificationViewModel>();
+    final bookingId = await Navigator.of(context).push<String>(MaterialPageRoute(
+      builder: (_) => ChangeNotifierProvider.value(value: alerts, child: const BarberAlertsScreen()),
+    ));
+    if (bookingId == null || !context.mounted) return;
+    for (final b in vm.todayAppointments) {
+      if (b.id == bookingId) return _open(context, vm, b);
+    }
   }
 
 
@@ -98,7 +112,7 @@ class BarberTodayScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
             children: [
               BarberBrandHeader(
-                trailing: BarberIconButton(icon: Icons.notifications_none_rounded, tooltip: 'Alerts', onPressed: () {}),
+                trailing: _AlertsBell(onPressed: () => _openAlerts(context, vm)),
               ),
 
               // home-header
@@ -172,4 +186,46 @@ class BarberTodayScreen extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _AlertsBell extends StatelessWidget {
+  const _AlertsBell({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final unread = context.watch<NotificationViewModel>().unreadCount;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        BarberIconButton(
+          icon: unread > 0 ? Icons.notifications_active_outlined : Icons.notifications_none_rounded,
+          tooltip: unread > 0 ? 'Alerts, $unread unread' : 'Alerts',
+          onPressed: onPressed,
+        ),
+        if (unread > 0)
+          Positioned(
+            top: -2,
+            right: -2,
+            child: IgnorePointer(
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 18),
+                height: 18,
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: BarberColors.red,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: BarberColors.paper, width: 2),
+                ),
+                child: Text(
+                  unread > 9 ? '9+' : '$unread',
+                  style: barberText(9, weight: FontWeight.w800, color: Colors.white, height: 1),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
