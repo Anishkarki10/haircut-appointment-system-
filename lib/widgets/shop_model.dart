@@ -34,6 +34,18 @@ class ShopModel {
     this.isFavourite = false,
   });
 
+  // A shop a barber published from the app (Firestore `shops/{barberId}`).
+  factory ShopModel.fromFirestore(String barberId, Map<String, dynamic> map) {
+    return ShopModel(
+      placeId: barberId,
+      name: map['shopName'] as String? ?? '',
+      address: map['address'] as String? ?? '',
+      latitude: (map['latitude'] as num? ?? 0).toDouble(),
+      longitude: (map['longitude'] as num? ?? 0).toDouble(),
+      startingPrice: (map['startingPrice'] as num?)?.toInt(),
+    );
+  }
+
   // Turns the JSON from your Node.js API into a ShopModel.
   // The names inside [" "] must match what your backend sends.
   factory ShopModel.fromJson(Map<String, dynamic> json) {

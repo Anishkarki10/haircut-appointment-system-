@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
+import '../constants/service_catalog.dart';
+import '../viewmodel/shop_view_model.dart';
+import '../viewmodel/user_view_model.dart';
+import '../widgets/app_message.dart';
 import '../widgets/barber_brand_header.dart';
-import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_image_slot.dart';
 import '../widgets/barber_toast.dart';
+import 'barber_shop_location_screen.dart';
 
+/// Services tab: the barber ticks which services from the shared menu they
+/// offer. Prices come from the Super Admin's menu ([serviceCatalog]).
 class BarberEditServicesScreen extends StatefulWidget {
   const BarberEditServicesScreen({super.key});
 
@@ -14,51 +21,72 @@ class BarberEditServicesScreen extends StatefulWidget {
   State<BarberEditServicesScreen> createState() => _BarberEditServicesScreenState();
 }
 
-class _ServiceItem {
-  _ServiceItem(this.name, this.minutes, this.price);
-  String name;
-  int minutes;
-  int price;
-}
-
 class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
-  final List<_ServiceItem> services = [
-    _ServiceItem('Classic cut', 30, 22),
-    _ServiceItem('Skin fade', 45, 26),
-    _ServiceItem('Beard trim', 20, 14),
-  ];
+  // Service being saved, so its box shows progress and can't be tapped twice.
+  String? savingId;
 
-  Future<void> _openEditor([int? index]) async {
-    final existing = index == null ? null : services[index];
-    final result = await showModalBottomSheet<_EditResult>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _ServiceEditorSheet(service: existing),
+  Future<void> _toggle(CatalogService service) async {
+    final vm = context.read<UserViewModel>();
+    final user = vm.users;
+    if (user == null || vm.loading || savingId != null) return;
+
+    final offered = user.services.contains(service.id);
+    final updated = user.copyWith(
+      services: offered
+          ? [for (final id in user.services) if (id != service.id) id]
+          : [...user.services, service.id],
     );
-    if (result == null || !mounted) return;
 
-    setState(() {
-      if (result.delete && index != null) {
-        services.removeAt(index);
-      } else if (index == null) {
-        services.add(result.service!);
-      } else {
-        services[index] = result.service!;
-      }
-    });
-    showBarberToast(
-      context,
-      result.delete
-          ? '${existing!.name} removed'
-          : index == null
-          ? '${result.service!.name} added'
-          : '${result.service!.name} updated',
+    setState(() => savingId = service.id);
+    final ok = await vm.editProfile(user.id, updated);
+    if (!mounted) return;
+    setState(() => savingId = null);
+    if (!ok) {
+      showBarberToast(context, AppMessage.friendlyError(vm.error));
+      return;
+    }
+    // Keep the starting price on the customer map up to date.
+    context.read<ShopViewModel>().syncProfile(updated);
+  }
+
+  Future<void> _editShop() async {
+    final user = context.read<UserViewModel>().users;
+    if (user == null) return;
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => BarberShopLocationScreen(barber: user)),
+    );
+    if (saved == true && mounted) showBarberToast(context, 'Shop details saved');
+  }
+
+  Widget _checkbox(bool checked, bool busy) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      width: 26,
+      height: 26,
+      decoration: BoxDecoration(
+        color: checked ? BarberColors.green : Colors.white,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: checked ? BarberColors.green : const Color(0xFF9AA39D), width: 1.5),
+      ),
+      child: busy
+          ? const Padding(
+              padding: EdgeInsets.all(5),
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+            )
+          : checked
+              ? const Icon(Icons.check, size: 20, color: Colors.white)
+              : null,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final user = context.watch<UserViewModel>().users;
+    final offered = user?.services ?? const <String>[];
+    final shop = context.watch<ShopViewModel>().myShop;
+    final shopName = (user?.shopName ?? '').isEmpty ? 'Your shop' : user!.shopName;
+    final address = shop?.address ?? user?.address ?? '';
+
     return Scaffold(
       backgroundColor: BarberColors.paper,
       body: SafeArea(
@@ -69,45 +97,45 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
             const BarberHeading(
               eyebrow: 'YOUR BUSINESS',
               title: 'Services',
-              copy: 'Keep your menu short and clear.',
+              copy: 'Choose the services you offer. Prices are set by the Super Admin.',
             ),
 
-            // Service list (manage-list)
-            for (var i = 0; i < services.length; i++)
-              Container(
-                constraints: const BoxConstraints(minHeight: 68),
-                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(services[i].name, style: barberText(15, weight: FontWeight.w800)),
-                          const SizedBox(height: 3),
-                          Text('${services[i].minutes} min', style: barberText(12, color: BarberColors.muted)),
-                        ],
+            // Service menu with a tick box per service
+            for (final s in serviceCatalog)
+              InkWell(
+                onTap: () => _toggle(s),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 64),
+                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(s.name, style: barberText(14.5, weight: FontWeight.w700)),
+                            const SizedBox(height: 3),
+                            Text('${s.minutes} min', style: barberText(12, color: BarberColors.muted)),
+                          ],
+                        ),
                       ),
-                    ),
-                    Text('£${services[i].price}', style: barberText(15, weight: FontWeight.w800)),
-                    const SizedBox(width: 10),
-                    BarberIconButton(
-                      icon: Icons.settings_outlined,
-                      size: 36,
-                      tooltip: 'Edit ${services[i].name}',
-                      onPressed: () => _openEditor(i),
-                    ),
-                  ],
+                      Text(formatRupees(s.price), style: barberText(14.5, weight: FontWeight.w800)),
+                      const SizedBox(width: 10),
+                      Semantics(
+                        checked: offered.contains(s.id),
+                        label: 'Offer ${s.name}',
+                        child: _checkbox(offered.contains(s.id), savingId == s.id),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            const SizedBox(height: 14),
-            BarberButton(
-              label: 'Add service',
-              icon: Icons.add,
-              variant: BarberButtonVariant.secondary,
-              expand: true,
-              onPressed: () => _openEditor(),
-            ),
+            if (offered.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text('Tick at least one service so customers can book you.',
+                    style: barberText(12, color: BarberColors.amber)),
+              ),
 
             // Shop profile (mini-shop)
             const BarberSectionRow('Shop profile'),
@@ -120,146 +148,31 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
               ),
               child: Row(
                 children: [
-                  // 🖼 Shop photo – set assetPath to your image.
-                  const BarberImageSlot(assetPath: null, width: 64, height: 60),
+                  // Shop photo uploads are not built yet.
+                  const BarberImageSlot(assetPath: null, width: 56, height: 52),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('North & Co.', style: barberText(14, weight: FontWeight.w800)),
+                        Text(shopName, style: barberText(14, weight: FontWeight.w800)),
                         const SizedBox(height: 3),
-                        Text('18 Camden High Street', style: barberText(12, color: BarberColors.muted)),
+                        Text(
+                          address.isEmpty ? 'Add your shop address' : address,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: barberText(12, color: BarberColors.muted),
+                        ),
                       ],
                     ),
                   ),
-                  BarberButton(label: 'Edit', variant: BarberButtonVariant.quiet, onPressed: () {}),
+                  TextButton(
+                    onPressed: _editShop,
+                    child: Text('Edit', style: barberText(14, weight: FontWeight.w800, color: BarberColors.green)),
+                  ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EditResult {
-  _EditResult.save(this.service) : delete = false;
-  _EditResult.remove()
-      : service = null,
-        delete = true;
-  final _ServiceItem? service;
-  final bool delete;
-}
-
-/// Bottom sheet for adding or modifying a service.
-class _ServiceEditorSheet extends StatefulWidget {
-  const _ServiceEditorSheet({this.service});
-  final _ServiceItem? service;
-
-  @override
-  State<_ServiceEditorSheet> createState() => _ServiceEditorSheetState();
-}
-
-class _ServiceEditorSheetState extends State<_ServiceEditorSheet> {
-  late final _name = TextEditingController(text: widget.service?.name ?? '');
-  late final _minutes = TextEditingController(text: widget.service?.minutes.toString() ?? '30');
-  late final _price = TextEditingController(text: widget.service?.price.toString() ?? '');
-
-  bool get _valid =>
-      _name.text.trim().isNotEmpty && int.tryParse(_minutes.text) != null && int.tryParse(_price.text) != null;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _minutes.dispose();
-    _price.dispose();
-    super.dispose();
-  }
-
-  Widget _field(String label, TextEditingController c, IconData icon, {bool number = false, String? suffix}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: barberText(12, weight: FontWeight.w800, color: BarberColors.muted)),
-          const SizedBox(height: 7),
-          TextField(
-            controller: c,
-            onChanged: (_) => setState(() {}),
-            keyboardType: number ? TextInputType.number : TextInputType.text,
-            style: barberText(15),
-            decoration: InputDecoration(
-              prefixIcon: Icon(icon, size: 18, color: BarberColors.muted),
-              suffixText: suffix,
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(vertical: 16),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(13),
-                borderSide: const BorderSide(color: BarberColors.line),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(13),
-                borderSide: const BorderSide(color: BarberColors.green, width: 1.5),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isEdit = widget.service != null;
-    return Container(
-      margin: const EdgeInsets.all(12),
-      padding: EdgeInsets.fromLTRB(21, 25, 21, 18 + MediaQuery.of(context).viewInsets.bottom),
-      decoration: BoxDecoration(color: BarberColors.paper, borderRadius: BorderRadius.circular(23)),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            BarberHeading(
-              eyebrow: isEdit ? 'EDIT SERVICE' : 'NEW SERVICE',
-              title: isEdit ? widget.service!.name : 'Add a service',
-              copy: 'Customers see the name, length and price when booking.',
-            ),
-            _field('Service name', _name, Icons.content_cut),
-            Row(
-              children: [
-                Expanded(child: _field('Duration', _minutes, Icons.schedule, number: true, suffix: 'min')),
-                const SizedBox(width: 12),
-                Expanded(child: _field('Price (£)', _price, Icons.payments_outlined, number: true)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            BarberButton(
-              label: isEdit ? 'Save changes' : 'Add service',
-              expand: true,
-              onPressed: _valid
-                  ? () => Navigator.pop(
-                context,
-                _EditResult.save(_ServiceItem(
-                  _name.text.trim(),
-                  int.parse(_minutes.text),
-                  int.parse(_price.text),
-                )),
-              )
-                  : null,
-            ),
-            if (isEdit) ...[
-              const SizedBox(height: 6),
-              BarberButton(
-                label: 'Remove service',
-                variant: BarberButtonVariant.quiet,
-                onPressed: () => Navigator.pop(context, _EditResult.remove()),
-              ),
-            ],
           ],
         ),
       ),
