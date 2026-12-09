@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../model/user_model.dart';
+import '../viewmodel/shop_view_model.dart';
 import '../viewmodel/user_view_model.dart';
 
 import '../constants/app_colors.dart';
@@ -42,9 +43,22 @@ class _CustomerDiscoverScreenState
   bool isEditingProfile = false;
   bool isSavingProfile = false;
 
-  // Temporary Shop Data
-  final List<ShopModel> shops = demoShops();
+  // Shops barbers published from the app. Until any exist, show sample shops.
+  final List<ShopModel> sampleShops = demoShops();
+  bool get usingSampleShops => context.read<ShopViewModel>().shops.isEmpty;
+  List<ShopModel> get shops {
+    final published = context.read<ShopViewModel>().shops;
+    return published.isEmpty ? sampleShops : published;
+  }
   ShopFilters filters = const ShopFilters();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<ShopViewModel>().loadShops();
+    });
+  }
 
   List<ShopModel> get filteredShops =>
       filters.apply(shops, searchController.text);
@@ -305,6 +319,7 @@ class _CustomerDiscoverScreenState
   @override
   Widget build(BuildContext context) {
     final userViewModel = context.watch<UserViewModel>();
+    context.watch<ShopViewModel>(); // rebuild when published shops load
     final user = userViewModel.users;
     if (user == null) {
       return Scaffold(
@@ -339,6 +354,7 @@ class _CustomerDiscoverScreenState
       // Map uses the same shop data as Discover.
       CustomerMapScreen(
         shops: filteredShops,
+        isDemo: usingSampleShops,
         onBack: () => changeTab(0),
         onBook: openShopDetails,
       ),
