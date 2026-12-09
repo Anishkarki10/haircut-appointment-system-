@@ -16,6 +16,7 @@ class AppMessage {
     // Tell users which role to select.
     if (has('wrong-role-barber')) return 'This is a barber account. Select Barber to log in.';
     if (has('wrong-role-customer')) return 'This is a customer account. Select Customer to log in.';
+    if (has('not-admin')) return 'This account doesn\'t have admin access.';
     if (has('email-not-verified')) return 'Verify your email before logging in. You can resend the verification email below.';
     if (has('email-already-verified')) return 'Your email is already verified. Log in to continue.';
     if (has('google-email-managed')) return 'Your email is linked to Google and cannot be changed here.';

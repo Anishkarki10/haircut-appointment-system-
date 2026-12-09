@@ -82,6 +82,31 @@ class UserViewModel extends ChangeNotifier {
     }
   }
 
+  // Admins sign in with email and password, then we check they're on the admin list.
+  Future<bool> adminLogin(String email, String password) async {
+    if (loading) return false;
+    setLoading(true);
+    setError(null);
+    try {
+      final uid = await _userRepo.login(email, password);
+      if (!await _userRepo.isAdmin(uid)) {
+        throw Exception('not-admin');
+      }
+      _users = null;
+      setUserId(uid);
+      return true;
+    } catch (e) {
+      try {
+        await _userRepo.signOut();
+      } catch (_) {}
+      clearUser();
+      setError(e.toString());
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }
+
   // Create the account and save its details.
   Future<bool> register(String email, String password, UserModel model) async {
     if (loading) return false;
