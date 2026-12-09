@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
 import '../widgets/map_shop_preview.dart';
+import '../widgets/customer_map_search_sheet.dart';
 import '../widgets/shop_model.dart';
 
 class CustomerMapScreen extends StatefulWidget {
@@ -42,7 +43,8 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   bool showList = false;
   bool mapReady = false;
   bool tileError = false;
-  Set<String>? areaShopIds;
+  LatLngBounds? visibleArea;
+  Timer? areaTimer;
 
   // A missing location is saved as 0,0 by the existing shop model.
   bool hasLocation(ShopModel shop) {
@@ -55,46 +57,53 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
 
   LatLng position(ShopModel shop) => LatLng(shop.latitude, shop.longitude);
 
-  // Use the shops passed from Discover, not another list of sample data.
+  // Search only the shop data we already receive from Discover.
+  List<ShopModel> get locatedShops => widget.shops.where(hasLocation).toList();
+
   List<ShopModel> get matchingShops {
-    final text = query.trim().toLowerCase();
-    final shops = <ShopModel>[];
-    for (final shop in widget.shops) {
-      if (hasLocation(shop) &&
-          (shop.name.toLowerCase().contains(text) ||
-              shop.address.toLowerCase().contains(text))) {
-        shops.add(shop);
-      }
-    }
-    return shops;
+    return locatedShops.where((shop) => matchesMapSearch(shop, query)).toList();
   }
 
-  // Search this area narrows down the existing shop results.
-  List<ShopModel> get results {
-    final shops = <ShopModel>[];
-    for (final shop in matchingShops) {
-      if (areaShopIds == null || areaShopIds!.contains(shop.placeId)) {
-        shops.add(shop);
-      }
-    }
-    return shops;
+  // The list shows the shops in the current map area. Keep all matching
+  // markers on the map so new ones can appear as the customer moves around.
+  List<ShopModel> get visibleShops {
+    final bounds = visibleArea;
+    return matchingShops.where((shop) {
+      return bounds == null || bounds.contains(position(shop));
+    }).toList();
+  }
+
+  // Wait until the map settles before refreshing the nearby shop count.
+  void updateArea() {
+    areaTimer?.cancel();
+    areaTimer = Timer(const Duration(milliseconds: 250), () {
+      if (!mounted || !mapReady) return;
+      final camera = mapController.camera;
+      if (camera.nonRotatedSize.width <= 0 ||
+          camera.nonRotatedSize.height <= 0) return;
+      setState(() => visibleArea = camera.visibleBounds);
+    });
   }
 
   // Only show a preview after the customer chooses a visible marker.
   ShopModel? get selectedShop {
-    for (final shop in results) {
+    for (final shop in matchingShops) {
       if (shop.placeId == selectedId) return shop;
     }
     return null;
   }
 
   // Keep the chosen shop highlighted until the preview is closed.
-  void selectShop(ShopModel shop) {
-    setState(() => selectedId = shop.placeId);
+  void selectShop(ShopModel shop, {double? zoom}) {
+    setState(() {
+      selectedId = shop.placeId;
+      showList = false;
+    });
     // The card takes up some map space, so keep the chosen pin in view.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && mapReady && selectedId == shop.placeId) {
-        mapController.move(position(shop), mapController.camera.zoom);
+        mapController.move(position(shop), zoom ?? mapController.camera.zoom);
+        updateArea();
       }
     });
   }
@@ -116,13 +125,15 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   // Return to the shop area without asking for the user's GPS location.
   void centerMap() {
     if (!mapReady) return;
-    final shops = results;
+    final shops = matchingShops;
+    if (shops.isEmpty && query.isNotEmpty) return;
     final fit = fitShops(shops, mapController.camera.nonRotatedSize.height);
     if (fit != null) {
       mapController.fitCamera(fit);
     } else {
       mapController.move(shops.isEmpty ? kathmandu : position(shops.first), 14);
     }
+    updateArea();
   }
 
   // Real shops may arrive after the map has already opened.
@@ -132,7 +143,8 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     if (oldWidget.isDemo != widget.isDemo ||
         (!oldWidget.shops.any(hasLocation) && widget.shops.any(hasLocation))) {
       selectedId = null;
-      areaShopIds = null;
+      if (oldWidget.isDemo != widget.isDemo) query = '';
+      visibleArea = null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) centerMap();
       });
@@ -142,6 +154,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   // Close the map and the retry stream when leaving this page.
   @override
   void dispose() {
+    areaTimer?.cancel();
     reloadTiles.close();
     mapController.dispose();
     super.dispose();
@@ -167,7 +180,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     final selected = selectedShop;
     // Draw the selected marker last so its highlight stays visible.
     final shops = [
-      for (final shop in results)
+      for (final shop in matchingShops)
         if (shop.placeId != selected?.placeId) shop,
       if (selected != null) selected,
     ];
@@ -203,56 +216,53 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     return items;
   }
 
-  // Find shops inside the part of the map the customer is viewing.
-  void searchArea() {
-    if (!mapReady) return;
-    final bounds = mapController.camera.visibleBounds;
-    final ids = <String>{};
-    for (final shop in matchingShops) {
-      if (bounds.contains(position(shop))) ids.add(shop.placeId);
-    }
-    setState(() {
-      areaShopIds = ids;
-      selectedId = null;
-    });
-  }
-
+  // Clear the search and bring the supplied shops back into view.
   void resetSearch() {
     setState(() {
       query = '';
-      areaShopIds = null;
       selectedId = null;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) centerMap();
     });
   }
 
-  // Keep the existing shop name and address search working.
+  // Open a rounded search sheet with suggestions as the customer types.
   Future<void> searchShops() async {
-    String text = query;
-    final result = await showDialog<String>(
+    final result = await showModalBottomSheet<MapSearchResult>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Search nearby shops'),
-        content: TextFormField(
-          initialValue: query,
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          onChanged: (value) => text = value,
-          onFieldSubmitted: (value) => Navigator.pop(dialogContext, value),
-          decoration: const InputDecoration(hintText: 'Shop or area'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, ''), child: const Text('Clear')),
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, text), child: const Text('Search')),
-        ],
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x22000000),
+      builder: (_) => MapSearchSheet(
+        shops: locatedShops,
+        initialQuery: query,
+        isDemo: widget.isDemo,
       ),
     );
     if (!mounted || result == null) return;
+
+    // A shop suggestion opens its marker; a text search fits all matches.
+    final shop = result.shop;
     setState(() {
-      query = result.trim();
-      areaShopIds = null;
+      query = shop == null ? result.query.trim() : '';
       selectedId = null;
+      showList = false;
     });
+    if (shop != null) {
+      selectShop(shop, zoom: 15);
+    } else if (matchingShops.isNotEmpty || query.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) centerMap();
+      });
+    }
+  }
+
+  // Keep the same map position when switching between the two views.
+  void toggleView() {
+    setState(() => showList = !showList);
+    updateArea();
   }
 
   void showMessage(String message) {
@@ -295,64 +305,71 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     }), 'Could not open Google Maps.');
   }
 
-  // Reuse the same floating pill for the search and view controls.
-  Widget mapButton(String label, IconData icon, VoidCallback onTap) {
-    return ElevatedButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 17),
-      label: Text(label),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.text,
-        elevation: 1,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        shape: const StadiumBorder(),
-        textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-      ),
-    );
-  }
-
-  // One search bar replaces the separate bulky header and search button.
+  // The view switch lives inside the search bar to keep the map clear.
   Widget searchBar() {
     return Material(
       color: AppColors.surface,
-      elevation: 3,
+      elevation: 2,
       borderRadius: BorderRadius.circular(28),
       clipBehavior: Clip.antiAlias,
       child: Row(
         children: [
-          IconButton(tooltip: 'Back to Discover', onPressed: widget.onBack,
-              icon: const Icon(Icons.arrow_back_rounded, color: AppColors.text)),
+          IconButton(
+            tooltip: 'Back to Discover',
+            onPressed: widget.onBack,
+            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.text),
+          ),
           Expanded(
             child: InkWell(
               onTap: searchShops,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Text(query.isEmpty ? 'Search nearby shops' : query,
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.text, fontSize: 15,
-                        fontWeight: FontWeight.w500)),
+                child: Text(
+                  query.isEmpty ? 'Search shops or areas' : query,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.text, fontSize: 14),
+                ),
               ),
             ),
           ),
-          IconButton(tooltip: 'Search shops', onPressed: searchShops,
-              icon: const Icon(Icons.search_rounded, color: AppColors.primary)),
+          IconButton(
+            tooltip: query.isEmpty ? 'Search shops' : 'Clear search',
+            onPressed: query.isEmpty ? searchShops : resetSearch,
+            icon: Icon(query.isEmpty ? Icons.search_rounded : Icons.close_rounded,
+                color: AppColors.primary),
+          ),
+          Container(width: 1, height: 24, color: AppColors.border),
+          IconButton(
+            tooltip: showList ? 'Show map' : 'Show shops in this area',
+            onPressed: toggleView,
+            icon: Icon(showList ? Icons.map_outlined : Icons.format_list_bulleted_rounded,
+                color: AppColors.primary),
+          ),
         ],
       ),
     );
   }
 
-  // The two small actions stay together, even on narrower phones.
-  Widget mapActions() {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 8,
-      runSpacing: 4,
-      children: [
-        mapButton('Search this area', Icons.search_rounded, searchArea),
-        mapButton('List', Icons.format_list_bulleted_rounded,
-                () => setState(() => showList = true)),
-      ],
+  // A quiet status label replaces the old Search this area button.
+  Widget areaLabel() {
+    final count = visibleShops.length;
+    String label = '$count ${count == 1 ? 'shop' : 'shops'} in this area';
+    if (visibleArea == null) {
+      label = 'Finding shops in view…';
+    } else if (matchingShops.isEmpty && query.isNotEmpty) {
+      label = 'No matching shops';
+    } else if (count == 0) {
+      label = 'No shops in this area';
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Text(label, style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
     );
   }
 
@@ -374,9 +391,10 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text('No shops found', style: TextStyle(fontWeight: FontWeight.w600)),
-          const Text('Try another area or clear the search.',
+          const Text('Move the map to another area or clear the search.',
               textAlign: TextAlign.center, style: TextStyle(color: AppColors.secondary, fontSize: 12)),
-          TextButton(onPressed: resetSearch, child: const Text('Clear search')),
+          if (query.isNotEmpty)
+            TextButton(onPressed: resetSearch, child: const Text('Clear search')),
         ],
       ),
     );
@@ -385,7 +403,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   // Display the actual map tiles with a small set of floating controls.
   Widget mapCanvas() {
     return LayoutBuilder(builder: (context, constraints) {
-      final shops = results;
+      final shops = matchingShops;
       final compact = constraints.maxHeight < 280;
       final map = Stack(
         children: [
@@ -403,7 +421,15 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
                 interactionOptions: const InteractionOptions(
                   flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                 ),
-                onMapReady: () => mapReady = true,
+                // Update the area automatically after panning, zooming or resizing.
+                onMapReady: () {
+                  mapReady = true;
+                  updateArea();
+                },
+                onPositionChanged: (_, hasGesture) => updateArea(),
+                onMapEvent: (event) {
+                  if (event is MapEventNonRotatedSizeChange) updateArea();
+                },
               ),
               children: [
                 TileLayer(
@@ -420,7 +446,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
           ),
           if (!compact)
             Positioned(top: 12, left: 14, right: 14,
-              child: Column(children: [searchBar(), const SizedBox(height: 8), mapActions()]),
+              child: Column(children: [searchBar(), const SizedBox(height: 8), areaLabel()]),
             ),
           // Pinch to zoom; this button simply brings the shops back into view.
           Positioned(right: 14, bottom: 36,
@@ -471,7 +497,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       );
       // On a short screen, put the controls above the map to leave room for pins.
       return Column(children: [
-        compact ? Column(children: [searchBar(), mapActions()]) : const SizedBox.shrink(),
+        compact ? Column(children: [searchBar(), areaLabel()]) : const SizedBox.shrink(),
         Expanded(child: map),
       ]);
     });
@@ -481,7 +507,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   Widget mapView() {
     final shop = selectedShop;
     // Give the map its full space until a marker is selected.
-    final showPreview = shop != null || results.isEmpty;
+    final showPreview = shop != null;
     return LayoutBuilder(builder: (context, constraints) {
       final wide = constraints.maxWidth >= 640;
       final card = Padding(
@@ -504,19 +530,21 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     });
   }
 
-  // The existing list view shares the same filtered shops and preview widget.
+  // The list now follows the map area and keeps the US13 preview widget.
   Widget listView() {
-    final shops = results;
+    final shops = visibleShops;
     return Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: searchBar()),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(children: [
-          Expanded(child: Text('${shops.length} shops', style: const TextStyle(fontWeight: FontWeight.w600))),
-          mapButton('Map', Icons.map_outlined, () => setState(() => showList = false)),
+          Expanded(child: Text('${shops.length} shops in this area', style: const TextStyle(fontWeight: FontWeight.w600))),
+          if (matchingShops.isNotEmpty)
+            TextButton(onPressed: () {
+              setState(() => showList = false);
+              centerMap();
+            }, child: const Text('Show all on map')),
         ]),
       ),
-      if (query.isNotEmpty || areaShopIds != null)
-        TextButton(onPressed: resetSearch, child: const Text('Clear search')),
       Expanded(child: ListView(padding: const EdgeInsets.all(12), children: [
         if (shops.isEmpty) emptyMessage(),
         for (final shop in shops)
