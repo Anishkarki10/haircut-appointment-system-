@@ -67,6 +67,9 @@ class UserViewModel extends ChangeNotifier {
       if (user.role != role) {
         throw Exception('wrong-role-${user.role}');
       }
+      // Barbers have to be approved by an admin first.
+      if (user.isBarber && user.isPending) throw Exception('barber-pending');
+      if (user.isBarber && user.isRejected) throw Exception('barber-rejected');
       _users = user;
       setUserId(uid);
       return true;

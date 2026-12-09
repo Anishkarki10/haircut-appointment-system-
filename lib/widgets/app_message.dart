@@ -16,6 +16,8 @@ class AppMessage {
     // Tell users which role to select.
     if (has('wrong-role-barber')) return 'This is a barber account. Select Barber to log in.';
     if (has('wrong-role-customer')) return 'This is a customer account. Select Customer to log in.';
+    if (has('barber-pending')) return 'Your barber registration is still being reviewed. You can log in once an admin approves it.';
+    if (has('barber-rejected')) return 'Your barber registration was not approved. Contact support if you think this is a mistake.';
     if (has('not-admin')) return 'This account doesn\'t have admin access.';
     if (has('email-not-verified')) return 'Verify your email before logging in. You can resend the verification email below.';
     if (has('email-already-verified')) return 'Your email is already verified. Log in to continue.';
