@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
+import '../utils/barber_date_format.dart';
+import '../viewmodel/user_view_model.dart';
 import '../widgets/barber_badge.dart';
 import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_button.dart';
@@ -46,17 +49,10 @@ class _Booking {
 }
 
 class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
-  final List<_Booking> bookings = [
-    _Booking('10:00', 'Noah Williams', 'Classic cut', 22, BookingStatus.confirmed),
-    _Booking('11:30', 'Mason Reid', 'Skin fade', 26, BookingStatus.pending),
-    _Booking('12:30', 'Ethan Cole', 'Skin fade', 26, BookingStatus.confirmed),
-    _Booking('14:00', 'Sam Khan', 'Beard trim', 14, BookingStatus.confirmed),
-    _Booking('15:00', 'Leo Brooks', 'Classic cut', 22, BookingStatus.pending),
-    _Booking('16:15', 'Jamie Fox', 'Classic cut', 22, BookingStatus.confirmed),
-  ];
+  // Bookings are not stored in Firebase yet, so the day starts empty.
+  final List<_Booking> bookings = [];
 
   List<_Booking> get _requests => bookings.where((b) => b.status == BookingStatus.pending).toList();
-  List<_Booking> get _today => bookings.where((b) => b.status != BookingStatus.pending).toList();
 
   void _setStatus(_Booking b, BookingStatus status) {
     final wasPending = b.status == BookingStatus.pending;
@@ -97,11 +93,40 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
     if (picked != b.status) _setStatus(b, picked);
   }
 
+  // Opening hours shown on the Today tab, in 30-minute slots.
+  static const _openHour = 9;
+  static const _closeHour = 18;
+  static const _slotMinutes = 30;
+
+  static const _shortDays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+  static const _shortMonths = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  /// Current time in Nepal (UTC+5:45), whatever the phone's time zone is.
+  DateTime get _nowNpt => DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 45));
+
+  String _hhmm(int minutes) =>
+      '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+
+  int _minutesOf(String hhmm) {
+    final parts = hhmm.split(':');
+    return int.parse(parts[0]) * 60 + int.parse(parts[1]);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final confirmed = bookings.where((b) => b.status == BookingStatus.confirmed || b.status == BookingStatus.completed);
-    final value = confirmed.fold<int>(0, (sum, b) => sum + b.price);
-    final first = confirmed.isEmpty ? '—' : confirmed.first.time;
+    final booked = bookings.where((b) => b.status == BookingStatus.confirmed || b.status == BookingStatus.completed).toList()
+      ..sort((a, b) => _minutesOf(a.time).compareTo(_minutesOf(b.time)));
+    final value = booked.fold<int>(0, (sum, b) => sum + b.price);
+    final first = booked.isEmpty ? '–' : booked.first.time;
+    // The next booking still to do gets "Complete"; the rest get "View".
+    final current = booked.where((b) => b.status == BookingStatus.confirmed).firstOrNull;
+
+    final now = _nowNpt;
+    final nowMinutes = now.hour * 60 + now.minute;
+    final user = context.watch<UserViewModel>().users;
+    final firstName = (user?.firstName ?? '').trim();
+    final greeting = firstName.isEmpty ? '${greetingFor(now)}.' : '${greetingFor(now)}, $firstName.';
+    final dateLabel = '${_shortDays[now.weekday - 1]}, ${now.day} ${_shortMonths[now.month - 1]}';
 
     return Scaffold(
       backgroundColor: BarberColors.paper,
@@ -109,9 +134,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
           children: [
-            BarberBrandHeader(
-              trailing: BarberIconButton(icon: Icons.notifications_none_rounded, tooltip: 'Alerts', onPressed: () {}),
-            ),
+            const BarberBrandHeader(),
             // Header (home-header)
             Row(
               children: [
@@ -119,11 +142,17 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('FRIDAY, 14 JUNE', style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.6)),
+                      Text(dateLabel, style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.6)),
                       const SizedBox(height: 7),
-                      Text('Good morning, Ram.', style: barberText(25, weight: FontWeight.w800, spacing: -0.9, height: 1.2)),
+                      Text(greeting, style: barberText(25, weight: FontWeight.w800, spacing: -0.9, height: 1.2)),
                     ],
                   ),
+                ),
+                const SizedBox(width: 10),
+                BarberIconButton(
+                  icon: Icons.notifications_none_rounded,
+                  tooltip: 'Alerts',
+                  onPressed: () => showBarberToast(context, 'No new alerts'),
                 ),
               ],
             ),
@@ -136,9 +165,9 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
               child: IntrinsicHeight(
                 child: Row(
                   children: [
-                    _summary('${confirmed.length}', 'confirmed'),
+                    _summary('${booked.length}', 'appointments'),
                     const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
-                    _summary('£$value', 'booked value'),
+                    _summary('Rs. $value', 'booked value'),
                     const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
                     _summary(first, 'first client'),
                   ],
@@ -146,7 +175,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
               ),
             ),
 
-            // Needs your reply
+            // Needs your reply (only when there are pending requests)
             if (_requests.isNotEmpty) ...[
               BarberSectionRow('Needs your reply', trailing: BarberBadge('${_requests.length}', tone: BarberTone.amber)),
               for (final b in _requests)
@@ -168,7 +197,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                           children: [
                             Text(b.name, style: barberText(14, weight: FontWeight.w800)),
                             const SizedBox(height: 2),
-                            Text('${b.service} · £${b.price}', style: barberText(12, color: BarberColors.muted)),
+                            Text('${b.service} · Rs. ${b.price}', style: barberText(12, color: BarberColors.muted)),
                           ],
                         ),
                       ),
@@ -191,62 +220,79 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                 ),
             ],
 
-            // Today timeline
-            BarberSectionRow('Today', trailing: Text('In time order', style: barberText(12, color: BarberColors.muted))),
-            for (final b in _today)
-              InkWell(
-                onTap: () => _openAppointment(b), // tap a booking → View appointment (US71)
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 66),
-                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 60,
-                        child: Row(
-                          children: [
-                            Text(b.time, style: barberText(13, weight: FontWeight.w800)),
-                            const SizedBox(width: 6),
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: b.status == BookingStatus.confirmed ? BarberColors.green : BarberColors.line,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(b.name, style: barberText(14, weight: FontWeight.w800)),
-                            const SizedBox(height: 2),
-                            Text(b.service, style: barberText(12, color: BarberColors.muted)),
-                          ],
-                        ),
-                      ),
-                      if (b.status != BookingStatus.confirmed) ...[
-                        BarberBadge(b.status.label, tone: b.status.tone),
-                        const SizedBox(width: 4),
-                      ],
-                      TextButton(
-                        onPressed: () => _openStatusSheet(b),
-                        child: Text(
-                          b.status == BookingStatus.confirmed ? 'Update' : 'Change',
-                          style: barberText(13, weight: FontWeight.w800, color: BarberColors.green),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            // Today: every 30-minute slot of the working day
+            BarberSectionRow('Today', trailing: Text('30-minute slots · NPT', style: barberText(12, color: BarberColors.muted))),
+            for (var start = _openHour * 60; start < _closeHour * 60; start += _slotMinutes)
+              _slotRow(
+                start: start,
+                nowMinutes: nowMinutes,
+                booking: booked.where((b) => _minutesOf(b.time) == start).firstOrNull,
+                current: current,
               ),
           ],
         ),
       ),
     );
+  }
+
+  Widget _slotRow({required int start, required int nowMinutes, _Booking? booking, _Booking? current}) {
+    final end = start + _slotMinutes;
+    final isPast = end <= nowMinutes;
+    final title = booking?.name ?? '${_hhmm(start)} – ${_hhmm(end)}';
+    final subtitle = booking != null
+        ? '${booking.service} · ${_hhmm(start)} – ${_hhmm(end)}'
+        : (isPast ? 'Past' : 'Available');
+
+    final row = Container(
+      constraints: const BoxConstraints(minHeight: 66),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 60,
+            child: Row(
+              children: [
+                Text(_hhmm(start), style: barberText(13, weight: FontWeight.w800)),
+                const SizedBox(width: 6),
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: const BoxDecoration(color: BarberColors.green, shape: BoxShape.circle),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: barberText(14, weight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: barberText(12, color: BarberColors.muted)),
+              ],
+            ),
+          ),
+          if (booking != null) ...[
+            if (booking.status != BookingStatus.confirmed) ...[
+              BarberBadge(booking.status.label, tone: booking.status.tone),
+              const SizedBox(width: 4),
+            ],
+            // Long-press keeps the full status options.
+            TextButton(
+              onLongPress: () => _openStatusSheet(booking),
+              onPressed: identical(booking, current)
+                  ? () => _setStatus(booking, BookingStatus.completed)
+                  : () => _openAppointment(booking),
+              child: Text(
+                identical(booking, current) ? 'Complete' : 'View',
+                style: barberText(13, weight: FontWeight.w800, color: BarberColors.green),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+    return booking == null ? row : InkWell(onTap: () => _openAppointment(booking), child: row);
   }
 
   Widget _summary(String value, String label) => Expanded(

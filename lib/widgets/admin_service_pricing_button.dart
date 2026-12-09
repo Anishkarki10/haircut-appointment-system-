@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../constants/admin_colors.dart';
@@ -35,7 +34,9 @@ class AdminServicePricingButton extends StatelessWidget {
               Icons.settings_outlined,
               size: 19,
             ),
+
             SizedBox(width: 8),
+
             Text(
               'Service pricing',
               style: TextStyle(

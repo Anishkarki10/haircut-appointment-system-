@@ -15,11 +15,13 @@ service cloud.firestore {
       return data.keys().hasAll([
         'id', 'firstName', 'lastName', 'name', 'contact', 'email',
         'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
-        'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients'
+        'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients',
+        'services'
       ]) && data.keys().hasOnly([
         'id', 'firstName', 'lastName', 'name', 'contact', 'email',
         'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
-        'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients'
+        'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients',
+        'services'
       ])
       && data.id == userId
       && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 80
@@ -36,7 +38,35 @@ service cloud.firestore {
       && data.about is string && data.about.size() <= 180
       && data.specialties is string && data.specialties.size() <= 200
       && data.acceptingClients is bool
+      && data.services is list && data.services.size() <= 20
       && (data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 524288));
+    }
+    function isBarber() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'customer') == 'barber';
+    }
+    function validShop(barberId) {
+      let data = request.resource.data;
+      let keys = ['barberId', 'barberName', 'shopName', 'title', 'specialties',
+                  'acceptingClients', 'address', 'latitude', 'longitude',
+                  'services', 'startingPrice'];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys)
+      && data.barberId == barberId
+      && data.barberName is string && data.barberName.size() <= 161
+      && data.shopName is string && data.shopName.size() > 0 && data.shopName.size() <= 100
+      && data.title is string && data.title.size() <= 60
+      && data.specialties is string && data.specialties.size() <= 200
+      && data.acceptingClients is bool
+      && data.address is string && data.address.size() > 0 && data.address.size() <= 500
+      && data.latitude is number && data.latitude >= -90 && data.latitude <= 90
+      && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+      && data.services is list && data.services.size() <= 20
+      && (data.startingPrice == null || (data.startingPrice is int && data.startingPrice >= 0));
+    }
+    // Public barber shop listings for the customer map. Each barber owns one.
+    match /shops/{barberId} {
+      allow read: if verified();
+      allow create, update: if isOwner(barberId) && verified() && isBarber() && validShop(barberId);
+      allow delete: if isOwner(barberId);
     }
     match /users/{userId} {
       allow get: if (isOwner(userId) && verified()) || isAdmin();

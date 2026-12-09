@@ -22,6 +22,7 @@ class UserModel {
   String about;
   String specialties; // comma-separated
   bool acceptingClients;
+  List<String> services; // ids from serviceCatalog the barber offers
 
   UserModel({
     required this.id,
@@ -39,6 +40,7 @@ class UserModel {
     this.about = '',
     this.specialties = '',
     this.acceptingClients = true,
+    this.services = const [],
   });
 
   bool get isBarber => role == 'barber';
@@ -51,6 +53,7 @@ class UserModel {
     String? about,
     String? specialties,
     bool? acceptingClients,
+    List<String>? services,
   }) {
     return UserModel(
       id: id,
@@ -68,6 +71,7 @@ class UserModel {
       about: about ?? this.about,
       specialties: specialties ?? this.specialties,
       acceptingClients: acceptingClients ?? this.acceptingClients,
+      services: services ?? this.services,
     );
   }
 
@@ -94,6 +98,7 @@ class UserModel {
       'about': about,
       'specialties': specialties,
       'acceptingClients': acceptingClients,
+      'services': services,
     };
   }
 
@@ -117,6 +122,7 @@ class UserModel {
       about: map['about'] as String? ?? '',
       specialties: map['specialties'] as String? ?? '',
       acceptingClients: map['acceptingClients'] as bool? ?? true,
+      services: [for (final s in (map['services'] as List? ?? const [])) s.toString()],
     );
   }
 }

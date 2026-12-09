@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/service_catalog.dart';
 import 'shop_model.dart';
 
 // Sort options supported by the current ShopModel.
@@ -227,7 +228,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
           children: [
             Expanded(child: sectionTitle('Maximum starting price')),
             Text(
-              maxPrice == null ? 'Any price' : '£$maxPrice',
+              maxPrice == null ? 'Any price' : formatRupees(maxPrice!),
               style: const TextStyle(
                 color: AppColors.primary,
                 fontWeight: FontWeight.w600,
@@ -244,7 +245,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
             value: (maxPrice ?? upper).toDouble(),
             activeColor: AppColors.primary,
             inactiveColor: AppColors.border,
-            label: maxPrice == null ? 'Any price' : '£$maxPrice',
+            label: maxPrice == null ? 'Any price' : formatRupees(maxPrice!),
             onChanged: (value) {
               final amount = value.round();
               setState(() => maxPrice = amount >= upper ? null : amount);
@@ -253,7 +254,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('£0', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+              Text('Rs. 0', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
               Text('Any price', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
             ],
           ),
