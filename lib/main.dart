@@ -8,6 +8,7 @@ import 'repo/shop_repo.dart';
 import 'repo/shop_repo_impl.dart';
 import 'repo/user_repo.dart';
 import 'repo/user_repo_impl.dart';
+import 'viewmodel/registration_review_view_model.dart';
 import 'viewmodel/shop_view_model.dart';
 import 'viewmodel/user_view_model.dart';
 import 'screens/splash_screen.dart';
@@ -34,6 +35,11 @@ class MyApp extends StatelessWidget {
         Provider<UserRepo>(create: (_) => UserRepoImpl()),
         ChangeNotifierProvider<UserViewModel>(
           create: (context) => UserViewModel(
+            userRepo: context.read<UserRepo>(),
+          ),
+        ),
+        ChangeNotifierProvider<RegistrationReviewViewModel>(
+          create: (context) => RegistrationReviewViewModel(
             userRepo: context.read<UserRepo>(),
           ),
         ),

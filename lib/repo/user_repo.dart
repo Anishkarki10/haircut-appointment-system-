@@ -23,6 +23,11 @@ abstract class UserRepo {
   Future<UserModel> getUserByID(String id);
   Future<List<UserModel>> getAllUser();
 
+  // Admin: review new barber registrations
+  Future<bool> isAdmin(String id);
+  Future<List<UserModel>> getPendingBarbers();
+  Future<void> setApprovalStatus(String id, String status);
+
   // Account settings and security
   Future<void> changePassword(String id, String currentPassword, String newPassword);
   Future<void> requestEmailChange(String id, String newEmail, String currentPassword);
