@@ -17,6 +17,9 @@ class ShopModel {
   String? crowdLevel;
   String? nextSlot;
 
+  // The service IDs the barber chose from the shared catalog.
+  List<String> services;
+
   bool isFavourite;
 
   ShopModel({
@@ -32,6 +35,7 @@ class ShopModel {
     this.crowdLevel,
     this.nextSlot,
     this.isFavourite = false,
+    this.services = const [],
   });
 
   // A shop a barber published from the app (Firestore `shops/{barberId}`).
@@ -43,7 +47,14 @@ class ShopModel {
       latitude: (map['latitude'] as num? ?? 0).toDouble(),
       longitude: (map['longitude'] as num? ?? 0).toDouble(),
       startingPrice: (map['startingPrice'] as num?)?.toInt(),
+      services: readServices(map['services']),
     );
+  }
+
+  // Older shop documents may not have a service list yet.
+  static List<String> readServices(dynamic value) {
+    if (value is! List) return [];
+    return value.whereType<String>().toList();
   }
 
   // Turns the JSON from your Node.js API into a ShopModel.
@@ -62,6 +73,7 @@ class ShopModel {
       crowdLevel: json["crowdLevel"],
       nextSlot: json["nextSlot"],
       isFavourite: json["isFavourite"] ?? false,
+      services: readServices(json["services"]),
     );
   }
 }

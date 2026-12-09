@@ -21,6 +21,7 @@ import '../widgets/workplace_signin_sheet.dart';
 import 'edit_profile_screen.dart';
 import 'customer_profile_screen.dart';
 import 'customer_map_screen.dart';
+import 'customer_booking_screen.dart';
 import 'login_screen.dart';
 import '../barber_details_screen.dart';
 
@@ -305,6 +306,22 @@ class _CustomerDiscoverScreenState
     );
   }
 
+  // Start a booking with the exact shop selected on the map.
+  void openMapBooking(ShopModel shop) {
+    FocusScope.of(context).unfocus();
+    final isDemo = sampleShops.contains(shop);
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CustomerBookingScreen(
+          shop: shop,
+          isDemo: isDemo,
+        ),
+      ),
+    );
+  }
+
   // Bottom Navigation
   void changeTab(int index) {
     if (context.read<UserViewModel>().loading) return;
@@ -356,7 +373,7 @@ class _CustomerDiscoverScreenState
         shops: filteredShops,
         isDemo: usingSampleShops,
         onBack: () => changeTab(0),
-        onBook: openShopDetails,
+        onBook: openMapBooking,
       ),
       // Bookings - Temporary
       const Center(
