@@ -42,6 +42,7 @@ class ShopModel {
       address: map['address'] as String? ?? '',
       latitude: (map['latitude'] as num? ?? 0).toDouble(),
       longitude: (map['longitude'] as num? ?? 0).toDouble(),
+      startingPrice: (map['startingPrice'] as num?)?.toInt(),
     );
   }
 

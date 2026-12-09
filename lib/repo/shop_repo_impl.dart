@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../constants/service_catalog.dart';
 import '../model/user_model.dart';
 import '../widgets/shop_model.dart';
 import 'shop_repo.dart';
@@ -17,6 +18,8 @@ class ShopRepoImpl implements ShopRepo {
         'title': barber.title,
         'specialties': barber.specialties,
         'acceptingClients': barber.acceptingClients,
+        'services': barber.services,
+        'startingPrice': startingPriceFor(barber.services),
       };
 
   @override
