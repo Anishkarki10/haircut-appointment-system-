@@ -8,7 +8,8 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true;
     }
     function isAdmin() {
-      return verified() && request.auth.token.get('admin', false) == true;
+      return verified() && (request.auth.token.get('admin', false) == true
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
     function validUser(userId) {
       let data = request.resource.data;
@@ -21,7 +22,7 @@ service cloud.firestore {
         'id', 'firstName', 'lastName', 'name', 'contact', 'email',
         'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
         'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients',
-        'services'
+        'services', 'approvalStatus'
       ])
       && data.id == userId
       && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 80
@@ -41,8 +42,28 @@ service cloud.firestore {
       && data.services is list && data.services.size() <= 20
       && (data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 524288));
     }
+    // New barbers must start as pending, customers are approved straight away.
+    function validNewStatus() {
+      let data = request.resource.data;
+      return (data.role == 'barber' && data.get('approvalStatus', '') == 'pending')
+        || (data.role == 'customer' && data.get('approvalStatus', 'approved') == 'approved');
+    }
+    // Users can't change their own approval status.
+    function sameStatus() {
+      return request.resource.data.get('approvalStatus', 'approved')
+        == resource.data.get('approvalStatus', 'approved');
+    }
+    // Admins can only set a barber's status to approved or rejected, nothing else.
+    function validReview() {
+      return resource.data.get('role', 'customer') == 'barber'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approvalStatus'])
+        && request.resource.data.approvalStatus in ['approved', 'rejected'];
+    }
+    // Only approved barbers can publish a shop.
     function isBarber() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'customer') == 'barber';
+      let me = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return me.get('role', 'customer') == 'barber'
+        && me.get('approvalStatus', 'approved') == 'approved';
     }
     function validShop(barberId) {
       let data = request.resource.data;
@@ -71,11 +92,20 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if (isOwner(userId) && verified()) || isAdmin();
       allow list: if isAdmin();
-      allow create: if isOwner(userId) && validUser(userId);
-      // Role is fixed at registration and cannot be changed by the user.
-      allow update: if isOwner(userId) && verified() && validUser(userId)
-        && request.resource.data.role == resource.data.get('role', 'customer');
+      allow create: if isOwner(userId) && validUser(userId) && validNewStatus();
+      // Role and approval status can't be changed by the user.
+      // Admins can only review barbers (approve/reject).
+      allow update: if (isOwner(userId) && verified() && validUser(userId)
+          && request.resource.data.role == resource.data.get('role', 'customer')
+          && sameStatus())
+        || (isAdmin() && validReview());
       allow delete: if isOwner(userId);
+    }
+    // Admins are added by hand in the Firebase console.
+    // A user can only check whether they are an admin themselves.
+    match /admins/{userId} {
+      allow get: if isOwner(userId) && verified();
+      allow write: if false;
     }
   }
 }
