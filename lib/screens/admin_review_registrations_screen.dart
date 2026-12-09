@@ -1,0 +1,319 @@
+// Admin screen for US #43: look at new barber sign ups and approve or reject them.
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../constants/app_colors.dart';
+import '../model/user_model.dart';
+import '../viewmodel/registration_review_view_model.dart';
+import '../widgets/app_message.dart';
+
+class AdminReviewRegistrationsScreen extends StatefulWidget {
+  const AdminReviewRegistrationsScreen({super.key, this.onLogout});
+
+  final VoidCallback? onLogout;
+
+  @override
+  State<AdminReviewRegistrationsScreen> createState() =>
+      _AdminReviewRegistrationsScreenState();
+}
+
+class _AdminReviewRegistrationsScreenState
+    extends State<AdminReviewRegistrationsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<RegistrationReviewViewModel>().loadPending();
+    });
+  }
+
+  Future<void> refresh() =>
+      context.read<RegistrationReviewViewModel>().loadPending();
+
+  // Ask first, a rejected barber can't log in anymore.
+  Future<void> review(UserModel barber, {required bool approve}) async {
+    final vm = context.read<RegistrationReviewViewModel>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(approve ? 'Approve barber?' : 'Reject barber?'),
+        content: Text(approve
+            ? '${barber.name} will be able to log in and publish ${barber.shopName}.'
+            : '${barber.name} won\'t be able to log in as a barber.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel', style: TextStyle(color: AppColors.secondary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(approve ? 'Approve' : 'Reject',
+                style: TextStyle(
+                  color: approve ? AppColors.primary : AppColors.danger,
+                  fontWeight: FontWeight.w700,
+                )),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final success = approve ? await vm.approve(barber.id) : await vm.reject(barber.id);
+    if (!mounted) return;
+    AppMessage.show(context,
+      title: success
+          ? (approve ? 'Barber approved' : 'Barber rejected')
+          : 'Unable to save',
+      message: success
+          ? '${barber.shopName} has been ${approve ? 'approved' : 'rejected'}.'
+          : AppMessage.friendlyError(vm.error),
+      type: success ? MessageType.success : MessageType.error,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<RegistrationReviewViewModel>();
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('New registrations',
+            style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.text)),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: vm.loading ? null : refresh,
+            icon: const Icon(Icons.refresh, color: AppColors.primary),
+          ),
+          if (widget.onLogout != null)
+            IconButton(
+              tooltip: 'Log out',
+              onPressed: widget.onLogout,
+              icon: const Icon(Icons.logout, color: AppColors.secondary),
+            ),
+        ],
+      ),
+      body: SafeArea(child: body(vm)),
+    );
+  }
+
+  Widget body(RegistrationReviewViewModel vm) {
+    if (vm.loading && !vm.loaded) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    }
+    if (!vm.loaded && vm.error != null) {
+      return messageState(
+        icon: Icons.cloud_off_outlined,
+        title: 'Couldn\'t load registrations',
+        message: AppMessage.friendlyError(vm.error),
+        action: TextButton(
+          onPressed: refresh,
+          child: const Text('Try again', style: TextStyle(color: AppColors.primary)),
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: refresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          Text(
+            vm.pending.isEmpty
+                ? 'No barbers waiting'
+                : '${vm.pending.length} barber${vm.pending.length == 1 ? '' : 's'} waiting for review',
+            style: const TextStyle(fontSize: 13, color: AppColors.secondary),
+          ),
+          const SizedBox(height: 12),
+          if (vm.pending.isEmpty)
+            messageState(
+              icon: Icons.verified_outlined,
+              title: 'All caught up',
+              message: 'New barber sign ups will show up here.',
+            )
+          else
+            for (final barber in vm.pending)
+              RegistrationCard(
+                barber: barber,
+                busy: vm.isBusy(barber.id),
+                onApprove: () => review(barber, approve: true),
+                onReject: () => review(barber, approve: false),
+              ),
+        ],
+      ),
+    );
+  }
+
+  Widget messageState({
+    required IconData icon,
+    required String title,
+    required String message,
+    Widget? action,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 64, horizontal: 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 48, color: AppColors.disabled),
+          const SizedBox(height: 12),
+          Text(title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
+          const SizedBox(height: 6),
+          Text(message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: AppColors.secondary)),
+          ?action,
+        ],
+      ),
+    );
+  }
+}
+
+// One pending barber with their details and the approve / reject buttons.
+class RegistrationCard extends StatelessWidget {
+  const RegistrationCard({
+    super.key,
+    required this.barber,
+    required this.onApprove,
+    required this.onReject,
+    this.busy = false,
+  });
+
+  final UserModel barber;
+  final VoidCallback onApprove;
+  final VoidCallback onReject;
+  final bool busy;
+
+  String get initials {
+    final first = barber.firstName.isEmpty ? '' : barber.firstName[0];
+    final last = barber.lastName.isEmpty ? '' : barber.lastName[0];
+    return '$first$last'.toUpperCase();
+  }
+
+  Widget detail(IconData icon, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 16, color: AppColors.secondary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text.trim().isEmpty ? 'Not provided' : text,
+                style: const TextStyle(fontSize: 13, color: AppColors.text)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: AppColors.avatar,
+                backgroundImage: barber.profilePhoto == null
+                    ? null
+                    : MemoryImage(barber.profilePhoto!),
+                child: barber.profilePhoto == null
+                    ? Text(initials,
+                        style: const TextStyle(
+                            color: AppColors.primary, fontWeight: FontWeight.w700))
+                    : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(barber.shopName,
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text)),
+                    const SizedBox(height: 2),
+                    Text(barber.name,
+                        style: const TextStyle(fontSize: 13, color: AppColors.secondary)),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.banner,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text('Pending',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.text)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          detail(Icons.mail_outline, barber.email),
+          detail(Icons.phone_outlined, barber.contact),
+          detail(Icons.location_on_outlined, barber.address),
+          const SizedBox(height: 14),
+          if (busy)
+            const Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+              ),
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: onReject,
+                    icon: const Icon(Icons.close, size: 18),
+                    label: const Text('Reject'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.danger,
+                      side: const BorderSide(color: AppColors.dangerLight, width: 1.5),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      minimumSize: const Size.fromHeight(44),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: onApprove,
+                    icon: const Icon(Icons.check, size: 18),
+                    label: const Text('Approve'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      minimumSize: const Size.fromHeight(44),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
