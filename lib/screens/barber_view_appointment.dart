@@ -128,7 +128,7 @@ class BarberViewAppointmentScreen extends StatelessWidget {
                           _ticketRow(Icons.calendar_month_outlined, 'DATE', date),
                           _ticketRow(Icons.schedule, 'TIME', '$time – $_endTime  ·  $duration min'),
                           _ticketRow(Icons.content_cut, 'SERVICE', service),
-                          _ticketRow(Icons.payments_outlined, 'PRICE', '£$price', last: true),
+                          _ticketRow(Icons.payments_outlined, 'PRICE', 'Rs. $price', last: true),
                         ],
                       ),
                     ),
@@ -153,8 +153,8 @@ class BarberViewAppointmentScreen extends StatelessWidget {
 
                   // History (service-lines)
                   const BarberSectionRow('Past visits with you'),
-                  _historyRow('Classic cut', '28 May', '£22'),
-                  _historyRow('Skin fade', '12 April', '£26'),
+                  _historyRow('Classic cut', '28 May', 'Rs. 22'),
+                  _historyRow('Skin fade', '12 April', 'Rs. 26'),
                 ],
               ),
             ),
