@@ -80,12 +80,27 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     return shops;
   }
 
+  // Only show a preview after the customer chooses a visible marker.
   ShopModel? get selectedShop {
-    final shops = results;
-    for (final shop in shops) {
+    for (final shop in results) {
       if (shop.placeId == selectedId) return shop;
     }
-    return shops.isEmpty ? null : shops.first;
+    return null;
+  }
+
+  // Keep the chosen shop highlighted until the preview is closed.
+  void selectShop(ShopModel shop) {
+    setState(() => selectedId = shop.placeId);
+    // The card takes up some map space, so keep the chosen pin in view.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && mapReady && selectedId == shop.placeId) {
+        mapController.move(position(shop), mapController.camera.zoom);
+      }
+    });
+  }
+
+  void closePreview() {
+    setState(() => selectedId = null);
   }
 
   // Fit all the shops in the map instead of zooming in on the first one.
@@ -150,48 +165,40 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   List<Marker> get markers {
     final items = <Marker>[];
     final selected = selectedShop;
-    for (final shop in results) {
+    // Draw the selected marker last so its highlight stays visible.
+    final shops = [
+      for (final shop in results)
+        if (shop.placeId != selected?.placeId) shop,
+      if (selected != null) selected,
+    ];
+    for (final shop in shops) {
       final active = shop.placeId == selected?.placeId;
       final price = shop.startingPrice;
       final label = price == null
           ? 'Shop'
-          : widget.isDemo
-          ? '£$price'
-          : formatRupees(price);
-      items.add(
-        Marker(
-          point: position(shop),
-          width: 110,
-          height: 48,
-          child: Center(
-            child: GestureDetector(
-              onTap: () => setState(() => selectedId = shop.placeId),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: active ? AppColors.primary : AppColors.text,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white, width: 2),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x26000000), blurRadius: 6),
-                  ],
-                ),
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
-                ),
+          : widget.isDemo ? '£$price' : formatRupees(price);
+      items.add(Marker(
+        point: position(shop),
+        width: 110,
+        height: 48,
+        child: Center(
+          child: GestureDetector(
+            onTap: () => selectShop(shop),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: active ? AppColors.primary : AppColors.text,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 6)],
               ),
+              child: Text(label, style: const TextStyle(
+                color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13,
+              )),
             ),
           ),
         ),
-      );
+      ));
     }
     return items;
   }
@@ -234,18 +241,9 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
           decoration: const InputDecoration(hintText: 'Shop or area'),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, ''),
-            child: const Text('Clear'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, text),
-            child: const Text('Search'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, ''), child: const Text('Clear')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, text), child: const Text('Search')),
         ],
       ),
     );
@@ -258,9 +256,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   }
 
   void showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   // Open links outside KapalTime, including the map credits.
@@ -284,30 +280,19 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Sample shop location'),
-          content: Text(
-            '${shop.address}\n\nThis is sample data, not a verified barber shop.',
-          ),
+          content: Text('${shop.address}\n\nThis is sample data, not a verified barber shop.'),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Open Maps'),
-            ),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Open Maps')),
           ],
         ),
       );
       if (!mounted || confirmed != true) return;
     }
-    await openLink(
-      Uri.https('www.google.com', '/maps/dir/', {
-        'api': '1',
-        'destination': '${shop.latitude},${shop.longitude}',
-      }),
-      'Could not open Google Maps.',
-    );
+    await openLink(Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': '${shop.latitude},${shop.longitude}',
+    }), 'Could not open Google Maps.');
   }
 
   // Reuse the same floating pill for the search and view controls.
@@ -336,34 +321,22 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       clipBehavior: Clip.antiAlias,
       child: Row(
         children: [
-          IconButton(
-            tooltip: 'Back to Discover',
-            onPressed: widget.onBack,
-            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.text),
-          ),
+          IconButton(tooltip: 'Back to Discover', onPressed: widget.onBack,
+              icon: const Icon(Icons.arrow_back_rounded, color: AppColors.text)),
           Expanded(
             child: InkWell(
               onTap: searchShops,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Text(
-                  query.isEmpty ? 'Search nearby shops' : query,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+                child: Text(query.isEmpty ? 'Search nearby shops' : query,
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppColors.text, fontSize: 15,
+                        fontWeight: FontWeight.w500)),
               ),
             ),
           ),
-          IconButton(
-            tooltip: 'Search shops',
-            onPressed: searchShops,
-            icon: const Icon(Icons.search_rounded, color: AppColors.primary),
-          ),
+          IconButton(tooltip: 'Search shops', onPressed: searchShops,
+              icon: const Icon(Icons.search_rounded, color: AppColors.primary)),
         ],
       ),
     );
@@ -377,21 +350,20 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       runSpacing: 4,
       children: [
         mapButton('Search this area', Icons.search_rounded, searchArea),
-        mapButton(
-          'List',
-          Icons.format_list_bulleted_rounded,
-          () => setState(() => showList = true),
-        ),
+        mapButton('List', Icons.format_list_bulleted_rounded,
+                () => setState(() => showList = true)),
       ],
     );
   }
 
   // Reuse the existing card and its booking/directions actions.
-  Widget preview(ShopModel shop) {
+  Widget preview(ShopModel shop, {bool canClose = false}) {
     return MapShopPreview(
       shop: shop,
+      isDemo: widget.isDemo,
       onBook: () => widget.onBook(shop),
       onDirections: () => directions(shop),
+      onClose: canClose ? closePreview : null,
     );
   }
 
@@ -401,15 +373,9 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'No shops found',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-          const Text(
-            'Try another area or clear the search.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.secondary, fontSize: 12),
-          ),
+          const Text('No shops found', style: TextStyle(fontWeight: FontWeight.w600)),
+          const Text('Try another area or clear the search.',
+              textAlign: TextAlign.center, style: TextStyle(color: AppColors.secondary, fontSize: 12)),
           TextButton(onPressed: resetSearch, child: const Text('Clear search')),
         ],
       ),
@@ -418,228 +384,145 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
 
   // Display the actual map tiles with a small set of floating controls.
   Widget mapCanvas() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final shops = results;
-        final compact = constraints.maxHeight < 280;
-        final map = Stack(
-          children: [
-            Positioned.fill(
-              child: FlutterMap(
-                mapController: mapController,
-                options: MapOptions(
-                  initialCenter: shops.isEmpty
-                      ? kathmandu
-                      : position(shops.first),
-                  initialZoom: 14,
-                  initialCameraFit: fitShops(shops, constraints.maxHeight),
-                  minZoom: 3,
-                  maxZoom: 19,
-                  backgroundColor: AppColors.muted,
-                  backgroundGridOptions: null,
-                  interactionOptions: const InteractionOptions(
-                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                  ),
-                  onMapReady: () => mapReady = true,
+    return LayoutBuilder(builder: (context, constraints) {
+      final shops = results;
+      final compact = constraints.maxHeight < 280;
+      final map = Stack(
+        children: [
+          Positioned.fill(
+            child: FlutterMap(
+              mapController: mapController,
+              options: MapOptions(
+                initialCenter: shops.isEmpty ? kathmandu : position(shops.first),
+                initialZoom: 14,
+                initialCameraFit: fitShops(shops, constraints.maxHeight),
+                minZoom: 3,
+                maxZoom: 19,
+                backgroundColor: AppColors.muted,
+                backgroundGridOptions: null,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                 ),
-                children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName:
-                        'com.example.haircut_appointment_booking_system',
-                    maxNativeZoom: 19,
-                    reset: reloadTiles.stream,
-                    evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
-                    errorTileCallback: (_, error, stackTrace) =>
-                        onTileError(error),
-                  ),
-                  MarkerLayer(markers: markers),
-                ],
+                onMapReady: () => mapReady = true,
               ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.example.haircut_appointment_booking_system',
+                  maxNativeZoom: 19,
+                  reset: reloadTiles.stream,
+                  evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
+                  errorTileCallback: (_, error, stackTrace) => onTileError(error),
+                ),
+                MarkerLayer(markers: markers),
+              ],
             ),
-            if (!compact)
-              Positioned(
-                top: 12,
-                left: 14,
-                right: 14,
-                child: Column(
-                  children: [
-                    searchBar(),
-                    const SizedBox(height: 8),
-                    mapActions(),
-                  ],
-                ),
-              ),
-            // Pinch to zoom; this button simply brings the shops back into view.
-            Positioned(
-              right: 14,
-              bottom: 36,
+          ),
+          if (!compact)
+            Positioned(top: 12, left: 14, right: 14,
+              child: Column(children: [searchBar(), const SizedBox(height: 8), mapActions()]),
+            ),
+          // Pinch to zoom; this button simply brings the shops back into view.
+          Positioned(right: 14, bottom: 36,
+            child: Material(
+              color: AppColors.surface,
+              shape: const CircleBorder(),
+              elevation: 2,
+              child: IconButton(tooltip: 'Show all matching shops', onPressed: centerMap,
+                  icon: const Icon(Icons.center_focus_strong, color: AppColors.primary)),
+            ),
+          ),
+          if (tileError)
+            Positioned(left: 12, right: 74, bottom: 36,
               child: Material(
                 color: AppColors.surface,
-                shape: const CircleBorder(),
-                elevation: 2,
-                child: IconButton(
-                  tooltip: 'Show all matching shops',
-                  onPressed: centerMap,
-                  icon: const Icon(
-                    Icons.center_focus_strong,
-                    color: AppColors.primary,
-                  ),
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(padding: const EdgeInsets.all(8),
+                  child: Row(children: [
+                    const Expanded(child: Text('Map tiles could not load', style: TextStyle(fontSize: 12))),
+                    TextButton(onPressed: retryMap, child: const Text('Retry')),
+                  ]),
                 ),
               ),
             ),
-            if (tileError)
-              Positioned(
-                left: 12,
-                right: 74,
-                bottom: 36,
-                child: Material(
+          // Keep the credits visible and clearly label demo data.
+          Positioned(left: 6, right: 6, bottom: 4,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              children: [
+                if (widget.isDemo)
+                  const ColoredBox(color: AppColors.surface,
+                    child: Padding(padding: EdgeInsets.all(3),
+                        child: Text('Sample shops', style: TextStyle(fontSize: 10))),
+                  ),
+                Material(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Map tiles could not load',
-                            style: TextStyle(fontSize: 12),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: retryMap,
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
+                  child: InkWell(
+                    onTap: () => openLink(Uri.parse('https://www.openstreetmap.org/copyright'), 'Could not open map credits.'),
+                    child: const Padding(padding: EdgeInsets.all(3),
+                        child: Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 10))),
                   ),
                 ),
-              ),
-            // Keep the credits visible and clearly label demo data.
-            Positioned(
-              left: 6,
-              right: 6,
-              bottom: 4,
-              child: Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 8,
-                children: [
-                  if (widget.isDemo)
-                    const ColoredBox(
-                      color: AppColors.surface,
-                      child: Padding(
-                        padding: EdgeInsets.all(3),
-                        child: Text(
-                          'Sample shops',
-                          style: TextStyle(fontSize: 10),
-                        ),
-                      ),
-                    ),
-                  Material(
-                    color: AppColors.surface,
-                    child: InkWell(
-                      onTap: () => openLink(
-                        Uri.parse('https://www.openstreetmap.org/copyright'),
-                        'Could not open map credits.',
-                      ),
-                      child: const Padding(
-                        padding: EdgeInsets.all(3),
-                        child: Text(
-                          '© OpenStreetMap contributors',
-                          style: TextStyle(fontSize: 10),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
-          ],
-        );
-        // On a short screen, put the controls above the map to leave room for pins.
-        return Column(
-          children: [
-            compact
-                ? Column(children: [searchBar(), mapActions()])
-                : const SizedBox.shrink(),
-            Expanded(child: map),
-          ],
-        );
-      },
-    );
+          ),
+        ],
+      );
+      // On a short screen, put the controls above the map to leave room for pins.
+      return Column(children: [
+        compact ? Column(children: [searchBar(), mapActions()]) : const SizedBox.shrink(),
+        Expanded(child: map),
+      ]);
+    });
   }
 
   // Keep the preview separate from the map so it never covers the attribution.
   Widget mapView() {
     final shop = selectedShop;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 640;
-        final card = Padding(
-          padding: const EdgeInsets.all(12),
-          child: shop == null ? emptyMessage() : preview(shop),
-        );
-        return Flex(
-          direction: wide ? Axis.horizontal : Axis.vertical,
-          children: [
-            Expanded(child: mapCanvas()),
-            if (wide)
-              SizedBox(width: 290, child: SingleChildScrollView(child: card))
-            else
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: constraints.maxHeight * 0.40,
-                ),
-                child: SingleChildScrollView(child: card),
-              ),
-          ],
-        );
-      },
-    );
+    // Give the map its full space until a marker is selected.
+    final showPreview = shop != null || results.isEmpty;
+    return LayoutBuilder(builder: (context, constraints) {
+      final wide = constraints.maxWidth >= 640;
+      final card = Padding(
+        padding: const EdgeInsets.all(12),
+        child: shop == null ? emptyMessage() : preview(shop, canClose: true),
+      );
+      return Flex(
+        direction: wide ? Axis.horizontal : Axis.vertical,
+        children: [
+          Expanded(child: mapCanvas()),
+          if (showPreview && wide)
+            SizedBox(width: 290, child: SingleChildScrollView(child: card))
+          else if (showPreview)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.40),
+              child: SingleChildScrollView(child: card),
+            ),
+        ],
+      );
+    });
   }
 
   // The existing list view shares the same filtered shops and preview widget.
   Widget listView() {
     final shops = results;
-    return Column(
-      children: [
-        Padding(padding: const EdgeInsets.all(12), child: searchBar()),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${shops.length} shops',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-              mapButton(
-                'Map',
-                Icons.map_outlined,
-                () => setState(() => showList = false),
-              ),
-            ],
-          ),
-        ),
-        if (query.isNotEmpty || areaShopIds != null)
-          TextButton(onPressed: resetSearch, child: const Text('Clear search')),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(12),
-            children: [
-              if (shops.isEmpty) emptyMessage(),
-              for (final shop in shops)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: preview(shop),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
+    return Column(children: [
+      Padding(padding: const EdgeInsets.all(12), child: searchBar()),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(children: [
+          Expanded(child: Text('${shops.length} shops', style: const TextStyle(fontWeight: FontWeight.w600))),
+          mapButton('Map', Icons.map_outlined, () => setState(() => showList = false)),
+        ]),
+      ),
+      if (query.isNotEmpty || areaShopIds != null)
+        TextButton(onPressed: resetSearch, child: const Text('Clear search')),
+      Expanded(child: ListView(padding: const EdgeInsets.all(12), children: [
+        if (shops.isEmpty) emptyMessage(),
+        for (final shop in shops)
+          Padding(padding: const EdgeInsets.only(bottom: 12), child: preview(shop)),
+      ])),
+    ]);
   }
 
   @override
