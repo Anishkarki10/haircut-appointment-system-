@@ -3,22 +3,21 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-import '../constants/firebase_mode.dart';
 import '../model/user_model.dart';
 import 'user_repo.dart';
 
 class UserRepoImpl implements UserRepo {
-  final FirebaseAuth auth;
-  final FirebaseFirestore db;
+  // Use the real Firebase project initialized in main.dart.
+  final auth = FirebaseAuth.instance;
+  final db = FirebaseFirestore.instance;
 
-  UserRepoImpl({FirebaseAuth? auth, FirebaseFirestore? db})
-      : auth = auth ?? FirebaseAuth.instance,
-        db = db ?? FirebaseFirestore.instance;
-
+  // All customer documents are stored here.
   late final CollectionReference<Map<String, dynamic>> collection =
   db.collection('users');
+
   Future<void>? _googleInitialization;
 
+  // Check that the signed-in user matches the ID.
   User getCurrentUser(String id) {
     final user = auth.currentUser;
     if (user == null || user.uid != id) {
@@ -36,10 +35,8 @@ class UserRepoImpl implements UserRepo {
   bool get hasGoogle => auth.currentUser?.providerData
       .any((p) => p.providerId == 'google.com') ?? false;
 
+  // Get the Google account credential.
   Future<AuthCredential> googleCredential() async {
-    if (useFirebaseEmulator) {
-      throw FirebaseAuthException(code: 'google-local-disabled');
-    }
     _googleInitialization ??= GoogleSignIn.instance.initialize();
     await _googleInitialization;
     final account = await GoogleSignIn.instance.authenticate();
@@ -50,6 +47,7 @@ class UserRepoImpl implements UserRepo {
     return GoogleAuthProvider.credential(idToken: token);
   }
 
+  // Only allow verified users to sign in.
   Future<String> requireVerifiedUser(User? user) async {
     if (user == null) throw FirebaseAuthException(code: 'user-not-found');
     await user.reload();
@@ -61,9 +59,13 @@ class UserRepoImpl implements UserRepo {
     return refreshed.uid;
   }
 
+  // Sign in with email and password.
   @override
   Future<String> login(String email, String password) async {
-    final result = await auth.signInWithEmailAndPassword(email: email, password: password);
+    final result = await auth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
     try {
       return await requireVerifiedUser(result.user);
     } catch (_) {
@@ -72,14 +74,19 @@ class UserRepoImpl implements UserRepo {
     }
   }
 
+  // Create a Firebase account.
   @override
   Future<String> register(String email, String password) async {
-    final result = await auth.createUserWithEmailAndPassword(email: email, password: password);
+    final result = await auth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
     final user = result.user;
     if (user == null) throw FirebaseAuthException(code: 'registration-failed');
     return user.uid;
   }
 
+  // Sign in using Google.
   @override
   Future<String> googleLogin() async {
     final credential = await googleCredential();
@@ -92,6 +99,7 @@ class UserRepoImpl implements UserRepo {
     }
   }
 
+  // Send the verification email.
   @override
   Future<void> sendVerification() async {
     final user = auth.currentUser;
@@ -99,9 +107,13 @@ class UserRepoImpl implements UserRepo {
     if (!user.emailVerified) await user.sendEmailVerification();
   }
 
+  // Sign in briefly to resend verification.
   @override
   Future<void> resendVerification(String email, String password) async {
-    final result = await auth.signInWithEmailAndPassword(email: email, password: password);
+    final result = await auth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
     try {
       final user = result.user!;
       await user.reload();
@@ -114,9 +126,11 @@ class UserRepoImpl implements UserRepo {
     }
   }
 
+  // Send the reset link.
   @override
   Future<void> forgetPassword(String email) => auth.sendPasswordResetEmail(email: email);
 
+  // Sign out of Firebase and Google.
   @override
   Future<void> signOut() async {
     await auth.signOut();
@@ -130,47 +144,59 @@ class UserRepoImpl implements UserRepo {
     }
   }
 
+  // Use the authenticated ID and email before saving.
   void prepareModel(String id, UserModel model) {
     final user = getCurrentUser(id);
-    if (model.profilePhoto != null && model.profilePhoto!.lengthInBytes > 384 * 1024) {
+    if (model.profilePhoto != null &&
+        model.profilePhoto!.lengthInBytes > 384 * 1024) {
       throw Exception('photo-too-large');
     }
     model.id = id;
     model.email = user.email ?? '';
   }
 
+  // Save a new customer document.
   @override
   Future<void> addUser(String id, UserModel model) async {
     prepareModel(id, model);
     await collection.doc(id).set(model.toMap());
   }
 
+  // Update the existing customer document.
   @override
   Future<void> editProfile(String id, UserModel model) async {
     prepareModel(id, model);
     await collection.doc(id).update(model.toMap());
   }
 
+  // Remove the customer document.
   @override
   Future<void> deleteUser(String id) async {
     getCurrentUser(id);
     await collection.doc(id).delete();
   }
 
+  // Read the latest profile and sync the email if needed.
   @override
   Future<UserModel?> findUserByID(String id) async {
-    final doc = await collection.doc(id).get(const GetOptions(source: Source.server));
+    final doc = await collection.doc(id).get(
+        const GetOptions(source: Source.server)
+    );
     final data = doc.data();
     if (data == null) return null;
     final model = UserModel.fromMap(data);
     final user = auth.currentUser;
-    if (user != null && user.uid == id && user.email != null && model.email != user.email) {
+    if (user != null &&
+        user.uid == id &&
+        user.email != null &&
+        model.email != user.email) {
       model.email = user.email!;
       await collection.doc(id).update({'email': model.email});
     }
     return model;
   }
 
+  // Return a user or report a missing profile.
   @override
   Future<UserModel> getUserByID(String id) async {
     final model = await findUserByID(id);
@@ -178,6 +204,7 @@ class UserRepoImpl implements UserRepo {
     return model;
   }
 
+  // Convert the documents to user models.
   @override
   Future<List<UserModel>> getAllUser() async {
     final data = await collection.get();
@@ -188,22 +215,28 @@ class UserRepoImpl implements UserRepo {
     return allUsers;
   }
 
+  // Confirm the current password before account changes.
   Future<User> verifyPassword(String id, String password) async {
     final user = getCurrentUser(id);
     if (!hasPassword || user.email == null) {
       throw FirebaseAuthException(code: 'password-provider-required');
     }
-    final credential = EmailAuthProvider.credential(email: user.email!, password: password);
+    final credential = EmailAuthProvider.credential(
+        email: user.email!,
+        password: password
+    );
     await user.reauthenticateWithCredential(credential);
     return getCurrentUser(id);
   }
 
+  // Verify the password before updating it.
   @override
   Future<void> changePassword(String id, String currentPassword, String newPassword) async {
     final user = await verifyPassword(id, currentPassword);
     await user.updatePassword(newPassword);
   }
 
+  // Send verification to the new email.
   @override
   Future<void> requestEmailChange(String id, String newEmail, String currentPassword) async {
     if (hasGoogle) throw FirebaseAuthException(code: 'google-email-managed');
@@ -211,6 +244,7 @@ class UserRepoImpl implements UserRepo {
     await user.verifyBeforeUpdateEmail(newEmail);
   }
 
+  // Remove the profile and authentication account.
   @override
   Future<void> deleteAccount(String id, String password) async {
     User user = getCurrentUser(id);
@@ -223,7 +257,7 @@ class UserRepoImpl implements UserRepo {
     } else {
       throw FirebaseAuthException(code: 'requires-recent-login');
     }
-    // During registration rollback an unverified account may have no profile.
+    // A new unverified account may not have a profile yet.
     final old = user.emailVerified
         ? (await collection.doc(id).get(const GetOptions(source: Source.server))).data()
         : null;
@@ -240,9 +274,11 @@ class UserRepoImpl implements UserRepo {
       }
       rethrow;
     }
-    // Deletion succeeded; clean up the Google picker session as well.
+    // Clear the Google session after deletion.
     if (_googleInitialization != null) {
-      try { await GoogleSignIn.instance.signOut(); } catch (_) {}
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
     }
   }
 }

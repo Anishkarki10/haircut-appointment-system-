@@ -1,3 +1,4 @@
+// Use the same fields and validation as the customer profile.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -27,13 +28,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
   final addressController = TextEditingController();
+  final shopNameController = TextEditingController();
   final formKey = GlobalKey<FormState>();
   int selectedRole = 0;
   bool isSubmitting = false;
   bool needsSignOut = false;
 
-  bool get isBusy => isSubmitting || context.read<UserViewModel>().loading;
+  bool get isBarber => selectedRole == 1;
 
+  bool get isBusy => isSubmitting || context.read<UserViewModel>().loading;
 
   @override
   void dispose() {
@@ -44,6 +47,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     passwordController.dispose();
     confirmPasswordController.dispose();
     addressController.dispose();
+    shopNameController.dispose();
     super.dispose();
   }
 
@@ -60,7 +64,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           MaterialPageRoute(builder: (_) => const LoginScreen()));
     }
   }
-
 
   // Firebase signs in new accounts automatically. Finish registration
   // by signing out only AFTER the ViewModel has saved the user document.
@@ -86,6 +89,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     passwordController.clear();
     confirmPasswordController.clear();
     addressController.clear();
+    shopNameController.clear();
 
     setState(() {
       needsSignOut = false;
@@ -117,8 +121,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    if (selectedRole != 0) {
-      showMessage('Only Customer registration is connected right now.');
+    if (selectedRole == 2) {
+      showMessage('Admin accounts cannot be registered here.');
       return;
     }
     if (!(formKey.currentState?.validate() ?? false)) return;
@@ -131,6 +135,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       contact: AppValidators.internationalPhone(phoneController.text),
       email: emailController.text.trim(),
       address: addressController.text.trim(),
+      role: isBarber ? 'barber' : 'customer',
+      shopName: isBarber ? shopNameController.text.trim() : '',
     );
 
     setState(() => isSubmitting = true);
@@ -157,6 +163,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final loading = context.watch<UserViewModel>().loading || isSubmitting;
+    String buttonLabel = 'Create account';
+    if (needsSignOut) {
+      buttonLabel = 'Finish registration';
+    }
+    if (loading) {
+      buttonLabel = 'Creating account...';
+      if (needsSignOut) buttonLabel = 'Finishing...';
+    }
     return PopScope(
       canPop: !loading && !needsSignOut,
       child: AuthLayout(
@@ -168,43 +182,50 @@ class _RegisterScreenState extends State<RegisterScreen> {
         onSwitch: goToLogin,
         formKey: formKey,
         children: [
+          // Shared name fields keep registration and edit profile consistent.
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: CustomTextField(
+            Expanded(child: NameField(
               label: 'First name', controller: firstNameController,
-              icon: Icons.person_outline, hintText: 'First name',
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.next,
-              validator: AppValidators.name,
+              hintText: 'First name',
             )),
             const SizedBox(width: 10),
-            Expanded(child: CustomTextField(
+            Expanded(child: NameField(
               label: 'Last name', controller: lastNameController,
-              icon: Icons.person_outline, hintText: 'Last name',
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.next,
-              validator: AppValidators.name,
+              hintText: 'Last name',
             )),
           ]),
           const SizedBox(height: 16),
           NepalPhoneField(controller: phoneController,
               enabled: !loading && !needsSignOut),
           const SizedBox(height: 16),
-          CustomTextField(
-            label: 'Email', controller: emailController,
-            icon: Icons.mail_outline, hintText: 'you@email.com',
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            validator: AppValidators.email,
-          ),
+          EmailField(controller: emailController),
           const SizedBox(height: 16),
-          CustomTextField(
-            label: 'Address (optional)', controller: addressController,
-            icon: Icons.location_on_outlined, hintText: 'Enter your address',
-            keyboardType: TextInputType.streetAddress,
-            textInputAction: TextInputAction.next,
-            textCapitalization: TextCapitalization.words,
-            validator: AppValidators.address,
-          ),
+          // Only barbers need to enter shop details.
+          if (isBarber) ...[
+            CustomTextField(
+              label: 'Shop name',
+              controller: shopNameController,
+              icon: Icons.storefront_outlined,
+              hintText: 'Enter your shop name',
+              textCapitalization: TextCapitalization.words,
+              validator: AppValidators.shopName,
+            ),
+            const SizedBox(height: 16),
+            CustomTextField(
+              key: const ValueKey('shopAddress'),
+              label: 'Shop address',
+              controller: addressController,
+              icon: Icons.location_on_outlined,
+              hintText: 'Enter your shop address',
+              keyboardType: TextInputType.streetAddress,
+              textCapitalization: TextCapitalization.words,
+              validator: AppValidators.shopAddress,
+            ),
+          ] else
+            AddressField(
+              key: const ValueKey('customerAddress'),
+              controller: addressController,
+            ),
           const SizedBox(height: 16),
           PasswordField(
             controller: passwordController,
@@ -219,8 +240,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           const SizedBox(height: 24),
           PrimaryButton(
-            label: loading ? (needsSignOut ? 'Finishing...' : 'Creating account...')
-                : needsSignOut ? 'Finish registration' : 'Create account',
+            label: buttonLabel,
             icon: Icons.login,
             onPressed: loading ? null : createAccount,
           ),

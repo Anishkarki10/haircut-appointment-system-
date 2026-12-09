@@ -1,6 +1,8 @@
+// Reuse the same field rules and styling across forms.
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../utils/app_validators.dart';
+import 'custom_text_field.dart';
 
 OutlineInputBorder _fieldBorder(Color color) => OutlineInputBorder(
   borderRadius: BorderRadius.circular(14),
@@ -110,4 +112,102 @@ class _ConfirmPasswordFieldState extends State<ConfirmPasswordField> {
       ),
     ],
   );
+}
+
+// Same name validation on registration, Google profile and edit profile.
+class NameField extends StatelessWidget {
+  const NameField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.icon = Icons.person_outline,
+    this.hintText,
+    this.onChanged,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final IconData icon;
+  final String? hintText;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomTextField(
+      label: label,
+      controller: controller,
+      icon: icon,
+      hintText: hintText,
+      textCapitalization: TextCapitalization.words,
+      validator: AppValidators.name,
+      onChanged: onChanged,
+    );
+  }
+}
+
+// Keep email validation and keyboard type the same on every form.
+class EmailField extends StatelessWidget {
+  const EmailField({
+    super.key,
+    required this.controller,
+    this.icon = Icons.mail_outline,
+    this.hintText = 'you@email.com',
+    this.textInputAction = TextInputAction.next,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final IconData icon;
+  final String? hintText;
+  final TextInputAction textInputAction;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomTextField(
+      label: 'Email',
+      controller: controller,
+      icon: icon,
+      hintText: hintText,
+      keyboardType: TextInputType.emailAddress,
+      textInputAction: textInputAction,
+      validator: AppValidators.email,
+      onSubmitted: onSubmitted,
+    );
+  }
+}
+
+// Address is optional on all customer forms.
+class AddressField extends StatelessWidget {
+  const AddressField({
+    super.key,
+    required this.controller,
+    this.icon = Icons.location_on_outlined,
+    this.hintText = 'Enter your address',
+    this.textCapitalization = TextCapitalization.words,
+    this.textInputAction = TextInputAction.next,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final IconData icon;
+  final String? hintText;
+  final TextCapitalization textCapitalization;
+  final TextInputAction textInputAction;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomTextField(
+      label: 'Address (optional)',
+      controller: controller,
+      icon: icon,
+      hintText: hintText,
+      keyboardType: TextInputType.streetAddress,
+      textCapitalization: textCapitalization,
+      textInputAction: textInputAction,
+      validator: AppValidators.address,
+      onSubmitted: onSubmitted,
+    );
+  }
 }

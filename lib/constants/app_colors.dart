@@ -1,3 +1,4 @@
+// Shared colours for the customer screens and widgets.
 import 'package:flutter/material.dart';
 
 class AppColors {

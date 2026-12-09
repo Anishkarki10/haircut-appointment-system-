@@ -1,3 +1,4 @@
+// Edit the current user without changing the saved field names.
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -7,44 +8,25 @@ import '../viewmodel/user_view_model.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../constants/app_colors.dart';
+import '../model/user_model.dart';
 import '../utils/app_validators.dart';
 import '../widgets/validated_fields.dart';
 import '../widgets/app_message.dart';
-import '../widgets/custom_text_field.dart';
 import '../widgets/primary_button.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({
     super.key,
-    required this.firstName,
-    required this.lastName,
-    required this.email,
-    required this.phoneNumber,
-    required this.address,
-    required this.profilePhoto,
+    required this.user,
     this.saving = false,
     required this.onBack,
     required this.onSave,
   });
 
-  final String firstName;
-  final String lastName;
-  final String email;
-  final String phoneNumber;
-  final String address;
-  final Uint8List? profilePhoto;
+  final UserModel user;
   final bool saving;
-
   final VoidCallback onBack;
-
-  final Future<void> Function(
-      String firstName,
-      String lastName,
-      String email,
-      String phone,
-      String address,
-      Uint8List? profilePhoto,
-      ) onSave;
+  final Future<void> Function(UserModel) onSave;
 
   @override
   State<EditProfileScreen> createState() =>
@@ -69,12 +51,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void initState() {
     super.initState();
 
-    firstNameController.text = widget.firstName;
-    lastNameController.text = widget.lastName;
-    emailController.text = widget.email;
-    phoneController.text = AppValidators.nationalPhone(widget.phoneNumber);
-    addressController.text = widget.address;
-    selectedPhoto = widget.profilePhoto;
+    // Fill the form with the current user details.
+    firstNameController.text = widget.user.firstName;
+    lastNameController.text = widget.user.lastName;
+    emailController.text = widget.user.email;
+    phoneController.text = AppValidators.nationalPhone(widget.user.contact);
+    addressController.text = widget.user.address;
+    selectedPhoto = widget.user.profilePhoto;
   }
 
   @override
@@ -88,8 +71,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
-  // ---------------- Actions ----------------
-
+  // Actions
   String getInitials() {
     final first = firstNameController.text.trim();
     final last = lastNameController.text.trim();
@@ -185,40 +167,42 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (isBusy) return;
     if (!(formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
-    await widget.onSave(
-      firstNameController.text.trim(),
-      lastNameController.text.trim(),
-      emailController.text.trim(),
-      AppValidators.internationalPhone(phoneController.text),
-      addressController.text.trim(),
-      selectedPhoto,
+    // Send the edited details back as one user model.
+    final model = UserModel(
+      id: widget.user.id,
+      firstName: firstNameController.text.trim(),
+      lastName: lastNameController.text.trim(),
+      contact: AppValidators.internationalPhone(phoneController.text),
+      email: emailController.text.trim(),
+      address: addressController.text.trim(),
+      profilePhoto: selectedPhoto,
+      appointmentReminders: widget.user.appointmentReminders,
+      bookingChanges: widget.user.bookingChanges,
+      // Editing a profile should not change the account type.
+      role: widget.user.role,
+      shopName: widget.user.shopName,
     );
+    await widget.onSave(model);
   }
 
-
-  // ---------------- Page Header ----------------
-
+  // Page Header
   Widget pageHeader() {
     return Row(
       children: [
         Container(
           width: 44,
           height: 44,
-
           decoration: BoxDecoration(
             color: AppColors.surface,
             shape: BoxShape.circle,
-
             border: Border.all(
               color: AppColors.border,
             ),
           ),
-
           child: IconButton(
             onPressed: isBusy ? null : widget.onBack,
             tooltip: 'Back',
             padding: EdgeInsets.zero,
-
             icon: const Icon(
               LucideIcons.arrowLeft,
               size: 20,
@@ -226,12 +210,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
         ),
-
         const Expanded(
           child: Text(
             'Edit profile',
             textAlign: TextAlign.center,
-
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 16,
@@ -241,38 +223,31 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
         ),
-
         const SizedBox(width: 44),
       ],
     );
   }
 
-  // ---------------- Profile Photo ----------------
-
+  // Profile Photo
   Widget photoCard() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-
         border: Border.all(
           color: AppColors.border,
         ),
       ),
-
       child: Row(
         children: [
           CircleAvatar(
             radius: 30,
             backgroundColor: AppColors.avatar,
             foregroundImage: selectedPhoto == null ? null : MemoryImage(selectedPhoto!),
-
             child: Text(
               getInitials(),
-
               style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 15,
@@ -281,17 +256,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
             ),
           ),
-
           const SizedBox(width: 12),
-
           const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-
               children: [
                 Text(
                   'Profile photo',
-
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 14,
@@ -300,12 +271,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     height: 1.3,
                   ),
                 ),
-
                 SizedBox(height: 4),
-
                 Text(
                   'Add a photo so your barber can recognise you.',
-
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 11,
@@ -317,40 +285,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ],
             ),
           ),
-
           const SizedBox(width: 12),
-
           SizedBox(
             height: 40,
-
             child: OutlinedButton(
               onPressed: isBusy ? null : changePhoto,
-
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.text,
                 backgroundColor: AppColors.surface,
-
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                 ),
-
                 minimumSize: const Size(64, 40),
-
                 tapTargetSize:
                 MaterialTapTargetSize.shrinkWrap,
-
                 side: const BorderSide(
                   color: AppColors.border,
                 ),
-
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-
               child: Text(
                 isPickingPhoto ? 'Loading...' : 'Change',
-
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 12,
@@ -364,45 +321,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  // ---------------- Name Fields ----------------
-
+  // Name Fields
   Widget nameFields() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-
       children: [
         Expanded(
-          child: CustomTextField(
+          child: NameField(
             label: 'First name',
             controller: firstNameController,
             icon: LucideIcons.userRound,
             hintText: 'First name',
-
-            textCapitalization:
-            TextCapitalization.words,
-
-            validator: AppValidators.name,
-
             onChanged: (_) {
               setState(() {});
             },
           ),
         ),
-
         const SizedBox(width: 12),
-
         Expanded(
-          child: CustomTextField(
+          child: NameField(
             label: 'Last name',
             controller: lastNameController,
             icon: LucideIcons.userRound,
             hintText: 'Last name',
-
-            textCapitalization:
-            TextCapitalization.words,
-
-            validator: AppValidators.name,
-
             onChanged: (_) {
               setState(() {});
             },
@@ -412,36 +353,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  // ---------------- Main UI ----------------
-
+  // Main UI
   @override
   Widget build(BuildContext context) {
     final loading = context.watch<UserViewModel>().loading || widget.saving;
     return ColoredBox(
       color: AppColors.background,
-
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           20, 20, 20, 32,
         ),
-
         keyboardDismissBehavior:
         ScrollViewKeyboardDismissBehavior.onDrag,
-
         child: Form(
           key: formKey,
-
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-
             children: [
               pageHeader(),
-
               const SizedBox(height: 24),
-
               const Text(
                 'Keep your details\ncurrent.',
-
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 34,
@@ -451,12 +383,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   height: 1.06,
                 ),
               ),
-
               const SizedBox(height: 12),
-
               const Text(
                 'Shops use these details for booking updates and appointment reminders.',
-
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 15,
@@ -466,18 +395,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   letterSpacing: -0.1,
                 ),
               ),
-
               const SizedBox(height: 24),
-
               photoCard(),
-
               const SizedBox(height: 26),
-
               // First name and Last name
               nameFields(),
-
               const SizedBox(height: 18),
-
               // Email
               if (context.watch<UserViewModel>().hasGoogle)
                 TextFormField(
@@ -490,37 +413,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     border: OutlineInputBorder(),
                   ),
                 )
-              else CustomTextField(
-                label: 'Email',
+              else EmailField(
                 controller: emailController,
                 icon: LucideIcons.mail,
-
-                keyboardType:
-                TextInputType.emailAddress,
-
-                validator: AppValidators.email,
+                hintText: null,
               ),
-
               const SizedBox(height: 18),
-
               // Phone number
               NepalPhoneField(controller: phoneController,
                   enabled: !loading && !isPickingPhoto),
-
               const SizedBox(height: 18),
-              CustomTextField(
-                label: 'Address (optional)',
+              AddressField(
                 controller: addressController,
                 icon: LucideIcons.mapPin,
-                hintText: 'Enter your address',
-                keyboardType: TextInputType.streetAddress,
-                textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.done,
-                validator: AppValidators.address,
                 onSubmitted: (_) => saveChanges(),
               ),
               const SizedBox(height: 26),
-
               // Save changes
               PrimaryButton(
                 label: loading ? 'Saving changes...' : 'Save changes',

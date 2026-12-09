@@ -1,5 +1,7 @@
+// One card for each shop in the discover list.
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
+import '../constants/service_catalog.dart';
 import 'shop_model.dart';
 
 class ShopCard extends StatelessWidget {
@@ -8,11 +10,13 @@ class ShopCard extends StatelessWidget {
     required this.shop,
     required this.onTap,
     required this.onFavouriteTap,
+    this.distanceLabel,
   });
 
   final ShopModel shop;
   final VoidCallback onTap;
   final VoidCallback onFavouriteTap;
+  final String? distanceLabel;
 
   Widget imagePlaceholder() {
     return Container(
@@ -58,28 +62,22 @@ class ShopCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-
       child: Container(
         margin: const EdgeInsets.only(bottom: 14),
         clipBehavior: Clip.antiAlias,
-
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
-
           border: Border.all(
             color: AppColors.border,
           ),
         ),
-
         child: Row(
           children: [
             shopImage(),
-
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(12),
-
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -95,19 +93,15 @@ class ShopCard extends StatelessWidget {
                             ),
                           ),
                         ),
-
                         IconButton(
                           tooltip: shop.isFavourite
                               ? 'Remove favourite'
                               : 'Add favourite',
-
                           onPressed: onFavouriteTap,
-
                           icon: Icon(
                             shop.isFavourite
                                 ? Icons.favorite
                                 : Icons.favorite_border,
-
                             color: shop.isFavourite
                                 ? AppColors.danger
                                 : AppColors.text,
@@ -115,7 +109,6 @@ class ShopCard extends StatelessWidget {
                         ),
                       ],
                     ),
-
                     Row(
                       children: [
                         const Icon(
@@ -123,15 +116,12 @@ class ShopCard extends StatelessWidget {
                           color: AppColors.star,
                           size: 17,
                         ),
-
                         const SizedBox(width: 4),
-
                         Expanded(
                           child: Text(
-                            '${shop.rating} (${shop.reviewCount}) · ${shop.address}',
+                            '${shop.reviewCount > 0 ? '${shop.rating} (${shop.reviewCount})' : 'No reviews yet'} · ${shop.address}',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-
                             style: const TextStyle(
                               color: AppColors.secondary,
                               fontSize: 12,
@@ -140,39 +130,39 @@ class ShopCard extends StatelessWidget {
                         ),
                       ],
                     ),
-
+                    // Show distance only when the device location is available.
+                    if (distanceLabel != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: Text('$distanceLabel · straight line',
+                            style: const TextStyle(color: AppColors.primary, fontSize: 12)),
+                      ),
                     const SizedBox(height: 12),
-
                     Wrap(
                       spacing: 8,
                       runSpacing: 6,
                       crossAxisAlignment: WrapCrossAlignment.center,
-
                       children: [
                         Text(
                           shop.startingPrice == null
                               ? 'Price not listed'
-                              : 'From £${shop.startingPrice}',
-
+                              : 'From ${formatRupees(shop.startingPrice!)}',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: AppColors.text,
                           ),
                         ),
-
                         if (shop.crowdLevel != null)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
                               vertical: 4,
                             ),
-
                             decoration: BoxDecoration(
                               color: AppColors.selected,
                               borderRadius: BorderRadius.circular(20),
                             ),
-
                             child: Text(
                               shop.crowdLevel!,
                               style: const TextStyle(
@@ -181,7 +171,6 @@ class ShopCard extends StatelessWidget {
                               ),
                             ),
                           ),
-
                         Text(
                           shop.nextSlot ?? 'No slots yet',
                           style: const TextStyle(

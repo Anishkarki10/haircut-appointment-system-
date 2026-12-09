@@ -1,3 +1,4 @@
+// Collect the remaining customer details after Google sign-in.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../constants/app_colors.dart';
@@ -7,7 +8,6 @@ import '../model/user_model.dart';
 import '../viewmodel/user_view_model.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/app_message.dart';
-import '../widgets/custom_text_field.dart';
 import '../widgets/primary_button.dart';
 import 'customer_discover.dart';
 
@@ -26,10 +26,12 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
 
   @override
   void dispose() {
-    firstName.dispose(); lastName.dispose(); contact.dispose(); address.dispose();
+    firstName.dispose();
+    lastName.dispose();
+    contact.dispose();
+    address.dispose();
     super.dispose();
   }
-
 
   Future<void> save() async {
     final vm = context.read<UserViewModel>();
@@ -79,16 +81,15 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
             const SizedBox(height: 12),
             Text('Signed in with ${vm.currentEmail}', style: const TextStyle(color: AppColors.secondary)),
             const SizedBox(height: 28),
-            CustomTextField(label: 'First name', controller: firstName, icon: Icons.person_outline,
-                textCapitalization: TextCapitalization.words, validator: AppValidators.name),
+            // Same name and phone checks as the register screen.
+            NameField(label: 'First name', controller: firstName),
             const SizedBox(height: 16),
-            CustomTextField(label: 'Last name', controller: lastName, icon: Icons.person_outline,
-                textCapitalization: TextCapitalization.words, validator: AppValidators.name),
+            NameField(label: 'Last name', controller: lastName),
             const SizedBox(height: 16),
             NepalPhoneField(controller: contact, enabled: !vm.loading),
             const SizedBox(height: 16),
-            CustomTextField(label: 'Address (optional)', controller: address, icon: Icons.location_on_outlined,
-                keyboardType: TextInputType.streetAddress, validator: AppValidators.address),
+            AddressField(controller: address, hintText: null,
+                textCapitalization: TextCapitalization.none),
             const SizedBox(height: 24),
             PrimaryButton(label: vm.loading ? 'Saving...' : 'Continue', onPressed: vm.loading ? null : save),
             Center(child: TextButton(onPressed: vm.loading ? null : cancel,

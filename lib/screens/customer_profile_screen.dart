@@ -1,10 +1,11 @@
-import 'dart:typed_data';
-
+// Display the current user and the existing account actions.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_images.dart';
+import '../model/user_model.dart';
 import '../utils/app_validators.dart';
 import '../widgets/app_message.dart';
 import '../viewmodel/user_view_model.dart';
@@ -13,45 +14,30 @@ import 'login_screen.dart';
 class CustomerProfileScreen extends StatelessWidget {
   const CustomerProfileScreen({
     super.key,
-    required this.firstName,
-    required this.lastName,
-    required this.email,
-    required this.phoneNumber,
-    required this.address,
-    required this.profilePhoto,
+    required this.user,
     required this.onEditProfile,
-    required this.appointmentReminders,
-    required this.bookingChanges,
     required this.onRemindersChanged,
     required this.onBookingChangesChanged,
     required this.onSwitchWorkspace,
   });
 
-  final String firstName;
-  final String lastName;
-  final String email;
-  final String phoneNumber;
-  final String address;
-  final Uint8List? profilePhoto;
+  // Use the same model as registration and edit profile.
+  final UserModel user;
   final VoidCallback onEditProfile;
   final VoidCallback onSwitchWorkspace;
-  final bool appointmentReminders;
-  final bool bookingChanges;
   final ValueChanged<bool> onRemindersChanged;
   final ValueChanged<bool> onBookingChangesChanged;
 
-  String get fullName => '$firstName $lastName'.trim();
-
   String get initials {
-    final first = firstName.trim();
-    final last = lastName.trim();
-    final result = '${first.isNotEmpty ? first[0] : ''}'
-        '${last.isNotEmpty ? last[0] : ''}';
+    final first = user.firstName.trim();
+    final last = user.lastName.trim();
+    String result = '';
+    if (first.isNotEmpty) result += first[0];
+    if (last.isNotEmpty) result += last[0];
     return result.isEmpty ? '?' : result.toUpperCase();
   }
 
-  // ---------------- Account Actions ----------------
-
+  // Account Actions
   Future<void> changePassword(BuildContext context) async {
     if (context.read<UserViewModel>().loading) return;
     final confirmed = await showDialog<bool>(
@@ -192,8 +178,7 @@ class CustomerProfileScreen extends StatelessWidget {
     }
   }
 
-  // ---------------- Reusable Profile UI ----------------
-
+  // Reusable Profile UI
   Widget sectionHeading(String title) {
     return Text(title, style: const TextStyle(
       fontFamily: 'Inter', fontSize: 18, fontWeight: FontWeight.w700,
@@ -202,6 +187,10 @@ class CustomerProfileScreen extends StatelessWidget {
   }
 
   Widget profileCard(bool loading) {
+    String phone = user.contact;
+    if (AppValidators.phone(phone) == null) {
+      phone = AppValidators.internationalPhone(phone);
+    }
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -214,7 +203,8 @@ class CustomerProfileScreen extends StatelessWidget {
         CircleAvatar(
           radius: 27,
           backgroundColor: AppColors.avatar,
-          foregroundImage: profilePhoto == null ? null : MemoryImage(profilePhoto!),
+          foregroundImage: user.profilePhoto == null
+              ? null : MemoryImage(user.profilePhoto!),
           child: Text(initials, style: const TextStyle(
             fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary,
           )),
@@ -223,19 +213,19 @@ class CustomerProfileScreen extends StatelessWidget {
         Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(fullName, style: const TextStyle(
+            Text(user.name, style: const TextStyle(
               fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.text,
             )),
             const SizedBox(height: 5),
-            Text('$email · ${AppValidators.phone(phoneNumber) == null ? AppValidators.internationalPhone(phoneNumber) : phoneNumber}', style: const TextStyle(
+            Text('${user.email} · $phone', style: const TextStyle(
               fontSize: 11, color: AppColors.secondary, height: 1.4,
             )),
-            if (address.trim().isNotEmpty) ...[
+            if (user.address.trim().isNotEmpty) ...[
               const SizedBox(height: 6),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Icon(LucideIcons.mapPin, size: 13, color: AppColors.secondary),
                 const SizedBox(width: 4),
-                Expanded(child: Text(address, style: const TextStyle(
+                Expanded(child: Text(user.address, style: const TextStyle(
                   fontSize: 11, color: AppColors.secondary, height: 1.4,
                 ))),
               ]),
@@ -293,11 +283,13 @@ class CustomerProfileScreen extends StatelessWidget {
   }
 
   Widget accountRow({
-    required IconData icon,
+    IconData? icon,
+    String? image,
     required String title,
     required String subtitle,
     required VoidCallback? onTap,
     bool isDanger = false,
+    bool showChevron = true,
   }) {
     final color = isDanger ? AppColors.danger : AppColors.text;
     return Column(children: [
@@ -307,7 +299,10 @@ class CustomerProfileScreen extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 18),
           child: Row(children: [
-            Icon(icon, size: 21, color: color),
+            if (image != null)
+              Image.asset(image, width: 21, height: 21)
+            else
+              Icon(icon, size: 21, color: color),
             const SizedBox(width: 14),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: TextStyle(fontSize: 13,
@@ -316,8 +311,10 @@ class CustomerProfileScreen extends StatelessWidget {
               Text(subtitle, style: const TextStyle(fontSize: 11,
                   color: AppColors.secondary, height: 1.4)),
             ])),
-            const SizedBox(width: 8),
-            Icon(LucideIcons.chevronRight, size: 17, color: color),
+            if (showChevron) ...[
+              const SizedBox(width: 8),
+              Icon(LucideIcons.chevronRight, size: 17, color: color),
+            ],
           ]),
         ),
       ),
@@ -327,7 +324,8 @@ class CustomerProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final loading = context.watch<UserViewModel>().loading;
+    final userViewModel = context.watch<UserViewModel>();
+    final loading = userViewModel.loading;
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + bottomPadding),
@@ -348,16 +346,25 @@ class CustomerProfileScreen extends StatelessWidget {
         sectionHeading('Notifications'),
         const SizedBox(height: 16),
         notificationRow(title: 'Appointment reminders', subtitle: '24 hours before',
-            value: appointmentReminders, onChanged: loading ? null : onRemindersChanged),
+            value: user.appointmentReminders, onChanged: loading ? null : onRemindersChanged),
         notificationRow(title: 'Booking changes', subtitle: 'Confirmations and cancellations',
-            value: bookingChanges, onChanged: loading ? null : onBookingChangesChanged),
+            value: user.bookingChanges, onChanged: loading ? null : onBookingChangesChanged),
         const SizedBox(height: 30),
         sectionHeading('Account settings'),
         const SizedBox(height: 12),
-        if (context.watch<UserViewModel>().hasPassword)
+        // Google-only accounts do not have a KapalTime password.
+        if (userViewModel.hasPassword)
           accountRow(icon: LucideIcons.lock, title: 'Change password',
               subtitle: 'Update your account password',
-              onTap: loading ? null : () => changePassword(context)),
+              onTap: loading ? null : () => changePassword(context))
+        else if (userViewModel.hasGoogle)
+          accountRow(
+            image: AppImages.google,
+            title: 'Google Sign-In',
+            subtitle: 'Password managed by Google',
+            onTap: null,
+            showChevron: false,
+          ),
         accountRow(icon: LucideIcons.trash2, title: 'Delete account',
             subtitle: 'Permanently remove your account', isDanger: true,
             onTap: loading ? null : () => deleteAccount(context)),
@@ -375,8 +382,7 @@ class CustomerProfileScreen extends StatelessWidget {
   }
 }
 
-// ---------------- Reusable Password Dialog ----------------
-
+// Reusable Password Dialog
 class _AccountPasswordDialog extends StatefulWidget {
   const _AccountPasswordDialog({required this.isDeleting});
   final bool isDeleting;

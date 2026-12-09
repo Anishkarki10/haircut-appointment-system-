@@ -1,3 +1,4 @@
+// Common messages so screens show errors and success the same way.
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
@@ -12,11 +13,13 @@ class AppMessage {
     final code = error ?? '';
     bool has(String value) => code.contains(value);
 
+    // Tell users which role to select.
+    if (has('wrong-role-barber')) return 'This is a barber account. Select Barber to log in.';
+    if (has('wrong-role-customer')) return 'This is a customer account. Select Customer to log in.';
     if (has('email-not-verified')) return 'Verify your email before logging in. You can resend the verification email below.';
     if (has('email-already-verified')) return 'Your email is already verified. Log in to continue.';
     if (has('google-email-managed')) return 'Your email is linked to Google and cannot be changed here.';
     if (has('password-provider-required')) return 'This account uses Google Sign-In.';
-    if (has('google-local-disabled')) return 'Use email and password in local testing mode.';
     if (has('google-missing-token') || has('clientConfigurationError') || has('providerConfigurationError')) return 'Google Sign-In is not configured correctly. Contact support.';
     if (has('canceled') || has('cancelled')) return 'Google Sign-In was cancelled or could not finish.';
     if (has('user-mismatch')) return 'Please select the Google account linked to this profile.';
