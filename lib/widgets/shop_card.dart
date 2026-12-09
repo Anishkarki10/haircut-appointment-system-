@@ -1,6 +1,7 @@
 // One card for each shop in the discover list.
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
+import '../constants/service_catalog.dart';
 import 'shop_model.dart';
 
 class ShopCard extends StatelessWidget {
@@ -9,11 +10,13 @@ class ShopCard extends StatelessWidget {
     required this.shop,
     required this.onTap,
     required this.onFavouriteTap,
+    this.distanceLabel,
   });
 
   final ShopModel shop;
   final VoidCallback onTap;
   final VoidCallback onFavouriteTap;
+  final String? distanceLabel;
 
   Widget imagePlaceholder() {
     return Container(
@@ -116,7 +119,7 @@ class ShopCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            '${shop.rating} (${shop.reviewCount}) · ${shop.address}',
+                            '${shop.reviewCount > 0 ? '${shop.rating} (${shop.reviewCount})' : 'No reviews yet'} · ${shop.address}',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -127,6 +130,13 @@ class ShopCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                    // Show distance only when the device location is available.
+                    if (distanceLabel != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: Text('$distanceLabel · straight line',
+                            style: const TextStyle(color: AppColors.primary, fontSize: 12)),
+                      ),
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 8,
@@ -136,7 +146,7 @@ class ShopCard extends StatelessWidget {
                         Text(
                           shop.startingPrice == null
                               ? 'Price not listed'
-                              : 'From £${shop.startingPrice}',
+                              : 'From ${formatRupees(shop.startingPrice!)}',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,

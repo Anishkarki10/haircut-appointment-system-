@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
+import '../utils/customer_location.dart';
 import '../widgets/map_shop_preview.dart';
 import '../widgets/customer_map_search_sheet.dart';
 import '../widgets/customer_map_directions_sheet.dart';
@@ -19,7 +20,15 @@ class CustomerMapScreen extends StatefulWidget {
     required this.onBack,
     required this.onBook,
     this.onDirections,
-    this.isDemo = true,
+    this.isDemo = false,
+    this.currentLocation,
+    this.locating = false,
+    this.locationMessage,
+    this.onLocate,
+    this.onLocationSettings,
+    this.shopsLoading = false,
+    this.shopsError = false,
+    this.onRefreshShops,
   });
 
   final List<ShopModel> shops;
@@ -27,6 +36,14 @@ class CustomerMapScreen extends StatefulWidget {
   final ValueChanged<ShopModel> onBook;
   final ValueChanged<ShopModel>? onDirections;
   final bool isDemo;
+  final LatLng? currentLocation;
+  final bool locating;
+  final String? locationMessage;
+  final Future<LatLng?> Function()? onLocate;
+  final VoidCallback? onLocationSettings;
+  final bool shopsLoading;
+  final bool shopsError;
+  final VoidCallback? onRefreshShops;
 
   @override
   State<CustomerMapScreen> createState() => _CustomerMapScreenState();
@@ -47,14 +64,8 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   LatLngBounds? visibleArea;
   Timer? areaTimer;
 
-  // A missing location is saved as 0,0 by the existing shop model.
-  bool hasLocation(ShopModel shop) {
-    return shop.latitude.isFinite &&
-        shop.longitude.isFinite &&
-        shop.latitude.abs() <= 85.05112878 &&
-        shop.longitude.abs() <= 180 &&
-        (shop.latitude != 0 || shop.longitude != 0);
-  }
+  // Use the same coordinate validation as Discover.
+  bool hasLocation(ShopModel shop) => hasShopLocation(shop);
 
   LatLng position(ShopModel shop) => LatLng(shop.latitude, shop.longitude);
 
@@ -69,9 +80,15 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   // markers on the map so new ones can appear as the customer moves around.
   List<ShopModel> get visibleShops {
     final bounds = visibleArea;
-    return matchingShops.where((shop) {
+    final shops = matchingShops.where((shop) {
       return bounds == null || bounds.contains(position(shop));
     }).toList();
+    final location = widget.currentLocation;
+    if (location != null) {
+      shops.sort((a, b) => shopDistanceKm(location, a)!
+          .compareTo(shopDistanceKm(location, b)!));
+    }
+    return shops;
   }
 
   // Wait until the map settles before refreshing the nearby shop count.
@@ -123,9 +140,15 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     );
   }
 
-  // Return to the shop area without asking for the user's GPS location.
+  // With no search, return to the customer instead of an unrelated shop.
   void centerMap() {
     if (!mapReady) return;
+    final location = widget.currentLocation;
+    if (query.isEmpty && location != null) {
+      mapController.move(location, 14);
+      updateArea();
+      return;
+    }
     final shops = matchingShops;
     if (shops.isEmpty && query.isNotEmpty) return;
     final fit = fitShops(shops, mapController.camera.nonRotatedSize.height);
@@ -137,18 +160,36 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     updateArea();
   }
 
-  // Real shops may arrive after the map has already opened.
+  // A location fix may arrive after the map has already opened.
   @override
   void didUpdateWidget(covariant CustomerMapScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.isDemo != widget.isDemo ||
-        (!oldWidget.shops.any(hasLocation) && widget.shops.any(hasLocation))) {
-      selectedId = null;
-      if (oldWidget.isDemo != widget.isDemo) query = '';
-      visibleArea = null;
+    if (oldWidget.currentLocation == null && widget.currentLocation != null && query.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) centerMap();
+        if (mounted && !showList) centerMap();
       });
+    } else if (widget.currentLocation == null &&
+        !oldWidget.shops.any(hasLocation) && widget.shops.any(hasLocation)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !showList && query.isEmpty) centerMap();
+      });
+    }
+  }
+
+  // Refresh the device location when the customer taps the location button.
+  Future<void> locateMe() async {
+    if (widget.locating) return;
+    final locate = widget.onLocate;
+    final location = locate == null ? widget.currentLocation : await locate();
+    if (!mounted) return;
+    if (location == null) {
+      showMessage('Location unavailable. Check permission and GPS, then try again.');
+      return;
+    }
+    if (mapReady) {
+      setState(() => selectedId = null);
+      mapController.move(location, 14);
+      updateArea();
     }
   }
 
@@ -178,6 +219,21 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   // Draw lightweight Flutter markers at the actual shop coordinates.
   List<Marker> get markers {
     final items = <Marker>[];
+    final location = widget.currentLocation;
+    // The blue dot is the device position, not a barber shop.
+    if (location != null) {
+      items.add(Marker(point: location, width: 34, height: 34,
+        child: Center(child: Container(
+          width: 20, height: 20,
+          decoration: BoxDecoration(
+            color: const Color(0xFF4285F4),
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 3),
+            boxShadow: const [BoxShadow(color: Color(0x554285F4), blurRadius: 8, spreadRadius: 4)],
+          ),
+        )),
+      ));
+    }
     final selected = selectedShop;
     // Draw the selected marker last so its highlight stays visible.
     final shops = [
@@ -310,18 +366,33 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       builder: (_) => CustomerMapDirectionsSheet(
         shop: shop,
         isDemo: widget.isDemo,
+        distanceLabel: shopDistanceLabel(widget.currentLocation, shop),
+        hasOrigin: widget.currentLocation != null,
       ),
     );
     if (!mounted || mode == null) return;
 
-    // Maps can use the customer's current location or ask for a start point.
-    // This is a normal HTTPS link, so no Maps API key is needed.
+    // Pass the latest shared location when permission has been granted.
+    // Otherwise Maps can ask the customer for a starting point.
+    final origin = widget.currentLocation;
     final url = Uri.https('www.google.com', '/maps/dir/', {
       'api': '1',
+      if (origin != null) 'origin': '${origin.latitude},${origin.longitude}',
       'destination': '${shop.latitude},${shop.longitude}',
       'travelmode': mode,
     });
-    await openLink(url, 'Could not open directions. Please try again.');
+    // Try the external app first, then a browser-capable platform handler.
+    try {
+      if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {
+      // The emulator may not have Google Maps installed.
+    }
+    try {
+      if (await launchUrl(url, mode: LaunchMode.platformDefault)) return;
+    } catch (_) {
+      // Show an error instead of silently doing nothing.
+    }
+    if (mounted) showMessage('Could not open Maps. Install Google Maps or a browser.');
   }
 
   // The view switch lives inside the search bar to keep the map clear.
@@ -374,12 +445,26 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   Widget areaLabel() {
     final count = visibleShops.length;
     String label = '$count ${count == 1 ? 'shop' : 'shops'} in this area';
-    if (visibleArea == null) {
+    if (widget.shopsLoading) {
+      label = 'Loading shops…';
+    } else if (widget.shopsError) {
+      return ActionChip(label: const Text('Could not load shops · Retry'),
+          onPressed: widget.onRefreshShops);
+    } else if (visibleArea == null) {
       label = 'Finding shops in view…';
     } else if (matchingShops.isEmpty && query.isNotEmpty) {
       label = 'No matching shops';
     } else if (count == 0) {
       label = 'No shops in this area';
+    }
+    // Explain when GPS is unavailable without blocking map browsing.
+    if (widget.currentLocation == null && !widget.locating &&
+        widget.locationMessage != null && widget.onLocationSettings != null) {
+      return Wrap(alignment: WrapAlignment.center, children: [
+        Chip(label: Text(label, style: const TextStyle(fontSize: 12))),
+        ActionChip(label: const Text('Location settings'),
+            onPressed: widget.onLocationSettings),
+      ]);
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -397,6 +482,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     return MapShopPreview(
       shop: shop,
       isDemo: widget.isDemo,
+      distanceLabel: shopDistanceLabel(widget.currentLocation, shop),
       onBook: () => widget.onBook(shop),
       onDirections: () => directions(shop),
       onClose: canClose ? closePreview : null,
@@ -411,9 +497,14 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('No shops found', style: TextStyle(fontWeight: FontWeight.w600)),
-          const Text('Move the map to another area or clear the search.',
-              textAlign: TextAlign.center, style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+          Text(widget.shopsLoading ? 'Loading shops…' : widget.shopsError
+              ? 'Could not load shops' : 'No shops found',
+              style: const TextStyle(fontWeight: FontWeight.w600)),
+          if (!widget.shopsLoading && !widget.shopsError)
+            const Text('Move the map to another area or clear the search.',
+                textAlign: TextAlign.center, style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+          if (!widget.shopsLoading && widget.onRefreshShops != null)
+            TextButton(onPressed: widget.onRefreshShops, child: const Text('Refresh shops')),
           if (query.isNotEmpty)
             TextButton(onPressed: resetSearch, child: const Text('Clear search')),
         ],
@@ -432,9 +523,11 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
             child: FlutterMap(
               mapController: mapController,
               options: MapOptions(
-                initialCenter: shops.isEmpty ? kathmandu : position(shops.first),
+                initialCenter: widget.currentLocation ??
+                    (shops.isEmpty ? kathmandu : position(shops.first)),
                 initialZoom: 14,
-                initialCameraFit: fitShops(shops, constraints.maxHeight),
+                initialCameraFit: widget.currentLocation == null
+                    ? fitShops(shops, constraints.maxHeight) : null,
                 minZoom: 3,
                 maxZoom: 19,
                 backgroundColor: AppColors.muted,
@@ -469,14 +562,22 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
             Positioned(top: 12, left: 14, right: 14,
               child: Column(children: [searchBar(), const SizedBox(height: 8), areaLabel()]),
             ),
-          // Pinch to zoom; this button simply brings the shops back into view.
+          // The location button refreshes GPS and moves the map to the blue dot.
           Positioned(right: 14, bottom: 36,
             child: Material(
               color: AppColors.surface,
               shape: const CircleBorder(),
               elevation: 2,
-              child: IconButton(tooltip: 'Show all matching shops', onPressed: centerMap,
-                  icon: const Icon(Icons.center_focus_strong, color: AppColors.primary)),
+              child: IconButton(
+                tooltip: 'My location',
+                onPressed: widget.locating ? null : locateMe,
+                icon: widget.locating
+                    ? const SizedBox(width: 20, height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                    : Icon(widget.currentLocation == null
+                    ? Icons.location_searching_rounded : Icons.my_location_rounded,
+                    color: AppColors.primary),
+              ),
             ),
           ),
           if (tileError)

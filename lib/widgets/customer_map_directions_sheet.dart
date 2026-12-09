@@ -11,10 +11,14 @@ class CustomerMapDirectionsSheet extends StatelessWidget {
     super.key,
     required this.shop,
     required this.isDemo,
+    this.distanceLabel,
+    this.hasOrigin = false,
   });
 
   final ShopModel shop;
   final bool isDemo;
+  final String? distanceLabel;
+  final bool hasOrigin;
 
   // Return the chosen travel mode to the map screen.
   Widget travelOption(BuildContext context, IconData icon, String title,
@@ -90,6 +94,14 @@ class CustomerMapDirectionsSheet extends StatelessWidget {
                         ? 'Saved shop location'
                         : shop.address),
                   ),
+                  // Show the starting point and honest distance before navigation.
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.my_location_rounded, color: Color(0xFF4285F4)),
+                    title: Text(hasOrigin ? 'From your current location' : 'Choose a starting point in Maps'),
+                    subtitle: distanceLabel == null ? null
+                        : Text('$distanceLabel · straight line'),
+                  ),
                   if (isDemo)
                     const Padding(
                       padding: EdgeInsets.only(bottom: 12),
@@ -104,7 +116,7 @@ class CustomerMapDirectionsSheet extends StatelessWidget {
                       'Walking', 'walking'),
                   const SizedBox(height: 14),
                   const Text(
-                    'Opens Google Maps or your browser to choose a starting point and see available routes.',
+                    'Google Maps opens the actual route, road distance and estimated travel time.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.secondary, fontSize: 12),
                   ),

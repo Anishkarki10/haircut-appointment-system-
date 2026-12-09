@@ -15,6 +15,7 @@ class MapShopPreview extends StatelessWidget {
     this.onClose,
     this.onViewMap,
     this.isDemo = false,
+    this.distanceLabel,
   });
 
   final ShopModel shop;
@@ -23,6 +24,7 @@ class MapShopPreview extends StatelessWidget {
   final VoidCallback? onClose;
   final VoidCallback? onViewMap;
   final bool isDemo;
+  final String? distanceLabel;
 
   // Keep the sample prices separate from the real Nepalese prices.
   String get priceLabel {
@@ -117,6 +119,10 @@ class MapShopPreview extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: AppColors.secondary, fontSize: 12),
               ),
+              // Show the straight-line distance from the customer's location.
+              if (distanceLabel != null)
+                Text('$distanceLabel · straight line', style: const TextStyle(
+                    color: AppColors.secondary, fontSize: 12)),
               const SizedBox(height: 5),
               Text(
                 priceLabel,

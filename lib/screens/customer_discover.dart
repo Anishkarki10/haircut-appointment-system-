@@ -1,5 +1,7 @@
 // Main customer tabs, shop search and profile navigation.
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../model/user_model.dart';
@@ -9,7 +11,7 @@ import '../viewmodel/user_view_model.dart';
 import '../constants/app_colors.dart';
 import '../utils/app_validators.dart';
 import '../widgets/app_message.dart';
-import '../constants/app_images.dart';
+import '../utils/customer_location.dart';
 
 import '../widgets/custom_appbar.dart';
 import '../widgets/custom_bottom_navbar.dart';
@@ -40,29 +42,82 @@ class _CustomerDiscoverScreenState
 
   int selectedIndex = 0;
 
-  String areaName = 'Camden';
   bool isEditingProfile = false;
   bool isSavingProfile = false;
 
-  // Shops barbers published from the app. Until any exist, show sample shops.
-  final List<ShopModel> sampleShops = demoShops();
-  bool get usingSampleShops => context.read<ShopViewModel>().shops.isEmpty;
-  List<ShopModel> get shops {
-    final published = context.read<ShopViewModel>().shops;
-    return published.isEmpty ? sampleShops : published;
-  }
+  // Both tabs share the same device location and published shops.
+  LatLng? currentLocation;
+  bool locating = false;
+  bool browseAll = false;
+  String? locationMessage;
   ShopFilters filters = const ShopFilters();
+
+  // Never substitute sample shops when the database is empty or fails.
+  List<ShopModel> get publishedShops => context.read<ShopViewModel>()
+      .shops.where(hasShopLocation).toList();
+
+  // Sort by distance before applying the customer's chosen filters.
+  List<ShopModel> get shops {
+    final location = currentLocation;
+    final results = publishedShops;
+    if (location == null) return results;
+    if (!browseAll) {
+      results.removeWhere((shop) => shopDistanceKm(location, shop)! > nearbyRadiusKm);
+    }
+    results.sort((a, b) => shopDistanceKm(location, a)!
+        .compareTo(shopDistanceKm(location, b)!));
+    return results;
+  }
+
+  List<ShopModel> get filteredShops => filters.apply(shops, searchController.text);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<ShopViewModel>().loadShops();
+      if (!mounted) return;
+      context.read<ShopViewModel>().loadShops();
+      locateCustomer();
     });
   }
 
-  List<ShopModel> get filteredShops =>
-      filters.apply(shops, searchController.text);
+  // Ask permission once on entry; the location button can refresh it later.
+  Future<LatLng?> locateCustomer() async {
+    if (locating) return currentLocation;
+    setState(() {
+      locating = true;
+      locationMessage = null;
+    });
+    try {
+      final location = await requestCustomerLocation();
+      if (!mounted) return null;
+      setState(() {
+        if (currentLocation == null) browseAll = false;
+        currentLocation = location;
+      });
+      return location;
+    } catch (error) {
+      if (!mounted) return null;
+      setState(() {
+        currentLocation = null;
+        locationMessage = error is StateError
+            ? error.message.toString()
+            : 'Could not get your location. Check GPS and try again.';
+      });
+      return null;
+    } finally {
+      if (mounted) setState(() => locating = false);
+    }
+  }
+
+  // Only open device settings when the customer chooses to do so.
+  Future<void> openLocationSettings() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      await Geolocator.openLocationSettings();
+    } else {
+      await Geolocator.openAppSettings();
+    }
+  }
 
   // Shop Filters
   Future<void> openFilters() async {
@@ -309,14 +364,13 @@ class _CustomerDiscoverScreenState
   // Start a booking with the exact shop selected on the map.
   void openMapBooking(ShopModel shop) {
     FocusScope.of(context).unfocus();
-    final isDemo = sampleShops.contains(shop);
 
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => CustomerBookingScreen(
           shop: shop,
-          isDemo: isDemo,
+          isDemo: false,
         ),
       ),
     );
@@ -370,8 +424,17 @@ class _CustomerDiscoverScreenState
       ),
       // Map uses the same shop data as Discover.
       CustomerMapScreen(
-        shops: filteredShops,
-        isDemo: usingSampleShops,
+        // Keep all published locations on the map for panning and searching.
+        shops: filters.apply(publishedShops, ''),
+        isDemo: false,
+        currentLocation: currentLocation,
+        locating: locating,
+        locationMessage: locationMessage,
+        onLocate: locateCustomer,
+        onLocationSettings: openLocationSettings,
+        shopsLoading: context.watch<ShopViewModel>().loading,
+        shopsError: context.watch<ShopViewModel>().error != null,
+        onRefreshShops: () => context.read<ShopViewModel>().loadShops(),
         onBack: () => changeTab(0),
         onBook: openMapBooking,
       ),
@@ -463,7 +526,9 @@ class _CustomerDiscoverScreenState
                   CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'NEAR ${areaName.toUpperCase()}',
+                      currentLocation != null && !browseAll
+                          ? 'NEAR YOUR LOCATION'
+                          : 'EXPLORE BARBER SHOPS',
                       style: const TextStyle(
                         color: AppColors.primary,
                         fontSize: 12,
@@ -497,6 +562,9 @@ class _CustomerDiscoverScreenState
             ],
           ),
           const SizedBox(height: 16),
+          // Show the location status and let the customer refresh it.
+          locationPanel(),
+          const SizedBox(height: 12),
           // Search bar
           searchRow(),
           const SizedBox(height: 16),
@@ -508,9 +576,9 @@ class _CustomerDiscoverScreenState
             mainAxisAlignment:
             MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Nearby shops',
-                style: TextStyle(
+              Text(
+                currentLocation != null && !browseAll ? 'Nearby shops' : 'Available shops',
+                style: const TextStyle(
                   color: AppColors.text,
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -556,7 +624,62 @@ class _CustomerDiscoverScreenState
             const SizedBox(height: 8),
           ],
           // Shops
-          shopList(results),
+          if (context.watch<ShopViewModel>().loading)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (context.watch<ShopViewModel>().error != null)
+            Center(child: Column(children: [
+              const Text('Could not load shops. Please try again.'),
+              TextButton(onPressed: () => context.read<ShopViewModel>().loadShops(),
+                  child: const Text('Retry')),
+            ]))
+          else
+            shopList(results),
+        ],
+      ),
+    );
+  }
+
+  // A small location card keeps the permission controls out of the search bar.
+  Widget locationPanel() {
+    final hasLocation = currentLocation != null;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.muted,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.my_location_rounded, color: AppColors.primary),
+            const SizedBox(width: 10),
+            Expanded(child: Text(locating ? 'Finding your location…'
+                : hasLocation ? 'Current location' : 'Location not available',
+                style: const TextStyle(fontWeight: FontWeight.w600))),
+            if (locating)
+              const SizedBox(width: 20, height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+            else
+              IconButton(tooltip: 'Refresh location', onPressed: locateCustomer,
+                  icon: const Icon(Icons.refresh_rounded, color: AppColors.primary)),
+          ]),
+          if (hasLocation)
+            Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Text(browseAll ? 'All published shops'
+                  : 'Within ${nearbyRadiusKm.toInt()} km of you',
+                  style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+              TextButton(onPressed: () => setState(() => browseAll = !browseAll),
+                  child: Text(browseAll ? 'Nearby only' : 'Show all shops')),
+            ])
+          else if (locationMessage != null) ...[
+            Text(locationMessage!, style: const TextStyle(fontSize: 12,
+                color: AppColors.secondary)),
+            TextButton(onPressed: openLocationSettings, child: const Text('Location settings')),
+          ],
         ],
       ),
     );
@@ -750,11 +873,20 @@ class _CustomerDiscoverScreenState
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Try a different search or change your filters.',
+              Text(
+                publishedShops.isEmpty
+                    ? 'No barber shops have published a location yet.'
+                    : shops.isEmpty && currentLocation != null && !browseAll
+                    ? 'No published shops within ${nearbyRadiusKm.toInt()} km of you.'
+                    : 'Try a different search or change your filters.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppColors.secondary),
+                style: const TextStyle(fontSize: 13, color: AppColors.secondary),
               ),
+              if (publishedShops.isNotEmpty && shops.isEmpty && !browseAll && currentLocation != null)
+                TextButton(onPressed: () => setState(() => browseAll = true),
+                    child: const Text('Show all shops')),
+              TextButton(onPressed: () => context.read<ShopViewModel>().loadShops(),
+                  child: const Text('Refresh shops')),
               if (filters.activeCount > 0 || searchController.text.trim().isNotEmpty)
                 TextButton(
                   onPressed: () {
@@ -777,6 +909,7 @@ class _CustomerDiscoverScreenState
         for (final shop in filtered)
           ShopCard(
             shop: shop,
+            distanceLabel: shopDistanceLabel(currentLocation, shop),
             onTap: () {
               openShopDetails(shop);
             },
@@ -787,49 +920,4 @@ class _CustomerDiscoverScreenState
       ],
     );
   }
-}
-
-// Temporary Shop Data
-
-List<ShopModel> demoShops() {
-  return [
-    ShopModel(
-      placeId: '1',
-      name: 'North & Co.',
-      address: 'Camden High Street',
-      latitude: 51.5392,
-      longitude: -0.1426,
-      imageUrl: AppImages.placeholder,
-      rating: 4.9,
-      reviewCount: 128,
-      startingPrice: 18,
-      crowdLevel: 'Quiet',
-      nextSlot: '10:30 next',
-    ),
-
-    ShopModel(
-      placeId: '2',
-      name: 'The Good Chair',
-      address: 'Kentish Town',
-      latitude: 51.5502,
-      longitude: -0.1405,
-      imageUrl: AppImages.placeholder,
-      rating: 4.8,
-      reviewCount: 94,
-      startingPrice: 16,
-      crowdLevel: 'Quiet',
-      nextSlot: '11:15 next',
-    ),
-
-    ShopModel(
-      placeId: '3',
-      name: 'Rook Barbering',
-      address: 'Mornington Crescent',
-      latitude: 51.5342,
-      longitude: -0.1387,
-      imageUrl: AppImages.placeholder,
-      rating: 4.7,
-      reviewCount: 76,
-    ),
-  ];
 }
