@@ -9,6 +9,7 @@ import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
 import '../widgets/map_shop_preview.dart';
 import '../widgets/customer_map_search_sheet.dart';
+import '../widgets/customer_map_directions_sheet.dart';
 import '../widgets/shop_model.dart';
 
 class CustomerMapScreen extends StatefulWidget {
@@ -259,10 +260,17 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     }
   }
 
-  // Keep the same map position when switching between the two views.
+  // Capture the current area before opening the list, even if the map
+  // is still waiting for the automatic area update.
   void toggleView() {
+    if (!showList && mapReady) {
+      final camera = mapController.camera;
+      if (camera.nonRotatedSize.width > 0 &&
+          camera.nonRotatedSize.height > 0) {
+        visibleArea = camera.visibleBounds;
+      }
+    }
     setState(() => showList = !showList);
-    updateArea();
   }
 
   void showMessage(String message) {
@@ -279,30 +287,41 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     }
   }
 
-  // Directions still use the existing callback or the Google Maps link.
+  // Let Google Maps calculate the route using the saved shop location.
   Future<void> directions(ShopModel shop) async {
+    if (!hasLocation(shop)) {
+      showMessage('This shop has not added its location yet.');
+      return;
+    }
+
+    // Keep the optional callback for future integration with another screen.
     if (widget.onDirections != null) {
       widget.onDirections!(shop);
       return;
     }
-    if (widget.isDemo) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Sample shop location'),
-          content: Text('${shop.address}\n\nThis is sample data, not a verified barber shop.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-            TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Open Maps')),
-          ],
-        ),
-      );
-      if (!mounted || confirmed != true) return;
-    }
-    await openLink(Uri.https('www.google.com', '/maps/dir/', {
+
+    // Choose a travel mode in a rounded sheet instead of an alert dialog.
+    final mode = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x22000000),
+      builder: (_) => CustomerMapDirectionsSheet(
+        shop: shop,
+        isDemo: widget.isDemo,
+      ),
+    );
+    if (!mounted || mode == null) return;
+
+    // Maps can use the customer's current location or ask for a start point.
+    // This is a normal HTTPS link, so no Maps API key is needed.
+    final url = Uri.https('www.google.com', '/maps/dir/', {
       'api': '1',
       'destination': '${shop.latitude},${shop.longitude}',
-    }), 'Could not open Google Maps.');
+      'travelmode': mode,
+    });
+    await openLink(url, 'Could not open directions. Please try again.');
   }
 
   // The view switch lives inside the search bar to keep the map clear.
@@ -341,7 +360,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
           ),
           Container(width: 1, height: 24, color: AppColors.border),
           IconButton(
-            tooltip: showList ? 'Show map' : 'Show shops in this area',
+            tooltip: showList ? 'Switch to map view' : 'Switch to list view',
             onPressed: toggleView,
             icon: Icon(showList ? Icons.map_outlined : Icons.format_list_bulleted_rounded,
                 color: AppColors.primary),
@@ -381,6 +400,8 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       onBook: () => widget.onBook(shop),
       onDirections: () => directions(shop),
       onClose: canClose ? closePreview : null,
+      // Only list cards need a shortcut back to their marker.
+      onViewMap: canClose ? null : () => selectShop(shop, zoom: 15),
     );
   }
 
@@ -530,27 +551,67 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     });
   }
 
-  // The list now follows the map area and keeps the US13 preview widget.
+  // Both views use the same search and area, not a separate shop list.
   Widget listView() {
     final shops = visibleShops;
-    return Column(children: [
-      Padding(padding: const EdgeInsets.all(12), child: searchBar()),
-      Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(children: [
-          Expanded(child: Text('${shops.length} shops in this area', style: const TextStyle(fontWeight: FontWeight.w600))),
-          if (matchingShops.isNotEmpty)
-            TextButton(onPressed: () {
-              setState(() => showList = false);
-              centerMap();
-            }, child: const Text('Show all on map')),
-        ]),
-      ),
-      Expanded(child: ListView(padding: const EdgeInsets.all(12), children: [
-        if (shops.isEmpty) emptyMessage(),
-        for (final shop in shops)
-          Padding(padding: const EdgeInsets.only(bottom: 12), child: preview(shop)),
-      ])),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(padding: const EdgeInsets.all(12), child: searchBar()),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${shops.length} ${shops.length == 1 ? 'shop' : 'shops'} in this area',
+                style: const TextStyle(
+                  color: AppColors.text,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                shops.isEmpty
+                    ? 'Try a different map area or search.'
+                    : 'Tap a pin to view that shop on the map.',
+                style: const TextStyle(color: AppColors.secondary, fontSize: 13),
+              ),
+              if (widget.isDemo)
+                const Text('Sample shops',
+                    style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+            ],
+          ),
+        ),
+        // Keep the list scrollable on small screens and reuse the US13 card.
+        Expanded(
+          child: ListView.builder(
+            key: const PageStorageKey('customer-map-shop-list'),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            itemCount: shops.isEmpty ? 1 : shops.length,
+            itemBuilder: (context, index) {
+              if (shops.isEmpty) {
+                return Column(
+                  children: [
+                    emptyMessage(),
+                    TextButton.icon(
+                      onPressed: toggleView,
+                      icon: const Icon(Icons.map_outlined),
+                      label: const Text('Return to map'),
+                    ),
+                  ],
+                );
+              }
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: preview(shops[index]),
+              );
+            },
+          ),
+        ),
+      ],
+    );
   }
 
   @override

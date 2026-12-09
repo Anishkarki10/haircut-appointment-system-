@@ -13,6 +13,7 @@ class MapShopPreview extends StatelessWidget {
     required this.onBook,
     required this.onDirections,
     this.onClose,
+    this.onViewMap,
     this.isDemo = false,
   });
 
@@ -20,6 +21,7 @@ class MapShopPreview extends StatelessWidget {
   final VoidCallback onBook;
   final VoidCallback onDirections;
   final VoidCallback? onClose;
+  final VoidCallback? onViewMap;
   final bool isDemo;
 
   // Keep the sample prices separate from the real Nepalese prices.
@@ -138,6 +140,13 @@ class MapShopPreview extends StatelessWidget {
             tooltip: 'Close shop preview',
             onPressed: onClose,
             icon: const Icon(Icons.close_rounded, color: AppColors.secondary),
+          )
+        // A list card can take the customer straight to its map marker.
+        else if (onViewMap != null)
+          IconButton(
+            tooltip: 'View this shop on map',
+            onPressed: onViewMap,
+            icon: const Icon(Icons.location_on_outlined, color: AppColors.primary),
           ),
       ],
     );
