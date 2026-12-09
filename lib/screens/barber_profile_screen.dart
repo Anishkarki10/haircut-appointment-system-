@@ -3,12 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
 import '../model/user_model.dart';
+import '../viewmodel/shop_view_model.dart';
 import '../viewmodel/user_view_model.dart';
 import '../widgets/app_message.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
 import 'barber_edit_profile_screen.dart';
+import 'barber_shop_location_screen.dart';
 
 class BarberProfileScreen extends StatefulWidget {
   const BarberProfileScreen({super.key, this.onLogout});
@@ -36,7 +38,10 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
 
   String get _title => profile.title.isEmpty ? 'Barber' : profile.title;
 
-  // How complete the public profile is: name, title, about, specialties, photo.
+  bool get _onMap => context.watch<ShopViewModel>().myShop != null;
+
+  // How complete the public profile is: name, title, about, specialties,
+  // photo and shop location.
   double get _healthScore {
     final done = [
       profile.name.isNotEmpty,
@@ -44,8 +49,26 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       profile.about.isNotEmpty,
       _tags.isNotEmpty,
       profile.profilePhoto != null,
+      _onMap,
     ].where((v) => v).length;
-    return done / 5;
+    return done / 6;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Find out whether this barber is already on the customer map.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final id = context.read<UserViewModel>().users?.id;
+      if (id != null && mounted) context.read<ShopViewModel>().loadMyShop(id);
+    });
+  }
+
+  Future<void> _openLocation() async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => BarberShopLocationScreen(barber: profile)),
+    );
+    if (saved == true && mounted) showBarberToast(context, 'Your shop is on the map');
   }
 
   String get _initials {
@@ -59,7 +82,12 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => BarberEditProfileScreen(profile: profile)),
     );
-    if (saved == true && mounted) showBarberToast(context, 'Profile updated');
+    if (saved == true && mounted) {
+      showBarberToast(context, 'Profile updated');
+      // Keep the public map listing in step with the profile.
+      final updated = context.read<UserViewModel>().users;
+      if (updated != null) context.read<ShopViewModel>().syncProfile(updated);
+    }
   }
 
   Future<void> _toggleAccepting() async {
@@ -69,7 +97,14 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       profile.id,
       profile.copyWith(acceptingClients: !profile.acceptingClients),
     );
-    if (!ok && mounted) showBarberToast(context, AppMessage.friendlyError(vm.error));
+    if (!mounted) return;
+    if (!ok) {
+      showBarberToast(context, AppMessage.friendlyError(vm.error));
+      return;
+    }
+    // Not accepting clients hides the shop from the customer map.
+    final updated = vm.users;
+    if (updated != null) context.read<ShopViewModel>().syncProfile(updated);
   }
 
   Future<void> _logout() async {
@@ -400,6 +435,19 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                   _stats(),
                   _about(),
                   _profileHealth(),
+                  _card(
+                    padding: const EdgeInsets.all(14),
+                    child: _actionRow(
+                      icon: Icons.location_on_outlined,
+                      iconColor: BarberColors.green,
+                      iconBackground: BarberColors.mint,
+                      title: _onMap ? 'Shop location' : 'Add your shop to the map',
+                      subtitle: _onMap
+                          ? context.watch<ShopViewModel>().myShop!.address
+                          : 'Customers can only find you once your pin is set.',
+                      onTap: _openLocation,
+                    ),
+                  ),
                   _card(
                     padding: const EdgeInsets.all(14),
                     child: _actionRow(
