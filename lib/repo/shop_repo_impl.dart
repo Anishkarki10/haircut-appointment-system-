@@ -12,15 +12,15 @@ class ShopRepoImpl implements ShopRepo {
   late final CollectionReference<Map<String, dynamic>> collection = db.collection('shops');
 
   Map<String, dynamic> _profileFields(UserModel barber) => {
-        'barberId': barber.id,
-        'barberName': barber.name,
-        'shopName': barber.shopName,
-        'title': barber.title,
-        'specialties': barber.specialties,
-        'acceptingClients': barber.acceptingClients,
-        'services': barber.services,
-        'startingPrice': startingPriceFor(barber.services),
-      };
+    'barberId': barber.id,
+    'barberName': barber.name,
+    'shopName': barber.shopName,
+    'title': barber.title,
+    'specialties': barber.specialties,
+    'acceptingClients': barber.acceptingClients,
+    'services': barber.services,
+    'startingPrice': startingPriceFor(barber.services),
+  };
 
   @override
   Future<List<ShopModel>> getShops() async {
@@ -53,7 +53,7 @@ class ShopRepoImpl implements ShopRepo {
       'address': address.trim(),
       'latitude': latitude,
       'longitude': longitude,
-    });
+    }, SetOptions(merge: true)); // Keep any photo already uploaded.
   }
 
   @override

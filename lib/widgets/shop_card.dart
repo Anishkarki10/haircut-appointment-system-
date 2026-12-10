@@ -1,7 +1,7 @@
 // One card for each shop in the discover list.
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
-import '../constants/service_catalog.dart';
+import 'shop_photo.dart';
 import 'shop_model.dart';
 
 class ShopCard extends StatelessWidget {
@@ -18,44 +18,9 @@ class ShopCard extends StatelessWidget {
   final VoidCallback onFavouriteTap;
   final String? distanceLabel;
 
-  Widget imagePlaceholder() {
-    return Container(
-      width: 110,
-      height: 140,
-      color: AppColors.muted,
-      child: const Icon(
-        Icons.content_cut,
-        color: AppColors.secondary,
-      ),
-    );
-  }
-
+  // Use the same uploaded photo as the map preview.
   Widget shopImage() {
-    if (shop.imageUrl.isEmpty) {
-      return imagePlaceholder();
-    }
-
-    if (shop.imageUrl.startsWith('http')) {
-      return Image.network(
-        shop.imageUrl,
-        width: 110,
-        height: 140,
-        fit: BoxFit.cover,
-        errorBuilder: (_, error, stack) {
-          return imagePlaceholder();
-        },
-      );
-    }
-
-    return Image.asset(
-      shop.imageUrl,
-      width: 110,
-      height: 140,
-      fit: BoxFit.cover,
-      errorBuilder: (_, error, stack) {
-        return imagePlaceholder();
-      },
-    );
+    return SizedBox(width: 110, height: 140, child: ShopPhoto(shop: shop));
   }
 
   @override
@@ -144,9 +109,7 @@ class ShopCard extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          shop.startingPrice == null
-                              ? 'Price not listed'
-                              : 'From ${formatRupees(shop.startingPrice!)}',
+                          shop.priceLabel,
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,

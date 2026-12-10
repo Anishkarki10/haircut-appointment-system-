@@ -243,13 +243,17 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     ];
     for (final shop in shops) {
       final active = shop.placeId == selected?.placeId;
-      final price = shop.startingPrice;
+      // Label the marker so customers know which price they are seeing.
+      final price = widget.isDemo ? shop.startingPrice : shop.displayPrice;
       final label = price == null
           ? 'Shop'
-          : widget.isDemo ? '£$price' : formatRupees(price);
+          : widget.isDemo ? '£$price'
+          : shop.haircutPrice != null
+          ? 'Cut ${formatRupees(price)}'
+          : 'From ${formatRupees(price)}';
       items.add(Marker(
         point: position(shop),
-        width: 110,
+        width: 142,
         height: 48,
         child: Center(
           child: GestureDetector(
