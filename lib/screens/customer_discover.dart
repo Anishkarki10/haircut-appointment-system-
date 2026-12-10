@@ -417,6 +417,9 @@ class _CustomerDiscoverScreenState
       );
     }
 
+    // Only the map needs to extend behind the top system bar.
+    final isMapPage = selectedIndex == 1 && !isEditingProfile;
+
     final pages = [
       // Discover
       Builder(
@@ -474,12 +477,14 @@ class _CustomerDiscoverScreenState
           onTap: changeTab,
         ),
         body: SafeArea(
+          // Let the map fill the top area. Other tabs keep their header.
+          top: !isMapPage,
           // Floating navbar handles the bottom safe area
           bottom: isEditingProfile,
           child: Column(
             children: [
-              // Shared logo-only top navbar
-              const CustomAppBar(),
+              // Keep the logo on every tab except the map.
+              if (!isMapPage) const CustomAppBar(),
               // Current page
               Expanded(
                 child: isEditingProfile

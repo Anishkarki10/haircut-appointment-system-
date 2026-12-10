@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -135,7 +136,14 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     if (shops.length < 2 || height < 150) return null;
     return CameraFit.coordinates(
       coordinates: [for (final shop in shops) position(shop)],
-      padding: EdgeInsets.fromLTRB(32, height >= 280 ? 116 : 20, 32, 32),
+      padding: EdgeInsets.fromLTRB(
+        32,
+        height >= 280 + MediaQuery.paddingOf(context).top
+            ? 116 + MediaQuery.paddingOf(context).top
+            : 20,
+        32,
+        32,
+      ),
       maxZoom: 15,
     );
   }
@@ -243,32 +251,86 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     ];
     for (final shop in shops) {
       final active = shop.placeId == selected?.placeId;
-      // Label the marker so customers know which price they are seeing.
-      final price = widget.isDemo ? shop.startingPrice : shop.displayPrice;
+      // Show the cheapest offered service, not the average or haircut price.
+      final price = widget.isDemo
+          ? shop.startingPrice
+          : startingPriceFor(shop.services);
       final label = price == null
-          ? 'Shop'
-          : widget.isDemo ? '£$price'
-          : shop.haircutPrice != null
-          ? 'Cut ${formatRupees(price)}'
+          ? 'Price not listed'
+          : widget.isDemo
+          ? 'From £$price'
           : 'From ${formatRupees(price)}';
       items.add(Marker(
         point: position(shop),
-        width: 142,
-        height: 48,
-        child: Center(
-          child: GestureDetector(
-            onTap: () => selectShop(shop),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: active ? AppColors.primary : AppColors.text,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: Colors.white, width: 2),
-                boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 6)],
+        width: 118,
+        height: 68,
+        // Keep the pin above its real location, with the tip at the shop.
+        alignment: Alignment.topCenter,
+        child: GestureDetector(
+          onTap: () => selectShop(shop),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomCenter,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    constraints: const BoxConstraints(maxWidth: 118),
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(
+                        color: active ? const Color(0xFFB3261E) : const Color(0xFFE0E0E0),
+                      ),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x20000000), blurRadius: 3),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          shop.name.trim().isEmpty ? 'Barber shop' : shop.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppColors.text,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 11,
+                            height: 1.15,
+                          ),
+                        ),
+                        Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xFF555555),
+                            fontWeight: FontWeight.w500,
+                            fontSize: 10,
+                            height: 1.15,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // A slightly darker red shows which shop is selected.
+                  Icon(
+                    Icons.location_on,
+                    size: 28,
+                    color: active ? const Color(0xFFB3261E) : const Color(0xFFEA4335),
+                    shadows: const [
+                      Shadow(color: Colors.white, blurRadius: 2),
+                      Shadow(color: Color(0x33000000), blurRadius: 3),
+                    ],
+                  ),
+                ],
               ),
-              child: Text(label, style: const TextStyle(
-                color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13,
-              )),
             ),
           ),
         ),
@@ -520,7 +582,9 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   Widget mapCanvas() {
     return LayoutBuilder(builder: (context, constraints) {
       final shops = matchingShops;
-      final compact = constraints.maxHeight < 280;
+      // The map can sit behind the status bar, but its controls cannot.
+      final topInset = MediaQuery.paddingOf(context).top;
+      final compact = constraints.maxHeight - topInset < 280;
       final map = Stack(
         children: [
           Positioned.fill(
@@ -563,7 +627,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
             ),
           ),
           if (!compact)
-            Positioned(top: 12, left: 14, right: 14,
+            Positioned(top: topInset + 12, left: 14, right: 14,
               child: Column(children: [searchBar(), const SizedBox(height: 8), areaLabel()]),
             ),
           // The location button refreshes GPS and moves the map to the blue dot.
@@ -623,7 +687,11 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       );
       // On a short screen, put the controls above the map to leave room for pins.
       return Column(children: [
-        compact ? Column(children: [searchBar(), areaLabel()]) : const SizedBox.shrink(),
+        if (compact)
+          Padding(
+            padding: EdgeInsets.only(top: topInset),
+            child: Column(children: [searchBar(), areaLabel()]),
+          ),
         Expanded(child: map),
       ]);
     });
@@ -662,7 +730,13 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(padding: const EdgeInsets.all(12), child: searchBar()),
+        // Keep the list search bar below the system status bar too.
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            12, MediaQuery.paddingOf(context).top + 12, 12, 12,
+          ),
+          child: searchBar(),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
           child: Column(
@@ -721,14 +795,22 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Discover already supplies the logo and floating navigation bar.
-    // Leave room for that bar and keep the map alive while viewing the list.
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-      child: IndexedStack(
-        index: showList ? 1 : 0,
-        sizing: StackFit.expand,
-        children: [mapView(), listView()],
+    // Use a transparent status bar with readable dark icons over the map.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemStatusBarContrastEnforced: false,
+      ),
+      // Keep the existing glass navbar and leave room for the shop preview.
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: IndexedStack(
+          index: showList ? 1 : 0,
+          sizing: StackFit.expand,
+          children: [mapView(), listView()],
+        ),
       ),
     );
   }
