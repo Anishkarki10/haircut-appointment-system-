@@ -1,1 +1,25 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"kapaltime","appId":"1:865034163386:android:bd2f4ef3918ca3f0b61e83","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"kapaltime","configurations":{"android":"1:865034163386:android:bd2f4ef3918ca3f0b61e83","ios":"1:865034163386:ios:5982d964720ce85eb61e83"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "kapaltime",
+          "appId": "1:865034163386:android:bd2f4ef3918ca3f0b61e83",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "kapaltime",
+          "configurations": {
+            "android": "1:865034163386:android:bd2f4ef3918ca3f0b61e83",
+            "ios": "1:865034163386:ios:5982d964720ce85eb61e83"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}

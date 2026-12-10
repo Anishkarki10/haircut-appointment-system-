@@ -69,6 +69,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // by signing out only AFTER the ViewModel has saved the user document.
   Future<void> finishRegistration(UserViewModel userViewModel) async {
     final verificationSent = userViewModel.verificationSent;
+    final wasBarber = isBarber;
     final signedOut = await userViewModel.signOut();
     if (!mounted) return;
 
@@ -100,6 +101,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       title: verificationSent ? 'Verification email sent' : 'Verification email not sent',
       message: verificationSent
           ? 'Check your inbox or spam folder to complete registration. Verify your email before logging in.'
+              '${wasBarber ? ' An admin will also review your shop before you can log in.' : ''}'
           : 'Your details are saved, but email verification is pending. Go to Login, enter your credentials and use Resend verification.',
       type: verificationSent ? MessageType.success : MessageType.error,
     );
