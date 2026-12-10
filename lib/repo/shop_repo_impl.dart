@@ -44,9 +44,13 @@ class ShopRepoImpl implements ShopRepo {
     required double longitude,
   }) async {
     if (!barber.isBarber) throw Exception('permission-denied');
+    // Never publish a missing or placeholder location. Coordinates are stored
+    // exactly as picked (no rounding) so the customer pin is precise.
+    if (!isValidShopPoint(latitude, longitude)) throw Exception('invalid-shop-location');
+    if (address.trim().isEmpty) throw Exception('invalid-shop-address');
     await collection.doc(barber.id).set({
       ..._profileFields(barber),
-      'address': address,
+      'address': address.trim(),
       'latitude': latitude,
       'longitude': longitude,
     });
@@ -57,6 +61,11 @@ class ShopRepoImpl implements ShopRepo {
     if (!barber.isBarber) return;
     final doc = await collection.doc(barber.id).get();
     if (!doc.exists) return; // Not on the map yet.
+    // update() only touches the profile fields, so the saved address and
+    // coordinates are kept.
     await collection.doc(barber.id).update(_profileFields(barber));
   }
+
+  @override
+  Future<void> deleteMyShop(String barberId) => collection.doc(barberId).delete();
 }

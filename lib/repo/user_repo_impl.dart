@@ -215,6 +215,37 @@ class UserRepoImpl implements UserRepo {
     return allUsers;
   }
 
+  // An admin either has the 'admin' claim or a doc in the admins collection.
+  @override
+  Future<bool> isAdmin(String id) async {
+    final user = getCurrentUser(id);
+    final token = await user.getIdTokenResult(true);
+    if (token.claims?['admin'] == true) return true;
+    final doc = await db.collection('admins').doc(id).get(
+        const GetOptions(source: Source.server)
+    );
+    return doc.exists;
+  }
+
+  // Barbers who signed up and are still waiting for a decision.
+  @override
+  Future<List<UserModel>> getPendingBarbers() async {
+    final data = await collection
+        .where('role', isEqualTo: 'barber')
+        .where('approvalStatus', isEqualTo: UserModel.pendingStatus)
+        .get(const GetOptions(source: Source.server));
+    return [for (final doc in data.docs) UserModel.fromMap(doc.data())];
+  }
+
+  // Only the status changes, the rest of the barber's profile stays as it is.
+  @override
+  Future<void> setApprovalStatus(String id, String status) async {
+    if (status != UserModel.approvedStatus && status != UserModel.rejectedStatus) {
+      throw Exception('invalid-approval-status');
+    }
+    await collection.doc(id).update({'approvalStatus': status});
+  }
+
   // Confirm the current password before account changes.
   Future<User> verifyPassword(String id, String password) async {
     final user = getCurrentUser(id);

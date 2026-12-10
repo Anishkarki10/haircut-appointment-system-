@@ -1,17 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
 import '../model/user_model.dart';
+import '../repo/shop_repo.dart';
 import '../viewmodel/shop_view_model.dart';
+import '../viewmodel/user_view_model.dart';
 import '../widgets/app_message.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/barber_top_bar.dart';
 
-/// Barber: put the shop on the customer map. Tap the map to place the pin,
-/// confirm the address and save. Pops `true` when saved.
+/// Barber: put the shop on the customer map.
+///
+/// The barber places the pin by tapping the map, or starts from their
+/// device's GPS reading and then corrects it. Nothing is published until the
+/// barber confirms the pin and address on a preview. Pops `true` when saved.
 class BarberShopLocationScreen extends StatefulWidget {
   const BarberShopLocationScreen({super.key, required this.barber});
   final UserModel barber;
@@ -20,22 +28,43 @@ class BarberShopLocationScreen extends StatefulWidget {
   State<BarberShopLocationScreen> createState() => _BarberShopLocationScreenState();
 }
 
+/// One GPS reading of where the phone is (not necessarily the shop).
+class _DeviceFix {
+  const _DeviceFix(this.point, this.accuracyMeters, {this.reduced = false, this.lastKnown = false});
+  final LatLng point;
+  final double accuracyMeters; // radius of the 68% confidence circle
+  final bool reduced; // the user only allowed "approximate" location
+  final bool lastKnown; // an older cached reading, used after a timeout
+}
+
 class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
+  // Only where the map opens when there is no pin yet. Never saved.
   static const _kathmandu = LatLng(27.7172, 85.3240);
+  // Readings worse than this are treated as approximate.
+  static const _goodAccuracyMeters = 30.0;
+  static const _osmTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  static const _userAgent = 'kapaltime.haircut_appointment_booking_system';
 
   final mapController = MapController();
   late final address = TextEditingController(text: widget.barber.address);
-  LatLng? pin;
-  bool saving = false;
+
+  LatLng? pin; // the shop pin the barber chose
+  LatLng? savedPin; // what is published now, to spot unsaved changes
+  _DeviceFix? device; // last GPS reading, shown as a blue dot and circle
+  bool locating = false;
+  bool loadingSaved = false;
+  bool tileError = false;
 
   @override
   void initState() {
     super.initState();
-    // Start from the published pin, if the barber already has one.
-    final shop = context.read<ShopViewModel>().myShop;
-    if (shop != null) {
-      pin = LatLng(shop.latitude, shop.longitude);
-      if (shop.address.isNotEmpty) address.text = shop.address;
+    final shops = context.read<ShopViewModel>();
+    if (shops.myShopLoaded) {
+      _useSaved(shops);
+    } else {
+      // Opened before the listing was read: fetch it so an existing pin shows.
+      loadingSaved = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadSaved());
     }
   }
 
@@ -46,28 +75,177 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
     super.dispose();
   }
 
-  Future<void> _save() async {
+  // Start from the published pin and address, if the barber has one.
+  void _useSaved(ShopViewModel shops) {
+    final shop = shops.myShop;
+    if (shop == null || !isValidShopPoint(shop.latitude, shop.longitude)) return;
+    savedPin = LatLng(shop.latitude, shop.longitude);
+    pin ??= savedPin;
+    if (shop.address.isNotEmpty) address.text = shop.address;
+  }
+
+  Future<void> _loadSaved() async {
+    final shops = context.read<ShopViewModel>();
+    await shops.loadMyShop(widget.barber.id);
+    if (!mounted) return;
+    final hadPin = pin != null;
+    setState(() {
+      loadingSaved = false;
+      _useSaved(shops);
+    });
+    if (!hadPin && pin != null) _moveTo(pin!, 17);
+    if (shops.error != null) {
+      showBarberToast(context, 'Could not load your saved location. ${AppMessage.friendlyError(shops.error)}');
+    }
+  }
+
+  void _moveTo(LatLng point, [double? zoom]) {
+    try {
+      mapController.move(point, zoom ?? mapController.camera.zoom);
+    } catch (_) {
+      // The map is not on screen yet; it opens at the right place anyway.
+    }
+  }
+
+  void _zoom(double by) {
+    try {
+      final camera = mapController.camera;
+      mapController.move(camera.center, (camera.zoom + by).clamp(3.0, 19.0));
+    } catch (_) {}
+  }
+
+  // ---- Device location -------------------------------------------------
+
+  /// Ask for foreground location only, then read the phone's position.
+  /// The result only *suggests* a pin; the barber still checks and confirms it.
+  Future<void> _useMyLocation() async {
+    if (locating) return;
+    setState(() => locating = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        _locationProblem('Location is turned off on this device.',
+            action: 'Settings', onAction: Geolocator.openLocationSettings);
+        return;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.deniedForever) {
+        _locationProblem('Location permission is blocked for KapalTime.',
+            action: 'App settings', onAction: Geolocator.openAppSettings);
+        return;
+      }
+      if (permission != LocationPermission.whileInUse && permission != LocationPermission.always) {
+        _locationProblem('Location permission was not given. You can still tap the map to place your pin.');
+        return;
+      }
+
+      final reduced = await Geolocator.getLocationAccuracy() == LocationAccuracyStatus.reduced;
+      _DeviceFix fix;
+      try {
+        final p = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.best,
+            timeLimit: Duration(seconds: 20),
+          ),
+        );
+        fix = _DeviceFix(LatLng(p.latitude, p.longitude), p.accuracy, reduced: reduced);
+      } on TimeoutException {
+        // No fresh fix in time (often indoors): fall back to the last reading.
+        final last = await Geolocator.getLastKnownPosition();
+        if (last == null) {
+          _locationProblem('Could not get a GPS reading. Move near a window or tap the map instead.');
+          return;
+        }
+        fix = _DeviceFix(LatLng(last.latitude, last.longitude), last.accuracy,
+            reduced: reduced, lastKnown: true);
+      }
+      if (!mounted) return;
+      if (!isValidShopPoint(fix.point.latitude, fix.point.longitude)) {
+        _locationProblem('The device returned an invalid location. Tap the map to place your pin.');
+        return;
+      }
+      setState(() {
+        device = fix;
+        pin = fix.point; // a suggestion only — saving still needs confirmation
+      });
+      // Zoom in close so the barber can check the pin against the street.
+      _moveTo(fix.point, _isApproximate(fix) ? 16 : 18);
+    } on LocationServiceDisabledException {
+      _locationProblem('Location is turned off on this device.',
+          action: 'Settings', onAction: Geolocator.openLocationSettings);
+    } on PermissionDeniedException {
+      _locationProblem('Location permission was not given. You can still tap the map to place your pin.');
+    } catch (_) {
+      _locationProblem('Could not read your location. Tap the map to place your pin instead.');
+    } finally {
+      if (mounted) setState(() => locating = false);
+    }
+  }
+
+  bool _isApproximate(_DeviceFix fix) =>
+      fix.reduced || fix.lastKnown || fix.accuracyMeters > _goodAccuracyMeters;
+
+  void _locationProblem(String message, {String? action, Future<bool> Function()? onAction}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: BarberColors.ink,
+        content: Text(message, style: barberText(13, color: Colors.white)),
+        action: action == null
+            ? null
+            : SnackBarAction(label: action, textColor: BarberColors.mint, onPressed: () => onAction?.call()),
+      ));
+  }
+
+  // ---- Saving -----------------------------------------------------------
+
+  Future<void> _review() async {
     FocusScope.of(context).unfocus();
     final point = pin;
     final text = address.text.trim();
     if (point == null) {
-      showBarberToast(context, 'Tap the map to place your shop pin');
+      showBarberToast(context, 'Tap the map on your shop to place the pin');
       return;
     }
-    if (text.isEmpty || text.length > 500) {
-      showBarberToast(context, 'Enter your shop address');
+    if (!isValidShopPoint(point.latitude, point.longitude)) {
+      showBarberToast(context, 'That pin is not a valid location. Place it again.');
+      return;
+    }
+    if (text.length < 5 || text.length > 500) {
+      showBarberToast(context, 'Enter your full shop address');
       return;
     }
     if (widget.barber.shopName.trim().isEmpty) {
       showBarberToast(context, 'Your account has no shop name');
       return;
     }
+    final fix = device;
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _ConfirmSheet(
+        shopName: widget.barber.shopName,
+        address: text,
+        point: point,
+        gpsWarning: fix != null && point == fix.point && _isApproximate(fix),
+      ),
+    );
+    if (confirmed == true && mounted) await _save(point, text);
+  }
+
+  Future<void> _save(LatLng point, String text) async {
     final vm = context.read<ShopViewModel>();
-    setState(() => saving = true);
-    final ok = await vm.saveMyShop(widget.barber,
+    // Publish with the latest profile (services, accepting clients, ...).
+    final barber = context.read<UserViewModel>().users ?? widget.barber;
+    // Coordinates are passed exactly as picked; nothing is rounded.
+    final ok = await vm.saveMyShop(barber,
         address: text, latitude: point.latitude, longitude: point.longitude);
     if (!mounted) return;
-    setState(() => saving = false);
     if (ok) {
       Navigator.pop(context, true);
     } else {
@@ -75,8 +253,202 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
     }
   }
 
+  Future<void> _remove() async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Remove your shop from the map?', style: barberText(17, weight: FontWeight.w800)),
+        content: Text('Customers will no longer find your shop. You can add it again at any time.',
+            style: barberText(14, color: BarberColors.muted, height: 1.4)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Remove', style: barberText(14, weight: FontWeight.w800, color: BarberColors.red)),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    final vm = context.read<ShopViewModel>();
+    final ok = await vm.deleteMyShop(widget.barber.id);
+    if (!mounted) return;
+    if (ok) {
+      showBarberToast(context, 'Your shop was removed from the map');
+      Navigator.pop(context);
+    } else {
+      showBarberToast(context, AppMessage.friendlyError(vm.error));
+    }
+  }
+
+  // ---- UI ---------------------------------------------------------------
+
+  Widget _mapButton(IconData icon, String tooltip, VoidCallback onTap) {
+    return Material(
+      color: Colors.white,
+      shape: const CircleBorder(side: BorderSide(color: BarberColors.line)),
+      child: IconButton(
+        tooltip: tooltip,
+        visualDensity: VisualDensity.compact,
+        icon: Icon(icon, size: 20, color: BarberColors.ink),
+        onPressed: onTap,
+      ),
+    );
+  }
+
+  Widget _map() {
+    final fix = device;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: SizedBox(
+        height: 340,
+        child: Stack(
+          children: [
+            FlutterMap(
+              mapController: mapController,
+              options: MapOptions(
+                initialCenter: pin ?? _kathmandu,
+                initialZoom: pin == null ? 13 : 17,
+                minZoom: 3,
+                maxZoom: 19,
+                backgroundColor: const Color(0xFFEAF0E9),
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                ),
+                // Tap (or long-press) exactly where the shop is to move the pin.
+                onTap: (_, point) => setState(() => pin = point),
+                onLongPress: (_, point) => setState(() => pin = point),
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: _osmTiles,
+                  userAgentPackageName: _userAgent,
+                  maxNativeZoom: 19,
+                  errorTileCallback: (_, _, _) {
+                    if (!tileError && mounted) setState(() => tileError = true);
+                  },
+                ),
+                // How far off the GPS reading may be.
+                if (fix != null)
+                  CircleLayer(circles: [
+                    CircleMarker(
+                      point: fix.point,
+                      radius: fix.accuracyMeters,
+                      useRadiusInMeter: true,
+                      color: const Color(0xFF2F6FDB).withValues(alpha: 0.12),
+                      borderColor: const Color(0xFF2F6FDB).withValues(alpha: 0.5),
+                      borderStrokeWidth: 1,
+                    ),
+                  ]),
+                MarkerLayer(markers: [
+                  if (fix != null)
+                    Marker(
+                      point: fix.point,
+                      width: 18,
+                      height: 18,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF2F6FDB),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                        ),
+                      ),
+                    ),
+                  if (pin != null)
+                    Marker(
+                      point: pin!,
+                      width: 48,
+                      height: 48,
+                      alignment: Alignment.topCenter, // the tip of the pin is the spot
+                      child: const Icon(Icons.location_on, size: 48, color: BarberColors.green),
+                    ),
+                ]),
+                // OpenStreetMap requires visible attribution.
+                const SimpleAttributionWidget(
+                  source: Text('OpenStreetMap contributors'),
+                  alignment: Alignment.bottomLeft,
+                ),
+              ],
+            ),
+            Positioned(
+              right: 8,
+              top: 8,
+              child: Column(
+                children: [
+                  _mapButton(Icons.add, 'Zoom in', () => _zoom(1)),
+                  const SizedBox(height: 6),
+                  _mapButton(Icons.remove, 'Zoom out', () => _zoom(-1)),
+                  if (pin != null) ...[
+                    const SizedBox(height: 6),
+                    _mapButton(Icons.center_focus_strong, 'Centre on pin', () => _moveTo(pin!)),
+                  ],
+                ],
+              ),
+            ),
+            if (loadingSaved)
+              const Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: LinearProgressIndicator(minHeight: 3, color: BarberColors.green),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // What the barber should know about the pin right now.
+  Widget _pinStatus() {
+    final fix = device;
+    Widget line(IconData icon, String text, Color color) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 6),
+            Expanded(child: Text(text, style: barberText(12, color: color, height: 1.35))),
+          ]),
+        );
+
+    final lines = <Widget>[
+      line(
+        Icons.place_outlined,
+        pin == null
+            ? 'No pin yet — tap your shop on the map, or use your location.'
+            : 'Pin: ${pin!.latitude.toStringAsFixed(6)}, ${pin!.longitude.toStringAsFixed(6)}'
+                '${savedPin != null && pin != savedPin ? '  ·  not saved yet' : ''}',
+        BarberColors.muted,
+      ),
+    ];
+    if (fix != null) {
+      final where = fix.lastKnown ? 'Last known location' : 'Your location';
+      final accuracy = '±${fix.accuracyMeters.round()} m';
+      if (_isApproximate(fix)) {
+        lines.add(line(
+          Icons.gps_not_fixed,
+          '$where is approximate ($accuracy${fix.reduced ? ', precise location is off' : ''}). '
+              'Zoom in and tap your exact shop entrance.',
+          BarberColors.amber,
+        ));
+      } else {
+        lines.add(line(Icons.gps_fixed,
+            '$where: $accuracy. Check the pin is on your shop, then tap to adjust.', BarberColors.green));
+      }
+    }
+    if (tileError) {
+      lines.add(line(Icons.wifi_off, 'Some map tiles could not load. Check your internet connection.',
+          BarberColors.red));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: lines);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final shops = context.watch<ShopViewModel>();
+    final accepting =
+        context.watch<UserViewModel>().users?.acceptingClients ?? widget.barber.acceptingClients;
+    final shopName = widget.barber.shopName.isEmpty ? 'your shop' : widget.barber.shopName;
+
     return Scaffold(
       backgroundColor: BarberColors.paper,
       body: SafeArea(
@@ -91,68 +463,31 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                   Text('ON THE MAP',
                       style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.6)),
                   const SizedBox(height: 8),
-                  Text('Help customers find ${widget.barber.shopName.isEmpty ? 'your shop' : widget.barber.shopName}.',
+                  Text('Help customers find $shopName.',
                       style: barberText(26, weight: FontWeight.w800, spacing: -0.8, height: 1.15)),
                   const SizedBox(height: 8),
-                  Text('Tap the map to place the pin on your shop. Customers see it on the Map tab.',
+                  Text(
+                      'Zoom in and tap the exact spot of your shop entrance. '
+                      'If you are at the shop now, you can start from your current location.',
                       style: barberText(14, color: BarberColors.muted, height: 1.45)),
                   const SizedBox(height: 16),
-
-                  // Map
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: SizedBox(
-                      height: 300,
-                      child: Stack(
-                        children: [
-                          FlutterMap(
-                            mapController: mapController,
-                            options: MapOptions(
-                              initialCenter: pin ?? _kathmandu,
-                              initialZoom: pin == null ? 13 : 16,
-                              minZoom: 3,
-                              maxZoom: 19,
-                              backgroundColor: const Color(0xFFEAF0E9),
-                              interactionOptions: const InteractionOptions(
-                                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                              ),
-                              onTap: (_, point) => setState(() => pin = point),
-                            ),
-                            children: [
-                              TileLayer(
-                                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                userAgentPackageName: 'kapaltime.haircut_appointment_booking_system',
-                                maxNativeZoom: 19,
-                              ),
-                              if (pin != null)
-                                MarkerLayer(markers: [
-                                  Marker(
-                                    point: pin!,
-                                    width: 44,
-                                    height: 44,
-                                    alignment: Alignment.topCenter,
-                                    child: const Icon(Icons.location_on, size: 44, color: BarberColors.green),
-                                  ),
-                                ]),
-                            ],
-                          ),
-                          Positioned(
-                            right: 8,
-                            bottom: 6,
-                            child: Text('© OpenStreetMap contributors',
-                                style: barberText(10, color: BarberColors.ink)),
-                          ),
-                        ],
-                      ),
+                  _map(),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: locating ? null : _useMyLocation,
+                    icon: locating
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.my_location, size: 18),
+                    label: Text(locating ? 'Finding your location...' : 'Use my current location',
+                        style: barberText(14, weight: FontWeight.w700, color: BarberColors.green)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: BarberColors.green,
+                      minimumSize: const Size.fromHeight(46),
+                      side: const BorderSide(color: BarberColors.line),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    pin == null
-                        ? 'No pin yet — tap your shop on the map.'
-                        : 'Pin: ${pin!.latitude.toStringAsFixed(5)}, ${pin!.longitude.toStringAsFixed(5)}',
-                    style: barberText(11.5, color: BarberColors.muted),
-                  ),
+                  _pinStatus(),
                   const SizedBox(height: 18),
 
                   // Address
@@ -162,12 +497,15 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                   TextField(
                     controller: address,
                     textCapitalization: TextCapitalization.words,
-                    maxLines: 2,
+                    maxLines: 3,
                     minLines: 1,
+                    maxLength: 500,
                     style: barberText(15),
                     decoration: InputDecoration(
-                      hintText: 'e.g. Thamel Marg, Kathmandu',
-                      hintStyle: barberText(15, color: BarberColors.muted),
+                      hintText: 'e.g. Boudha Stupa Marg, near the north gate, Kathmandu',
+                      hintStyle: barberText(14, color: BarberColors.muted),
+                      helperText: 'Include the street and a landmark customers will recognise.',
+                      helperStyle: barberText(11.5, color: BarberColors.muted),
                       filled: true,
                       fillColor: Colors.white,
                       contentPadding: const EdgeInsets.symmetric(vertical: 15, horizontal: 14),
@@ -181,6 +519,23 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                       ),
                     ),
                   ),
+                  if (!accepting)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        'You are not accepting new clients, so customers will not see your shop '
+                        'until you turn it back on in your profile.',
+                        style: barberText(12, color: BarberColors.amber, height: 1.35),
+                      ),
+                    ),
+                  if (shops.myShop != null) ...[
+                    const SizedBox(height: 14),
+                    TextButton(
+                      onPressed: shops.saving ? null : _remove,
+                      child: Text('Remove my shop from the map',
+                          style: barberText(13.5, weight: FontWeight.w700, color: BarberColors.red)),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -190,16 +545,115 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                 width: double.infinity,
                 height: 50,
                 child: FilledButton(
-                  onPressed: saving ? null : _save,
+                  onPressed: shops.saving ? null : _review,
                   style: FilledButton.styleFrom(
                     backgroundColor: BarberColors.green,
                     disabledBackgroundColor: BarberColors.green.withValues(alpha: 0.4),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: Text(saving ? 'Saving...' : 'Save location',
+                  child: Text(shops.saving ? 'Saving...' : 'Review and save',
                       style: barberText(15, weight: FontWeight.w800, color: Colors.white)),
                 ),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Last check before publishing: a close-up of the pin with the address, so
+/// a GPS reading or a stray tap is never published by accident.
+class _ConfirmSheet extends StatelessWidget {
+  const _ConfirmSheet({
+    required this.shopName,
+    required this.address,
+    required this.point,
+    required this.gpsWarning,
+  });
+  final String shopName;
+  final String address;
+  final LatLng point;
+  final bool gpsWarning;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 14),
+      decoration: BoxDecoration(color: BarberColors.paper, borderRadius: BorderRadius.circular(23)),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Is this your shop?', style: barberText(20, weight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text('Customers will be directed to this exact pin.',
+                style: barberText(13, color: BarberColors.muted)),
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                height: 180,
+                child: FlutterMap(
+                  options: MapOptions(
+                    initialCenter: point,
+                    initialZoom: 18,
+                    interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate: _BarberShopLocationScreenState._osmTiles,
+                      userAgentPackageName: _BarberShopLocationScreenState._userAgent,
+                      maxNativeZoom: 19,
+                    ),
+                    MarkerLayer(markers: [
+                      Marker(
+                        point: point,
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.topCenter,
+                        child: const Icon(Icons.location_on, size: 44, color: BarberColors.green),
+                      ),
+                    ]),
+                    const SimpleAttributionWidget(
+                      source: Text('OpenStreetMap contributors'),
+                      alignment: Alignment.bottomLeft,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(shopName, style: barberText(15, weight: FontWeight.w800)),
+            const SizedBox(height: 3),
+            Text(address, style: barberText(13, color: BarberColors.ink, height: 1.35)),
+            const SizedBox(height: 3),
+            Text('${point.latitude.toStringAsFixed(6)}, ${point.longitude.toStringAsFixed(6)}',
+                style: barberText(11.5, color: BarberColors.muted)),
+            if (gpsWarning) ...[
+              const SizedBox(height: 8),
+              Text('This pin came from an approximate GPS reading. Go back and tap your exact shop if it is off.',
+                  style: barberText(12, color: BarberColors.amber, height: 1.35)),
+            ],
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: BarberColors.green,
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              child: Text('Confirm and publish',
+                  style: barberText(15, weight: FontWeight.w800, color: Colors.white)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text('Adjust the pin',
+                  style: barberText(14, weight: FontWeight.w700, color: BarberColors.green)),
             ),
           ],
         ),

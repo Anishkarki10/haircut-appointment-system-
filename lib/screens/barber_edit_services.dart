@@ -9,6 +9,7 @@ import '../widgets/app_message.dart';
 import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_image_slot.dart';
+import '../widgets/barber_sync_banner.dart';
 import '../widgets/barber_toast.dart';
 import 'barber_shop_location_screen.dart';
 
@@ -25,16 +26,32 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
   // Service being saved, so its box shows progress and can't be tapped twice.
   String? savingId;
 
+  @override
+  void initState() {
+    super.initState();
+    // Load the published listing so the Shop profile card shows its address.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final id = context.read<UserViewModel>().users?.id;
+      final shops = context.read<ShopViewModel>();
+      if (id != null && !shops.myShopLoaded) shops.loadMyShop(id);
+    });
+  }
+
   Future<void> _toggle(CatalogService service) async {
     final vm = context.read<UserViewModel>();
     final user = vm.users;
     if (user == null || vm.loading || savingId != null) return;
 
-    final offered = user.services.contains(service.id);
+    // Only ids from the shared catalog are kept, so an old or unknown id
+    // can't block the save (the rules reject ids outside the catalog).
+    final known = {for (final s in serviceCatalog) s.id};
+    final current = [for (final id in user.services) if (known.contains(id)) id];
+    final offered = current.contains(service.id);
     final updated = user.copyWith(
       services: offered
-          ? [for (final id in user.services) if (id != service.id) id]
-          : [...user.services, service.id],
+          ? [for (final id in current) if (id != service.id) id]
+          : [...current, service.id],
     );
 
     setState(() => savingId = service.id);
@@ -45,8 +62,11 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
       showBarberToast(context, AppMessage.friendlyError(vm.error));
       return;
     }
-    // Keep the starting price on the customer map up to date.
-    context.read<ShopViewModel>().syncProfile(updated);
+    // Copy the services and new starting price to the customer listing.
+    final synced = await context.read<ShopViewModel>().syncProfile(updated);
+    if (!synced && mounted) {
+      showBarberToast(context, 'Saved, but your map listing did not update');
+    }
   }
 
   Future<void> _editShop() async {
@@ -94,6 +114,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
           padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
           children: [
             const BarberBrandHeader(),
+            const BarberSyncBanner(),
             const BarberHeading(
               eyebrow: 'YOUR BUSINESS',
               title: 'Services',

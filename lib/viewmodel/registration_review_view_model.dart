@@ -1,0 +1,83 @@
+import 'package:flutter/material.dart';
+
+import '../model/user_model.dart';
+import '../repo/user_repo.dart';
+
+// Admin side: the list of barbers waiting for approval.
+class RegistrationReviewViewModel extends ChangeNotifier {
+  final UserRepo _userRepo;
+
+  RegistrationReviewViewModel({required UserRepo userRepo}) : _userRepo = userRepo;
+
+  String? _error;
+  String? get error => _error;
+
+  bool _loading = false;
+  bool get loading => _loading;
+
+  bool _loaded = false;
+  bool get loaded => _loaded;
+
+  List<UserModel> _pending = [];
+  List<UserModel> get pending => _pending;
+
+  // Barbers being approved or rejected right now, so their buttons can spin.
+  final Set<String> _busyIds = {};
+  bool isBusy(String id) => _busyIds.contains(id);
+
+  void setError(String? msg) {
+    _error = msg;
+    notifyListeners();
+  }
+
+  void setLoading(bool value) {
+    _loading = value;
+    notifyListeners();
+  }
+
+  Future<bool> loadPending() async {
+    if (loading) return false;
+    setLoading(true);
+    setError(null);
+    try {
+      final barbers = await _userRepo.getPendingBarbers();
+      barbers.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      _pending = barbers;
+      _loaded = true;
+      return true;
+    } catch (e) {
+      setError(e.toString());
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  Future<bool> approve(String id) => _decide(id, UserModel.approvedStatus);
+  Future<bool> reject(String id) => _decide(id, UserModel.rejectedStatus);
+
+  // Save the decision, then drop the barber from the pending list.
+  Future<bool> _decide(String id, String status) async {
+    if (_busyIds.contains(id)) return false;
+    _busyIds.add(id);
+    setError(null);
+    try {
+      await _userRepo.setApprovalStatus(id, status);
+      _pending = _pending.where((u) => u.id != id).toList();
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      return false;
+    } finally {
+      _busyIds.remove(id);
+      notifyListeners();
+    }
+  }
+
+  void clear() {
+    _pending = [];
+    _loaded = false;
+    _busyIds.clear();
+    _error = null;
+  }
+}

@@ -67,7 +67,35 @@ class UserViewModel extends ChangeNotifier {
       if (user.role != role) {
         throw Exception('wrong-role-${user.role}');
       }
+      // Barbers have to be approved by an admin first.
+      if (user.isBarber && user.isPending) throw Exception('barber-pending');
+      if (user.isBarber && user.isRejected) throw Exception('barber-rejected');
       _users = user;
+      setUserId(uid);
+      return true;
+    } catch (e) {
+      try {
+        await _userRepo.signOut();
+      } catch (_) {}
+      clearUser();
+      setError(e.toString());
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Admins sign in with email and password, then we check they're on the admin list.
+  Future<bool> adminLogin(String email, String password) async {
+    if (loading) return false;
+    setLoading(true);
+    setError(null);
+    try {
+      final uid = await _userRepo.login(email, password);
+      if (!await _userRepo.isAdmin(uid)) {
+        throw Exception('not-admin');
+      }
+      _users = null;
       setUserId(uid);
       return true;
     } catch (e) {

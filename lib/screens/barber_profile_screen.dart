@@ -10,6 +10,7 @@ import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
 import 'barber_edit_profile_screen.dart';
+import '../widgets/barber_sync_banner.dart';
 import 'barber_shop_location_screen.dart';
 
 class BarberProfileScreen extends StatefulWidget {
@@ -68,7 +69,14 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => BarberShopLocationScreen(barber: profile)),
     );
-    if (saved == true && mounted) showBarberToast(context, 'Your shop is on the map');
+    if (saved == true && mounted) showBarberToast(context, 'Shop location saved');
+  }
+
+  // Copy a saved profile change to the public map listing, and say so if it
+  // failed (the banner then offers a retry).
+  Future<void> _syncListing(UserModel updated) async {
+    final ok = await context.read<ShopViewModel>().syncProfile(updated);
+    if (!ok && mounted) showBarberToast(context, 'Profile saved, but your map listing did not update');
   }
 
   String get _initials {
@@ -86,7 +94,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       showBarberToast(context, 'Profile updated');
       // Keep the public map listing in step with the profile.
       final updated = context.read<UserViewModel>().users;
-      if (updated != null) context.read<ShopViewModel>().syncProfile(updated);
+      if (updated != null) await _syncListing(updated);
     }
   }
 
@@ -104,7 +112,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     }
     // Not accepting clients hides the shop from the customer map.
     final updated = vm.users;
-    if (updated != null) context.read<ShopViewModel>().syncProfile(updated);
+    if (updated != null) await _syncListing(updated);
   }
 
   Future<void> _logout() async {
@@ -141,7 +149,11 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
         ),
       ),
     );
-    if (yes == true) widget.onLogout?.call();
+    if (yes != true || !mounted) return;
+    // Forget this barber's listing so the next account on this phone never
+    // sees (or republishes) someone else's pin.
+    context.read<ShopViewModel>().clear();
+    widget.onLogout?.call();
   }
 
   // ---------------- Hero header ----------------
@@ -432,6 +444,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: Column(
                 children: [
+                  const BarberSyncBanner(),
                   _stats(),
                   _about(),
                   _profileHealth(),
