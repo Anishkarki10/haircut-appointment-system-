@@ -8,7 +8,7 @@ import '../viewmodel/user_view_model.dart';
 import '../widgets/app_message.dart';
 import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_heading.dart';
-import '../widgets/barber_image_slot.dart';
+import '../widgets/shop_photo.dart';
 import '../widgets/barber_sync_banner.dart';
 import '../widgets/barber_toast.dart';
 import 'barber_shop_location_screen.dart';
@@ -25,6 +25,7 @@ class BarberEditServicesScreen extends StatefulWidget {
 class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
   // Service being saved, so its box shows progress and can't be tapped twice.
   String? savingId;
+  bool syncing = false;
 
   @override
   void initState() {
@@ -41,7 +42,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
   Future<void> _toggle(CatalogService service) async {
     final vm = context.read<UserViewModel>();
     final user = vm.users;
-    if (user == null || vm.loading || savingId != null) return;
+    if (user == null || vm.loading || savingId != null || syncing) return;
 
     // Only ids from the shared catalog are kept, so an old or unknown id
     // can't block the save (the rules reject ids outside the catalog).
@@ -55,21 +56,54 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     );
 
     setState(() => savingId = service.id);
-    final ok = await vm.editProfile(user.id, updated);
-    if (!mounted) return;
-    setState(() => savingId = null);
-    if (!ok) {
-      showBarberToast(context, AppMessage.friendlyError(vm.error));
-      return;
+    try {
+      final ok = await vm.editProfile(user.id, updated);
+      if (!mounted) return;
+      if (!ok) {
+        showBarberToast(context, AppMessage.friendlyError(vm.error));
+        return;
+      }
+      // Keep the checkbox busy until the public listing has also synced.
+      final synced = await context.read<ShopViewModel>().syncProfile(updated);
+      if (!mounted) return;
+      if (!synced) {
+        showBarberToast(context, 'Saved to profile, but the listing did not update. Tap Sync services.');
+      }
+    } finally {
+      if (mounted) setState(() => savingId = null);
     }
-    // Copy the services and new starting price to the customer listing.
-    final synced = await context.read<ShopViewModel>().syncProfile(updated);
-    if (!synced && mounted) {
-      showBarberToast(context, 'Saved, but your map listing did not update');
+  }
+
+  // Repair older listings without moving their pin or replacing their photo.
+  Future<void> _syncServices() async {
+    final user = context.read<UserViewModel>().users;
+    final shops = context.read<ShopViewModel>();
+    if (user == null || syncing || savingId != null || shops.loading) return;
+    setState(() => syncing = true);
+    try {
+      final ok = await shops.syncProfile(user);
+      if (!mounted) return;
+      if (!ok) {
+        debugPrint('Shop service sync: ${shops.syncError}');
+        showBarberToast(context, AppMessage.friendlyError(shops.syncError));
+        return;
+      }
+      final loaded = await shops.loadMyShop(user.id);
+      if (!mounted) return;
+      if (!loaded) {
+        showBarberToast(context, AppMessage.friendlyError(shops.error));
+      } else if (shops.myShop == null) {
+        showBarberToast(context, 'Publish your shop location first.');
+      } else {
+        showBarberToast(context, 'Published ${shops.myShop!.services.length} services.');
+      }
+    } finally {
+      if (mounted) setState(() => syncing = false);
     }
   }
 
   Future<void> _editShop() async {
+    if (syncing || savingId != null) return;
     final user = context.read<UserViewModel>().users;
     if (user == null) return;
     final saved = await Navigator.of(context).push<bool>(
@@ -90,12 +124,12 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
       ),
       child: busy
           ? const Padding(
-              padding: EdgeInsets.all(5),
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-            )
+        padding: EdgeInsets.all(5),
+        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+      )
           : checked
-              ? const Icon(Icons.check, size: 20, color: Colors.white)
-              : null,
+          ? const Icon(Icons.check, size: 20, color: Colors.white)
+          : null,
     );
   }
 
@@ -158,6 +192,13 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                     style: barberText(12, color: BarberColors.amber)),
               ),
 
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: syncing || savingId != null ? null : _syncServices,
+              icon: const Icon(Icons.sync),
+              label: Text(syncing ? 'Syncing...' : 'Sync services to customer listing'),
+            ),
+
             // Shop profile (mini-shop)
             const BarberSectionRow('Shop profile'),
             Container(
@@ -169,8 +210,14 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
               ),
               child: Row(
                 children: [
-                  // Shop photo uploads are not built yet.
-                  const BarberImageSlot(assetPath: null, width: 56, height: 52),
+                  // Show the same photo customers will see.
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: SizedBox(width: 56, height: 52,
+                        child: shop == null
+                            ? const Icon(Icons.storefront_outlined)
+                            : ShopPhoto(shop: shop)),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

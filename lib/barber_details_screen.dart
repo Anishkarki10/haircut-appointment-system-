@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'widgets/app_message.dart';
+import 'constants/service_catalog.dart';
+import 'screens/customer_booking_screen.dart';
+import 'widgets/shop_photo.dart';
 import 'widgets/shop_model.dart';
 
 class BarberDetailsScreen extends StatefulWidget {
@@ -32,29 +35,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
   bool isFavourite = false;
 
-  int currentImage = 0;
-
-  final List<String> galleryImages = [
-    'assets/image/barbershop_1.jpg',
-    'assets/image/barbershop_2.jpg',
-    'assets/image/barbershop_3.jpg',
-    'assets/image/barbershop_4.jpg',
-  ];
-
   ShopModel get shop => widget.shop;
-
-  // Shop's own photo first (if it has a real one), then the gallery
-  List<String> get shopImages {
-    final images = <String>[];
-
-    if (shop.imageUrl.isNotEmpty &&
-        !shop.imageUrl.contains('placeholder')) {
-      images.add(shop.imageUrl);
-    }
-
-    images.addAll(galleryImages);
-    return images;
-  }
 
   @override
   void initState() {
@@ -72,25 +53,6 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
     } else {
       shop.isFavourite = isFavourite;
     }
-  }
-
-  // Shows a network image or an asset depending on the path
-  Widget shopImage(String path, Widget fallback) {
-    if (path.startsWith('http')) {
-      return Image.network(
-        path,
-        fit: BoxFit.cover,
-        width: double.infinity,
-        errorBuilder: (context, error, stackTrace) => fallback,
-      );
-    }
-
-    return Image.asset(
-      path,
-      fit: BoxFit.cover,
-      width: double.infinity,
-      errorBuilder: (context, error, stackTrace) => fallback,
-    );
   }
 
   @override
@@ -139,10 +101,6 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
                   const SizedBox(height: 25),
 
-                  barbersSection(),
-
-                  const SizedBox(height: 25),
-
                   openingHoursSection(),
 
                   const SizedBox(height: 25),
@@ -165,113 +123,24 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
     );
   }
 
-  // Image carousel
-
+  // Use the same uploaded shop photo as Discover and the map preview.
   Widget imageCarousel() {
     return SizedBox(
-      height: 280,
+      height: 250,
       width: double.infinity,
-
       child: Stack(
+        fit: StackFit.expand,
         children: [
-          PageView.builder(
-            itemCount: shopImages.length,
-
-            onPageChanged: (index) {
-              setState(() {
-                currentImage = index;
-              });
-            },
-
-            itemBuilder: (context, index) {
-              return shopImage(
-                shopImages[index],
-
-                Container(
-                    color: const Color(0xFFD8DFDA),
-
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          LucideIcons.image,
-                          size: 55,
-                          color: secondaryColor,
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        Text(
-                          '${shop.name} · Image ${index + 1}',
-                          style: TextStyle(
-                            color: secondaryColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                ),
-              );
-            },
-          ),
-
-          // Back button
-
-          Positioned(
-            top: 15,
-            left: 15,
-
-            child: circleButton(
-              icon: LucideIcons.arrowLeft,
-
-              onTap: () {
-                Navigator.maybePop(context);
-              },
-            ),
-          ),
-
-          // Favourite button
-
-          Positioned(
-            top: 15,
-            right: 15,
-
-            child: circleButton(
-              icon: isFavourite
-                  ? Icons.favorite
-                  : LucideIcons.heart,
-
-              color: isFavourite ? Colors.red : textColor,
-
-              onTap: toggleFavourite,
-            ),
-          ),
-
-          // Image counter
-
-          Positioned(
-            bottom: 15,
-            right: 15,
-
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 6,
-              ),
-
-              decoration: BoxDecoration(
-                color: Colors.black54,
-                borderRadius: BorderRadius.circular(20),
-              ),
-
-              child: Text(
-                '${currentImage + 1}/${shopImages.length}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                ),
-              ),
-            ),
-          ),
+          ShopPhoto(shop: shop),
+          Positioned(top: 15, left: 15, child: circleButton(
+            icon: LucideIcons.arrowLeft,
+            onTap: () => Navigator.maybePop(context),
+          )),
+          Positioned(top: 15, right: 15, child: circleButton(
+            icon: isFavourite ? Icons.favorite : LucideIcons.heart,
+            color: isFavourite ? Colors.red : textColor,
+            onTap: toggleFavourite,
+          )),
         ],
       ),
     );
@@ -333,7 +202,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
             Expanded(
               child: Text(
-                '${shop.address} · Open until 19:00',
+                shop.address,
                 style: TextStyle(
                   fontSize: 13,
                   color: secondaryColor,
@@ -345,65 +214,14 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
         const SizedBox(height: 20),
 
-        Row(
-          children: [
-            Text(
-              shop.rating.toStringAsFixed(1),
-              style: TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.bold,
-                color: textColor,
-              ),
-            ),
-
-            const SizedBox(width: 10),
-
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                starRating(
-                  color: const Color(0xFFD28B20),
-                  size: 14,
-                  rating: shop.rating,
-                ),
-
-                const SizedBox(height: 3),
-
-                Text(
-                  '${shop.reviewCount} reviews',
-                  style: TextStyle(
-                    fontSize: 9,
-                    color: secondaryColor,
-                  ),
-                ),
-              ],
-            ),
-
-            const Spacer(),
-
-            if (shop.crowdLevel != null)
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 5,
-              ),
-
-              decoration: BoxDecoration(
-                color: lightGreen,
-                borderRadius: BorderRadius.circular(20),
-              ),
-
-              child: Text(
-                '${shop.crowdLevel} now',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: primaryColor,
-                ),
-              ),
-            ),
-          ],
-        ),
+        if (shop.reviewCount > 0)
+          Row(children: [
+            starRating(color: const Color(0xFFD28B20), rating: shop.rating),
+            const SizedBox(width: 8),
+            Text('${shop.rating.toStringAsFixed(1)} (${shop.reviewCount} reviews)'),
+          ])
+        else
+          Text('No reviews yet', style: TextStyle(color: secondaryColor)),
       ],
     );
   }
@@ -439,52 +257,23 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
     );
   }
 
-  // Services section
-
+  // List only the services this barber actually published.
   Widget servicesSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            sectionTitle('Services'),
-
-            Text(
-              'From £${shop.startingPrice ?? 14}',
-              style: TextStyle(
-                fontSize: 12,
-                color: secondaryColor,
-              ),
-            ),
-          ],
-        ),
-
+        sectionTitle('Services'),
+        const SizedBox(height: 6),
+        Text(shop.priceLabel, style: TextStyle(color: primaryColor)),
         const SizedBox(height: 12),
-
-        serviceTile(
-          name: 'Classic cut',
-          duration: '30 min',
-          price: '£22',
-        ),
-
-        Divider(color: borderColor, height: 1),
-
-        serviceTile(
-          name: 'Skin fade',
-          duration: '45 min',
-          price: '£26',
-        ),
-
-        Divider(color: borderColor, height: 1),
-
-        serviceTile(
-          name: 'Beard trim',
-          duration: '20 min',
-          price: '£14',
-        ),
-
-        Divider(color: borderColor, height: 1),
+        if (shop.offeredServices.isEmpty)
+          Text('This shop has not published any services yet.',
+              style: TextStyle(color: secondaryColor)),
+        for (final service in shop.offeredServices) ...[
+          serviceTile(name: service.name, duration: '${service.minutes} min',
+              price: formatRupees(service.price)),
+          Divider(color: borderColor, height: 1),
+        ],
       ],
     );
   }
@@ -541,152 +330,14 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
   // Barbers section
 
-  Widget barbersSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        sectionTitle('Barbers'),
-
-        const SizedBox(height: 15),
-
-        Row(
-          children: [
-            Expanded(
-              child: barberCard(
-                initials: 'RM',
-                name: 'Ram',
-                speciality: 'Fades & textured cuts',
-              ),
-            ),
-
-            const SizedBox(width: 15),
-
-            Expanded(
-              child: barberCard(
-                initials: 'RJ',
-                name: 'Raju',
-                speciality: 'Classic barbering',
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  // Reusable barber card
-
-  Widget barberCard({
-    required String initials,
-    required String name,
-    required String speciality,
-    String? imagePath,
-  }) {
-    return Row(
-      children: [
-        CircleAvatar(
-          radius: 21,
-          backgroundColor: lightGreen,
-
-          foregroundImage: imagePath != null
-              ? AssetImage(imagePath)
-              : null,
-
-          child: Text(
-            initials,
-            style: TextStyle(
-              color: primaryColor,
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-
-        const SizedBox(width: 10),
-
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                name,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: textColor,
-                ),
-              ),
-
-              const SizedBox(height: 4),
-
-              Text(
-                speciality,
-                style: TextStyle(
-                  fontSize: 9,
-                  color: secondaryColor,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  // Opening hours section
-
-  final List<List<String>> openingHours = const [
-    ['Monday', '09:00 – 19:00'],
-    ['Tuesday', '09:00 – 19:00'],
-    ['Wednesday', '09:00 – 19:00'],
-    ['Thursday', '09:00 – 20:00'],
-    ['Friday', '09:00 – 20:00'],
-    ['Saturday', '08:30 – 18:00'],
-    ['Sunday', 'Closed'],
-  ];
-
-  Widget openingHoursSection() {
-    final today = DateTime.now().weekday - 1;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        sectionTitle('Opening hours'),
-
-        const SizedBox(height: 12),
-
-        for (int i = 0; i < openingHours.length; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  openingHours[i][0],
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight:
-                    i == today ? FontWeight.bold : FontWeight.normal,
-                    color: i == today ? primaryColor : textColor,
-                  ),
-                ),
-
-                Text(
-                  openingHours[i][1],
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight:
-                    i == today ? FontWeight.bold : FontWeight.normal,
-                    color: i == today ? primaryColor : secondaryColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
+  Widget openingHoursSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      sectionTitle('Opening hours'),
+      const SizedBox(height: 8),
+      Text('Opening hours are not listed yet.', style: TextStyle(color: secondaryColor)),
+    ],
+  );
 
   // Location section
 
@@ -778,54 +429,11 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
     );
   }
 
-  // Customer review card
-
-  Widget reviewCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-
-      decoration: BoxDecoration(
-        color: const Color(0xFFEEF2EF),
-        borderRadius: BorderRadius.circular(18),
-      ),
-
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '"Exactly what I asked for."',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: textColor,
-                  ),
-                ),
-              ),
-
-              starRating(
-                color: textColor,
-                size: 18,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 15),
-
-          Text(
-            'Quick, friendly and a great cut. — Noah, 2 days ago',
-            style: TextStyle(
-              fontSize: 10,
-              color: secondaryColor,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // Real review information can be connected in a later sprint.
+  Widget reviewCard() => Text(
+    shop.reviewCount == 0 ? 'No reviews yet' : '${shop.reviewCount} reviews',
+    style: TextStyle(color: secondaryColor),
+  );
 
   // Reusable section title
 
@@ -903,7 +511,9 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
             ElevatedButton(
               onPressed: () {
-                // Add booking screen navigation here.
+                Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => CustomerBookingScreen(shop: shop),
+                ));
               },
 
               style: ElevatedButton.styleFrom(

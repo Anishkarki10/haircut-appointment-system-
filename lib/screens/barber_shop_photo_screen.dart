@@ -63,24 +63,56 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
       if (file == null || !mounted) return;
       final bytes = await file.readAsBytes();
       if (!mounted) return;
-      if (bytes.isEmpty || bytes.length > ShopPhotoRepo.maxPhotoBytes) {
-        setState(() => error = 'This photo is too large. Choose a smaller photo.');
-        return;
-      }
-      // Check that the selected file really can be displayed as an image.
-      final codec = await ui.instantiateImageCodec(bytes);
-      try {
-        final frame = await codec.getNextFrame();
-        frame.image.dispose();
-      } finally {
-        codec.dispose();
-      }
-      if (mounted) setState(() => chosenPhoto = bytes);
+      final compressed = await compressPhoto(bytes);
+      if (mounted) setState(() => chosenPhoto = compressed);
     } catch (e) {
-      if (mounted) setState(() => error = 'Could not open this photo. Try another one.');
+      if (mounted) setState(() => error = 'Could not prepare this photo. Try a different image.');
       debugPrint('Shop photo pick: $e');
     } finally {
       if (mounted) setState(() => saving = false);
+    }
+  }
+
+  // Some gallery formats ignore the picker's JPEG quality setting.
+  // Resize those images again until they fit the existing Firestore limit.
+  Future<Uint8List> compressPhoto(Uint8List bytes) async {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+    try {
+      final descriptor = await ui.ImageDescriptor.encoded(buffer);
+      try {
+        final landscape = descriptor.width >= descriptor.height;
+        final longest = landscape ? descriptor.width : descriptor.height;
+        for (final size in [640, 512, 384, 320, 256, 192, 128]) {
+          final edge = longest < size ? longest : size;
+          final codec = await descriptor.instantiateCodec(
+            targetWidth: landscape ? edge : null,
+            targetHeight: landscape ? null : edge,
+          );
+          try {
+            final frame = await codec.getNextFrame();
+            try {
+              // Keep an already small, readable single-frame image unchanged.
+              if (longest <= size && size == 640 && codec.frameCount == 1 &&
+                  bytes.length <= ShopPhotoRepo.maxPhotoBytes) {
+                return bytes;
+              }
+              final data = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+              if (data != null && data.lengthInBytes <= ShopPhotoRepo.maxPhotoBytes) {
+                return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+              }
+            } finally {
+              frame.image.dispose();
+            }
+          } finally {
+            codec.dispose();
+          }
+        }
+        throw StateError('Photo could not be compressed.');
+      } finally {
+        descriptor.dispose();
+      }
+    } finally {
+      buffer.dispose();
     }
   }
 
@@ -139,6 +171,9 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (chosen != null)
+                Text('Ready to save · ${(chosen.lengthInBytes / 1024).ceil()} KB',
+                    style: barberText(12, color: BarberColors.muted)),
               BarberButton(label: 'Choose photo', icon: Icons.photo_library_outlined,
                   variant: BarberButtonVariant.secondary, expand: true,
                   onPressed: saving ? null : pickPhoto),

@@ -25,6 +25,7 @@ class ShopModel {
 
   // The service IDs the barber chose from the shared catalog.
   List<String> services;
+  bool acceptingClients;
 
   bool isFavourite;
 
@@ -43,6 +44,7 @@ class ShopModel {
     this.nextSlot,
     this.isFavourite = false,
     this.services = const [],
+    this.acceptingClients = true,
   });
 
   // A shop a barber published from the app (Firestore `shops/{barberId}`).
@@ -56,6 +58,7 @@ class ShopModel {
       startingPrice: (map['startingPrice'] as num?)?.toInt(),
       shopPhoto: readShopPhoto(map['shopPhoto']),
       services: readServices(map['services']),
+      acceptingClients: map['acceptingClients'] == true,
     );
   }
 
@@ -72,6 +75,12 @@ class ShopModel {
     }
   }
 
+  // Only show services that exist in the shared catalog and were published.
+  List<CatalogService> get offeredServices => [
+    for (final service in serviceCatalog)
+      if (services.contains(service.id)) service,
+  ];
+
   // Show the standard haircut price only if this shop offers haircuts.
   int? get haircutPrice {
     if (!services.contains('haircut')) return null;
@@ -82,8 +91,8 @@ class ShopModel {
   }
 
   // The backend still stores the cheapest price. Display a haircut first,
-  // otherwise use the cheapest offered service (or an older stored price).
-  int? get displayPrice => haircutPrice ?? startingPriceFor(services) ?? startingPrice;
+  // otherwise use the cheapest offered service, never an obsolete price.
+  int? get displayPrice => haircutPrice ?? startingPriceFor(services);
 
   String get priceLabel {
     final price = displayPrice;
@@ -116,6 +125,7 @@ class ShopModel {
       nextSlot: json["nextSlot"],
       isFavourite: json["isFavourite"] ?? false,
       services: readServices(json["services"]),
+      acceptingClients: json['acceptingClients'] as bool? ?? true,
     );
   }
 }

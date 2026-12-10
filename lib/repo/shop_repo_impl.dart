@@ -24,7 +24,8 @@ class ShopRepoImpl implements ShopRepo {
 
   @override
   Future<List<ShopModel>> getShops() async {
-    final data = await collection.where('acceptingClients', isEqualTo: true).get();
+    final data = await collection.where('acceptingClients', isEqualTo: true)
+        .get(const GetOptions(source: Source.server));
     return [
       for (final doc in data.docs) ShopModel.fromFirestore(doc.id, doc.data()),
     ];
@@ -32,7 +33,7 @@ class ShopRepoImpl implements ShopRepo {
 
   @override
   Future<ShopModel?> getMyShop(String barberId) async {
-    final doc = await collection.doc(barberId).get();
+    final doc = await collection.doc(barberId).get(const GetOptions(source: Source.server));
     final data = doc.data();
     return data == null ? null : ShopModel.fromFirestore(doc.id, data);
   }
@@ -48,22 +49,34 @@ class ShopRepoImpl implements ShopRepo {
     // exactly as picked (no rounding) so the customer pin is precise.
     if (!isValidShopPoint(latitude, longitude)) throw Exception('invalid-shop-location');
     if (address.trim().isEmpty) throw Exception('invalid-shop-address');
-    await collection.doc(barber.id).set({
-      ..._profileFields(barber),
-      'address': address.trim(),
-      'latitude': latitude,
-      'longitude': longitude,
-    }, SetOptions(merge: true)); // Keep any photo already uploaded.
+    // Read the saved profile, not a potentially older copy from the UI.
+    // The transaction also preserves any photo already in the shop document.
+    await db.runTransaction((transaction) async {
+      final profile = await transaction.get(db.collection('users').doc(barber.id));
+      final saved = UserModel.fromMap(profile.data()!);
+      if (!saved.isBarber || !saved.isApproved) throw Exception('permission-denied');
+      transaction.set(collection.doc(barber.id), {
+        ..._profileFields(saved),
+        'address': address.trim(),
+        'latitude': latitude,
+        'longitude': longitude,
+      }, SetOptions(merge: true));
+    });
   }
 
   @override
   Future<void> syncProfile(UserModel barber) async {
     if (!barber.isBarber) return;
-    final doc = await collection.doc(barber.id).get();
-    if (!doc.exists) return; // Not on the map yet.
-    // update() only touches the profile fields, so the saved address and
-    // coordinates are kept.
-    await collection.doc(barber.id).update(_profileFields(barber));
+    // Always copy the latest saved services and calculate the matching price.
+    // A transaction prevents an older service selection overwriting a newer one.
+    await db.runTransaction((transaction) async {
+      final profile = await transaction.get(db.collection('users').doc(barber.id));
+      final listing = await transaction.get(collection.doc(barber.id));
+      if (!listing.exists) return; // The barber has not published a location yet.
+      final saved = UserModel.fromMap(profile.data()!);
+      if (!saved.isBarber || !saved.isApproved) throw Exception('permission-denied');
+      transaction.update(collection.doc(barber.id), _profileFields(saved));
+    });
   }
 
   @override

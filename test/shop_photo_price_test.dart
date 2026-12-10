@@ -23,6 +23,12 @@ void main() {
   test('no services does not invent a price', () {
     expect(shop([]).priceLabel, 'Services not listed');
   });
+  test('stale stored price cannot replace an empty service list', () {
+    expect(shop([], price: 500).priceLabel, 'Services not listed');
+  });
+  test('details and booking only use published catalog entries', () {
+    expect(shop(['haircut', 'hair_wash', 'unknown']).offeredServices.map((s) => s.id), ['haircut', 'hair_wash']);
+  });
   test('photo is optional and bad data does not break a listing', () {
     expect(shop([]).shopPhoto, isNull);
     expect(shop([], photo: '%%%').shopPhoto, isNull);
