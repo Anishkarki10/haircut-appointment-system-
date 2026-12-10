@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../model/user_model.dart';
 import '../viewmodel/shop_view_model.dart';
@@ -22,6 +23,7 @@ import '../widgets/workplace_signin_sheet.dart';
 
 import 'edit_profile_screen.dart';
 import 'customer_profile_screen.dart';
+import 'customer_favourites_screen.dart';
 import 'customer_map_screen.dart';
 import 'customer_booking_screen.dart';
 import 'login_screen.dart';
@@ -45,6 +47,16 @@ class _CustomerDiscoverScreenState
   bool isEditingProfile = false;
   bool isSavingProfile = false;
 
+  // Save shop IDs separately for each customer on this device.
+  final Set<String> favouriteIds = {};
+  String? favouriteAccountId;
+  bool showFavourites = false;
+  bool favouritesLoading = false;
+  SharedPreferences? favouritePreferences;
+  Future<void> favouriteWrites = Future<void>.value();
+
+  String favouritesKey(String userId) => 'customer_favourites_$userId';
+
   // Both tabs share the same device location and published shops.
   LatLng? currentLocation;
   bool locating = false;
@@ -53,8 +65,19 @@ class _CustomerDiscoverScreenState
   ShopFilters filters = const ShopFilters();
 
   // Never substitute sample shops when the database is empty or fails.
-  List<ShopModel> get publishedShops => context.read<ShopViewModel>()
-      .shops.where(hasShopLocation).toList();
+  List<ShopModel> get publishedShops {
+    final results = context.read<ShopViewModel>()
+        .shops.where(hasShopLocation).toList();
+    // Reapply saved hearts whenever Firestore returns new shop objects.
+    for (final shop in results) {
+      shop.isFavourite = favouriteIds.contains(shop.placeId);
+    }
+    return results;
+  }
+
+  // Saved shops are not limited by the current search or nearby radius.
+  List<ShopModel> get favouriteShops => publishedShops
+      .where((shop) => favouriteIds.contains(shop.placeId)).toList();
 
   // Sort by distance before applying the customer's chosen filters.
   List<ShopModel> get shops {
@@ -79,6 +102,41 @@ class _CustomerDiscoverScreenState
       context.read<ShopViewModel>().loadShops();
       locateCustomer();
     });
+  }
+
+  // Load a separate saved list when the signed-in customer changes.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final userId = Provider.of<UserViewModel>(context).users?.id;
+    if (userId == favouriteAccountId) return;
+
+    favouriteAccountId = userId;
+    favouriteIds.clear();
+    favouritePreferences = null;
+    showFavourites = false;
+    favouritesLoading = userId != null;
+    if (userId != null) loadFavourites(userId);
+  }
+
+  Future<void> loadFavourites(String userId) async {
+    try {
+      // Finish any pending save before reading the saved list again.
+      await favouriteWrites;
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getStringList(favouritesKey(userId)) ?? [];
+      if (!mounted || favouriteAccountId != userId) return;
+      setState(() {
+        favouritePreferences = prefs;
+        favouriteIds.addAll(saved);
+        favouritesLoading = false;
+      });
+    } catch (_) {
+      if (!mounted || favouriteAccountId != userId) return;
+      setState(() => favouritesLoading = false);
+      showMessage('Favourites could not be loaded. New favourites will only '
+          'be available during this session.');
+    }
   }
 
   // Ask permission once on entry; the location button can refresh it later.
@@ -337,15 +395,57 @@ class _CustomerDiscoverScreenState
     updatePreferences(changes: value);
   }
 
-  // Favourite Action
+  // Update both lists immediately and save the selected shop IDs.
   void toggleFavourite(ShopModel shop) {
+    final userId = favouriteAccountId;
+    if (userId == null || favouritesLoading) return;
+
     setState(() {
-      shop.isFavourite = !shop.isFavourite;
+      if (favouriteIds.contains(shop.placeId)) {
+        favouriteIds.remove(shop.placeId);
+      } else {
+        favouriteIds.add(shop.placeId);
+      }
+      shop.isFavourite = favouriteIds.contains(shop.placeId);
     });
+
+    final prefs = favouritePreferences;
+    if (prefs == null) return;
+    final saved = favouriteIds.toList();
+
+    // Save in tap order so quick taps cannot overwrite newer choices.
+    favouriteWrites = favouriteWrites.then((_) async {
+      try {
+        final success = await prefs.setStringList(favouritesKey(userId), saved);
+        if (!success) throw StateError('Unable to save favourites');
+      } catch (_) {
+        if (mounted && favouriteAccountId == userId) {
+          showMessage('Your favourites changed for this session, but could '
+              'not be saved on this device.');
+        }
+      }
+    });
+  }
+
+  // Open favourites inside Discover, keeping the bottom navbar visible.
+  void openFavourites() {
+    FocusScope.of(context).unfocus();
+    setState(() => showFavourites = true);
+    refreshFavouriteShops();
+  }
+
+  void closeFavourites() {
+    setState(() => showFavourites = false);
+  }
+
+  Future<void> refreshFavouriteShops() async {
+    await context.read<ShopViewModel>().loadShops();
   }
 
   // Shop Details
   void openShopDetails(ShopModel shop) {
+    if (favouritesLoading) return;
+    shop.isFavourite = favouriteIds.contains(shop.placeId);
     FocusScope.of(context).unfocus();
 
     Navigator.push(
@@ -383,6 +483,7 @@ class _CustomerDiscoverScreenState
 
     setState(() {
       selectedIndex = index;
+      showFavourites = false;
     });
   }
 
@@ -419,11 +520,24 @@ class _CustomerDiscoverScreenState
 
     // Only the map needs to extend behind the top system bar.
     final isMapPage = selectedIndex == 1 && !isEditingProfile;
+    final isFavouritesPage = selectedIndex == 0 && showFavourites;
 
     final pages = [
       // Discover
       Builder(
-        builder: (context) => discoverPage(context),
+        builder: (context) => isFavouritesPage
+            ? CustomerFavouritesScreen(
+          shops: favouriteShops,
+          savedCount: favouriteIds.length,
+          loading: favouritesLoading || context.watch<ShopViewModel>().loading,
+          error: context.watch<ShopViewModel>().error != null,
+          onBack: closeFavourites,
+          onRefresh: refreshFavouriteShops,
+          onShopTap: openShopDetails,
+          onFavouriteTap: toggleFavourite,
+          distanceLabel: (shop) => shopDistanceLabel(currentLocation, shop),
+        )
+            : discoverPage(context),
       ),
       // Map uses the same shop data as Discover.
       CustomerMapScreen(
@@ -456,10 +570,13 @@ class _CustomerDiscoverScreenState
     ];
 
     return PopScope(
-      canPop: !isEditingProfile && !userViewModel.loading,
+      canPop: !isEditingProfile && !isFavouritesPage && !userViewModel.loading,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && isEditingProfile && !isSavingProfile && !userViewModel.loading) {
+        if (didPop || userViewModel.loading) return;
+        if (isEditingProfile && !isSavingProfile) {
           closeEditProfile();
+        } else if (isFavouritesPage && !isEditingProfile) {
+          closeFavourites();
         }
       },
       child: Scaffold(
@@ -521,7 +638,7 @@ class _CustomerDiscoverScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Keep the heading and notifications on the same row.
+          // Keep the heading, favourites and notifications on the same row.
           Row(
             children: [
               const Expanded(
@@ -529,13 +646,22 @@ class _CustomerDiscoverScreenState
                   'Find your next cut.',
                   style: TextStyle(
                     color: AppColors.text,
-                    fontSize: 26,
+                    fontSize: 23,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.7,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
+              circleButton(
+                favouriteIds.isEmpty
+                    ? Icons.favorite_border_rounded
+                    : Icons.favorite_rounded,
+                openFavourites,
+                tooltip: 'Favourites',
+                active: favouriteIds.isNotEmpty,
+              ),
+              const SizedBox(width: 6),
               circleButton(
                 Icons.notifications_none_rounded,
                     () => showMessage('Notifications are coming soon'),
@@ -607,7 +733,7 @@ class _CustomerDiscoverScreenState
             const SizedBox(height: 8),
           ],
           // Shops
-          if (context.watch<ShopViewModel>().loading)
+          if (favouritesLoading || context.watch<ShopViewModel>().loading)
             const Padding(
               padding: EdgeInsets.all(24),
               child: Center(child: CircularProgressIndicator()),
@@ -758,17 +884,19 @@ class _CustomerDiscoverScreenState
         required String tooltip,
         bool showBadge = false,
         int filterCount = 0,
+        bool active = false,
       }) {
+    final highlighted = active || filterCount > 0;
     return Stack(
       children: [
         SizedBox(
           width: 48,
           height: 48,
           child: Material(
-            color: filterCount > 0 ? AppColors.selected : AppColors.surface,
+            color: highlighted ? AppColors.selected : AppColors.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: filterCount > 0
+              side: BorderSide(color: highlighted
                   ? AppColors.primary : AppColors.border),
             ),
             clipBehavior: Clip.antiAlias,
@@ -776,7 +904,7 @@ class _CustomerDiscoverScreenState
               tooltip: tooltip,
               onPressed: onTap,
               icon: Icon(icon, size: 21,
-                  color: filterCount > 0 ? AppColors.primary : AppColors.text),
+                  color: highlighted ? AppColors.primary : AppColors.text),
             ),
           ),
         ),
