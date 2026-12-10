@@ -16,6 +16,21 @@ abstract class ShopRepo {
     required double longitude,
   });
 
-  // Barbers: copy name/title/accepting changes to the listing, if one exists.
+  // Barbers: copy name/title/accepting/services changes to the listing, if one exists.
   Future<void> syncProfile(UserModel barber);
+
+  // Barbers: take the listing off the customer map (also used before deleting
+  // a barber account, so no abandoned shop is left behind).
+  Future<void> deleteMyShop(String barberId);
+}
+
+/// True when the point is a real place the customer map can show: finite
+/// numbers, inside the Web Mercator range, and not the 0,0 "no location"
+/// placeholder. firestore.rules checks the same thing on the server.
+bool isValidShopPoint(double latitude, double longitude) {
+  return latitude.isFinite &&
+      longitude.isFinite &&
+      latitude.abs() <= 85.05112878 &&
+      longitude.abs() <= 180 &&
+      !(latitude == 0 && longitude == 0);
 }

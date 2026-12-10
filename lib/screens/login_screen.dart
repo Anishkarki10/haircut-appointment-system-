@@ -13,6 +13,8 @@ import '../widgets/validated_fields.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/social_media_card.dart';
 import '../viewmodel/user_view_model.dart';
+import '../viewmodel/registration_review_view_model.dart';
+import 'admin_review_registrations_screen.dart';
 import 'register_screen.dart';
 import 'customer_discover.dart';
 import 'barber_home_screen.dart';
@@ -62,12 +64,12 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> login() async {
     final userViewModel = context.read<UserViewModel>();
     if (userViewModel.loading) return;
-    if (selectedRole == 2) {
-      showMessage('Admin sign in is not connected right now.');
-      return;
-    }
     if (!(formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
+    if (selectedRole == 2) {
+      await loginAsAdmin();
+      return;
+    }
 
     setState(() => showResend = false);
     final success = await userViewModel.login(
@@ -87,6 +89,46 @@ class _LoginScreenState extends State<LoginScreen> {
         type: MessageType.error,
       );
     }
+  }
+
+  // Admins go straight to the new registrations list.
+  Future<void> loginAsAdmin() async {
+    final vm = context.read<UserViewModel>();
+    setState(() => showResend = false);
+    final success = await vm.adminLogin(
+      emailController.text.trim(),
+      passwordController.text,
+    );
+    if (!mounted) return;
+    if (!success) {
+      AppMessage.show(context,
+        title: 'Unable to log in',
+        message: AppMessage.friendlyError(vm.error),
+        type: MessageType.error,
+      );
+      return;
+    }
+    final navigator = Navigator.of(context);
+    final reviews = context.read<RegistrationReviewViewModel>();
+    AppMessage.show(context,
+      title: 'Logged in successfully',
+      message: 'Welcome back, admin.',
+      type: MessageType.success,
+    );
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => AdminReviewRegistrationsScreen(
+        onLogout: () async {
+          if (await vm.signOut() && navigator.mounted) {
+            reviews.clear();
+            navigator.pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  (route) => false,
+            );
+          }
+        },
+      )),
+          (route) => false,
+    );
   }
 
   Future<void> resendVerification() async {
