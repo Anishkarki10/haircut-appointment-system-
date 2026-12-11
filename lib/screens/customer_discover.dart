@@ -726,125 +726,146 @@ class _CustomerDiscoverScreenState
     final bottomPadding =
         MediaQuery.paddingOf(context).bottom;
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        6,
-        16,
-        16 + bottomPadding,
+    return Container(
+      // A soft tint behind the white controls, using the existing palette.
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.selected, AppColors.background, AppColors.background],
+          stops: [0, 0.48, 1],
+        ),
       ),
-      keyboardDismissBehavior:
-      ScrollViewKeyboardDismissBehavior.onDrag,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Keep the heading, favourites and notifications on the same row.
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Find your next cut.',
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.7,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              circleButton(
-                Icons.favorite_border_rounded,
-                openFavourites,
-                tooltip: 'Favourites',
-              ),
-              const SizedBox(width: 6),
-              circleButton(
-                Icons.notifications_none_rounded,
-                    () => showMessage('Notifications are coming soon'),
-                tooltip: 'Notifications',
-                showBadge: true,
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          // Search and filters are now closer to the heading.
-          searchRow(),
-          const SizedBox(height: 10),
-          locationPanel(),
-          const SizedBox(height: 10),
-          faceScanBanner(),
-          const SizedBox(height: 12),
-          // Nearby shops heading
-          Row(
-            mainAxisAlignment:
-            MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  searchController.text.trim().isNotEmpty ? 'Search results' :
-                  currentLocation != null && !browseAll ? 'Nearby shops' : 'Available shops',
-                  style: const TextStyle(
-                    color: AppColors.text,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () => changeTab(1),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                ),
-                icon: const Icon(
-                  Icons.map_outlined,
-                  size: 18,
-                ),
-                label: const Text('Map'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          if (filters.activeCount > 0 ||
-              searchController.text.trim().isNotEmpty) ...[
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          18,
+          12,
+          18,
+          20 + bottomPadding,
+        ),
+        keyboardDismissBehavior:
+        ScrollViewKeyboardDismissBehavior.onDrag,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Keep the heading, favourites and notifications on the same row.
             Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('DISCOVER', style: TextStyle(
+                        color: AppColors.primary, fontSize: 10,
+                        fontWeight: FontWeight.w600, letterSpacing: 1.5,
+                      )),
+                      SizedBox(height: 5),
+                      Text('Find your next cut.', style: TextStyle(
+                        color: AppColors.text, fontSize: 25,
+                        fontWeight: FontWeight.w700, letterSpacing: -1,
+                        height: 1.16,
+                      )),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                circleButton(
+                  Icons.favorite_border_rounded,
+                  openFavourites,
+                  tooltip: 'Favourites',
+                ),
+                const SizedBox(width: 6),
+                circleButton(
+                  Icons.notifications_none_rounded,
+                      () => showMessage('Notifications are coming soon'),
+                  tooltip: 'Notifications',
+                  showBadge: true,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            // Search and filters are now closer to the heading.
+            searchRow(),
+            const SizedBox(height: 10),
+            locationPanel(),
+            const SizedBox(height: 10),
+            faceScanBanner(),
+            const SizedBox(height: 16),
+            // Nearby shops heading
+            Row(
+              mainAxisAlignment:
+              MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
                   child: Text(
-                    '${results.length} ${results.length == 1 ? 'shop' : 'shops'} found',
+                    searchController.text.trim().isNotEmpty ? 'Search results' :
+                    currentLocation != null && !browseAll ? 'Nearby shops' : 'Available shops',
                     style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.secondary,
+                      color: AppColors.text,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.6,
                     ),
                   ),
                 ),
-                if (filters.activeCount > 0)
-                  TextButton(
-                    onPressed: clearFilters,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                    ),
-                    child: const Text('Clear filters'),
+                TextButton.icon(
+                  onPressed: () => changeTab(1),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    backgroundColor: AppColors.selected,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(horizontal: 13),
                   ),
+                  icon: const Icon(
+                    Icons.map_outlined,
+                    size: 18,
+                  ),
+                  label: const Text('Map'),
+                ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
+            if (filters.activeCount > 0 ||
+                searchController.text.trim().isNotEmpty) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${results.length} ${results.length == 1 ? 'shop' : 'shops'} found',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.secondary,
+                      ),
+                    ),
+                  ),
+                  if (filters.activeCount > 0)
+                    TextButton(
+                      onPressed: clearFilters,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                      ),
+                      child: const Text('Clear filters'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
+            // Shops
+            if (favouritesLoading || context.watch<ShopViewModel>().loading)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (context.watch<ShopViewModel>().error != null)
+              Center(child: Column(children: [
+                const Text('Could not load shops. Please try again.'),
+                TextButton(onPressed: () => context.read<ShopViewModel>().loadShops(),
+                    child: const Text('Retry')),
+              ]))
+            else
+              shopList(results),
           ],
-          // Shops
-          if (favouritesLoading || context.watch<ShopViewModel>().loading)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (context.watch<ShopViewModel>().error != null)
-            Center(child: Column(children: [
-              const Text('Could not load shops. Please try again.'),
-              TextButton(onPressed: () => context.read<ShopViewModel>().loadShops(),
-                  child: const Text('Retry')),
-            ]))
-          else
-            shopList(results),
-        ],
+        ),
       ),
     );
   }
@@ -853,10 +874,10 @@ class _CustomerDiscoverScreenState
   Widget locationPanel() {
     final hasLocation = currentLocation != null;
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+      padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        color: AppColors.surface.withValues(alpha: 0.82),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -959,17 +980,17 @@ class _CustomerDiscoverScreenState
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               filled: true,
-              fillColor: AppColors.surface,
+              fillColor: AppColors.surface.withValues(alpha: 0.94),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(18),
                 borderSide: const BorderSide(color: AppColors.border),
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(18),
                 borderSide: const BorderSide(color: AppColors.border),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(18),
                 borderSide: const BorderSide(color: AppColors.primary),
               ),
             ),
@@ -998,9 +1019,9 @@ class _CustomerDiscoverScreenState
           width: 48,
           height: 48,
           child: Material(
-            color: highlighted ? AppColors.selected : AppColors.surface,
+            color: highlighted ? AppColors.selected : AppColors.surface.withValues(alpha: 0.88),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
               side: BorderSide(color: highlighted
                   ? AppColors.primary : AppColors.border),
             ),
@@ -1038,46 +1059,45 @@ class _CustomerDiscoverScreenState
     );
   }
 
-  // Match the face scan card to the app's green and white theme.
+  // A compact green feature card with a translucent icon surface.
   Widget faceScanBanner() {
     return Material(
-      color: AppColors.selected,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.border),
-      ),
+      color: AppColors.primary,
+      borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => showMessage('Face scan is coming soon'),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          padding: const EdgeInsets.all(12),
           child: Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(10),
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white24),
                 ),
                 child: const Icon(Icons.face_retouching_natural,
-                    color: AppColors.primary, size: 21),
+                    color: Colors.white, size: 23),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Not sure what suits you?', style: TextStyle(
-                        color: AppColors.text, fontSize: 13, fontWeight: FontWeight.w600)),
-                    SizedBox(height: 2),
-                    Text('Try a private face scan', style: TextStyle(
-                        color: AppColors.secondary, fontSize: 12)),
+                    Text('Find your signature look', style: TextStyle(
+                        color: Colors.white, fontSize: 14,
+                        fontWeight: FontWeight.w600)),
+                    SizedBox(height: 4),
+                    Text('Explore face scan', style: TextStyle(
+                        color: AppColors.avatar, fontSize: 12)),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded,
-                  color: AppColors.primary, size: 20),
+              const Icon(Icons.arrow_outward_rounded,
+                  color: Colors.white, size: 20),
             ],
           ),
         ),

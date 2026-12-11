@@ -1,545 +1,292 @@
+// Customer-facing shop details, using the same palette and photo as Discover.
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import 'widgets/app_message.dart';
+import 'constants/app_colors.dart';
 import 'constants/service_catalog.dart';
 import 'screens/customer_booking_screen.dart';
-import 'widgets/shop_photo.dart';
+import 'widgets/app_logo.dart';
+import 'widgets/app_message.dart';
 import 'widgets/shop_model.dart';
+import 'widgets/shop_photo.dart';
 
 class BarberDetailsScreen extends StatefulWidget {
-  const BarberDetailsScreen({
-    super.key,
-    required this.shop,
-    this.onFavouriteTap,
-  });
+  const BarberDetailsScreen({super.key, required this.shop, this.onFavouriteTap});
 
-  // The shop the customer selected on the discover screen
   final ShopModel shop;
-
-  // Lets the previous screen keep its favourite state in sync
   final VoidCallback? onFavouriteTap;
 
   @override
-  State<BarberDetailsScreen> createState() =>
-      _BarberDetailsScreenState();
+  State<BarberDetailsScreen> createState() => _BarberDetailsScreenState();
 }
 
 class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
-  final Color primaryColor = const Color(0xFF205E48);
-  final Color backgroundColor = const Color(0xFFF8FAF9);
-  final Color textColor = const Color(0xFF17211C);
-  final Color secondaryColor = const Color(0xFF68736D);
-  final Color borderColor = const Color(0xFFDFE5E1);
-  final Color lightGreen = const Color(0xFFD8EBE2);
-
-  bool isFavourite = false;
-
   ShopModel get shop => widget.shop;
 
-  @override
-  void initState() {
-    super.initState();
-    isFavourite = shop.isFavourite;
-  }
-
+  // Keep the saved heart in sync with the Discover screen.
   void toggleFavourite() {
-    setState(() {
-      isFavourite = !isFavourite;
-    });
-
     if (widget.onFavouriteTap != null) {
       widget.onFavouriteTap!();
     } else {
-      shop.isFavourite = isFavourite;
+      shop.isFavourite = !shop.isFavourite;
     }
+    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundColor,
-
+      backgroundColor: AppColors.background,
+      // Use the same logo as the other customer screens, not a text title.
       appBar: AppBar(
-        backgroundColor: backgroundColor,
+        backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
-        automaticallyImplyLeading: false,
-        toolbarHeight: 65,
-
-        title: Text(
-          'KapalTime',
-          style: TextStyle(
-            color: primaryColor,
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 2.5,
-          ),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.text),
         ),
+        title: const AppLogo(size: 34, showText: false),
+        centerTitle: true,
       ),
-
       body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            imageCarousel(),
+            photoSection(),
+            const SizedBox(height: 20),
+            shopInformation(),
+            const SizedBox(height: 24),
+            servicesSection(),
+            const SizedBox(height: 24),
+            locationSection(),
+            const SizedBox(height: 24),
+            sectionTitle('Opening hours'),
+            const SizedBox(height: 8),
+            const Text('Opening hours are not listed yet.',
+                style: TextStyle(color: AppColors.secondary, fontSize: 13)),
+            const SizedBox(height: 24),
+            sectionTitle('Reviews'),
+            const SizedBox(height: 8),
+            Text(shop.reviewCount == 0 ? 'No reviews yet' : '${shop.reviewCount} reviews',
+                style: const TextStyle(color: AppColors.secondary, fontSize: 13)),
+          ],
+        ),
+      ),
+      // Only the booking action, not the four-tab customer navigation bar.
+      bottomNavigationBar: bookingBar(),
+    );
+  }
 
-            Padding(
-              padding: const EdgeInsets.all(20),
-
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  shopInformation(),
-
-                  const SizedBox(height: 20),
-
-                  Divider(color: borderColor),
-
-                  const SizedBox(height: 20),
-
-                  servicesSection(),
-
-                  const SizedBox(height: 25),
-
-                  openingHoursSection(),
-
-                  const SizedBox(height: 25),
-
-                  locationSection(),
-
-                  const SizedBox(height: 25),
-
-                  reviewCard(),
-
-                  const SizedBox(height: 20),
-                ],
+  // The photo is real shop data. A small frosted heart sits over the image.
+  Widget photoSection() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: SizedBox(
+        height: 222,
+        width: double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ShopPhoto(shop: shop),
+            Positioned(
+              top: 12,
+              right: 12,
+              child: ClipOval(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                  child: Material(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      tooltip: shop.isFavourite ? 'Remove favourite' : 'Add favourite',
+                      onPressed: toggleFavourite,
+                      icon: Icon(shop.isFavourite ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                          color: shop.isFavourite ? AppColors.danger : AppColors.primary),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
         ),
       ),
-
-      bottomNavigationBar: bookingBar(),
     );
   }
-
-  // Use the same uploaded shop photo as Discover and the map preview.
-  Widget imageCarousel() {
-    return SizedBox(
-      height: 250,
-      width: double.infinity,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ShopPhoto(shop: shop),
-          Positioned(top: 15, left: 15, child: circleButton(
-            icon: LucideIcons.arrowLeft,
-            onTap: () => Navigator.maybePop(context),
-          )),
-          Positioned(top: 15, right: 15, child: circleButton(
-            icon: isFavourite ? Icons.favorite : LucideIcons.heart,
-            color: isFavourite ? Colors.red : textColor,
-            onTap: toggleFavourite,
-          )),
-        ],
-      ),
-    );
-  }
-
-  // Reusable circular icon button
-
-  Widget circleButton({
-    required IconData icon,
-    required VoidCallback onTap,
-    Color? color,
-  }) {
-    return Material(
-      color: backgroundColor,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          height: 42,
-          width: 42,
-          child: Icon(
-            icon,
-            color: color ?? textColor,
-            size: 21,
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Shop information
 
   Widget shopInformation() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          shop.name,
-          style: TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.bold,
-            color: textColor,
-            letterSpacing: -1,
-          ),
-        ),
-
-        const SizedBox(height: 8),
-
-        Row(
-          children: [
-            Icon(
-              LucideIcons.mapPin,
-              size: 14,
-              color: secondaryColor,
-            ),
-
-            const SizedBox(width: 5),
-
-            Expanded(
-              child: Text(
-                shop.address,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: secondaryColor,
-                ),
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 20),
-
-        if (shop.reviewCount > 0)
-          Row(children: [
-            starRating(color: const Color(0xFFD28B20), rating: shop.rating),
-            const SizedBox(width: 8),
-            Text('${shop.rating.toStringAsFixed(1)} (${shop.reviewCount} reviews)'),
-          ])
-        else
-          Text('No reviews yet', style: TextStyle(color: secondaryColor)),
+        const Text('SHOP DETAILS', style: TextStyle(color: AppColors.primary,
+            fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 1.5)),
+        const SizedBox(height: 6),
+        Text(shop.name, style: const TextStyle(color: AppColors.text,
+            fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -1,
+            height: 1.18)),
+        const SizedBox(height: 9),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.location_on_outlined, size: 17, color: AppColors.primary),
+          const SizedBox(width: 5),
+          Expanded(child: Text(shop.address.trim().isEmpty ? 'Address not listed' : shop.address,
+              style: const TextStyle(color: AppColors.secondary, fontSize: 13))),
+        ]),
+        const SizedBox(height: 14),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          infoChip(Icons.star_outline_rounded, shop.reviewCount > 0
+              ? '${shop.rating.toStringAsFixed(1)} (${shop.reviewCount} reviews)'
+              : 'No reviews yet'),
+          infoChip(Icons.content_cut_rounded, shop.priceLabel),
+        ]),
       ],
     );
   }
 
-  // Star rating
-
-  Widget starRating({
-    required Color color,
-    double size = 16,
-    double rating = 5,
-  }) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-
-      children: List.generate(
-        5,
-            (index) {
-          IconData icon = Icons.star;
-
-          if (rating < index + 0.25) {
-            icon = Icons.star_border;
-          } else if (rating < index + 0.75) {
-            icon = Icons.star_half;
-          }
-
-          return Icon(
-            icon,
-            color: color,
-            size: size,
-          );
-        },
-      ),
+  // Small matching information pills.
+  Widget infoChip(IconData icon, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(color: AppColors.selected,
+          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(12)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 15, color: AppColors.primary),
+        const SizedBox(width: 5),
+        Flexible(child: Text(label, style: const TextStyle(color: AppColors.primary,
+            fontSize: 12, fontWeight: FontWeight.w600))),
+      ]),
     );
   }
 
-  // List only the services this barber actually published.
+  // Services are read from the shared catalog, not a hardcoded menu.
   Widget servicesSection() {
+    final services = shop.offeredServices;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        sectionTitle('Services'),
-        const SizedBox(height: 6),
-        Text(shop.priceLabel, style: TextStyle(color: primaryColor)),
-        const SizedBox(height: 12),
-        if (shop.offeredServices.isEmpty)
-          Text('This shop has not published any services yet.',
-              style: TextStyle(color: secondaryColor)),
-        for (final service in shop.offeredServices) ...[
-          serviceTile(name: service.name, duration: '${service.minutes} min',
-              price: formatRupees(service.price)),
-          Divider(color: borderColor, height: 1),
-        ],
+        Row(children: [
+          Expanded(child: sectionTitle('Services')),
+          Text('${services.length} offered', style: const TextStyle(
+              color: AppColors.secondary, fontSize: 12)),
+        ]),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          decoration: surfaceDecoration(),
+          child: services.isEmpty
+              ? const Padding(padding: EdgeInsets.symmetric(vertical: 14),
+              child: Text('This shop has not published any services yet.',
+                  style: TextStyle(color: AppColors.secondary, fontSize: 13)))
+              : Column(children: [
+            for (int i = 0; i < services.length; i++) ...[
+              serviceTile(services[i]),
+              if (i < services.length - 1)
+                const Divider(color: AppColors.border, height: 1),
+            ],
+          ]),
+        ),
       ],
     );
   }
 
-  // Reusable service item
-
-  Widget serviceTile({
-    required String name,
-    required String duration,
-    required String price,
-  }) {
+  Widget serviceTile(CatalogService service) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                name,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: textColor,
-                ),
-              ),
-
-              const SizedBox(height: 6),
-
-              Text(
-                duration,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: secondaryColor,
-                ),
-              ),
-            ],
-          ),
-
-          Text(
-            price,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: textColor,
-            ),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      child: Row(children: [
+        Container(
+          width: 36, height: 36,
+          decoration: BoxDecoration(color: AppColors.selected,
+              borderRadius: BorderRadius.circular(12)),
+          child: const Icon(Icons.content_cut_rounded, color: AppColors.primary, size: 17),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(service.name, style: const TextStyle(color: AppColors.text,
+              fontSize: 14, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text('${service.minutes} min', style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
+        ])),
+        const SizedBox(width: 8),
+        Text(formatRupees(service.price), style: const TextStyle(color: AppColors.primary,
+            fontSize: 14, fontWeight: FontWeight.w700)),
+      ]),
     );
   }
-
-  // Barbers section
-
-  Widget openingHoursSection() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      sectionTitle('Opening hours'),
-      const SizedBox(height: 8),
-      Text('Opening hours are not listed yet.', style: TextStyle(color: secondaryColor)),
-    ],
-  );
-
-  // Location section
 
   Widget locationSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        sectionTitle('Location'),
-
-        const SizedBox(height: 12),
-
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-
-          decoration: BoxDecoration(
-            border: Border.all(color: borderColor),
-            borderRadius: BorderRadius.circular(18),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      sectionTitle('Location'),
+      const SizedBox(height: 10),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: surfaceDecoration(),
+        child: Row(children: [
+          const CircleAvatar(backgroundColor: AppColors.selected,
+              child: Icon(Icons.location_on_outlined, color: AppColors.primary)),
+          const SizedBox(width: 10),
+          Expanded(child: Text(shop.address.trim().isEmpty ? 'Address not listed' : shop.address,
+              style: const TextStyle(color: AppColors.text, fontSize: 13))),
+          TextButton(
+            onPressed: () => AppMessage.show(context, title: shop.name,
+                message: 'Directions are coming soon'),
+            style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+            child: const Text('Directions'),
           ),
-
-          child: Row(
-            children: [
-              Container(
-                height: 44,
-                width: 44,
-
-                decoration: BoxDecoration(
-                  color: lightGreen,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-
-                child: Icon(
-                  LucideIcons.mapPin,
-                  color: primaryColor,
-                  size: 20,
-                ),
-              ),
-
-              const SizedBox(width: 12),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      shop.address,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: textColor,
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    Text(
-                      '${shop.latitude.toStringAsFixed(4)}, '
-                          '${shop.longitude.toStringAsFixed(4)}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: secondaryColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              TextButton(
-                onPressed: () {
-                  AppMessage.show(
-                    context,
-                    title: shop.name,
-                    message: 'Directions are coming soon',
-                  );
-                },
-
-                child: Text(
-                  'Directions',
-                  style: TextStyle(
-                    color: primaryColor,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+        ]),
+      ),
+    ]);
   }
 
-  // Real review information can be connected in a later sprint.
-  Widget reviewCard() => Text(
-    shop.reviewCount == 0 ? 'No reviews yet' : '${shop.reviewCount} reviews',
-    style: TextStyle(color: secondaryColor),
+  BoxDecoration surfaceDecoration() => BoxDecoration(
+    color: AppColors.surface,
+    border: Border.all(color: AppColors.border),
+    borderRadius: BorderRadius.circular(20),
   );
 
-  // Reusable section title
+  Widget sectionTitle(String title) => Text(title, style: const TextStyle(
+      color: AppColors.text, fontSize: 20, fontWeight: FontWeight.w700,
+      letterSpacing: -0.5));
 
-  Widget sectionTitle(String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.bold,
-        color: textColor,
-      ),
-    );
-  }
-
-  // Next free slot text for the booking bar
-
-  String nextAvailable() {
-    final slot = shop.nextSlot;
-
-    if (slot == null || slot.isEmpty) {
-      return 'Check availability';
-    }
-
-    return 'Today, ${slot.replaceAll(' next', '')}';
-  }
-
-  // Fixed bottom booking bar
-
+  // Keep the existing booking flow and a simple fixed bottom action.
   Widget bookingBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 12,
-      ),
-
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        border: Border(
-          top: BorderSide(
-            color: borderColor,
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: const [BoxShadow(color: Color(0x0C000000),
+                blurRadius: 18, offset: Offset(0, 4))],
           ),
-        ),
-      ),
-
-      child: SafeArea(
-        top: false,
-
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Next available',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: secondaryColor,
-                  ),
-                ),
-
-                const SizedBox(height: 4),
-
-                Text(
-                  nextAvailable(),
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: textColor,
-                  ),
-                ),
-              ],
+          child: Row(children: [
+            Expanded(child: Column(mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Your next appointment', style: TextStyle(
+                      color: AppColors.secondary, fontSize: 11)),
+                  const SizedBox(height: 4),
+                  Text(shop.priceLabel, style: const TextStyle(color: AppColors.primary,
+                      fontSize: 14, fontWeight: FontWeight.w700)),
+                ])),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => CustomerBookingScreen(shop: shop),
+              )),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+              child: const Text('Book now', style: TextStyle(fontWeight: FontWeight.w600)),
             ),
-
-            ElevatedButton(
-              onPressed: () {
-                Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => CustomerBookingScreen(shop: shop),
-                ));
-              },
-
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColor,
-                foregroundColor: Colors.white,
-                elevation: 2,
-
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 16,
-                ),
-
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
-                ),
-              ),
-
-              child: const Text(
-                'Book now',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
+          ]),
         ),
       ),
     );
