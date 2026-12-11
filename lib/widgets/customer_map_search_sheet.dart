@@ -1,32 +1,41 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../constants/app_colors.dart';
+import '../utils/customer_place_search.dart';
 import 'shop_model.dart';
 
-// Match the saved shop name or address in both the sheet and the map.
-bool matchesMapSearch(ShopModel shop, String query) {
-  final words = query.trim().toLowerCase().split(RegExp(r'\s+'));
-  final text = '${shop.name} ${shop.address}'.toLowerCase();
-  return words.every((word) => text.contains(word));
-}
-
-// Return either a chosen shop or the text the customer wants to search for.
+// Shared result returned to either Discover or Map.
 class MapSearchResult {
-  const MapSearchResult({required this.query, this.shop});
-
+  const MapSearchResult({required this.query, this.shop, this.place});
   final String query;
   final ShopModel? shop;
+  final CustomerPlace? place;
+}
+
+// Both customer screens open this same search sheet.
+Future<MapSearchResult?> openCustomerSearch(
+    BuildContext context, {
+      required List<ShopModel> shops,
+      required String initialQuery,
+      bool isDemo = false,
+    }) {
+  return showModalBottomSheet<MapSearchResult>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => MapSearchSheet(
+      shops: shops, initialQuery: initialQuery, isDemo: isDemo,
+    ),
+  );
 }
 
 class MapSearchSheet extends StatefulWidget {
-  const MapSearchSheet({
-    super.key,
-    required this.shops,
-    required this.initialQuery,
-    required this.isDemo,
-  });
+  const MapSearchSheet({super.key, required this.shops,
+    required this.initialQuery, this.isDemo = false});
 
   final List<ShopModel> shops;
   final String initialQuery;
@@ -38,144 +47,278 @@ class MapSearchSheet extends StatefulWidget {
 
 class _MapSearchSheetState extends State<MapSearchSheet> {
   late final TextEditingController searchController;
+  final placeSearch = CustomerPlaceSearch();
+  Timer? debounce;
+  int requestNumber = 0;
   String query = '';
+  List<CustomerPlace> places = [];
+  bool loading = false;
+  bool failed = false;
+  String errorMessage = '';
+  bool closing = false;
+  bool submitting = false;
+  bool submittedNoResults = false;
 
   @override
   void initState() {
     super.initState();
     query = widget.initialQuery;
     searchController = TextEditingController(text: query);
+    // Keep the initial query selected so it is easy to replace.
+    searchController.selection = TextSelection(baseOffset: 0, extentOffset: query.length);
+    if (query.trim().length >= 3) scheduleLookup(query);
+  }
+
+  List<ShopModel> get matches => findCustomerShops(widget.shops, query);
+
+  // Local shop suggestions update instantly; online requests wait for typing to stop.
+  void scheduleLookup(String value) {
+    debounce?.cancel();
+    final number = ++requestNumber;
+    setState(() {
+      query = value;
+      submitting = false;
+      submittedNoResults = false;
+      places = [];
+      failed = false;
+      errorMessage = '';
+      loading = normaliseSearch(value).length >= 3;
+    });
+    if (!loading) return;
+    debounce = Timer(const Duration(milliseconds: 900), () async {
+      try {
+        final results = await placeSearch.search(value);
+        // A slower old response must never replace the newest suggestions.
+        if (!mounted || closing || number != requestNumber) return;
+        setState(() { places = results; loading = false; });
+      } catch (error) {
+        if (!mounted || closing || number != requestNumber) return;
+        setState(() {
+          failed = true;
+          loading = false;
+          errorMessage = error is StateError
+              ? error.message.toString()
+              : 'Place search failed. Try again.';
+        });
+      }
+    });
+  }
+
+  void finish({ShopModel? shop, CustomerPlace? place}) {
+    if (closing) return;
+    closing = true;
+    debounce?.cancel();
+    FocusScope.of(context).unfocus();
+    Navigator.pop(context, MapSearchResult(query: query.trim(), shop: shop, place: place));
+  }
+
+  // Search works from the keyboard, search icon, or the typed-query row.
+  Future<void> submit() async {
+    if (closing || submitting) return;
+    final value = searchController.text.trim();
+    if (value.isEmpty) {
+      finish();
+      return;
+    }
+    final term = normaliseSearch(value);
+    final local = findCustomerShops(widget.shops, value);
+    final exactShops = local.where((shop) => normaliseSearch(shop.name) == term).toList();
+    if (exactShops.length == 1) {
+      finish(shop: exactShops.first);
+      return;
+    }
+    if (exactShops.length > 1) {
+      // Let users distinguish shops with the same name by address.
+      finish();
+      return;
+    }
+
+    // Cancel the pending debounce and ignore any older in-flight response.
+    debounce?.cancel();
+    final number = ++requestNumber;
+    final previousPlaces = normaliseSearch(query) == term ? places : <CustomerPlace>[];
+    setState(() {
+      query = value;
+      submitting = true;
+      submittedNoResults = false;
+      loading = true;
+      failed = false;
+      errorMessage = '';
+    });
+    FocusScope.of(context).unfocus();
+    try {
+      final results = await placeSearch.searchSubmitted(value);
+      if (!mounted || closing || number != requestNumber) return;
+      // Prefer full geocoding; autocomplete remains a fallback for partial names.
+      final candidates = results.isNotEmpty ? results : previousPlaces.isNotEmpty
+          ? previousPlaces : await placeSearch.search(value);
+      if (!mounted || closing || number != requestNumber) return;
+      if (candidates.isNotEmpty) {
+        finish(place: candidates.first);
+        return;
+      }
+      if (local.length == 1) {
+        finish(shop: local.first);
+        return;
+      }
+      if (local.isNotEmpty) {
+        finish();
+        return;
+      }
+      setState(() {
+        places = [];
+        loading = false;
+        submitting = false;
+        submittedNoResults = true;
+      });
+    } catch (error) {
+      if (!mounted || closing || number != requestNumber) return;
+      if (previousPlaces.isNotEmpty) {
+        finish(place: previousPlaces.first);
+        return;
+      }
+      setState(() {
+        loading = false;
+        submitting = false;
+        failed = true;
+        errorMessage = error is StateError
+            ? error.message.toString() : 'Place search failed. Try again.';
+      });
+    }
   }
 
   @override
   void dispose() {
+    debounce?.cancel();
+    placeSearch.dispose();
     searchController.dispose();
     super.dispose();
   }
 
-  // Suggestions change immediately while the customer is typing.
-  List<ShopModel> get matches {
-    return widget.shops.where((shop) => matchesMapSearch(shop, query)).toList();
-  }
+  Widget section(String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+    child: Text(title, style: const TextStyle(fontSize: 12,
+        fontWeight: FontWeight.w600, color: AppColors.secondary)),
+  );
 
-  void clearText() {
-    searchController.clear();
-    setState(() => query = '');
-  }
-
-  void submit([ShopModel? shop]) {
-    Navigator.pop(context, MapSearchResult(query: query, shop: shop));
-  }
-
-  // A rounded search field keeps the layout close to the map search bar.
-  Widget searchField() {
-    return TextField(
-      controller: searchController,
-      autofocus: true,
-      textInputAction: TextInputAction.search,
-      onChanged: (value) => setState(() => query = value),
-      onSubmitted: (_) => submit(),
-      decoration: InputDecoration(
-        hintText: 'Shop name or area',
-        prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primary),
-        suffixIcon: query.isEmpty ? null : IconButton(
-          tooltip: 'Clear text',
-          onPressed: clearText,
-          icon: const Icon(Icons.close_rounded),
-        ),
-        filled: true,
-        fillColor: AppColors.surface,
-        contentPadding: const EdgeInsets.symmetric(vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
-          borderSide: BorderSide.none,
-        ),
-      ),
-    );
-  }
-
-  // Each result uses the actual shop details, not online place suggestions.
-  Widget shopRow(ShopModel shop) {
+  Widget suggestion({required IconData icon, required String title,
+    required String subtitle, required VoidCallback onTap}) {
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      leading: const CircleAvatar(
-        backgroundColor: AppColors.avatar,
-        child: Icon(Icons.location_on_outlined, color: AppColors.primary),
-      ),
-      title: Text(shop.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
-      subtitle: Text(shop.address.trim().isEmpty ? 'Address not listed' : shop.address,
-          maxLines: 2, overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
-      trailing: const Icon(Icons.arrow_outward_rounded, size: 18, color: AppColors.secondary),
-      onTap: () => submit(shop),
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      leading: CircleAvatar(backgroundColor: AppColors.selected,
+          child: Icon(icon, color: AppColors.primary, size: 20)),
+      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w600)),
+      subtitle: subtitle.isEmpty ? null : Text(subtitle, maxLines: 2,
+          overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.secondary)),
+      trailing: const Icon(Icons.north_west_rounded, size: 17, color: AppColors.secondary),
+      onTap: onTap,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final shops = matches;
-    // Keep the sheet above the keyboard and let the content scroll on small phones.
+    final hasQuery = query.trim().isNotEmpty;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(30),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-            child: Material(
-              color: AppColors.background.withValues(alpha: 0.95),
-              child: SizedBox(
-                height: 480,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                  children: [
-                    Center(child: Container(
-                      width: 36, height: 4,
-                      decoration: BoxDecoration(color: AppColors.border,
-                          borderRadius: BorderRadius.circular(8)),
-                    )),
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      const Expanded(child: Text('Find a barber shop',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700,
-                              color: AppColors.text))),
-                      IconButton(tooltip: 'Close search',
-                          onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.close_rounded)),
-                    ]),
-                    if (widget.isDemo)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 8),
-                        child: Text('Searching sample shops',
-                            style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+      child: FractionallySizedBox(
+        heightFactor: 0.96,
+        child: Material(
+          color: AppColors.background,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          clipBehavior: Clip.antiAlias,
+          child: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(width: 34, height: 4, decoration: BoxDecoration(
+                    color: AppColors.border, borderRadius: BorderRadius.circular(4))),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 10, 12, 8),
+                  child: Row(children: [
+                    IconButton(tooltip: 'Back', onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.arrow_back_rounded)),
+                    Expanded(child: TextField(
+                      controller: searchController,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      onChanged: scheduleLookup,
+                      onSubmitted: (_) => submit(),
+                      decoration: InputDecoration(
+                        hintText: 'Search shops or places',
+                        prefixIcon: IconButton(
+                            tooltip: 'Search',
+                            onPressed: submitting ? null : submit,
+                            icon: const Icon(Icons.search_rounded, color: AppColors.primary)),
+                        suffixIcon: !hasQuery ? null : IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: () { searchController.clear(); scheduleLookup(''); },
+                            icon: const Icon(Icons.close_rounded)),
+                        filled: true, fillColor: AppColors.surface,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(28),
+                            borderSide: const BorderSide(color: AppColors.border)),
                       ),
-                    searchField(),
-                    const SizedBox(height: 12),
-                    // Search the whole supplied list, not only the current viewport.
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                      leading: const CircleAvatar(backgroundColor: AppColors.avatar,
-                          child: Icon(Icons.map_outlined, color: AppColors.primary)),
-                      title: Text(query.trim().isEmpty ? 'Show all shops on map' : 'Show matches on map',
-                          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
-                      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
-                      onTap: () => submit(),
-                    ),
-                    const Divider(color: AppColors.border),
-                    Padding(padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Text(query.trim().isEmpty ? 'Available shops' : '${shops.length} matching shops',
-                            style: const TextStyle(color: AppColors.secondary, fontSize: 12))),
-                    if (shops.isEmpty)
-                      const Padding(padding: EdgeInsets.symmetric(vertical: 14),
-                          child: Text('No matching shops. Try a different name or area.',
-                              style: TextStyle(color: AppColors.secondary))),
-                    for (final shop in shops) shopRow(shop),
-                  ],
+                    )),
+                  ]),
                 ),
-              ),
+                const Divider(height: 1, color: AppColors.border),
+                Expanded(child: ListView(
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  children: [
+                    if (hasQuery)
+                      suggestion(icon: Icons.search_rounded,
+                          title: 'Search for "${query.trim()}"',
+                          subtitle: 'Find this shop or place on the map',
+                          onTap: submit),
+                    if (widget.isDemo) section('Sample shops'),
+                    if (!hasQuery || shops.isNotEmpty)
+                      suggestion(icon: Icons.search_rounded,
+                          title: hasQuery ? 'Show all matching shops' : 'Show all shops',
+                          subtitle: hasQuery ? '${shops.length} matching registered shops' : '',
+                          onTap: finish),
+                    section(hasQuery ? 'Matching KapalTime shops' : 'Published shops'),
+                    if (shops.isEmpty)
+                      section('No matching registered shops.'),
+                    for (final shop in shops)
+                      suggestion(icon: Icons.content_cut_rounded, title: shop.name,
+                          subtitle: shop.address, onTap: () => finish(shop: shop)),
+                    if (hasQuery) ...[
+                      const Divider(color: AppColors.border),
+                      section('Places · ${placeSearch.providerName}'),
+                      if (normaliseSearch(query).length < 3 && !submitting && !submittedNoResults)
+                        section('Type at least 3 characters for live suggestions, or press Search.'),
+                      if (loading)
+                        Padding(padding: const EdgeInsets.all(16),
+                            child: Row(children: [const SizedBox(width: 18, height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2)),
+                              const SizedBox(width: 12), Text(submitting ? 'Opening location…' : 'Finding places…')])),
+                      if (failed)
+                        ListTile(title: const Text('Place search unavailable'),
+                            subtitle: Text('$errorMessage\nRegistered shop search still works.'),
+                            trailing: TextButton(onPressed: () => scheduleLookup(query),
+                                child: const Text('Retry'))),
+                      if (!loading && !failed && places.isEmpty && (submittedNoResults || normaliseSearch(query).length >= 3))
+                        section('No places found. Try a longer or different name.'),
+                      for (final place in places)
+                        suggestion(icon: Icons.location_on_outlined, title: place.name,
+                            subtitle: place.address, onTap: () => finish(place: place)),
+                    ],
+                    Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                        child: Text('Place queries are sent to ${placeSearch.providerName}. Map data © OpenStreetMap contributors.',
+                            style: const TextStyle(fontSize: 11, color: AppColors.secondary))),
+                    if (placeSearch.usesGeoapify)
+                      TextButton(onPressed: () async {
+                        await launchUrl(Uri.parse('https://www.geoapify.com/'),
+                            mode: LaunchMode.externalApplication);
+                      }, child: const Text('Powered by Geoapify')),
+
+                  ],
+                )),
+              ],
             ),
           ),
         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
+import '../utils/customer_place_search.dart';
 import 'shop_model.dart';
 
 // Sort options supported by the current ShopModel.
@@ -39,14 +40,12 @@ class ShopFilters {
   }
 
   List<ShopModel> apply(List<ShopModel> shops, String search) {
-    final query = search.trim().toLowerCase();
     List<ShopModel> results = [];
 
     // Skip shops that do not match the selected filters.
     for (int i = 0; i < shops.length; i++) {
       final shop = shops[i];
-      final matchesSearch = shop.name.toLowerCase().contains(query) ||
-          shop.address.toLowerCase().contains(query);
+      final matchesSearch = matchesCustomerSearch(shop, search);
       final price = shop.displayPrice;
       final slot = shop.nextSlot?.trim() ?? '';
       if (!matchesSearch) continue;

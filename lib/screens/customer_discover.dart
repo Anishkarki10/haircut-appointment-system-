@@ -19,6 +19,7 @@ import '../widgets/custom_bottom_navbar.dart';
 import '../widgets/shop_card.dart';
 import '../widgets/shop_model.dart';
 import '../widgets/shop_filter_sheet.dart';
+import '../widgets/customer_map_search_sheet.dart';
 import '../widgets/workplace_signin_sheet.dart';
 
 import 'edit_profile_screen.dart';
@@ -43,6 +44,7 @@ class _CustomerDiscoverScreenState
   final searchController = TextEditingController();
 
   int selectedIndex = 0;
+  MapSearchResult? initialMapSearch;
 
   bool isEditingProfile = false;
   bool isSavingProfile = false;
@@ -82,7 +84,7 @@ class _CustomerDiscoverScreenState
     final location = currentLocation;
     final results = publishedShops;
     if (location == null) return results;
-    if (!browseAll) {
+    if (!browseAll && searchController.text.trim().isEmpty) {
       results.removeWhere((shop) => shopDistanceKm(location, shop)! > nearbyRadiusKm);
     }
     results.sort((a, b) => shopDistanceKm(location, a)!
@@ -172,6 +174,29 @@ class _CustomerDiscoverScreenState
       await Geolocator.openLocationSettings();
     } else {
       await Geolocator.openAppSettings();
+    }
+  }
+
+  // Search every registered shop, even outside the default nearby radius.
+  Future<void> openDiscoverSearch() async {
+    final result = await openCustomerSearch(context,
+        shops: publishedShops, initialQuery: searchController.text);
+    if (!mounted || result == null) return;
+    if (result.place != null) {
+      setState(() {
+        searchController.clear();
+        initialMapSearch = result;
+        selectedIndex = 1;
+        showFavourites = false;
+      });
+    } else if (result.shop != null) {
+      // Use the exact registered shop instead of an external place listing.
+      openShopDetails(result.shop!);
+    } else {
+      setState(() {
+        searchController.text = result.query;
+        if (result.query.isEmpty) browseAll = true;
+      });
     }
   }
 
@@ -479,6 +504,7 @@ class _CustomerDiscoverScreenState
 
     setState(() {
       selectedIndex = index;
+      if (index != 1) initialMapSearch = null;
       showFavourites = false;
     });
   }
@@ -539,6 +565,8 @@ class _CustomerDiscoverScreenState
       CustomerMapScreen(
         // Keep all published locations on the map for panning and searching.
         shops: filters.apply(publishedShops, ''),
+        allShops: publishedShops,
+        initialSearch: initialMapSearch,
         isDemo: false,
         currentLocation: currentLocation,
         locating: locating,
@@ -678,6 +706,7 @@ class _CustomerDiscoverScreenState
             children: [
               Expanded(
                 child: Text(
+                  searchController.text.trim().isNotEmpty ? 'Search results' :
                   currentLocation != null && !browseAll ? 'Nearby shops' : 'Available shops',
                   style: const TextStyle(
                     color: AppColors.text,
@@ -777,7 +806,8 @@ class _CustomerDiscoverScreenState
                     ),
                     if (hasLocation && !locating)
                       Text(
-                        browseAll ? 'All published shops'
+                        searchController.text.trim().isNotEmpty ? 'Searching all published shops'
+                            : browseAll ? 'All published shops'
                             : 'Within ${nearbyRadiusKm.toInt()} km',
                         style: const TextStyle(
                           fontSize: 11, color: AppColors.secondary,
@@ -786,7 +816,7 @@ class _CustomerDiscoverScreenState
                   ],
                 ),
               ),
-              if (hasLocation && !locating)
+              if (hasLocation && !locating && searchController.text.trim().isEmpty)
                 TextButton(
                   onPressed: () => setState(() => browseAll = !browseAll),
                   style: TextButton.styleFrom(
@@ -835,11 +865,17 @@ class _CustomerDiscoverScreenState
         Expanded(
           child: TextField(
             controller: searchController,
-            onChanged: (_) => setState(() {}),
-            textInputAction: TextInputAction.search,
+            readOnly: true,
+            showCursor: false,
+            onTap: openDiscoverSearch,
             style: const TextStyle(fontSize: 14, color: AppColors.text),
             decoration: InputDecoration(
               hintText: 'Shop or area',
+              suffixIcon: searchController.text.isEmpty ? null : IconButton(
+                tooltip: 'Clear search',
+                onPressed: () => setState(searchController.clear),
+                icon: const Icon(Icons.close_rounded, size: 18),
+              ),
               hintStyle: const TextStyle(fontSize: 14, color: AppColors.secondary),
               prefixIcon: const Icon(Icons.search_rounded,
                   size: 20, color: AppColors.secondary),

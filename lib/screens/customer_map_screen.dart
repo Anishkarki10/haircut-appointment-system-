@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
 import '../utils/customer_location.dart';
+import '../utils/customer_place_search.dart';
 import '../widgets/map_shop_preview.dart';
 import '../widgets/customer_map_search_sheet.dart';
 import '../widgets/customer_map_directions_sheet.dart';
@@ -18,6 +19,8 @@ class CustomerMapScreen extends StatefulWidget {
   const CustomerMapScreen({
     super.key,
     required this.shops,
+    this.allShops,
+    this.initialSearch,
     required this.onBack,
     required this.onBook,
     this.onDirections,
@@ -33,6 +36,8 @@ class CustomerMapScreen extends StatefulWidget {
   });
 
   final List<ShopModel> shops;
+  final List<ShopModel>? allShops;
+  final MapSearchResult? initialSearch;
   final VoidCallback onBack;
   final ValueChanged<ShopModel> onBook;
   final ValueChanged<ShopModel>? onDirections;
@@ -59,22 +64,42 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   // Keep the selection and search state on this page.
   String? selectedId;
   String query = '';
+  CustomerPlace? selectedPlace;
+  String? searchShopName;
+
+  String get searchLabel => selectedPlace?.name ?? searchShopName ?? query;
+  bool get searching => searchLabel.isNotEmpty;
   bool showList = false;
   bool mapReady = false;
   bool tileError = false;
   LatLngBounds? visibleArea;
   Timer? areaTimer;
 
+  @override
+  void initState() {
+    super.initState();
+    final result = widget.initialSearch;
+    if (result != null) {
+      selectedPlace = result.place;
+      selectedId = result.shop?.placeId;
+      searchShopName = result.shop?.name;
+      query = result.place == null && result.shop == null ? result.query : '';
+    }
+  }
+
   // Use the same coordinate validation as Discover.
   bool hasLocation(ShopModel shop) => hasShopLocation(shop);
 
   LatLng position(ShopModel shop) => LatLng(shop.latitude, shop.longitude);
 
-  // Search only the shop data we already receive from Discover.
-  List<ShopModel> get locatedShops => widget.shops.where(hasLocation).toList();
+  // Explicit searches include every published shop, not only filtered ones.
+  List<ShopModel> get searchableShops =>
+      (widget.allShops ?? widget.shops).where(hasLocation).toList();
+  List<ShopModel> get locatedShops => searching
+      ? searchableShops : widget.shops.where(hasLocation).toList();
 
   List<ShopModel> get matchingShops {
-    return locatedShops.where((shop) => matchesMapSearch(shop, query)).toList();
+    return locatedShops.where((shop) => matchesCustomerSearch(shop, query)).toList();
   }
 
   // The list shows the shops in the current map area. Keep all matching
@@ -151,6 +176,12 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   // With no search, return to the customer instead of an unrelated shop.
   void centerMap() {
     if (!mapReady) return;
+    final place = selectedPlace;
+    if (place != null) {
+      mapController.move(place.point, 15);
+      updateArea();
+      return;
+    }
     final location = widget.currentLocation;
     if (query.isEmpty && location != null) {
       mapController.move(location, 14);
@@ -172,14 +203,14 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   @override
   void didUpdateWidget(covariant CustomerMapScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.currentLocation == null && widget.currentLocation != null && query.isEmpty) {
+    if (oldWidget.currentLocation == null && widget.currentLocation != null && !searching) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !showList) centerMap();
       });
     } else if (widget.currentLocation == null &&
         !oldWidget.shops.any(hasLocation) && widget.shops.any(hasLocation)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !showList && query.isEmpty) centerMap();
+        if (mounted && !showList && !searching) centerMap();
       });
     }
   }
@@ -195,7 +226,13 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       return;
     }
     if (mapReady) {
-      setState(() => selectedId = null);
+      setState(() {
+        selectedId = null;
+        selectedPlace = null;
+        searchShopName = null;
+        query = '';
+        showList = false;
+      });
       mapController.move(location, 14);
       updateArea();
     }
@@ -240,6 +277,15 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
             boxShadow: const [BoxShadow(color: Color(0x554285F4), blurRadius: 8, spreadRadius: 4)],
           ),
         )),
+      ));
+    }
+    // A searched place is a green navigation marker, not a bookable shop.
+    final place = selectedPlace;
+    if (place != null) {
+      items.add(Marker(point: place.point, width: 36, height: 36,
+        alignment: Alignment.topCenter,
+        child: const Icon(Icons.location_on_rounded,
+            color: AppColors.primary, size: 36),
       ));
     }
     final selected = selectedShop;
@@ -339,43 +385,37 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     return items;
   }
 
-  // Clear the search and bring the supplied shops back into view.
+  // Clear the search and return to the customer's current area.
   void resetSearch() {
     setState(() {
       query = '';
       selectedId = null;
+      selectedPlace = null;
+      searchShopName = null;
+      showList = false;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) centerMap();
     });
   }
 
-  // Open a rounded search sheet with suggestions as the customer types.
+  // Use the same live search sheet as Discover.
   Future<void> searchShops() async {
-    final result = await showModalBottomSheet<MapSearchResult>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: const Color(0x22000000),
-      builder: (_) => MapSearchSheet(
-        shops: locatedShops,
-        initialQuery: query,
-        isDemo: widget.isDemo,
-      ),
-    );
+    final result = await openCustomerSearch(context,
+        shops: searchableShops, initialQuery: searchLabel, isDemo: widget.isDemo);
     if (!mounted || result == null) return;
-
-    // A shop suggestion opens its marker; a text search fits all matches.
     final shop = result.shop;
     setState(() {
-      query = shop == null ? result.query.trim() : '';
+      selectedPlace = result.place;
+      searchShopName = shop?.name;
+      query = shop == null && result.place == null ? result.query.trim() : '';
       selectedId = null;
       showList = false;
+      visibleArea = null;
     });
     if (shop != null) {
-      selectShop(shop, zoom: 15);
-    } else if (matchingShops.isNotEmpty || query.isEmpty) {
+      selectShop(shop, zoom: 16);
+    } else {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) centerMap();
       });
@@ -481,7 +521,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 child: Text(
-                  query.isEmpty ? 'Search shops or areas' : query,
+                  searchLabel.isEmpty ? 'Search shops or areas' : searchLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: AppColors.text, fontSize: 14),
@@ -490,9 +530,9 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
             ),
           ),
           IconButton(
-            tooltip: query.isEmpty ? 'Search shops' : 'Clear search',
-            onPressed: query.isEmpty ? searchShops : resetSearch,
-            icon: Icon(query.isEmpty ? Icons.search_rounded : Icons.close_rounded,
+            tooltip: !searching ? 'Search shops' : 'Clear search',
+            onPressed: !searching ? searchShops : resetSearch,
+            icon: Icon(!searching ? Icons.search_rounded : Icons.close_rounded,
                 color: AppColors.primary),
           ),
           Container(width: 1, height: 24, color: AppColors.border),
@@ -571,7 +611,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
                 textAlign: TextAlign.center, style: TextStyle(color: AppColors.secondary, fontSize: 12)),
           if (!widget.shopsLoading && widget.onRefreshShops != null)
             TextButton(onPressed: widget.onRefreshShops, child: const Text('Refresh shops')),
-          if (query.isNotEmpty)
+          if (searching)
             TextButton(onPressed: resetSearch, child: const Text('Clear search')),
         ],
       ),
@@ -591,10 +631,12 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
             child: FlutterMap(
               mapController: mapController,
               options: MapOptions(
-                initialCenter: widget.currentLocation ??
-                    (shops.isEmpty ? kathmandu : position(shops.first)),
-                initialZoom: 14,
-                initialCameraFit: widget.currentLocation == null
+                initialCenter: selectedPlace?.point ??
+                    (selectedShop != null ? position(selectedShop!) :
+                    widget.currentLocation ?? (shops.isEmpty ? kathmandu : position(shops.first))),
+                initialZoom: selectedPlace != null || selectedShop != null ? 15 : 14,
+                initialCameraFit: selectedPlace == null && selectedShop == null &&
+                    widget.currentLocation == null
                     ? fitShops(shops, constraints.maxHeight) : null,
                 minZoom: 3,
                 maxZoom: 19,
