@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../model/user_model.dart';
 import '../repo/user_repo.dart';
+import '../utils/app_preferences.dart';
 
 class UserViewModel extends ChangeNotifier {
   // The repository handles Firebase requests.
@@ -54,6 +55,68 @@ class UserViewModel extends ChangeNotifier {
     _allUsers = [];
   }
 
+  // Local storage is a convenience, not proof that an account is authorized.
+  Future<void> rememberLogin(String uid, String role) async {
+    try {
+      await AppPreferences.saveLogin(uid, role);
+    } catch (_) {
+      // A storage failure should not prevent a valid Firebase sign-in.
+      try {
+        await AppPreferences.clearLogin();
+      } catch (_) {}
+      debugPrint('Unable to remember login on this device.');
+    }
+  }
+
+  Future<void> forgetLogin() async {
+    clearUser();
+    try {
+      await AppPreferences.clearLogin();
+    } catch (_) {
+      debugPrint('Unable to clear local login preferences.');
+    }
+  }
+
+  // Restore only a matching verified Firebase session with a valid role.
+  // Return the role so the splash screen can open the correct dashboard.
+  Future<String?> restoreLogin() async {
+    if (loading) return null;
+    setLoading(true);
+    setError(null);
+    try {
+      final savedId = await AppPreferences.getUserId();
+      final role = await AppPreferences.getRole();
+      final uid = await _userRepo.restoreVerifiedSession();
+      if (uid == null || savedId != uid ||
+          (role != 'customer' && role != 'barber' && role != 'admin')) {
+        throw StateError('No matching saved login');
+      }
+
+      if (role == 'admin') {
+        if (!await _userRepo.isAdmin(uid)) throw Exception('not-admin');
+        _users = null;
+      } else {
+        final user = await _userRepo.getUserByID(uid);
+        if (user.role != role) throw Exception('wrong-role-${user.role}');
+        if (user.isBarber && !user.isApproved) {
+          throw Exception('barber-${user.approvalStatus}');
+        }
+        _users = user;
+      }
+      setUserId(uid);
+      return role;
+    } catch (e) {
+      // Do not open a dashboard if the live checks fail.
+      try {
+        await _userRepo.signOut();
+      } catch (_) {}
+      await forgetLogin();
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }
+
   // Check the saved account role before opening the home screen.
   Future<bool> login(String email, String password, {
     String role = 'customer',
@@ -72,12 +135,13 @@ class UserViewModel extends ChangeNotifier {
       if (user.isBarber && user.isRejected) throw Exception('barber-rejected');
       _users = user;
       setUserId(uid);
+      await rememberLogin(uid, role);
       return true;
     } catch (e) {
       try {
         await _userRepo.signOut();
       } catch (_) {}
-      clearUser();
+      await forgetLogin();
       setError(e.toString());
       return false;
     } finally {
@@ -97,12 +161,13 @@ class UserViewModel extends ChangeNotifier {
       }
       _users = null;
       setUserId(uid);
+      await rememberLogin(uid, 'admin');
       return true;
     } catch (e) {
       try {
         await _userRepo.signOut();
       } catch (_) {}
-      clearUser();
+      await forgetLogin();
       setError(e.toString());
       return false;
     } finally {
@@ -118,6 +183,7 @@ class UserViewModel extends ChangeNotifier {
     _verificationSent = false;
     String? uid;
     try {
+      await forgetLogin();
       uid = await _userRepo.register(email, password);
       await _userRepo.addUser(uid, model);
       setUserId(uid);
@@ -142,7 +208,7 @@ class UserViewModel extends ChangeNotifier {
       try {
         await _userRepo.signOut();
       } catch (_) {}
-      clearUser();
+      await forgetLogin();
       setError(message);
       return false;
     } finally {
@@ -156,20 +222,22 @@ class UserViewModel extends ChangeNotifier {
     setLoading(true);
     setError(null);
     try {
+      await forgetLogin();
       final uid = await _userRepo.googleLogin();
       final user = await _userRepo.findUserByID(uid);
       // Google Sign-In is only for customers.
-      if (user != null && user.isBarber) {
-        throw Exception('wrong-role-barber');
+      if (user != null && user.role != 'customer') {
+        throw Exception('wrong-role-${user.role}');
       }
       _users = user;
       setUserId(uid);
+      if (user != null) await rememberLogin(uid, 'customer');
       return true;
     } catch (e) {
       try {
         await _userRepo.signOut();
       } catch (_) {}
-      clearUser();
+      await forgetLogin();
       setError(e.toString());
       return false;
     } finally {
@@ -188,6 +256,7 @@ class UserViewModel extends ChangeNotifier {
       final existing = await _userRepo.findUserByID(uid);
       if (existing == null) await _userRepo.addUser(uid, model);
       _users = existing ?? model;
+      await rememberLogin(uid, 'customer');
       return true;
     } catch (e) {
       setError(e.toString());
@@ -209,7 +278,7 @@ class UserViewModel extends ChangeNotifier {
       setError(e.toString());
       return false;
     } finally {
-      clearUser();
+      await forgetLogin();
       setLoading(false);
     }
   }
@@ -238,7 +307,7 @@ class UserViewModel extends ChangeNotifier {
     setError(null);
     try {
       await _userRepo.signOut();
-      clearUser();
+      await forgetLogin();
       return true;
     } catch (e) {
       setError(e.toString());
@@ -341,7 +410,10 @@ class UserViewModel extends ChangeNotifier {
     setError(null);
     try {
       await _userRepo.deleteAccount(id, password);
-      clearUser();
+      await forgetLogin();
+      try {
+        await AppPreferences.clearFavourites(id);
+      } catch (_) {}
       return true;
     } catch (e) {
       setError(e.toString());

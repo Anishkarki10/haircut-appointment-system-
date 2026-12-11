@@ -1,13 +1,19 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../constants/service_catalog.dart';
+
 // Shop data passed between discover, filters and shop details.
 // One shop. Every card on the screen is made from this class.
 class ShopModel {
-  // These come from Google Maps (through your Node.js backend)
-  String placeId; // Google's unique id for the shop - use it for favourites/bookings
+  // For published shops this is the barber UID, used for favourites/bookings.
+  String placeId;
   String name;
   String address;
   double latitude;
   double longitude;
   String imageUrl;
+  Uint8List? shopPhoto; // Compressed photo from the public shop document.
   double rating;
   int reviewCount;
 
@@ -19,6 +25,7 @@ class ShopModel {
 
   // The service IDs the barber chose from the shared catalog.
   List<String> services;
+  bool acceptingClients;
 
   bool isFavourite;
 
@@ -29,6 +36,7 @@ class ShopModel {
     required this.latitude,
     required this.longitude,
     this.imageUrl = "",
+    this.shopPhoto,
     this.rating = 0,
     this.reviewCount = 0,
     this.startingPrice,
@@ -36,6 +44,7 @@ class ShopModel {
     this.nextSlot,
     this.isFavourite = false,
     this.services = const [],
+    this.acceptingClients = true,
   });
 
   // A shop a barber published from the app (Firestore `shops/{barberId}`).
@@ -47,8 +56,50 @@ class ShopModel {
       latitude: (map['latitude'] as num? ?? 0).toDouble(),
       longitude: (map['longitude'] as num? ?? 0).toDouble(),
       startingPrice: (map['startingPrice'] as num?)?.toInt(),
+      shopPhoto: readShopPhoto(map['shopPhoto']),
       services: readServices(map['services']),
+      acceptingClients: map['acceptingClients'] == true,
     );
+  }
+
+  // A damaged or missing photo should never stop the shop list from loading.
+  static Uint8List? readShopPhoto(dynamic value) {
+    if (value is! String || value.isEmpty || value.length > 218456) {
+      return null;
+    }
+    try {
+      final bytes = base64Decode(value);
+      return bytes.length <= 160 * 1024 ? bytes : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  // Only show services that exist in the shared catalog and were published.
+  List<CatalogService> get offeredServices => [
+    for (final service in serviceCatalog)
+      if (services.contains(service.id)) service,
+  ];
+
+  // Show the standard haircut price only if this shop offers haircuts.
+  int? get haircutPrice {
+    if (!services.contains('haircut')) return null;
+    for (final service in serviceCatalog) {
+      if (service.id == 'haircut') return service.price;
+    }
+    return null;
+  }
+
+  // The backend still stores the cheapest price. Display a haircut first,
+  // otherwise use the cheapest offered service, never an obsolete price.
+  int? get displayPrice => haircutPrice ?? startingPriceFor(services);
+
+  String get priceLabel {
+    final price = displayPrice;
+    if (price == null) return 'Services not listed';
+    return haircutPrice != null
+        ? 'Haircut · ${formatRupees(price)}'
+        : 'From ${formatRupees(price)}';
   }
 
   // Older shop documents may not have a service list yet.
@@ -74,6 +125,7 @@ class ShopModel {
       nextSlot: json["nextSlot"],
       isFavourite: json["isFavourite"] ?? false,
       services: readServices(json["services"]),
+      acceptingClients: json['acceptingClients'] as bool? ?? true,
     );
   }
 }

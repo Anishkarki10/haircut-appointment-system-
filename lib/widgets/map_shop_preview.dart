@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
-import '../constants/app_images.dart';
-import '../constants/service_catalog.dart';
+import 'shop_photo.dart';
 import 'shop_model.dart';
 
 // The map and list both use this card to show a shop.
@@ -26,42 +25,15 @@ class MapShopPreview extends StatelessWidget {
   final bool isDemo;
   final String? distanceLabel;
 
-  // Keep the sample prices separate from the real Nepalese prices.
+  // Use the haircut price for real listings and retain the old demo format.
   String get priceLabel {
+    if (!isDemo) return shop.priceLabel;
     final price = shop.startingPrice;
-    if (price == null) return 'Price not listed';
-    return 'From ${isDemo ? '£$price' : formatRupees(price)}';
+    return price == null ? 'Services not listed' : 'From £$price';
   }
 
-  // Show a simple fallback until the barber uploads a real photo.
-  Widget placeholder() {
-    return const ColoredBox(
-      color: AppColors.avatar,
-      child: Center(
-        child: Icon(Icons.content_cut, size: 30, color: AppColors.primary),
-      ),
-    );
-  }
-
-  // Both local images and uploaded image URLs can use the same space.
-  Widget shopImage() {
-    final image = shop.imageUrl.trim();
-    if (image.isEmpty || image == AppImages.placeholder) {
-      return placeholder();
-    }
-    if (image.startsWith('https://') || image.startsWith('http://')) {
-      return Image.network(
-        image,
-        fit: BoxFit.cover,
-        errorBuilder: (_, error, stack) => placeholder(),
-      );
-    }
-    return Image.asset(
-      image,
-      fit: BoxFit.cover,
-      errorBuilder: (_, error, stack) => placeholder(),
-    );
-  }
+  // Discover and the map use the same uploaded shop photo.
+  Widget shopImage() => ShopPhoto(shop: shop);
 
   // Don't display a zero-star rating when the shop has no reviews yet.
   Widget ratingRow() {

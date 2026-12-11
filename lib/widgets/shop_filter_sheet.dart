@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
+import '../utils/customer_place_search.dart';
 import 'shop_model.dart';
 
 // Sort options supported by the current ShopModel.
@@ -39,15 +40,13 @@ class ShopFilters {
   }
 
   List<ShopModel> apply(List<ShopModel> shops, String search) {
-    final query = search.trim().toLowerCase();
     List<ShopModel> results = [];
 
     // Skip shops that do not match the selected filters.
     for (int i = 0; i < shops.length; i++) {
       final shop = shops[i];
-      final matchesSearch = shop.name.toLowerCase().contains(query) ||
-          shop.address.toLowerCase().contains(query);
-      final price = shop.startingPrice;
+      final matchesSearch = matchesCustomerSearch(shop, search);
+      final price = shop.displayPrice;
       final slot = shop.nextSlot?.trim() ?? '';
       if (!matchesSearch) continue;
       if (maxPrice != null && (price == null || price > maxPrice!)) continue;
@@ -76,8 +75,8 @@ class ShopFilters {
         break;
       case ShopSort.lowestPrice:
         results.sort((a, b) {
-          final aPrice = a.startingPrice;
-          final bPrice = b.startingPrice;
+          final aPrice = a.displayPrice;
+          final bPrice = b.displayPrice;
           // Unknown prices should appear last, not as zero.
           if (aPrice == null && bPrice == null) return originalOrder(a, b);
           if (aPrice == null) return 1;
@@ -147,7 +146,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
   int get highestPrice {
     int highest = maxPrice ?? 0;
     for (final shop in widget.shops) {
-      final price = shop.startingPrice;
+      final price = shop.displayPrice;
       if (price != null && price > highest) highest = price;
     }
     return highest;
@@ -218,7 +217,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
   }
 
   Widget priceFilter() {
-    final hasPrices = widget.shops.any((shop) => shop.startingPrice != null);
+    final hasPrices = widget.shops.any((shop) => shop.displayPrice != null);
     // The last slider position means no price limit, including unknown prices.
     final upper = highestPrice + 1;
     return Column(
@@ -226,7 +225,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
       children: [
         Row(
           children: [
-            Expanded(child: sectionTitle('Maximum starting price')),
+            Expanded(child: sectionTitle('Maximum displayed price')),
             Text(
               maxPrice == null ? 'Any price' : formatRupees(maxPrice!),
               style: const TextStyle(
@@ -261,7 +260,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
         ] else
           const Padding(
             padding: EdgeInsets.only(top: 10),
-            child: Text('No starting prices listed yet.',
+            child: Text('No service prices listed yet.',
                 style: TextStyle(fontSize: 12, color: AppColors.secondary)),
           ),
       ],

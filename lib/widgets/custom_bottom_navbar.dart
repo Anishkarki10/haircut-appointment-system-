@@ -42,11 +42,11 @@ class CustomBottomNav extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 curve: Curves.easeInOut,
-                width: 44,
-                height: 36,
+                width: 42,
+                height: 34,
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? AppColors.primary.withValues(alpha: 0.07)
+                      ? AppColors.primary.withValues(alpha: 0.10)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -76,30 +76,34 @@ class CustomBottomNav extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          20, 0, 20, 8,
+          26, 0, 26, 14,
         ),
         child: Align(
           alignment: Alignment.bottomCenter,
           heightFactor: 1,
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              maxWidth: 380,
+              maxWidth: 340,
             ),
             child: Container(
-              height: 50,
+              height: 48,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(18),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 24,
+                    color: Colors.black.withValues(alpha: 0.07),
+                    blurRadius: 16,
                     spreadRadius: 0,
-                    offset: const Offset(0, 6),
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.border),
+              ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(18),
                 child: BackdropFilter(
                   filter: ImageFilter.blur(
                     sigmaX: 20,
@@ -107,7 +111,7 @@ class CustomBottomNav extends StatelessWidget {
                   ),
                   child: Material(
                     color: backgroundColor.withValues(
-                      alpha: 0.72,
+                      alpha: 0.86,
                     ),
                     child: Row(
                       children: [

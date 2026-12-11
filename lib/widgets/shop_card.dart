@@ -1,7 +1,7 @@
-// One card for each shop in the discover list.
+// A compact shop card shared by Discover and Favourites.
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
-import '../constants/service_catalog.dart';
+import 'shop_photo.dart';
 import 'shop_model.dart';
 
 class ShopCard extends StatelessWidget {
@@ -18,175 +18,105 @@ class ShopCard extends StatelessWidget {
   final VoidCallback onFavouriteTap;
   final String? distanceLabel;
 
-  Widget imagePlaceholder() {
-    return Container(
-      width: 110,
-      height: 140,
-      color: AppColors.muted,
-      child: const Icon(
-        Icons.content_cut,
-        color: AppColors.secondary,
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: AppColors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Always use the actual uploaded shop image.
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(15),
+                  child: SizedBox(
+                    width: 94,
+                    height: 126,
+                    child: ShopPhoto(shop: shop),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: shopInformation()),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Widget shopImage() {
-    if (shop.imageUrl.isEmpty) {
-      return imagePlaceholder();
-    }
-
-    if (shop.imageUrl.startsWith('http')) {
-      return Image.network(
-        shop.imageUrl,
-        width: 110,
-        height: 140,
-        fit: BoxFit.cover,
-        errorBuilder: (_, error, stack) {
-          return imagePlaceholder();
-        },
-      );
-    }
-
-    return Image.asset(
-      shop.imageUrl,
-      width: 110,
-      height: 140,
-      fit: BoxFit.cover,
-      errorBuilder: (_, error, stack) {
-        return imagePlaceholder();
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: AppColors.border,
-          ),
-        ),
-        child: Row(
+  Widget shopInformation() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            shopImage(),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            shop.name,
-                            style: const TextStyle(
-                              color: AppColors.text,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: shop.isFavourite
-                              ? 'Remove favourite'
-                              : 'Add favourite',
-                          onPressed: onFavouriteTap,
-                          icon: Icon(
-                            shop.isFavourite
-                                ? Icons.favorite
-                                : Icons.favorite_border,
-                            color: shop.isFavourite
-                                ? AppColors.danger
-                                : AppColors.text,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.star,
-                          color: AppColors.star,
-                          size: 17,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            '${shop.reviewCount > 0 ? '${shop.rating} (${shop.reviewCount})' : 'No reviews yet'} · ${shop.address}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.secondary,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    // Show distance only when the device location is available.
-                    if (distanceLabel != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 5),
-                        child: Text('$distanceLabel · straight line',
-                            style: const TextStyle(color: AppColors.primary, fontSize: 12)),
-                      ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          shop.startingPrice == null
-                              ? 'Price not listed'
-                              : 'From ${formatRupees(shop.startingPrice!)}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.text,
-                          ),
-                        ),
-                        if (shop.crowdLevel != null)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.selected,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              shop.crowdLevel!,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ),
-                        Text(
-                          shop.nextSlot ?? 'No slots yet',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.secondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+              child: Text(shop.name, maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.text,
+                      fontSize: 16, fontWeight: FontWeight.w700,
+                      letterSpacing: -0.35)),
+            ),
+            IconButton(
+              tooltip: shop.isFavourite ? 'Remove favourite' : 'Add favourite',
+              onPressed: onFavouriteTap,
+              icon: Icon(shop.isFavourite ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+                  color: shop.isFavourite ? AppColors.danger : AppColors.primary,
+                  size: 21),
+              style: IconButton.styleFrom(backgroundColor: AppColors.selected),
             ),
           ],
         ),
-      ),
+        Text(shop.address.trim().isEmpty ? 'Address not listed' : shop.address,
+            maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
+        const SizedBox(height: 5),
+        Row(children: [
+          Icon(shop.reviewCount > 0 ? Icons.star_rounded : Icons.star_outline_rounded,
+              size: 14, color: shop.reviewCount > 0 ? AppColors.star : AppColors.secondary),
+          const SizedBox(width: 4),
+          Expanded(child: Text(shop.reviewCount > 0
+              ? '${shop.rating.toStringAsFixed(1)} (${shop.reviewCount})'
+              : 'No reviews yet',
+              style: const TextStyle(fontSize: 11, color: AppColors.secondary))),
+        ]),
+        if (distanceLabel != null) ...[
+          const SizedBox(height: 4),
+          Text('$distanceLabel · straight line', style: const TextStyle(
+              color: AppColors.primary, fontSize: 11)),
+        ],
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6, runSpacing: 5,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+              decoration: BoxDecoration(color: AppColors.selected,
+                  borderRadius: BorderRadius.circular(10)),
+              child: Text(shop.priceLabel, style: const TextStyle(
+                  color: AppColors.primary, fontWeight: FontWeight.w600, fontSize: 12)),
+            ),
+            if (shop.crowdLevel != null)
+              Text(shop.crowdLevel!, style: const TextStyle(fontSize: 11, color: AppColors.secondary)),
+            if (shop.nextSlot != null && shop.nextSlot!.isNotEmpty)
+              Text(shop.nextSlot!, style: const TextStyle(fontSize: 11, color: AppColors.secondary)),
+          ],
+        ),
+      ],
     );
   }
 }

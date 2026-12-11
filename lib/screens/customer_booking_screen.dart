@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/shop_photo.dart';
+import '../repo/shop_repo_impl.dart';
 import '../widgets/shop_model.dart';
 
 class CustomerBookingScreen extends StatefulWidget {
@@ -23,13 +25,44 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
   // Keep the selection on this page until the booking backend is ready.
   final List<String> selectedServices = [];
 
-  // Real shops only show the services their barber has published.
-  // The demo menu is just for testing the selection UI.
+  late ShopModel shop = widget.shop;
+  bool loading = false;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.isDemo) loadShop();
+  }
+
+  // Fetch the current public listing rather than using an old card snapshot.
+  Future<void> loadShop() async {
+    if (loading) return;
+    setState(() { loading = true; error = null; });
+    try {
+      final latest = await ShopRepoImpl().getMyShop(widget.shop.placeId);
+      if (!mounted) return;
+      if (latest == null || !latest.acceptingClients) {
+        setState(() => error = 'This shop is no longer accepting clients.');
+        return;
+      }
+      setState(() {
+        shop = latest;
+        selectedServices.removeWhere((id) => !shop.services.contains(id));
+      });
+    } catch (e) {
+      debugPrint('Booking shop load: $e');
+      if (mounted) setState(() => error = 'Could not refresh the shop. Please retry.');
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  // The customer can only select services the barber actually offers.
   List<CatalogService> get services {
     if (widget.isDemo) return serviceCatalog;
-    return serviceCatalog.where((service) {
-      return widget.shop.services.contains(service.id);
-    }).toList();
+    if (loading || error != null) return [];
+    return shop.offeredServices;
   }
 
   void toggleService(String id) {
@@ -70,27 +103,25 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
       ),
       child: Row(
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.avatar,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(Icons.content_cut, color: AppColors.primary),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: SizedBox(width: 68, height: 68, child: ShopPhoto(shop: shop)),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(widget.shop.name, style: const TextStyle(
+                Text(shop.name, style: const TextStyle(
                   fontSize: 17, fontWeight: FontWeight.w700,
                   color: AppColors.text,
                 )),
                 const SizedBox(height: 4),
-                Text(widget.shop.address.isEmpty ? 'Address not listed' : widget.shop.address,
+                Text(shop.address.isEmpty ? 'Address not listed' : shop.address,
                     style: const TextStyle(fontSize: 13, color: AppColors.secondary)),
+                if (!widget.isDemo)
+                  Text(shop.priceLabel, style: const TextStyle(
+                      color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.w600)),
                 if (widget.isDemo)
                   const Padding(
                     padding: EdgeInsets.only(top: 4),
@@ -217,7 +248,12 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
             const Text('Select one or more services for your visit.',
                 style: TextStyle(color: AppColors.secondary, fontSize: 13)),
             const SizedBox(height: 14),
-            if (services.isEmpty)
+            if (loading)
+              const Center(child: CircularProgressIndicator())
+            else if (error != null) ...[
+              Text(error!, style: const TextStyle(color: AppColors.secondary)),
+              TextButton(onPressed: loadShop, child: const Text('Retry')),
+            ] else if (services.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
                 child: Text('This shop has not published any services yet.',

@@ -1,5 +1,13 @@
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../viewmodel/user_view_model.dart';
+import '../viewmodel/registration_review_view_model.dart';
+import '../viewmodel/shop_view_model.dart';
+import 'customer_discover.dart';
+import 'barber_home_screen.dart';
+import 'admin_review_registrations_screen.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_images.dart';
@@ -42,18 +50,47 @@ class _SplashScreenState extends State<SplashScreen> {
     });
   }
 
-  // Navigate to login after three seconds.
+  // Keep the three-second animation, then restore the saved login.
   Future<void> navigate() async {
     await Future.delayed(const Duration(seconds: 3));
 
     if (!mounted) return;
+
+    final vm = context.read<UserViewModel>();
+    final role = await vm.restoreLogin();
+    if (!mounted) return;
+
+    final navigator = Navigator.of(context);
+    final reviews = context.read<RegistrationReviewViewModel>();
+    final shops = context.read<ShopViewModel>();
+
+    // Use the same logout flow as the normal login screen.
+    Future<void> logout() async {
+      if (await vm.signOut() && navigator.mounted) {
+        reviews.clear();
+        shops.clear();
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+              (route) => false,
+        );
+      }
+    }
+
+    Widget home = const LoginScreen();
+    if (role == 'customer') {
+      home = const CustomerDiscoverScreen();
+    } else if (role == 'barber') {
+      home = BarberHomeScreen(onLogout: logout);
+    } else if (role == 'admin') {
+      home = AdminReviewRegistrationsScreen(onLogout: logout);
+    }
 
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 500),
         pageBuilder: (context, animation, secondaryAnimation) {
-          return const LoginScreen();
+          return home;
         },
         transitionsBuilder:
             (context, animation, secondaryAnimation, child) {

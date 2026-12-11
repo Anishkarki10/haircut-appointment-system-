@@ -12,6 +12,7 @@ import '../widgets/barber_toast.dart';
 import 'barber_edit_profile_screen.dart';
 import '../widgets/barber_sync_banner.dart';
 import 'barber_shop_location_screen.dart';
+import 'barber_shop_photo_screen.dart';
 
 class BarberProfileScreen extends StatefulWidget {
   const BarberProfileScreen({super.key, this.onLogout});
@@ -280,14 +281,14 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
 
   Widget _stats() {
     Widget stat(String value, String label) => Expanded(
-          child: Column(
-            children: [
-              Text(value, style: barberText(17, weight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text(label, style: barberText(11.5, color: BarberColors.muted)),
-            ],
-          ),
-        );
+      child: Column(
+        children: [
+          Text(value, style: barberText(17, weight: FontWeight.w800)),
+          const SizedBox(height: 2),
+          Text(label, style: barberText(11.5, color: BarberColors.muted)),
+        ],
+      ),
+    );
     const divider = SizedBox(height: 34, child: VerticalDivider(width: 1, color: BarberColors.line));
     return _card(
       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -401,9 +402,12 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             icon: Icons.photo_camera_outlined,
             iconColor: BarberColors.amber,
             iconBackground: const Color(0xFFF6E7CF),
-            title: 'Add recent work',
-            subtitle: 'Profiles with fresh photos get more bookings.',
-            onTap: () => showBarberToast(context, 'Photo uploads coming soon'),
+            title: 'Shop photo',
+            subtitle: 'Add the photo customers see on Discover and Map.',
+            // Keep the photo upload on its own page.
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const BarberShopPhotoScreen()),
+            ),
           ),
         ],
       ),
