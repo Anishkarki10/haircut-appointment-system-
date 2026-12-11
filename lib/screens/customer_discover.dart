@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../model/user_model.dart';
 import '../viewmodel/shop_view_model.dart';
 import '../viewmodel/user_view_model.dart';
+import '../viewmodel/registration_review_view_model.dart';
 
 import '../constants/app_colors.dart';
 import '../utils/app_validators.dart';
@@ -28,6 +29,8 @@ import 'customer_favourites_screen.dart';
 import 'customer_map_screen.dart';
 import 'customer_booking_screen.dart';
 import 'login_screen.dart';
+import 'barber_home_screen.dart';
+import 'admin_review_registrations_screen.dart';
 import '../barber_details_screen.dart';
 
 class CustomerDiscoverScreen extends StatefulWidget {
@@ -48,6 +51,7 @@ class _CustomerDiscoverScreenState
 
   bool isEditingProfile = false;
   bool isSavingProfile = false;
+  bool switchingWorkspace = false;
 
   // Save shop IDs separately for each customer on this device.
   final Set<String> favouriteIds = {};
@@ -238,22 +242,88 @@ class _CustomerDiscoverScreenState
     AppMessage.show(context, title: title, message: message, type: type);
   }
 
-  // Workspace Switching
+  // Reuse the original workspace sheet with real Firebase sign-in.
   Future<void> openWorkspaceSwitcher() async {
-    if (context.read<UserViewModel>().loading) return;
+    final vm = context.read<UserViewModel>();
+    final shops = context.read<ShopViewModel>();
+    final reviews = context.read<RegistrationReviewViewModel>();
+    final navigator = Navigator.of(context);
+    if (vm.loading || switchingWorkspace) return;
     FocusScope.of(context).unfocus();
-    // Use the shared workspace sheet.
+
+    String? signedInRole;
+    bool signedOut = false;
+
     await WorkspaceSignInSheet.show(
       context,
       initialRole: 'Customer',
-      onSuccess: (role, idOrEmail, password) {
-        if (!mounted) return;
-        if (role == 'Customer') {
-          showMessage('Use Sign out to sign in with a different customer account.');
-        } else {
-          showMessage('$role authentication is not connected yet.');
+      onSignIn: (role, email, password) async {
+        if (!mounted || vm.loading) return 'Please try again shortly.';
+
+        // Complete pending favourite writes before leaving the old account.
+        if (!signedOut) {
+          await favouriteWrites;
+          if (!mounted || vm.loading) return 'Please try again shortly.';
+          if (shops.loading || shops.saving || reviews.loading) {
+            return 'Account data is still loading. Please try again shortly.';
+          }
+
+          // Cover the old profile while the accounts are changing.
+          setState(() => switchingWorkspace = true);
+          if (!await vm.signOut()) {
+            if (mounted) setState(() => switchingWorkspace = false);
+            return AppMessage.friendlyError(vm.error,
+                fallback: 'Could not sign out. Please try again.');
+          }
+          signedOut = true;
+          shops.clear();
+          reviews.clear();
         }
+
+        // The same ViewModel enforces verification, roles and approval.
+        final targetRole = role.toLowerCase();
+        final success = targetRole == 'admin'
+            ? await vm.adminLogin(email, password)
+            : await vm.login(email, password, role: targetRole);
+        if (!success) {
+          if ((vm.error ?? '').contains('email-not-verified')) {
+            return 'Verify your email first, or close this sheet to resend '
+                'the verification email from Login.';
+          }
+          return AppMessage.friendlyError(vm.error);
+        }
+
+        signedInRole = targetRole;
+        return null;
       },
+    );
+
+    if (!mounted || !navigator.mounted || !signedOut) return;
+
+    // Closing after a failed login must not reopen a signed-out profile.
+    Widget home = const LoginScreen();
+    Future<void> logout() async {
+      if (await vm.signOut() && navigator.mounted) {
+        shops.clear();
+        reviews.clear();
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+              (route) => false,
+        );
+      }
+    }
+
+    if (signedInRole == 'customer') {
+      home = const CustomerDiscoverScreen();
+    } else if (signedInRole == 'barber') {
+      home = BarberHomeScreen(onLogout: logout);
+    } else if (signedInRole == 'admin') {
+      home = AdminReviewRegistrationsScreen(onLogout: logout);
+    }
+
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => home),
+          (route) => false,
     );
   }
 
@@ -514,6 +584,12 @@ class _CustomerDiscoverScreenState
   Widget build(BuildContext context) {
     final userViewModel = context.watch<UserViewModel>();
     context.watch<ShopViewModel>(); // rebuild when published shops load
+    if (switchingWorkspace) {
+      return const Scaffold(
+        backgroundColor: AppColors.background,
+        body: SizedBox.expand(),
+      );
+    }
     final user = userViewModel.users;
     if (user == null) {
       return Scaffold(

@@ -1,42 +1,46 @@
-// Shared workspace sign-in sheet. Authentication is not connected here.
+// Shared workspace sign-in sheet using the existing authentication flow.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../constants/app_colors.dart';
+import '../utils/app_validators.dart';
 
 class WorkspaceSignInSheet extends StatefulWidget {
   const WorkspaceSignInSheet({
     super.key,
     required this.initialRole,
-    required this.onSuccess,
+    required this.onSignIn,
   });
 
   final String initialRole;
 
-  final void Function(
+  // Return an error message to keep the form open, or null on success.
+  final Future<String?> Function(
       String role,
-      String idOrEmail,
+      String email,
       String password,
-      ) onSuccess;
+      ) onSignIn;
 
   // Reusable function to open the workspace sheet
   static Future<void> show(
       BuildContext context, {
         required String initialRole,
-        required void Function(
+        required Future<String?> Function(
             String role,
-            String idOrEmail,
+            String email,
             String password,
-            ) onSuccess,
+            ) onSignIn,
       }) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
+      isDismissible: false,
+      enableDrag: false,
       builder: (_) => WorkspaceSignInSheet(
         initialRole: initialRole,
-        onSuccess: onSuccess,
+        onSignIn: onSignIn,
       ),
     );
   }
@@ -50,12 +54,14 @@ class _WorkspaceSignInSheetState
     extends State<WorkspaceSignInSheet> {
   final formKey = GlobalKey<FormState>();
 
-  final idController = TextEditingController();
+  final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
   late String selectedRole;
 
   bool hidePassword = true;
+  bool signingIn = false;
+  String? errorMessage;
 
   @override
   void initState() {
@@ -65,18 +71,19 @@ class _WorkspaceSignInSheetState
 
   @override
   void dispose() {
-    idController.dispose();
+    emailController.dispose();
     passwordController.dispose();
     super.dispose();
   }
 
   // Actions
   void selectRole(String role) {
-    if (selectedRole == role) return;
+    if (signingIn || selectedRole == role) return;
 
     setState(() {
       selectedRole = role;
-      idController.clear();
+      errorMessage = null;
+      emailController.clear();
       passwordController.clear();
       hidePassword = true;
     });
@@ -84,21 +91,31 @@ class _WorkspaceSignInSheetState
     formKey.currentState?.reset();
   }
 
-  void signIn() {
-    if (!formKey.currentState!.validate()) return;
-
+  // Authenticate before closing the existing sheet.
+  Future<void> signIn() async {
+    if (signingIn || !(formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
+    setState(() {
+      signingIn = true;
+      errorMessage = null;
+    });
 
-    final role = selectedRole;
-    final id = idController.text.trim();
-    final password = passwordController.text;
-    final onSuccess = widget.onSuccess;
-
-    Navigator.pop(context);
-
-    // UI demo only.
-    // Connect actual authentication here later.
-    onSuccess(role, id, password);
+    String? error;
+    try {
+      error = await widget.onSignIn(
+        selectedRole,
+        emailController.text.trim(),
+        passwordController.text,
+      );
+    } catch (_) {
+      error = 'Unable to switch workspace. Please try again.';
+    }
+    if (!mounted) return;
+    setState(() {
+      signingIn = false;
+      errorMessage = error;
+    });
+    if (error == null) Navigator.pop(context);
   }
 
   // Role Option
@@ -110,7 +127,7 @@ class _WorkspaceSignInSheetState
 
     return Expanded(
       child: GestureDetector(
-        onTap: () => selectRole(label),
+        onTap: signingIn ? null : () => selectRole(label),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(
@@ -179,26 +196,25 @@ class _WorkspaceSignInSheetState
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
+          enabled: !signingIn,
           obscureText: isPassword && hidePassword,
-          autocorrect: !isPassword,
-          enableSuggestions: !isPassword,
+          autocorrect: false,
+          enableSuggestions: false,
+          autofillHints: isPassword
+              ? const [AutofillHints.password]
+              : const [AutofillHints.email],
           keyboardType: isPassword
               ? TextInputType.visiblePassword
-              : TextInputType.text,
+              : TextInputType.emailAddress,
           textInputAction: isPassword
               ? TextInputAction.done
               : TextInputAction.next,
           onFieldSubmitted: isPassword
               ? (_) => signIn()
               : null,
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return isPassword
-                  ? 'Enter your password'
-                  : 'Enter your account ID or email';
-            }
-            return null;
-          },
+          validator: isPassword
+              ? AppValidators.password
+              : AppValidators.email,
           style: const TextStyle(
             fontSize: 14,
             color: AppColors.text,
@@ -216,7 +232,7 @@ class _WorkspaceSignInSheetState
             ),
             suffixIcon: isPassword
                 ? IconButton(
-              onPressed: () {
+              onPressed: signingIn ? null : () {
                 setState(() {
                   hidePassword = !hidePassword;
                 });
@@ -264,161 +280,170 @@ class _WorkspaceSignInSheetState
     final keyboardHeight =
         MediaQuery.of(context).viewInsets.bottom;
 
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: keyboardHeight,
-      ),
-      child: Material(
-        color: AppColors.background,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(28),
+    return PopScope(
+      canPop: !signingIn,
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: keyboardHeight,
         ),
-        clipBehavior: Clip.antiAlias,
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              24, 12, 24, 24,
-            ),
-            keyboardDismissBehavior:
-            ScrollViewKeyboardDismissBehavior.onDrag,
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
-                children: [
-                  // Bottom sheet handle
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppColors.border,
-                        borderRadius:
-                        BorderRadius.circular(8),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    mainAxisAlignment:
-                    MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
+        child: Material(
+          color: AppColors.background,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(28),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                24, 12, 24, 24,
+              ),
+              keyboardDismissBehavior:
+              ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
+                  children: [
+                    // Bottom sheet handle
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
                         decoration: BoxDecoration(
-                          color: AppColors.avatar,
+                          color: AppColors.border,
                           borderRadius:
-                          BorderRadius.circular(14),
-                        ),
-                        child: const Icon(
-                          LucideIcons.lock,
-                          color: AppColors.primary,
-                          size: 21,
+                          BorderRadius.circular(8),
                         ),
                       ),
-                      IconButton(
-                        onPressed: () =>
-                            Navigator.pop(context),
-                        icon: const Icon(
-                          LucideIcons.x,
-                          size: 21,
-                          color: AppColors.secondary,
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      mainAxisAlignment:
+                      MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppColors.avatar,
+                            borderRadius:
+                            BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            LucideIcons.lock,
+                            color: AppColors.primary,
+                            size: 21,
+                          ),
                         ),
+                        IconButton(
+                          onPressed: signingIn ? null : () => Navigator.pop(context),
+                          icon: const Icon(
+                            LucideIcons.x,
+                            size: 21,
+                            color: AppColors.secondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'SWITCH WORKSPACE',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.5,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Sign in as ${selectedRole.toLowerCase()}',
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.8,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Choose a workspace and enter your credentials.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.5,
+                        color: AppColors.secondary,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    // Common role selection
+                    Row(
+                      children: [
+                        roleOption(
+                          label: 'Customer',
+                          icon: LucideIcons.userRound,
+                        ),
+                        const SizedBox(width: 10),
+                        roleOption(
+                          label: 'Barber',
+                          icon: LucideIcons.store,
+                        ),
+                        const SizedBox(width: 10),
+                        roleOption(
+                          label: 'Admin',
+                          icon: LucideIcons.shieldCheck,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    signInField(
+                      label: 'Email',
+                      hint: 'Enter your email address',
+                      controller: emailController,
+                      icon: LucideIcons.mail,
+                    ),
+                    const SizedBox(height: 18),
+                    signInField(
+                      label: 'Password',
+                      hint: 'Enter your password',
+                      controller: passwordController,
+                      icon: LucideIcons.lock,
+                      isPassword: true,
+                    ),
+                    if (errorMessage != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        errorMessage!,
+                        style: const TextStyle(color: AppColors.danger, fontSize: 13),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'SWITCH WORKSPACE',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Sign in as ${selectedRole.toLowerCase()}',
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.8,
-                      color: AppColors.text,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Choose a workspace and enter your credentials.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.5,
-                      color: AppColors.secondary,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  // Common role selection
-                  Row(
-                    children: [
-                      roleOption(
-                        label: 'Customer',
-                        icon: LucideIcons.userRound,
-                      ),
-                      const SizedBox(width: 10),
-                      roleOption(
-                        label: 'Barber',
-                        icon: LucideIcons.store,
-                      ),
-                      const SizedBox(width: 10),
-                      roleOption(
-                        label: 'Admin',
-                        icon: LucideIcons.shieldCheck,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  signInField(
-                    label: 'Account ID or email',
-                    hint: 'Enter your ID or email',
-                    controller: idController,
-                    icon: LucideIcons.mail,
-                  ),
-                  const SizedBox(height: 18),
-                  signInField(
-                    label: 'Password',
-                    hint: 'Enter your password',
-                    controller: passwordController,
-                    icon: LucideIcons.lock,
-                    isPassword: true,
-                  ),
-                  const SizedBox(height: 26),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: FilledButton(
-                      onPressed: signIn,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius:
-                          BorderRadius.circular(14),
+                    const SizedBox(height: 26),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: FilledButton(
+                        onPressed: signingIn ? null : signIn,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                            BorderRadius.circular(14),
+                          ),
                         ),
-                      ),
-                      child: const Text(
-                        'Sign in',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                        child: Text(
+                          signingIn ? 'Signing in...' : 'Sign in',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
