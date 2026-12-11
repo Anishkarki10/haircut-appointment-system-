@@ -59,6 +59,14 @@ class UserRepoImpl implements UserRepo {
     return refreshed.uid;
   }
 
+  // Wait for Firebase to restore its own session, then check it online.
+  @override
+  Future<String?> restoreVerifiedSession() async {
+    final user = await auth.authStateChanges().first;
+    if (user == null) return null;
+    return requireVerifiedUser(user);
+  }
+
   // Sign in with email and password.
   @override
   Future<String> login(String email, String password) async {

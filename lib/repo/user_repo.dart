@@ -9,6 +9,8 @@ abstract class UserRepo {
   Future<void> resendVerification(String email, String password);
   Future<void> forgetPassword(String email);
   Future<void> signOut();
+  // Check the existing Firebase session without asking for a password.
+  Future<String?> restoreVerifiedSession();
 
   // Check the current sign-in method.
   String get currentEmail;

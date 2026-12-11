@@ -1,0 +1,66 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+// Keep simple local preferences in one place, using the same API as class.
+class AppPreferences {
+  static const userIdKey = 'userId';
+  static const roleKey = 'userRole';
+
+  static Future<SharedPreferences> getPreferences() {
+    return SharedPreferences.getInstance();
+  }
+
+  // Store only the account ID and role, never a password or token.
+  static Future<void> saveLogin(String uid, String role) async {
+    final prefs = await getPreferences();
+    // Write the UID last so a partial save cannot restore an old account.
+    if (!await prefs.remove(userIdKey)) {
+      throw StateError('Unable to clear old login');
+    }
+    if (!await prefs.setString(roleKey, role) ||
+        !await prefs.setString(userIdKey, uid)) {
+      throw StateError('Unable to save login');
+    }
+  }
+
+  static Future<String?> getUserId() async {
+    final prefs = await getPreferences();
+    return prefs.getString(userIdKey);
+  }
+
+  static Future<String?> getRole() async {
+    final prefs = await getPreferences();
+    return prefs.getString(roleKey);
+  }
+
+  // Remove the login only. Keep favourites and notification preferences.
+  static Future<void> clearLogin() async {
+    final prefs = await getPreferences();
+    final removedId = await prefs.remove(userIdKey);
+    final removedRole = await prefs.remove(roleKey);
+    if (!removedId || !removedRole) {
+      throw StateError('Unable to clear saved login');
+    }
+  }
+
+  // Preserve the existing key so customers do not lose their saved shops.
+  static String favouritesKey(String uid) => 'customer_favourites_$uid';
+
+  static Future<List<String>> getFavourites(String uid) async {
+    final prefs = await getPreferences();
+    return prefs.getStringList(favouritesKey(uid)) ?? [];
+  }
+
+  static Future<void> saveFavourites(String uid, List<String> ids) async {
+    final prefs = await getPreferences();
+    if (!await prefs.setStringList(favouritesKey(uid), ids)) {
+      throw StateError('Unable to save favourites');
+    }
+  }
+
+  static Future<void> clearFavourites(String uid) async {
+    final prefs = await getPreferences();
+    if (!await prefs.remove(favouritesKey(uid))) {
+      throw StateError('Unable to remove favourites');
+    }
+  }
+}

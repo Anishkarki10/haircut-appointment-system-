@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../model/user_model.dart';
 import '../viewmodel/shop_view_model.dart';
@@ -13,6 +12,7 @@ import '../constants/app_colors.dart';
 import '../utils/app_validators.dart';
 import '../widgets/app_message.dart';
 import '../utils/customer_location.dart';
+import '../utils/app_preferences.dart';
 
 import '../widgets/custom_appbar.dart';
 import '../widgets/custom_bottom_navbar.dart';
@@ -52,10 +52,8 @@ class _CustomerDiscoverScreenState
   String? favouriteAccountId;
   bool showFavourites = false;
   bool favouritesLoading = false;
-  SharedPreferences? favouritePreferences;
+  bool favouritesReady = false;
   Future<void> favouriteWrites = Future<void>.value();
-
-  String favouritesKey(String userId) => 'customer_favourites_$userId';
 
   // Both tabs share the same device location and published shops.
   LatLng? currentLocation;
@@ -108,12 +106,13 @@ class _CustomerDiscoverScreenState
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final userId = Provider.of<UserViewModel>(context).users?.id;
+    final user = Provider.of<UserViewModel>(context);
+    final userId = user.users == null ? null : user.userId;
     if (userId == favouriteAccountId) return;
 
     favouriteAccountId = userId;
     favouriteIds.clear();
-    favouritePreferences = null;
+    favouritesReady = false;
     showFavourites = false;
     favouritesLoading = userId != null;
     if (userId != null) loadFavourites(userId);
@@ -123,11 +122,10 @@ class _CustomerDiscoverScreenState
     try {
       // Finish any pending save before reading the saved list again.
       await favouriteWrites;
-      final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getStringList(favouritesKey(userId)) ?? [];
+      final saved = await AppPreferences.getFavourites(userId);
       if (!mounted || favouriteAccountId != userId) return;
       setState(() {
-        favouritePreferences = prefs;
+        favouritesReady = true;
         favouriteIds.addAll(saved);
         favouritesLoading = false;
       });
@@ -409,15 +407,13 @@ class _CustomerDiscoverScreenState
       shop.isFavourite = favouriteIds.contains(shop.placeId);
     });
 
-    final prefs = favouritePreferences;
-    if (prefs == null) return;
+    if (!favouritesReady) return;
     final saved = favouriteIds.toList();
 
     // Save in tap order so quick taps cannot overwrite newer choices.
     favouriteWrites = favouriteWrites.then((_) async {
       try {
-        final success = await prefs.setStringList(favouritesKey(userId), saved);
-        if (!success) throw StateError('Unable to save favourites');
+        await AppPreferences.saveFavourites(userId, saved);
       } catch (_) {
         if (mounted && favouriteAccountId == userId) {
           showMessage('Your favourites changed for this session, but could '
@@ -654,12 +650,9 @@ class _CustomerDiscoverScreenState
               ),
               const SizedBox(width: 6),
               circleButton(
-                favouriteIds.isEmpty
-                    ? Icons.favorite_border_rounded
-                    : Icons.favorite_rounded,
+                Icons.favorite_border_rounded,
                 openFavourites,
                 tooltip: 'Favourites',
-                active: favouriteIds.isNotEmpty,
               ),
               const SizedBox(width: 6),
               circleButton(
