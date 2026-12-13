@@ -115,6 +115,35 @@ service cloud.firestore {
       allow create, update: if isOwner(barberId) && verified() && isBarber() && validShop(barberId);
       allow delete: if isOwner(barberId);
     }
+    // One day's hours in minutes after midnight, or null when closed.
+    function validDay(day) {
+      return day == null || (day is map
+        && day.keys().hasAll(['open', 'close']) && day.keys().hasOnly(['open', 'close'])
+        && day.open is int && day.close is int
+        && day.open >= 0 && day.close <= 1440 && day.open < day.close);
+    }
+    // Weekly hours, recurring breaks and days off (see barber_schedule_model.dart).
+    // Rules can't loop over lists, so breaks and daysOff are only size-checked;
+    // the app ignores any malformed entry when reading.
+    function validSchedule(barberId) {
+      let data = request.resource.data;
+      let keys = ['barberId', 'weeklyHours', 'breaks', 'daysOff'];
+      let days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+      let week = data.weeklyHours;
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys)
+      && data.barberId == barberId
+      && week is map && week.keys().hasAll(days) && week.keys().hasOnly(days)
+      && validDay(week.mon) && validDay(week.tue) && validDay(week.wed) && validDay(week.thu)
+      && validDay(week.fri) && validDay(week.sat) && validDay(week.sun)
+      && data.breaks is list && data.breaks.size() <= 35
+      && data.daysOff is list && data.daysOff.size() <= 366;
+    }
+    // Barber working schedules. Customers read them to offer only open times.
+    match /schedules/{barberId} {
+      allow read: if verified();
+      allow create, update: if isOwner(barberId) && verified() && isBarber() && validSchedule(barberId);
+      allow delete: if isOwner(barberId);
+    }
     match /users/{userId} {
       allow get: if (isOwner(userId) && verified()) || isAdmin();
       allow list: if isAdmin();
