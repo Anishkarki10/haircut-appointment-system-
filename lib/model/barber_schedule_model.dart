@@ -79,6 +79,46 @@ class BarberScheduleModel {
     );
   }
 
+  // One canonical list of blocked half-hour slots per weekday. A partial
+  // break blocks the whole slot it touches, just like customer booking maths.
+  Map<String, List<int>> blockedBlocksByDay() {
+    final result = {for (final key in weekdayKeys) key: <int>{}};
+    if (breaks.length > 35) throw StateError('Maximum 35 recurring breaks');
+    for (final b in breaks) {
+      if (!result.containsKey(b.day) || b.start < 0 || b.end > 1440 ||
+          b.start >= b.end) {
+        throw StateError('Invalid recurring break');
+      }
+      for (int block = b.start ~/ 30; block * 30 < b.end; block++) {
+        result[b.day]!.add(block);
+      }
+    }
+    return {for (final key in weekdayKeys) key: result[key]!.toList()..sort()};
+  }
+
+  // Reject legacy, malformed or inconsistent schedule snapshots in the
+  // customer flow. The barber can load an old schedule and save it again.
+  bool hasCurrentBookingBlocks(Map<String, dynamic> data) {
+    final stored = data['blockedBlocks'];
+    final rawBreaks = data['breaks'];
+    if (stored is! Map || stored.length != weekdayKeys.length ||
+        rawBreaks is! List || rawBreaks.length != breaks.length) return false;
+    try {
+      final expected = blockedBlocksByDay();
+      for (final key in weekdayKeys) {
+        final list = stored[key];
+        final wanted = expected[key]!;
+        if (list is! List || list.length != wanted.length ||
+            list.any((value) => value is! int) ||
+            list.toSet().length != list.length ||
+            !wanted.every(list.contains)) return false;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'barberId': barberId,
@@ -87,6 +127,7 @@ class BarberScheduleModel {
         for (final key in weekdayKeys) key: weeklyHours[key]?.toMap(),
       },
       'breaks': [for (final b in breaks) b.toMap()],
+      'blockedBlocks': blockedBlocksByDay(),
       'daysOff': (List.of(daysOff)..sort()),
     };
   }

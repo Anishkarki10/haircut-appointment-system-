@@ -1,336 +1,236 @@
-rules_version = '2';
-service cloud.firestore {
-match /databases/{database}/documents {
-function isOwner(userId) {
-  return request.auth != null && request.auth.uid == userId;
-}
-function verified() {
-  return request.auth != null && request.auth.token.email_verified == true;
-}
-function isAdmin() {
-  return verified() && (request.auth.token.get('admin', false) == true
-      || exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
-}
-// Service ids from lib/constants/service_catalog.dart. Keep both lists in step.
-function catalogIds() {
-  return ['haircut', 'beard', 'hair_wash', 'facial_wash', 'facial_treatment',
-    'colouring', 'styling', 'other_grooming', 'shaving'];
-}
-// A list of known service ids, each at most once.
-function validServices(services) {
-  return services is list && services.size() <= 9
-      && services.hasOnly(catalogIds())
-      && services.toSet().size() == services.size();
-}
-// Price of the cheapest chosen service (Rs.), or null when none are chosen.
-// Mirrors startingPriceFor() and the catalog prices in service_catalog.dart.
-function cheapestPrice(services) {
-  return services.hasAny(['hair_wash']) ? 200
-      : services.hasAny(['beard']) ? 250
-      : services.hasAny(['shaving']) ? 300
-      : services.hasAny(['facial_wash', 'other_grooming']) ? 350
-      : services.hasAny(['styling']) ? 400
-      : services.hasAny(['haircut']) ? 500
-      : services.hasAny(['facial_treatment']) ? 1000
-      : services.hasAny(['colouring']) ? 1500
-      : null;
-}
-function validUser(userId) {
-  let data = request.resource.data;
-  return data.keys().hasAll([
-    'id', 'firstName', 'lastName', 'name', 'contact', 'email',
-    'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
-    'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients',
-    'services'
-  ]) && data.keys().hasOnly([
-    'id', 'firstName', 'lastName', 'name', 'contact', 'email',
-    'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
-    'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients',
-    'services', 'approvalStatus'
-  ])
-      && data.id == userId
-      && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 80
-      && data.lastName is string && data.lastName.size() > 0 && data.lastName.size() <= 80
-      && data.name is string && data.name == data.firstName + ' ' + data.lastName
-      && data.contact is string && data.contact.size() <= 30
-      && data.email is string && data.email == request.auth.token.email
-      && data.address is string && data.address.size() <= 500
-      && data.appointmentReminders is bool && data.bookingChanges is bool
-      && data.role in ['customer', 'barber']
-      && data.shopName is string && data.shopName.size() <= 100
-      && (data.role == 'customer' || data.shopName.size() > 0)
-      && data.title is string && data.title.size() <= 60
-      && data.about is string && data.about.size() <= 180
-      && data.specialties is string && data.specialties.size() <= 200
-      && data.acceptingClients is bool
-      && validServices(data.services)
-      && (data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 524288));
-}
-// New barbers must start as pending, customers are approved straight away.
-function validNewStatus() {
-  let data = request.resource.data;
-  return (data.role == 'barber' && data.get('approvalStatus', '') == 'pending')
-      || (data.role == 'customer' && data.get('approvalStatus', 'approved') == 'approved');
-}
-// Users can't change their own approval status.
-function sameStatus() {
-  return request.resource.data.get('approvalStatus', 'approved')
-      == resource.data.get('approvalStatus', 'approved');
-}
-// Admins can only set a barber's status to approved or rejected, nothing else.
-function validReview() {
-  return resource.data.get('role', 'customer') == 'barber'
-      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approvalStatus'])
-      && request.resource.data.approvalStatus in ['approved', 'rejected'];
-}
-// Only approved barbers can publish a shop.
-function isBarber() {
-  let me = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-  return me.get('role', 'customer') == 'barber'
-  && me.get('approvalStatus', 'approved') == 'approved';
-}
-function validShop(barberId) {
-  let data = request.resource.data;
-  let keys = ['barberId', 'barberName', 'shopName', 'title', 'specialties',
-    'acceptingClients', 'address', 'latitude', 'longitude',
-    'services', 'startingPrice'];
-  return data.keys().hasAll(keys) && data.keys().hasOnly(keys.concat(['shopPhoto']))
-      && (data.get('shopPhoto', null) == null
-          || (data.shopPhoto is string && data.shopPhoto.size() > 0 && data.shopPhoto.size() <= 218456))
-      && data.barberId == barberId
-      && data.barberName is string && data.barberName.size() <= 161
-      && data.shopName is string && data.shopName.size() > 0 && data.shopName.size() <= 100
-      && data.title is string && data.title.size() <= 60
-      && data.specialties is string && data.specialties.size() <= 200
-      && data.acceptingClients is bool
-      && data.address is string && data.address.size() > 0 && data.address.size() <= 500
-      // Same range the customer map accepts (Web Mercator); 0,0 means "no location".
-      && data.latitude is number && data.latitude >= -85.05112878 && data.latitude <= 85.05112878
-      && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
-      && !(data.latitude == 0 && data.longitude == 0)
-      && validServices(data.services)
-      && data.startingPrice == cheapestPrice(data.services);
-}
-// Public barber shop listings for the customer map. Each barber owns one.
-match /shops/{barberId} {
-allow read: if verified();
-allow create, update: if isOwner(barberId) && verified() && isBarber() && validShop(barberId);
-allow delete: if isOwner(barberId);
-}
-// One day's hours in minutes after midnight, or null when closed.
-function validDay(day) {
-  return day == null || (day is map
-      && day.keys().hasAll(['open', 'close']) && day.keys().hasOnly(['open', 'close'])
-      && day.open is int && day.close is int
-      && day.open >= 0 && day.close <= 1440 && day.open < day.close);
-}
-// Weekly hours, recurring breaks and days off (see barber_schedule_model.dart).
-// Rules can't loop over lists, so breaks and daysOff are only size-checked;
-// the app ignores any malformed entry when reading.
-function validSchedule(barberId) {
-  let data = request.resource.data;
-  let keys = ['barberId', 'weeklyHours', 'breaks', 'daysOff'];
-  let days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-  let week = data.weeklyHours;
-  return data.keys().hasAll(keys) && data.keys().hasOnly(keys)
-      && data.barberId == barberId
-      && week is map && week.keys().hasAll(days) && week.keys().hasOnly(days)
-      && validDay(week.mon) && validDay(week.tue) && validDay(week.wed) && validDay(week.thu)
-      && validDay(week.fri) && validDay(week.sat) && validDay(week.sun)
-      && data.breaks is list && data.breaks.size() <= 35
-      && data.daysOff is list && data.daysOff.size() <= 366;
-}
-// Barber working schedules. Customers read them to offer only open times.
-match /schedules/{barberId} {
-allow read: if verified();
-allow create, update: if isOwner(barberId) && verified() && isBarber() && validSchedule(barberId);
-allow delete: if isOwner(barberId);
-}
-match /users/{userId} {
-allow get: if (isOwner(userId) && verified()) || isAdmin();
-allow list: if isAdmin();
-allow create: if isOwner(userId) && validUser(userId) && validNewStatus();
-// Role and approval status can't be changed by the user.
-// Admins can only review barbers (approve/reject).
-allow update: if (isOwner(userId) && verified() && validUser(userId)
-&& request.resource.data.role == resource.data.get('role', 'customer')
-&& sameStatus())
-|| (isAdmin() && validReview());
-allow delete: if isOwner(userId);
-}
-// Admins are added by hand in the Firebase console.
-// A user can only check whether they are an admin themselves.
-match /admins/{userId} {
-allow get: if isOwner(userId) && verified();
-allow write: if false;
-}
+// Run only with a local Firestore emulator, using a demo project.
+// This test does not access or mutate the live KapalTime database.
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const assert = require('node:assert/strict');
+const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
+const { doc, setDoc, getDoc, getDocFromServer, writeBatch, runTransaction, serverTimestamp, Timestamp, deleteField } = require('firebase/firestore');
 
-// US23: public occupancy is separate from private appointment information.
-// US24 will call the transaction at confirmation; selecting a slot never writes.
-function bookingPrice(ids) {
-  return (ids.hasAny(['haircut']) ? 500 : 0)
-      + (ids.hasAny(['beard']) ? 250 : 0)
-      + (ids.hasAny(['hair_wash']) ? 200 : 0)
-      + (ids.hasAny(['facial_wash']) ? 350 : 0)
-      + (ids.hasAny(['facial_treatment']) ? 1000 : 0)
-      + (ids.hasAny(['colouring']) ? 1500 : 0)
-      + (ids.hasAny(['styling']) ? 400 : 0)
-      + (ids.hasAny(['other_grooming']) ? 350 : 0)
-      + (ids.hasAny(['shaving']) ? 300 : 0);
+async function main() {
+  if (process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080') {
+    throw Error('Run with the local Firestore emulator at 127.0.0.1:8080.');
+  }
+  const rules = fs.readFileSync('firestore.rules', 'utf8');
+  console.log('Rules loaded from:', require('node:path').resolve('firestore.rules'));
+  console.log('Rules SHA256:', crypto.createHash('sha256').update(rules).digest('hex'));
+  if (!rules.includes('match /bookingDays/{barberId}/dates/{dateId}') ||
+      !rules.includes('match /bookings/{bookingId}') || !rules.includes('validNewBooking')) {
+    throw Error('The root firestore.rules does not contain the complete US24 rules.');
+  }
+  const env = await initializeTestEnvironment({projectId: 'demo-kapaltime-us24',
+    firestore: {rules}});
+  async function deny(promise) {
+    let error;
+    await assertFails(promise.catch(e => { error = e; throw e; }));
+    assert.ok(!/maximum of 1000 expressions/i.test(error?.message || ''),
+      'Denial exceeded rule expression budget: ' + error?.message);
+    return error;
+  }
+  try {
+    await env.clearFirestore();
+    const nowNepal = new Date(Date.now() + 20700000);
+    const dayMs = Date.UTC(nowNepal.getUTCFullYear(), nowNepal.getUTCMonth(), nowNepal.getUTCDate() + 1);
+    const date = new Date(dayMs).toISOString().slice(0, 10);
+    const weekday = ['sun','mon','tue','wed','thu','fri','sat'][new Date(dayMs).getUTCDay()];
+    // Mirrors BarberScheduleModel.blockedBlocksByDay(). The server trusts
+    // only the approved barber's published blockedBlocks, not display metadata.
+    const weekdays=['mon','tue','wed','thu','fri','sat','sun'];
+    function blockedWeek(breaks) {
+      const map=Object.fromEntries(weekdays.map(d=>[d,new Set()]));
+      for (const entry of breaks) {
+        for (let n=Math.floor(entry.start/30); n*30<entry.end; n++) map[entry.day].add(n);
+      }
+      return Object.fromEntries(weekdays.map(d=>[d,[...map[d]].sort((a,b)=>a-b)]));
+    }
+    const initialBreaks=[{day:weekday,start:720,end:750}];
+    const initialSchedule={barberId:'b1',weeklyHours:Object.fromEntries(
+      weekdays.map(d=>[d,{open:540,close:1080}])),
+      breaks:initialBreaks,daysOff:[],blockedBlocks:blockedWeek(initialBreaks)};
+    const shop = {barberId:'b1', barberName:'Test Barber', shopName:'Test Shop', title:'', specialties:'',
+      acceptingClients:true, address:'Boudha', latitude:27.7, longitude:85.3, services:['haircut','hair_wash'], startingPrice:200};
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      for (const uid of ['c1','c2','c3']) await setDoc(doc(db,'users',uid), {name:uid,contact:'',role:'customer',approvalStatus:'approved'});
+      await setDoc(doc(db,'users','b1'),{role:'barber',approvalStatus:'approved'});
+      await setDoc(doc(db,'shops','b1'),shop);
+
+    });
+    const customer = uid => env.authenticatedContext(uid,{email_verified:true,email:`${uid}@example.test`}).firestore();
+    const barberDb=customer('b1');
+    const scheduleRef=db=>doc(db,'schedules','b1');
+    await assertSucceeds(setDoc(scheduleRef(barberDb),initialSchedule));
+    console.log('PASS: approved barber can publish blocked slot map');
+    await deny(setDoc(scheduleRef(customer('c1')),initialSchedule));
+    await deny(setDoc(scheduleRef(barberDb),{blockedBlocks:{[weekday]:[48]}},{merge:true}));
+    await deny(setDoc(scheduleRef(barberDb),{blockedBlocks:{[weekday]:[24,24]}},{merge:true}));
+    console.log('PASS: invalid block indices, duplicates and customer schedule writes rejected');
+    const day = db => doc(db,'bookingDays','b1','dates',date);
+    const payload = (uid,start,extra={}) => ({customerId:uid,customerName:uid,customerPhone:'',
+      barberId:'b1',barberName:shop.barberName,shopName:shop.shopName,serviceIds:['haircut','hair_wash'],
+      service:'Haircut, Hair wash',price:700,durationMinutes:45,date,day:Timestamp.fromMillis(dayMs),
+      startMinute:start,startTime:dayMs-20700000+start*60000,endTime:dayMs-20700000+(start+45)*60000,
+      reservedUntil:dayMs-20700000+(start+60)*60000,blocks:[start/30,start/30+1],status:'confirmed',notes:'',createdAt:serverTimestamp(),...extra});
+    const reserve = (db,uid,start,id,extra={}) => runTransaction(db,async tx=>{
+      let snapshot;
+      try {
+        snapshot = await tx.get(day(db));
+      } catch (error) {
+        console.error(`Transaction READ failed for ${uid}, ${day(db).path}:`, error.message);
+        throw error;
+      }
+      const current=snapshot.data()?.occupied??[];
+      const b=payload(uid,start,extra);
+      if(b.blocks.some(n=>current.includes(n))) throw Error('occupied');
+      tx.set(day(db),{occupied:[...current,...b.blocks],lastBookingId:id});
+      tx.set(doc(db,'bookings',id),b);
+    });
+    const a=customer('c1'), b=customer('c2'), c=customer('c3');
+    // Isolate read permissions before attempting concurrent writes.
+    async function probe(label, ref, expectedExists) {
+      try {
+        const snapshot = await getDocFromServer(ref);
+        assert.equal(snapshot.exists(), expectedExists);
+        console.log(`PASS: ${label} (${ref.path}, exists=${snapshot.exists()})`);
+      } catch (error) {
+        console.error(`FAIL: ${label} (${ref.path}):`, error.message);
+        throw error;
+      }
+    }
+    await probe('Read own customer profile', doc(a,'users','c1'), true);
+    await probe('Read published shop', doc(a,'shops','b1'), true);
+    await probe('Read barber schedule', doc(a,'schedules','b1'), true);
+    await probe('Read empty occupancy day as customer 1', day(a), false);
+    await probe('Read empty occupancy day as customer 2', day(b), false);
+    await deny(getDocFromServer(day(env.unauthenticatedContext().firestore())));
+    console.log('PASS: anonymous occupancy read rejected');
+    await deny(getDocFromServer(day(env.authenticatedContext('unverified', {email_verified:false}).firestore())));
+    console.log('PASS: unverified occupancy read rejected');
+    const idA='A'.repeat(20),idB='B'.repeat(20);
+    // Two customers compete for overlapping 45-minute appointments.
+    const race=await Promise.allSettled([reserve(a,'c1',540,idA),reserve(b,'c2',570,idB)]);
+    // Print the full rejection message, not just the enumerable error fields.
+    for (const [index, result] of race.entries()) {
+      if (result.status === 'rejected') {
+        assert.ok(!/maximum of 1000 expressions/i.test(result.reason?.message || ''));
+        console.error(`Booking attempt ${index + 1}:`, result.reason?.message ?? result.reason);
+      } else {
+        console.log(`Booking attempt ${index + 1}: succeeded`);
+      }
+    }
+    assert.equal(race.filter(r=>r.status==='fulfilled').length,1,JSON.stringify(race));
+    assert.equal((await getDoc(day(c))).data().occupied.length,2);
+    console.log('PASS: only one overlapping transaction succeeds');
+    const winner=race[0].status==='fulfilled'?idA:idB;
+    const winnerDb=winner===idA?a:b;
+    await assertSucceeds(getDoc(doc(winnerDb,'bookings',winner)));
+    await deny(getDoc(doc(c,'bookings',winner)));
+    await assertSucceeds(getDoc(doc(customer('b1'),'bookings',winner)));
+    console.log('PASS: public occupancy, private appointment');
+    await assertSucceeds(reserve(c,'c3',630,'C'.repeat(20),{notes:'Please trim the sides.'}));
+    assert.equal((await getDoc(doc(c,'bookings','C'.repeat(20)))).data().notes,'Please trim the sides.');
+    await deny(reserve(c,'c3',780,'C'.repeat(20))); // existing booking ID cannot be reused
+    console.log('PASS: note persisted and duplicate booking ID rejected');
+    console.log('PASS: non-overlapping appointment succeeds');
+    await deny(setDoc(doc(a,'bookings','D'.repeat(20)),payload('c1',780)));
+    console.log('PASS: appointment without occupancy rejected');
+    const occupied=(await getDoc(day(a))).data().occupied;
+    async function illegal(start,id,extra={},overrideBlocks) {
+      const batch=writeBatch(a), data=payload('c1',start,extra);
+      batch.set(day(a),{occupied:overrideBlocks??[...occupied,...data.blocks],lastBookingId:id});
+      batch.set(doc(a,'bookings',id),data);
+      await deny(batch.commit());
+    }
+    await illegal(720,'E'.repeat(20)); // intersects lunch break
+    await illegal(780,'F'.repeat(20),{price:1});
+    await illegal(780,'G'.repeat(20),{},[...occupied,26]); // missing block
+    await illegal(780,'H'.repeat(20),{customerId:'c3'});
+    await illegal(540,'I'.repeat(20),{},[...new Set([...occupied,18,19])]);
+    await deny(setDoc(day(a),{occupied:[],lastBookingId:'J'.repeat(20)}));
+    console.log('PASS: break, tampered price, missing blocks, wrong customer and lock removal rejected');
+    await illegal(780,'K'.repeat(20),{notes:'x'.repeat(501)});
+    await illegal(780,'L'.repeat(20),{durationMinutes:15});
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(),'schedules','b1'),{daysOff:[date]},{merge:true});
+    });
+    await illegal(780,'M'.repeat(20));
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(),'schedules','b1'),{daysOff:[]},{merge:true});
+      await setDoc(doc(ctx.firestore(),'users','b1'),{approvalStatus:'rejected'},{merge:true});
+    });
+    await illegal(780,'N'.repeat(20));
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(),'users','b1'),{approvalStatus:'approved'},{merge:true});
+    });
+    console.log('PASS: long notes, false duration, blocked date and rejected barber denied');
+    // Exercise the full 35-break limit, not only the usual one-break schedule.
+    const setBreaks = breaks => assertSucceeds(setDoc(scheduleRef(barberDb),
+      {breaks,blockedBlocks:blockedWeek(breaks)},{merge:true}));
+    // Legacy schedules must not permit writes without a published block map.
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(scheduleRef(ctx.firestore()),{blockedBlocks:deleteField()},{merge:true});
+    });
+    await illegal(780,'T'.repeat(20));
+    console.log('PASS: legacy schedule without blockedBlocks rejects reservation');
+    const manyBreaks = Array.from({length:35}, (_,i)=>({day:weekday,start:720+i,end:721+i}));
+    await setBreaks(manyBreaks);
+    console.log('RUN: valid reservation with all 35 breaks (update existing day)');
+    await assertSucceeds(reserve(c,'c3',780,'O'.repeat(20)));
+    console.log('PASS: non-overlapping booking with all 35 breaks');
+    const lastBreak = {...manyBreaks[34],start:840,end:870};
+    // A denial must also leave occupancy unchanged. Check early and late breaks.
+    const beforeBreakTest = (await getDoc(day(c))).data();
+    const earlyBreaks = [...manyBreaks];
+    earlyBreaks[19] = {...earlyBreaks[19],start:840,end:870};
+    await setBreaks(earlyBreaks);
+    await deny(reserve(c,'c3',840,'S'.repeat(20)));
+    assert.deepEqual((await getDoc(day(c))).data(),beforeBreakTest);
+    console.log('PASS: overlapping break at index 19 rejected without changing occupancy');
+    await setBreaks([...manyBreaks.slice(0,34),lastBreak]);
+    await deny(reserve(c,'c3',840,'P'.repeat(20)));
+    assert.deepEqual((await getDoc(day(c))).data(),beforeBreakTest);
+    console.log('PASS: overlapping break at index 34 rejected without changing occupancy');
+    await assertSucceeds(setDoc(scheduleRef(barberDb),{
+      breaks:[],blockedBlocks:blockedWeek([lastBreak])
+    },{merge:true}));
+    await deny(reserve(c,'c3',840,'U'.repeat(20)));
+    console.log('PASS: canonical blocked slots enforced even if display metadata differs');
+    await setBreaks([]);
+    await assertSucceeds(reserve(c,'c3',840,'Q'.repeat(20)));
+    console.log('PASS: same slot succeeds when break removed');
+    // Verify the maximum service combination and exact nine-block reservation.
+    const allIds=['haircut','beard','hair_wash','facial_wash','facial_treatment',
+      'colouring','styling','other_grooming','shaving'];
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db=ctx.firestore();
+      await setDoc(doc(db,'shops','b1'),{services:allIds},{merge:true});
+      await setDoc(doc(db,'schedules','b1'),{weeklyHours:{[weekday]:{open:0,close:1440}}},{merge:true});
+    });
+    await setBreaks(manyBreaks);
+    const longStart=0, longMinutes=255;
+    console.log('RUN: valid reservation with all nine services and all 35 breaks');
+    await assertSucceeds(reserve(c,'c3',longStart,'R'.repeat(20),{
+      serviceIds:allIds, service:'All nine services',price:4850,durationMinutes:longMinutes,
+      endTime:dayMs-20700000+longMinutes*60000,
+      reservedUntil:dayMs-20700000+270*60000,
+      blocks:[0,1,2,3,4,5,6,7,8]
+    }));
+    console.log('PASS: all nine services reserve exactly nine blocks');
+    // Existing photo writes must remain accepted.
+    await assertSucceeds(setDoc(doc(customer('b1'),'shops','b1'),{...shop,shopPhoto:'YWJj'}));
+    console.log('PASS: previously supported shop photo writes still work');
+    console.log('ALL US24 BOOKING RULE TESTS PASSED');
+  } finally {
+    // Capture the local emulator's rule evaluation report before it shuts down.
+    try {
+      const response = await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-kapaltime-us24:ruleCoverage.html');
+      if (!response.ok) throw Error(`HTTP ${response.status}`);
+      fs.writeFileSync('booking-rule-coverage.html', await response.text());
+      console.log('Saved booking-rule-coverage.html');
+    } catch (error) {
+      console.error('Could not save rule coverage:', error.message);
+    } finally {
+      await env.cleanup();
+    }
+  }
 }
-function bookingMinutes(ids) {
-  return (ids.hasAny(['haircut']) ? 30 : 0)
-      + (ids.hasAny(['beard']) ? 15 : 0)
-      + (ids.hasAny(['hair_wash']) ? 15 : 0)
-      + (ids.hasAny(['facial_wash']) ? 20 : 0)
-      + (ids.hasAny(['facial_treatment']) ? 45 : 0)
-      + (ids.hasAny(['colouring']) ? 60 : 0)
-      + (ids.hasAny(['styling']) ? 20 : 0)
-      + (ids.hasAny(['other_grooming']) ? 30 : 0)
-      + (ids.hasAny(['shaving']) ? 20 : 0);
-}
-function twoDigits(n) {
-  return (n < 10 ? '0' : '') + string(n);
-}
-function bookingDateKey(day) {
-  return string(day.year()) + '-' + twoDigits(day.month()) + '-' + twoDigits(day.day());
-}
-function blockCount(minutes) {
-  return int((minutes + 29) / 30);
-}
-// At most 9 blocks for the current 255-minute complete service catalog.
-function validBookingBlocks(b) {
-  let count = blockCount(b.durationMinutes);
-  let first = int(b.startMinute / 30);
-  return b.startMinute is int && b.startMinute >= 0 && b.startMinute % 30 == 0
-      && count >= 1 && count <= 9 && b.startMinute + count * 30 <= 1440
-      && b.blocks is list && b.blocks.size() == count && b.blocks[0] == first
-      && (count <= 1 || b.blocks[1] == first + 1)
-      && (count <= 2 || b.blocks[2] == first + 2)
-      && (count <= 3 || b.blocks[3] == first + 3)
-      && (count <= 4 || b.blocks[4] == first + 4)
-      && (count <= 5 || b.blocks[5] == first + 5)
-      && (count <= 6 || b.blocks[6] == first + 6)
-      && (count <= 7 || b.blocks[7] == first + 7)
-      && (count <= 8 || b.blocks[8] == first + 8);
-}
-function outsideBreak(breaks, i, weekday, start, end) {
-  return i >= breaks.size() || (breaks[i] is map
-      && (breaks[i].day != weekday || end <= breaks[i].start || start >= breaks[i].end));
-}
-// Firestore rules do not support loops. Match the existing 35-break limit.
-function outsideAllBreaks(breaks, weekday, start, end) {
-  return breaks is list && breaks.size() <= 35
-      && outsideBreak(breaks, 0, weekday, start, end)
-      && outsideBreak(breaks, 1, weekday, start, end)
-      && outsideBreak(breaks, 2, weekday, start, end)
-      && outsideBreak(breaks, 3, weekday, start, end)
-      && outsideBreak(breaks, 4, weekday, start, end)
-      && outsideBreak(breaks, 5, weekday, start, end)
-      && outsideBreak(breaks, 6, weekday, start, end)
-      && outsideBreak(breaks, 7, weekday, start, end)
-      && outsideBreak(breaks, 8, weekday, start, end)
-      && outsideBreak(breaks, 9, weekday, start, end)
-      && outsideBreak(breaks, 10, weekday, start, end)
-      && outsideBreak(breaks, 11, weekday, start, end)
-      && outsideBreak(breaks, 12, weekday, start, end)
-      && outsideBreak(breaks, 13, weekday, start, end)
-      && outsideBreak(breaks, 14, weekday, start, end)
-      && outsideBreak(breaks, 15, weekday, start, end)
-      && outsideBreak(breaks, 16, weekday, start, end)
-      && outsideBreak(breaks, 17, weekday, start, end)
-      && outsideBreak(breaks, 18, weekday, start, end)
-      && outsideBreak(breaks, 19, weekday, start, end)
-      && outsideBreak(breaks, 20, weekday, start, end)
-      && outsideBreak(breaks, 21, weekday, start, end)
-      && outsideBreak(breaks, 22, weekday, start, end)
-      && outsideBreak(breaks, 23, weekday, start, end)
-      && outsideBreak(breaks, 24, weekday, start, end)
-      && outsideBreak(breaks, 25, weekday, start, end)
-      && outsideBreak(breaks, 26, weekday, start, end)
-      && outsideBreak(breaks, 27, weekday, start, end)
-      && outsideBreak(breaks, 28, weekday, start, end)
-      && outsideBreak(breaks, 29, weekday, start, end)
-      && outsideBreak(breaks, 30, weekday, start, end)
-      && outsideBreak(breaks, 31, weekday, start, end)
-      && outsideBreak(breaks, 32, weekday, start, end)
-      && outsideBreak(breaks, 33, weekday, start, end)
-      && outsideBreak(breaks, 34, weekday, start, end);
-}
-function fitsSchedule(b) {
-  let schedule = get(/databases/$(database)/documents/schedules/$(b.barberId)).data;
-  let weekday = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][b.day.dayOfWeek() - 1];
-  let hours = schedule.weeklyHours[weekday];
-  let end = b.startMinute + blockCount(b.durationMinutes) * 30;
-  return schedule.barberId == b.barberId && hours != null && validDay(hours)
-  && b.startMinute >= hours.open && end <= hours.close
-  && !schedule.daysOff.hasAny([b.date])
-  && outsideAllBreaks(schedule.breaks, weekday, b.startMinute, end);
-}
-function validBookingDates(b) {
-  let today = (request.time + duration.time(5, 45, 0, 0)).date();
-  return b.day is timestamp && b.day == b.day.date()
-      && b.day >= today && b.day <= today + duration.value(60, 'd')
-      && b.date == bookingDateKey(b.day)
-      && b.startTime is int && b.startTime == b.day.toMillis() - 20700000 + b.startMinute * 60000
-      && b.startTime > request.time.toMillis()
-      && b.endTime == b.startTime + b.durationMinutes * 60000
-      && b.reservedUntil == b.startTime + blockCount(b.durationMinutes) * 1800000;
-}
-function validNewBooking(b, bookingId) {
-  let customer = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-  let barber = get(/databases/$(database)/documents/users/$(b.barberId)).data;
-  let shop = get(/databases/$(database)/documents/shops/$(b.barberId)).data;
-  let day = getAfter(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(b.date)).data;
-  let keys = ['customerId','customerName','customerPhone','barberId','barberName','shopName',
-  'serviceIds','service','price','durationMinutes','date','day','startMinute','startTime',
-  'endTime','reservedUntil','blocks','status','notes','createdAt'];
-  return b.keys().hasAll(keys) && b.keys().hasOnly(keys)
-  && customer.get('role', 'customer') == 'customer'
-  && customer.get('approvalStatus', 'approved') == 'approved'
-  && b.customerId == request.auth.uid && b.customerName == customer.name && b.customerPhone == customer.contact
-  && barber.get('role', 'customer') == 'barber' && barber.get('approvalStatus', 'approved') == 'approved'
-  && b.barberId == shop.barberId && b.barberName == shop.barberName && b.shopName == shop.shopName
-  && shop.acceptingClients == true
-  && validServices(b.serviceIds) && b.serviceIds.size() > 0 && shop.services.hasAll(b.serviceIds)
-  && b.service is string && b.service.size() > 0 && b.service.size() <= 500
-  && b.price is int && b.price == bookingPrice(b.serviceIds)
-  && b.durationMinutes is int && b.durationMinutes == bookingMinutes(b.serviceIds)
-  && validBookingBlocks(b) && validBookingDates(b) && fitsSchedule(b)
-  && b.status == 'confirmed' && b.notes is string && b.notes.size() <= 500
-  && b.createdAt == request.time
-  && day.lastBookingId == bookingId && day.occupied.hasAll(b.blocks);
-}
-// Only add a previously free set of blocks, paired with a new booking.
-// No client may remove or overwrite a reserved block in US23.
-function validOccupiedChange(barberId, dateId, old) {
-  let data = request.resource.data;
-  let bookingId = data.lastBookingId;
-  let b = getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data;
-  return data.keys().hasAll(['occupied', 'lastBookingId'])
-  && data.keys().hasOnly(['occupied', 'lastBookingId'])
-  && bookingId is string && bookingId.matches('^[A-Za-z0-9]{20}$')
-  && !exists(/databases/$(database)/documents/bookings/$(bookingId))
-  && b.customerId == request.auth.uid && b.barberId == barberId && b.date == dateId
-  && b.status == 'confirmed' && b.createdAt == request.time
-  && data.occupied is list && data.occupied.size() <= 48
-  && data.occupied.toSet().size() == data.occupied.size()
-  && !old.hasAny(b.blocks) && data.occupied.hasAll(old) && data.occupied.hasAll(b.blocks)
-  && data.occupied.size() == old.size() + b.blocks.size();
-}
-match /bookingDays/{barberId}/dates/{dateId} {
-// No customer identity or notes in this public occupancy document.
-allow get: if verified();
-allow create: if verified() && validOccupiedChange(barberId, dateId, []);
-allow update: if verified() && validOccupiedChange(barberId, dateId, resource.data.occupied);
-allow delete, list: if false;
-}
-match /bookings/{bookingId} {
-allow get, list: if verified() && (resource.data.customerId == request.auth.uid
-|| resource.data.barberId == request.auth.uid || isAdmin());
-allow create: if verified() && validNewBooking(request.resource.data, bookingId);
-// Cancellation and rescheduling need their own atomic rules in US26/27.
-allow update, delete: if false;
-}
-}
-}
+main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -94,7 +94,9 @@ service cloud.firestore {
       let keys = ['barberId', 'barberName', 'shopName', 'title', 'specialties',
                   'acceptingClients', 'address', 'latitude', 'longitude',
                   'services', 'startingPrice'];
-      return data.keys().hasAll(keys) && data.keys().hasOnly(keys)
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys.concat(['shopPhoto']))
+      && (data.get('shopPhoto', null) == null
+        || (data.shopPhoto is string && data.shopPhoto.size() > 0 && data.shopPhoto.size() <= 218456))
       && data.barberId == barberId
       && data.barberName is string && data.barberName.size() <= 161
       && data.shopName is string && data.shopName.size() > 0 && data.shopName.size() <= 100
@@ -123,11 +125,27 @@ service cloud.firestore {
         && day.open >= 0 && day.close <= 1440 && day.open < day.close);
     }
     // Weekly hours, recurring breaks and days off (see barber_schedule_model.dart).
-    // Rules can't loop over lists, so breaks and daysOff are only size-checked;
-    // the app ignores any malformed entry when reading.
+    // The owner publishes blockedBlocks as the authoritative booking availability.
+    // Raw breaks are display metadata; the app computes both together.
+    // Older schedules must be saved again before new bookings are allowed.
+    function validBlockedList(blocks, all) {
+      return blocks is list && blocks.size() <= 48
+        && blocks.hasOnly(all) && blocks.toSet().size() == blocks.size();
+    }
+    function validBlockedWeek(week) {
+      let days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+      let all = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
+                 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
+                 32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47];
+      return week is map && week.keys().hasAll(days) && week.keys().hasOnly(days)
+        && validBlockedList(week.mon, all) && validBlockedList(week.tue, all)
+        && validBlockedList(week.wed, all) && validBlockedList(week.thu, all)
+        && validBlockedList(week.fri, all) && validBlockedList(week.sat, all)
+        && validBlockedList(week.sun, all);
+    }
     function validSchedule(barberId) {
       let data = request.resource.data;
-      let keys = ['barberId', 'weeklyHours', 'breaks', 'daysOff'];
+      let keys = ['barberId', 'weeklyHours', 'breaks', 'daysOff', 'blockedBlocks'];
       let days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
       let week = data.weeklyHours;
       return data.keys().hasAll(keys) && data.keys().hasOnly(keys)
@@ -136,7 +154,8 @@ service cloud.firestore {
       && validDay(week.mon) && validDay(week.tue) && validDay(week.wed) && validDay(week.thu)
       && validDay(week.fri) && validDay(week.sat) && validDay(week.sun)
       && data.breaks is list && data.breaks.size() <= 35
-      && data.daysOff is list && data.daysOff.size() <= 366;
+      && data.daysOff is list && data.daysOff.size() <= 366
+      && validBlockedWeek(data.blockedBlocks);
     }
     // Barber working schedules. Customers read them to offer only open times.
     match /schedules/{barberId} {
@@ -161,6 +180,135 @@ service cloud.firestore {
     match /admins/{userId} {
       allow get: if isOwner(userId) && verified();
       allow write: if false;
+    }
+
+    // US24: confirmation writes the private appointment and public occupancy together.
+    function bookingPrice(ids) {
+      return ('haircut' in ids ? 500 : 0)
+        + ('beard' in ids ? 250 : 0)
+        + ('hair_wash' in ids ? 200 : 0)
+        + ('facial_wash' in ids ? 350 : 0)
+        + ('facial_treatment' in ids ? 1000 : 0)
+        + ('colouring' in ids ? 1500 : 0)
+        + ('styling' in ids ? 400 : 0)
+        + ('other_grooming' in ids ? 350 : 0)
+        + ('shaving' in ids ? 300 : 0);
+    }
+    function bookingMinutes(ids) {
+      return ('haircut' in ids ? 30 : 0)
+        + ('beard' in ids ? 15 : 0)
+        + ('hair_wash' in ids ? 15 : 0)
+        + ('facial_wash' in ids ? 20 : 0)
+        + ('facial_treatment' in ids ? 45 : 0)
+        + ('colouring' in ids ? 60 : 0)
+        + ('styling' in ids ? 20 : 0)
+        + ('other_grooming' in ids ? 30 : 0)
+        + ('shaving' in ids ? 20 : 0);
+    }
+    function twoDigits(n) {
+      return (n < 10 ? '0' : '') + string(n);
+    }
+    function bookingDateKey(day) {
+      return string(day.year()) + '-' + twoDigits(day.month()) + '-' + twoDigits(day.day());
+    }
+    function blockCount(minutes) {
+      return int((minutes + 29) / 30);
+    }
+    // Exact consecutive blocks, without evaluating nine separate comparisons.
+    function validBookingBlocks(b) {
+      let count = blockCount(b.durationMinutes);
+      let first = int(b.startMinute / 30);
+      let all = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
+                 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
+                 32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47];
+      return b.startMinute is int && b.startMinute >= 0 && b.startMinute % 30 == 0
+        && count >= 1 && count <= 9 && first + count <= 48
+        && b.blocks is list && b.blocks == all[first:first + count];
+    }
+    function bookingWeekday(day) {
+      return ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][(int(day.toMillis() / 86400000) + 3) % 7];
+    }
+    // A single list intersection replaces all per-break rule expressions.
+    // A missing slot map fails closed; a barber must save their schedule again.
+    function fitsSchedule(b) {
+      let schedule = get(/databases/$(database)/documents/schedules/$(b.barberId)).data;
+      let weekday = bookingWeekday(b.day);
+      let hours = schedule.weeklyHours[weekday];
+      let end = b.startMinute + blockCount(b.durationMinutes) * 30;
+      let blocked = schedule.get('blockedBlocks', {});
+      return schedule.barberId == b.barberId && hours != null && validDay(hours)
+        && b.startMinute >= hours.open && end <= hours.close
+        && !schedule.daysOff.hasAny([b.date])
+        && blocked is map && weekday in blocked
+        && blocked[weekday] is list && !blocked[weekday].hasAny(b.blocks);
+    }
+    function validBookingDates(b) {
+      let today = (request.time + duration.time(5, 45, 0, 0)).date();
+      return b.day is timestamp && b.day == b.day.date()
+        && b.day >= today && b.day <= today + duration.value(60, 'd')
+        && b.date == bookingDateKey(b.day)
+        && b.startTime is int && b.startTime == b.day.toMillis() - 20700000 + b.startMinute * 60000
+        && b.startTime > request.time.toMillis()
+        && b.endTime == b.startTime + b.durationMinutes * 60000
+        && b.reservedUntil == b.startTime + blockCount(b.durationMinutes) * 1800000;
+    }
+    function validNewBooking(b, bookingId) {
+      let customer = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let barber = get(/databases/$(database)/documents/users/$(b.barberId)).data;
+      let shop = get(/databases/$(database)/documents/shops/$(b.barberId)).data;
+      let day = getAfter(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(b.date)).data;
+      let keys = ['customerId','customerName','customerPhone','barberId','barberName','shopName',
+        'serviceIds','service','price','durationMinutes','date','day','startMinute','startTime',
+        'endTime','reservedUntil','blocks','status','notes','createdAt'];
+      return b.keys().hasOnly(keys) && b.keys().size() == keys.size()
+        && customer.get('role', 'customer') == 'customer'
+        && customer.get('approvalStatus', 'approved') == 'approved'
+        && b.customerId == request.auth.uid && b.customerName == customer.name && b.customerPhone == customer.contact
+        && barber.get('role', 'customer') == 'barber' && barber.get('approvalStatus', 'approved') == 'approved'
+        && b.barberId == shop.barberId && b.barberName == shop.barberName && b.shopName == shop.shopName
+        && shop.acceptingClients == true
+        && validServices(b.serviceIds) && b.serviceIds.size() > 0 && shop.services.hasAll(b.serviceIds)
+        && b['service'] is string && b['service'].size() > 0 && b['service'].size() <= 500
+        && b.price is int && b.price == bookingPrice(b.serviceIds)
+        && b.durationMinutes is int && b.durationMinutes == bookingMinutes(b.serviceIds)
+        && validBookingBlocks(b) && validBookingDates(b)
+        && b.status == 'confirmed' && b.notes is string && b.notes.size() <= 500
+        && b.createdAt == request.time
+        && day.lastBookingId == bookingId && day.occupied.hasAll(b.blocks)
+        && (!exists(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(b.date))
+          || get(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(b.date)).data.lastBookingId != bookingId);
+    }
+    // Only add a previously free set of blocks, paired with a new booking.
+    // No client may remove or overwrite a reserved block in US24.
+    function validOccupiedChange(barberId, dateId, old) {
+      let data = request.resource.data;
+      let bookingId = data.lastBookingId;
+      let b = getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data;
+      return data.keys().hasOnly(['occupied', 'lastBookingId'])
+        && data.keys().size() == 2
+        && bookingId is string && bookingId.matches('^[A-Za-z0-9]{20}$')
+        && !exists(/databases/$(database)/documents/bookings/$(bookingId))
+        && b.customerId == request.auth.uid && b.barberId == barberId && b.date == dateId
+        && b.status == 'confirmed' && b.createdAt == request.time
+        && data.occupied is list && data.occupied.size() <= 48
+        && data.occupied.toSet().size() == data.occupied.size()
+        && !old.hasAny(b.blocks) && data.occupied.hasAll(old) && data.occupied.hasAll(b.blocks)
+        && data.occupied.size() == old.size() + b.blocks.size()
+        && fitsSchedule(b);
+    }
+    match /bookingDays/{barberId}/dates/{dateId} {
+      // No customer identity or notes in this public occupancy document.
+      allow get: if verified();
+      allow create, update: if verified() && validOccupiedChange(barberId, dateId,
+        resource == null ? [] : resource.data.occupied);
+      allow delete, list: if false;
+    }
+    match /bookings/{bookingId} {
+      allow get, list: if verified() && (resource.data.customerId == request.auth.uid
+        || resource.data.barberId == request.auth.uid || isAdmin());
+      allow create: if verified() && validNewBooking(request.resource.data, bookingId);
+      // Cancellation and rescheduling need their own atomic rules in US26/27.
+      allow update, delete: if false;
     }
   }
 }

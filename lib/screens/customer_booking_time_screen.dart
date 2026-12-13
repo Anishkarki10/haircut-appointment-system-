@@ -8,6 +8,7 @@ import '../repo/customer_availability_repo.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/shop_model.dart';
+import 'customer_booking_confirmation_screen.dart';
 
 class CustomerBookingTimeScreen extends StatefulWidget {
   const CustomerBookingTimeScreen({super.key, required this.barbers,
@@ -130,7 +131,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
     ));
   }
 
-  // US23 only checks and selects the time. US24 will implement confirmation.
+  // Recheck the selected time before opening the final confirmation screen.
   Future<void> reviewSlot() async {
     final chosen = selected;
     if (chosen == null) return;
@@ -153,33 +154,18 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
       }
       final checked = match;
       setState(() => loading = false);
-      await showModalBottomSheet<void>(context: context, showDragHandle: true,
-          isScrollControlled: true, backgroundColor: AppColors.background,
-          builder: (sheetContext) => SafeArea(top: false, child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), child: Column(
-            mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Selected appointment', style: TextStyle(fontSize: 21,
-                  fontWeight: FontWeight.w700, color: AppColors.text)),
-              const SizedBox(height: 14),
-              Text('${barberLabel(checked.barber)} · ${checked.barber.name}'),
-              Text('${BarberScheduleModel.dateKey(checked.date)} · ${timeLabel(checked.startMinute)} – ${timeLabel(checked.endMinute)} (NPT)'),
-              const Divider(),
-              for (final service in draft.services) ListTile(contentPadding: EdgeInsets.zero,
-                  dense: true, title: Text(service.name), subtitle: Text('${service.minutes} min'),
-                  trailing: Text(formatRupees(service.price))),
-              Text('${formatRupees(draft.price)} · ${draft.minutes} min',
-                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.primary)),
-              const SizedBox(height: 12),
-              Text('Reserved duration at confirmation: ${reservedMinutesFor(draft.minutes)} min.'),
-              const SizedBox(height: 8),
-              const Text('No appointment has been reserved. Booking confirmation will be connected in US24.',
-                  style: TextStyle(color: AppColors.secondary)),
-              const SizedBox(height: 16),
-              PrimaryButton(label: 'Done', onPressed: () => Navigator.pop(sheetContext)),
-            ],
-          ),
-          )));
+      final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(
+        builder: (_) => CustomerBookingConfirmationScreen(
+          draft: CustomerSlotDraft(slot: checked, serviceIds: draft.serviceIds),
+        ),
+      ));
+      if (!mounted) return;
+      if (confirmed == true) {
+        Navigator.pop(context, true);
+        return;
+      }
+      // A different customer may have booked the slot while we reviewed it.
+      await loadSlots();
     } catch (e) {
       if (mounted && id == loadId) {
         setState(() { error = 'Could not recheck the selected time. Please retry.'; selected = null; });
@@ -239,7 +225,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
       bottomNavigationBar: SafeArea(top: false, child: Container(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
         decoration: const BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: AppColors.border))),
-        child: PrimaryButton(label: 'Review time', icon: Icons.arrow_forward_rounded,
+        child: PrimaryButton(label: 'Continue to review', icon: Icons.arrow_forward_rounded,
             onPressed: !loading && error == null && selected != null ? reviewSlot : null),
       )),
     );

@@ -213,13 +213,15 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
   }
 
   // Move to step two without saving an appointment or blocking a slot.
-  void chooseTime() {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerBookingTimeScreen(
+  Future<void> chooseTime() async {
+    final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CustomerBookingTimeScreen(
       barbers: List.of(selection.candidateBarbers),
       serviceIds: List.of(selection.serviceIds),
       totalMinutes: selection.totalMinutes,
       totalPrice: selection.totalPrice,
     )));
+    if (!mounted) return;
+    if (confirmed == true) Navigator.pop(context);
   }
 
   Widget bookingSummary() {
