@@ -6,6 +6,7 @@ import '../constants/service_catalog.dart';
 import '../model/barber_schedule_model.dart';
 import '../model/customer_booking_slot.dart';
 import '../repo/customer_availability_repo.dart';
+import '../utils/customer_booking_calendar.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/primary_button.dart';
 
@@ -28,6 +29,7 @@ class _CustomerBookingConfirmationScreenState
   String? submittedNotes;
   String? error;
   bool saving = false;
+  bool openingCalendar = false;
 
   CustomerSlotDraft get draft => widget.draft;
   CustomerBookingSlot get slot => draft.slot;
@@ -74,6 +76,25 @@ class _CustomerBookingConfirmationScreenState
     } finally {
       if (mounted) setState(() => saving = false);
     }
+  }
+
+  // Calendar failure does not change the confirmed Firestore booking.
+  Future<void> openCalendar() async {
+    final id = savedId;
+    if (id == null || openingCalendar) return;
+    setState(() => openingCalendar = true);
+    String message;
+    try {
+      final opened = await addBookingToCalendar(draft, id);
+      message = opened
+          ? 'Use Save in your calendar if prompted. Your booking is confirmed.'
+          : 'Calendar was not opened or saved. Your booking is still confirmed.';
+    } catch (_) {
+      message = 'Calendar is unavailable. Your booking is still confirmed.';
+    }
+    if (!mounted) return;
+    setState(() => openingCalendar = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   String timeLabel(int minutes) {
@@ -158,14 +179,14 @@ class _CustomerBookingConfirmationScreenState
     return PopScope<bool>(
       canPop: !saving && !confirmed,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && confirmed) Navigator.pop(context, true);
+        if (!didPop && confirmed && !openingCalendar) Navigator.pop(context, true);
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(backgroundColor: AppColors.background,
             surfaceTintColor: Colors.transparent, centerTitle: true,
             foregroundColor: AppColors.text, automaticallyImplyLeading: false,
-            leading: saving ? null : IconButton(
+            leading: saving || openingCalendar ? null : IconButton(
                 tooltip: confirmed ? 'Done' : 'Back', icon: const Icon(Icons.arrow_back),
                 onPressed: () => Navigator.pop(context, confirmed ? true : null)),
             title: const AppLogo(size: 34, showText: false)),
@@ -217,8 +238,13 @@ class _CustomerBookingConfirmationScreenState
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
           decoration: const BoxDecoration(color: AppColors.surface,
               border: Border(top: BorderSide(color: AppColors.border))),
-          child: confirmed ? PrimaryButton(label: 'Done',
-              onPressed: () => Navigator.pop(context, true)) : PrimaryButton(label: saving ? 'Confirming...' : submittedNotes != null ? 'Retry confirmation' : 'Confirm booking',
+          child: confirmed ? Column(mainAxisSize: MainAxisSize.min, children: [
+            OutlinedButton.icon(onPressed: openingCalendar ? null : openCalendar,
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: Text(openingCalendar ? 'Opening calendar...' : 'Add to phone calendar')),
+            const SizedBox(height: 8),
+            PrimaryButton(label: 'Done', onPressed: openingCalendar ? null : () => Navigator.pop(context, true)),
+          ]) : PrimaryButton(label: saving ? 'Confirming...' : submittedNotes != null ? 'Retry confirmation' : 'Confirm booking',
               onPressed: saving || !draft.valid ? null : confirmBooking),
         )),
       ),
