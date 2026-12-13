@@ -8,6 +8,7 @@ import '../viewmodel/user_view_model.dart';
 import '../widgets/app_message.dart';
 import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_heading.dart';
+import '../widgets/barber_switch.dart';
 import '../widgets/barber_toast.dart';
 
 class BarberHoursScreen extends StatefulWidget {
@@ -39,6 +40,10 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
 
   // Inline "edit day" card: the day key being edited ('mon' ... 'sun').
   String? editing;
+
+  // Hours a day had before it was switched to Closed, so switching it back
+  // on restores them instead of resetting to 09:00–18:00.
+  final Map<String, DayHours> lastHours = {};
   bool editOpen = true;
   TimeOfDay editStart = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay editEnd = const TimeOfDay(hour: 18, minute: 0);
@@ -89,6 +94,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
       return;
     }
     final name = BarberScheduleModel.weekdayNames[key]!;
+    final previous = vm.schedule?.weeklyHours[key];
     final ok = await vm.setDayHours(key, editOpen ? DayHours(_mins(editStart), _mins(editEnd)) : null);
     if (!mounted) return;
     if (!ok) {
@@ -96,8 +102,65 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
       showBarberToast(context, AppMessage.friendlyError(vm.error));
       return;
     }
-    setState(() => editing = null);
-    showBarberToast(context, '$name hours saved');
+    setState(() {
+      editing = null;
+      if (!editOpen && previous != null) lastHours[key] = previous;
+    });
+    showBarberToast(context, editOpen ? '$name hours saved' : '$name marked closed');
+  }
+
+  /// US76: switch a weekday between open and Closed straight from its row.
+  Future<void> _toggleOpen(String key, DayHours? hours) async {
+    final vm = context.read<ScheduleViewModel>();
+    if (vm.saving) return;
+    final name = BarberScheduleModel.weekdayNames[key]!;
+
+    if (hours != null) {
+      // Closing removes that day's breaks, so ask first if there are any.
+      final dayBreaks = breaks.where((b) => b.day == name).length;
+      if (dayBreaks > 0) {
+        final sure = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text('Close on ${name}s?', style: barberText(17, weight: FontWeight.w800)),
+            content: Text(
+              'Customers won\'t be able to book you on ${name}s. '
+              'Your $dayBreaks break${dayBreaks == 1 ? '' : 's'} on this day will be removed.',
+              style: barberText(14, color: BarberColors.muted, height: 1.4),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text('Close day', style: barberText(14, weight: FontWeight.w800, color: BarberColors.red)),
+              ),
+            ],
+          ),
+        );
+        if (sure != true || !mounted) return;
+      }
+    }
+
+    final reopened = hours == null ? (lastHours[key] ?? const DayHours(9 * 60, 18 * 60)) : null;
+    final ok = await vm.setDayHours(key, reopened);
+    if (!mounted) return;
+    if (!ok) {
+      showBarberToast(context, AppMessage.friendlyError(vm.error));
+      return;
+    }
+    setState(() {
+      if (hours != null) {
+        lastHours[key] = hours;
+        breaks.removeWhere((b) => b.day == name);
+      }
+      if (editing == key) editing = null;
+    });
+    showBarberToast(
+      context,
+      hours != null
+          ? '$name marked closed'
+          : '$name open ${formatMinutes(reopened!.open)}–${formatMinutes(reopened.close)}',
+    );
   }
 
   /// Time picker that snaps to the nearest half hour (bookings use 30-minute slots).
@@ -241,7 +304,9 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     );
   }
 
-  Widget _dayRow(String key, DayHours? hours) {
+  Widget _dayRow(String key, DayHours? hours, bool saving) {
+    final closed = hours == null;
+    final name = BarberScheduleModel.weekdayNames[key]!;
     return Container(
       constraints: const BoxConstraints(minHeight: 58),
       decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
@@ -251,19 +316,41 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(BarberScheduleModel.weekdayNames[key]!, style: barberText(14, weight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                Text(
-                  hours == null ? 'Closed' : '${formatMinutes(hours.open)} – ${formatMinutes(hours.close)}',
-                  style: barberText(11.5, color: BarberColors.muted),
-                ),
+                Text(name,
+                    style: barberText(14, weight: FontWeight.w700,
+                        color: closed ? BarberColors.muted : BarberColors.ink)),
+                const SizedBox(height: 3),
+                if (closed)
+                  // A clear "Closed" label so a day off is obvious at a glance.
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF9E5E3),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text('Closed', style: barberText(11, weight: FontWeight.w800, color: BarberColors.red)),
+                  )
+                else
+                  Text('${formatMinutes(hours.open)} – ${formatMinutes(hours.close)}',
+                      style: barberText(11.5, color: BarberColors.muted)),
               ],
             ),
           ),
-          TextButton(
-            onPressed: () => _startEditing(key, hours),
-            child: Text(hours == null ? 'Add' : 'Edit',
-                style: barberText(13.5, weight: FontWeight.w800, color: BarberColors.green)),
+          if (!closed)
+            TextButton(
+              onPressed: () => _startEditing(key, hours),
+              child: Text('Edit', style: barberText(13.5, weight: FontWeight.w800, color: BarberColors.green)),
+            ),
+          const SizedBox(width: 4),
+          Semantics(
+            label: closed ? 'Open on $name' : 'Close on $name',
+            child: Opacity(
+              opacity: saving ? 0.5 : 1,
+              child: BarberSwitch(
+                value: !closed,
+                onChanged: (_) => _toggleOpen(key, hours),
+              ),
+            ),
           ),
         ],
       ),
@@ -337,14 +424,16 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
             const BarberHeading(
               eyebrow: 'AVAILABILITY',
               title: 'Weekly hours',
-              copy: 'Customers can book half-hour slots within these hours (Nepal time).',
+              copy: 'Customers can book half-hour slots within these hours (Nepal time). '
+                  'Switch a day off to mark it Closed.',
             ),
 
             // Weekly hours (saved to Firebase)
             if (schedule == null)
               _weekStatus(scheduleVm)
             else ...[
-              for (final key in BarberScheduleModel.weekdayKeys) _dayRow(key, schedule.weeklyHours[key]),
+              for (final key in BarberScheduleModel.weekdayKeys)
+                _dayRow(key, schedule.weeklyHours[key], scheduleVm.saving),
               if (editing != null) _editCard(editing!, scheduleVm.saving),
             ],
 
