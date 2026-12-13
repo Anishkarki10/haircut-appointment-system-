@@ -2,14 +2,51 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
 import '../model/customer_appointment.dart';
+import '../repo/customer_appointments_repo.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/customer_appointment_card.dart';
 import '../widgets/primary_button.dart';
 import 'customer_booking_screen.dart';
 
-class CustomerAppointmentDetailsScreen extends StatelessWidget {
+class CustomerAppointmentDetailsScreen extends StatefulWidget {
   const CustomerAppointmentDetailsScreen({super.key, required this.appointment});
   final CustomerAppointment appointment;
+
+  @override
+  State<CustomerAppointmentDetailsScreen> createState() => _CustomerAppointmentDetailsScreenState();
+}
+
+class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDetailsScreen> {
+  final _repo = CustomerAppointmentsRepo();
+  bool _cancelling = false;
+
+  Future<void> cancelBooking() async {
+    if (_cancelling || !widget.appointment.canCancel(DateTime.now())) return;
+    final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Cancel appointment?'),
+      content: const Text('Your reserved time will become available to other customers. The cancelled appointment will stay in your history.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Keep booking')),
+        TextButton(onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger), child: const Text('Cancel appointment')),
+      ],
+    ));
+    if (!mounted || confirmed != true || _cancelling) return;
+    setState(() => _cancelling = true);
+    try {
+      await _repo.cancelAppointment(widget.appointment.id);
+      if (!mounted) return;
+      setState(() => _cancelling = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Appointment cancelled. View it in Past appointments. Remove any saved calendar event manually.')));
+      Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _cancelling = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Could not confirm cancellation. Check your connection and refresh the appointment before trying again.')));
+    }
+  }
 
   Widget detail(IconData icon, String label, String value) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
@@ -25,8 +62,8 @@ class CustomerAppointmentDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final b = appointment;
-    return Scaffold(
+    final b = widget.appointment;
+    return PopScope(canPop: !_cancelling, child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(backgroundColor: AppColors.background, surfaceTintColor: Colors.transparent,
           foregroundColor: AppColors.text, centerTitle: true, title: const AppLogo(size: 34, showText: false)),
@@ -52,6 +89,18 @@ class CustomerAppointmentDetailsScreen extends StatelessWidget {
         const SizedBox(height: 18),
         const Text('Booking reference', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
         const SizedBox(height: 5), SelectableText(b.id, style: const TextStyle(fontSize: 13, color: AppColors.text)),
+        if (b.canCancel(DateTime.now())) ...[
+          const SizedBox(height: 24),
+          SizedBox(height: 50, child: OutlinedButton.icon(
+            onPressed: _cancelling ? null : cancelBooking,
+            style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger,
+                side: const BorderSide(color: AppColors.danger),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            icon: _cancelling ? const SizedBox(width: 18, height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.danger)) : const Icon(Icons.event_busy_outlined),
+            label: Text(_cancelling ? 'Cancelling...' : 'Cancel appointment'),
+          )),
+        ],
         if (b.canRepeat) ...[
           const SizedBox(height: 20),
           const Text('Repeat this visit using the current service menu and a new available time. Previous notes and price are not copied.',
@@ -64,6 +113,6 @@ class CustomerAppointmentDetailsScreen extends StatelessWidget {
           }),
         ],
       ]),
-    );
+    ));
   }
 }

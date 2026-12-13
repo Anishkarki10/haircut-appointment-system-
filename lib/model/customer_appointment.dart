@@ -41,6 +41,10 @@ class CustomerAppointment {
   bool isUpcoming(DateTime now) =>
       (status == 'confirmed' || status == 'pending') && endTime.isAfter(now);
 
+  // Only a visit that has not started can be cancelled by the customer.
+  bool canCancel(DateTime now) =>
+      (status == 'confirmed' || status == 'pending') && startTime.isAfter(now);
+
   bool get canRepeat => status == 'completed' && serviceIds.isNotEmpty;
 
   String get statusLabel => switch (status) {

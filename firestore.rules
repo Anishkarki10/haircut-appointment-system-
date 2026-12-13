@@ -296,19 +296,56 @@ service cloud.firestore {
         && data.occupied.size() == old.size() + b.blocks.size()
         && fitsSchedule(b);
     }
+    // US26: cancel only an owner's future booking. A cancelled booking stays
+    // in history and can never be used to release the same blocks again.
+    function validCancellation(before, after) {
+      return before.customerId == request.auth.uid
+        && before.status in ['confirmed', 'pending']
+        && before.startTime > request.time.toMillis()
+        && after.diff(before).affectedKeys().hasOnly(['status', 'cancelledAt'])
+        && after.status == 'cancelled' && after.cancelledAt == request.time;
+    }
+    function validSlotRelease(before, after, b, bookingId) {
+      return after.keys().hasOnly(['occupied', 'lastBookingId'])
+        && after.keys().size() == 2 && after.lastBookingId == bookingId
+        && b.blocks is list && b.blocks.size() > 0
+        && before.occupied.hasAll(b.blocks)
+        && after.occupied is list
+        && after.occupied.size() == after.occupied.toSet().size()
+        && after.occupied.toSet() == before.occupied.toSet().difference(b.blocks.toSet());
+    }
+    // Day update is allowed only with a matching booking cancellation.
+    function validCancelledDay(barberId, dateId) {
+      let bookingId = request.resource.data.lastBookingId;
+      let bookingPath = /databases/$(database)/documents/bookings/$(bookingId);
+      let b = get(bookingPath).data;
+      let changed = getAfter(bookingPath).data;
+      return b.barberId == barberId && b.date == dateId
+        && validCancellation(b, changed)
+        && validSlotRelease(resource.data, request.resource.data, b, bookingId);
+    }
+    // The booking update must also see the same exact slot release.
+    function validCancelledBooking(bookingId) {
+      let b = resource.data;
+      let dayPath = /databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(b.date);
+      return validCancellation(b, request.resource.data)
+        && validSlotRelease(get(dayPath).data, getAfter(dayPath).data, b, bookingId);
+    }
     match /bookingDays/{barberId}/dates/{dateId} {
       // No customer identity or notes in this public occupancy document.
       allow get: if verified();
-      allow create, update: if verified() && validOccupiedChange(barberId, dateId,
-        resource == null ? [] : resource.data.occupied);
+      allow create: if verified() && validOccupiedChange(barberId, dateId, []);
+      allow update: if verified() && (exists(/databases/$(database)/documents/bookings/$(request.resource.data.lastBookingId))
+        ? validCancelledDay(barberId, dateId)
+        : validOccupiedChange(barberId, dateId, resource.data.occupied));
       allow delete, list: if false;
     }
     match /bookings/{bookingId} {
       allow get, list: if verified() && (resource.data.customerId == request.auth.uid
         || resource.data.barberId == request.auth.uid || isAdmin());
       allow create: if verified() && validNewBooking(request.resource.data, bookingId);
-      // Cancellation and rescheduling need their own atomic rules in US26/27.
-      allow update, delete: if false;
+      allow update: if verified() && validCancelledBooking(bookingId);
+      allow delete: if false;
     }
   }
 }

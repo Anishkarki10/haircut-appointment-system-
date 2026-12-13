@@ -31,4 +31,61 @@ class CustomerAppointmentsRepo {
       return CustomerAppointmentsResult(appointments, isCached: snapshot.metadata.isFromCache);
     });
   }
+
+  // Read the latest booking and availability inside the same transaction.
+  // Releasing slots and retaining the cancelled booking are one atomic write.
+  Future<void> cancelAppointment(String bookingId) async {
+    final user = _auth.currentUser;
+    if (user == null || !user.emailVerified) {
+      throw StateError('Sign in with a verified account first.');
+    }
+    final booking = _firestore.collection('bookings').doc(bookingId);
+    try {
+      await _firestore.runTransaction((transaction) async {
+        final data = (await transaction.get(booking)).data();
+        if (data == null || data['customerId'] != user.uid) {
+          throw StateError('Appointment not found.');
+        }
+        // A retry after a successful cancellation must not release slots again.
+        if (data['status'] == 'cancelled') return;
+        final appointment = CustomerAppointment.fromMap(bookingId, data);
+        if (!appointment.canCancel(DateTime.now())) {
+          throw StateError('Only upcoming appointments can be cancelled.');
+        }
+        final date = data['date'];
+        final blocks = data['blocks'];
+        if (date is! String || blocks is! List || blocks.isEmpty ||
+            blocks.any((b) => b is! int || b < 0 || b >= 48) ||
+            blocks.toSet().length != blocks.length) {
+          throw StateError('Invalid reservation details.');
+        }
+        final day = _firestore.collection('bookingDays')
+            .doc(appointment.barberId).collection('dates').doc(date);
+        final occupied = (await transaction.get(day)).data()?['occupied'];
+        if (occupied is! List || occupied.any((b) => b is! int || b < 0 || b >= 48) ||
+            occupied.toSet().length != occupied.length ||
+            !blocks.every(occupied.contains)) {
+          throw StateError('Reservation data is inconsistent. Contact support.');
+        }
+        final remaining = occupied.cast<int>().where((b) => !blocks.contains(b)).toList()..sort();
+        if (_auth.currentUser?.uid != user.uid) throw StateError('Account changed.');
+        transaction.update(day, {'occupied': remaining, 'lastBookingId': bookingId});
+        transaction.update(booking, {
+          'status': 'cancelled',
+          'cancelledAt': FieldValue.serverTimestamp(),
+        });
+      });
+    } catch (_) {
+      // If the connection dropped after the write, confirm the server state.
+      // Never infer cancellation from a cached record.
+      try {
+        final saved = (await booking.get(const GetOptions(source: Source.server))).data();
+        if (_auth.currentUser?.uid == user.uid && saved?['customerId'] == user.uid &&
+            saved?['status'] == 'cancelled') return;
+      } catch (_) {
+        // The caller can safely retry using the same booking reference.
+      }
+      rethrow;
+    }
+  }
 }
