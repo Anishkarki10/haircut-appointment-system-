@@ -18,13 +18,6 @@ class BarberHoursScreen extends StatefulWidget {
   State<BarberHoursScreen> createState() => _BarberHoursScreenState();
 }
 
-class _Break {
-  _Break(this.day, this.start, this.end);
-  final String day;
-  final TimeOfDay start;
-  final TimeOfDay end;
-}
-
 const _weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -35,8 +28,7 @@ String _fmtDate(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
 class _BarberHoursScreenState extends State<BarberHoursScreen> {
-  // Weekly hours come from ScheduleViewModel (Firestore `schedules/{uid}`).
-  // Breaks and days off below are still kept on this screen only.
+  // Weekly hours, recurring breaks and days off all use the saved schedule.
 
   // Inline "edit day" card: the day key being edited ('mon' ... 'sun').
   String? editing;
@@ -49,7 +41,6 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
   TimeOfDay editEnd = const TimeOfDay(hour: 18, minute: 0);
 
   // Recurring breaks form + list.
-  final breaks = <_Break>[];
   String breakDay = 'Monday';
   TimeOfDay breakStart = const TimeOfDay(hour: 12, minute: 0);
   TimeOfDay breakEnd = const TimeOfDay(hour: 12, minute: 30);
@@ -117,7 +108,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
 
     if (hours != null) {
       // Closing removes that day's breaks, so ask first if there are any.
-      final dayBreaks = breaks.where((b) => b.day == name).length;
+      final dayBreaks = vm.schedule?.breaksOn(key).length ?? 0;
       if (dayBreaks > 0) {
         final sure = await showDialog<bool>(
           context: context,
@@ -125,7 +116,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
             title: Text('Close on ${name}s?', style: barberText(17, weight: FontWeight.w800)),
             content: Text(
               'Customers won\'t be able to book you on ${name}s. '
-              'Your $dayBreaks break${dayBreaks == 1 ? '' : 's'} on this day will be removed.',
+                  'Your $dayBreaks break${dayBreaks == 1 ? '' : 's'} on this day will be removed.',
               style: barberText(14, color: BarberColors.muted, height: 1.4),
             ),
             actions: [
@@ -151,7 +142,6 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     setState(() {
       if (hours != null) {
         lastHours[key] = hours;
-        breaks.removeWhere((b) => b.day == name);
       }
       if (editing == key) editing = null;
     });
@@ -178,12 +168,14 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     return TimeOfDay(hour: (rounded ~/ 60).clamp(0, 23), minute: rounded >= 24 * 60 ? 30 : rounded % 60);
   }
 
-  void _addBreak() {
+  Future<void> _addBreak() async {
+    final vm = context.read<ScheduleViewModel>();
+    if (vm.saving) return;
     if (_mins(breakEnd) <= _mins(breakStart)) {
       showBarberToast(context, 'Break must end after it starts');
       return;
     }
-    final schedule = context.read<ScheduleViewModel>().schedule;
+    final schedule = vm.schedule;
     final key = BarberScheduleModel.weekdayKeys[_weekdays.indexOf(breakDay)];
     final hours = schedule?.weeklyHours[key];
     if (hours == null) {
@@ -194,8 +186,30 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
       showBarberToast(context, 'Break must be within your $breakDay hours');
       return;
     }
-    setState(() => breaks.add(_Break(breakDay, breakStart, breakEnd)));
-    showBarberToast(context, 'Break added on $breakDay');
+    if (schedule == null) return;
+    final saved = ScheduleBreak(key, _mins(breakStart), _mins(breakEnd));
+    if (schedule.breaks.contains(saved)) {
+      showBarberToast(context, 'This break is already saved');
+      return;
+    }
+    if (schedule.breaks.length >= 35) {
+      showBarberToast(context, 'Maximum 35 recurring breaks');
+      return;
+    }
+    final ok = await vm.saveSchedule(schedule.copyWith(breaks: [...schedule.breaks, saved]));
+    if (!mounted) return;
+    showBarberToast(context, ok ? 'Break saved on $breakDay' : AppMessage.friendlyError(vm.error));
+  }
+
+  Future<void> _removeBreak(ScheduleBreak entry) async {
+    final vm = context.read<ScheduleViewModel>();
+    final schedule = vm.schedule;
+    if (schedule == null || vm.saving) return;
+    final ok = await vm.saveSchedule(schedule.copyWith(
+      breaks: [for (final b in schedule.breaks) if (b != entry) b],
+    ));
+    if (!mounted) return;
+    showBarberToast(context, ok ? 'Break removed' : AppMessage.friendlyError(vm.error));
   }
 
   Future<void> _pickDayOff() async {
@@ -269,9 +283,9 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
   // ---------------- Pieces ----------------
 
   Widget _label(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text, style: barberText(12, weight: FontWeight.w700, color: BarberColors.muted)),
-      );
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(text, style: barberText(12, weight: FontWeight.w700, color: BarberColors.muted)),
+  );
 
   Widget _box({required Widget child, VoidCallback? onTap}) {
     return Material(
@@ -358,7 +372,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                         color: closed ? BarberColors.muted : BarberColors.ink)),
                 const SizedBox(height: 3),
                 if (closed)
-                  // A clear "Closed" label so a day off is obvious at a glance.
+                // A clear "Closed" label so a day off is obvious at a glance.
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
@@ -478,7 +492,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
             const SizedBox(height: 26),
             Text('Recurring breaks', style: barberText(16, weight: FontWeight.w800)),
             const SizedBox(height: 10),
-            for (final b in breaks)
+            for (final b in (schedule?.breaks ?? <ScheduleBreak>[]))
               Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.fromLTRB(13, 6, 4, 6),
@@ -488,13 +502,13 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                     const Icon(Icons.free_breakfast_outlined, size: 18, color: BarberColors.green),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text('${b.day} · ${_fmt(b.start)} – ${_fmt(b.end)}',
+                      child: Text('${BarberScheduleModel.weekdayNames[b.day]} · ${formatMinutes(b.start)} – ${formatMinutes(b.end)}',
                           style: barberText(13, weight: FontWeight.w700)),
                     ),
                     IconButton(
                       tooltip: 'Remove break',
                       icon: const Icon(Icons.close, size: 18, color: BarberColors.muted),
-                      onPressed: () => setState(() => breaks.remove(b)),
+                      onPressed: scheduleVm.saving ? null : () => _removeBreak(b),
                     ),
                   ],
                 ),
@@ -516,7 +530,8 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                 const SizedBox(height: 4),
                 _timeField('Starts', breakStart, (t) => breakStart = t),
                 _timeField('Ends', breakEnd, (t) => breakEnd = t),
-                _primaryButton('Add break', _addBreak),
+                _primaryButton(scheduleVm.saving ? 'Saving...' : 'Add break',
+                    schedule == null || scheduleVm.saving ? null : _addBreak),
               ],
             ),
 
