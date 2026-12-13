@@ -9,6 +9,7 @@ import '../widgets/app_logo.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/shop_model.dart';
 import '../widgets/shop_photo.dart';
+import 'customer_booking_time_screen.dart';
 
 class CustomerBookingScreen extends StatefulWidget {
   const CustomerBookingScreen({super.key, this.shop, this.isDemo = false});
@@ -211,55 +212,18 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
     );
   }
 
-  // US22 ends at the selection review. No booking or slot is written yet.
-  void reviewSelection() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.background,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              heading('Your selection'),
-              const SizedBox(height: 12),
-              Text(selection.selectedBarber == null
-                  ? 'Any available barber · ${selection.candidateBarbers.length} matching listings'
-                  : '${barberLabel(selection.selectedBarber!)} · ${selection.selectedBarber!.name}',
-                  style: const TextStyle(color: AppColors.secondary)),
-              const SizedBox(height: 12),
-              for (final service in selection.selectedServices)
-                ListTile(
-                  dense: true, contentPadding: EdgeInsets.zero,
-                  title: Text(service.name),
-                  subtitle: Text('${service.minutes} min'),
-                  trailing: Text(formatRupees(service.price)),
-                ),
-              const Divider(color: AppColors.border),
-              Row(children: [
-                Expanded(child: Text('Total · ${durationLabel(selection.totalMinutes)}')),
-                Text(formatRupees(selection.totalPrice), style: const TextStyle(
-                    fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.primary)),
-              ]),
-              const SizedBox(height: 14),
-              const Text('Date and time selection will be connected next. No appointment has been reserved.',
-                  style: TextStyle(color: AppColors.secondary, fontSize: 13)),
-              const SizedBox(height: 16),
-              PrimaryButton(label: 'Done', onPressed: () => Navigator.pop(sheetContext)),
-            ],
-          ),
-        ),
-      ),
-    );
+  // Move to step two without saving an appointment or blocking a slot.
+  void chooseTime() {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerBookingTimeScreen(
+      barbers: List.of(selection.candidateBarbers),
+      serviceIds: List.of(selection.serviceIds),
+      totalMinutes: selection.totalMinutes,
+      totalPrice: selection.totalPrice,
+    )));
   }
 
   Widget bookingSummary() {
-    final ready = !loading && error == null && selection.canContinue;
+    final ready = !widget.isDemo && !loading && error == null && selection.canContinue;
     return SafeArea(
       top: false,
       child: Container(
@@ -278,8 +242,8 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
                   fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.text)),
             ]),
             const SizedBox(height: 10),
-            PrimaryButton(label: 'Review selection', icon: Icons.arrow_forward_rounded,
-                onPressed: ready ? reviewSelection : null),
+            PrimaryButton(label: 'Choose date & time', icon: Icons.arrow_forward_rounded,
+                onPressed: ready ? chooseTime : null),
           ],
         ),
       ),
@@ -346,7 +310,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
                     style: TextStyle(color: AppColors.secondary))),
               for (final service in selection.availableServices) serviceCard(service),
               const SizedBox(height: 10),
-              const Text('Actual appointment times are checked in the next booking step.',
+              const Text('Available times depend on the selected barber’s saved schedule.',
                   style: TextStyle(fontSize: 12, color: AppColors.secondary)),
             ],
           ],
