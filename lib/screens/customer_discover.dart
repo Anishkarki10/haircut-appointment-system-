@@ -659,6 +659,11 @@ class _CustomerDiscoverScreenState
       // Customer appointments use the existing bottom navigation.
       CustomerAppointmentsScreen(
         onDiscover: () => changeTab(0),
+        onNewBooking: () {
+          Navigator.push(context, MaterialPageRoute(
+            builder: (_) => const CustomerBookingScreen(),
+          ));
+        },
       ),
       // Customer Profile
       CustomerProfileScreen(

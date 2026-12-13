@@ -9,6 +9,7 @@ class ShopModel {
   // For published shops this is the barber UID, used for favourites/bookings.
   String placeId;
   String name;
+  String barberName; // Public name from the existing shop listing.
   String address;
   double latitude;
   double longitude;
@@ -32,6 +33,7 @@ class ShopModel {
   ShopModel({
     required this.placeId,
     required this.name,
+    this.barberName = "",
     required this.address,
     required this.latitude,
     required this.longitude,
@@ -52,6 +54,7 @@ class ShopModel {
     return ShopModel(
       placeId: barberId,
       name: map['shopName'] as String? ?? '',
+      barberName: map['barberName'] as String? ?? '',
       address: map['address'] as String? ?? '',
       latitude: (map['latitude'] as num? ?? 0).toDouble(),
       longitude: (map['longitude'] as num? ?? 0).toDouble(),
@@ -114,6 +117,7 @@ class ShopModel {
     return ShopModel(
       placeId: json["placeId"],
       name: json["name"],
+      barberName: json["barberName"] as String? ?? "",
       address: json["address"],
       latitude: (json["latitude"] ?? 0).toDouble(),
       longitude: (json["longitude"] ?? 0).toDouble(),

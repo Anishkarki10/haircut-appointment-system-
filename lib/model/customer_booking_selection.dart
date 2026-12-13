@@ -1,0 +1,121 @@
+import '../constants/service_catalog.dart';
+import '../widgets/shop_model.dart';
+
+// A booking selection is kept in memory until a real time slot is chosen.
+// A null barber ID means the customer is happy with any suitable barber.
+class CustomerBookingSelection {
+  CustomerBookingSelection({this.preferredBarberId})
+      : _barberId = preferredBarberId;
+
+  final String? preferredBarberId;
+  String? _barberId;
+  final List<String> _serviceIds = [];
+  List<ShopModel> _barbers = [];
+
+  String? get barberId => _barberId;
+  List<String> get serviceIds => List.unmodifiable(_serviceIds);
+  List<ShopModel> get barbers => List.unmodifiable(_barbers);
+
+  ShopModel? get selectedBarber {
+    for (final barber in _barbers) {
+      if (barber.placeId == _barberId) return barber;
+    }
+    return null;
+  }
+
+  // One barber must offer every selected service, not just one of them.
+  bool offersSelection(ShopModel barber) {
+    return _serviceIds.every((id) => barber.services.contains(id));
+  }
+
+  List<ShopModel> get matchingBarbers => [
+    for (final barber in _barbers)
+      if (offersSelection(barber)) barber,
+  ];
+
+  List<ShopModel> get candidateBarbers => [
+    for (final barber in matchingBarbers)
+      if (_barberId == null || barber.placeId == _barberId) barber,
+  ];
+
+  // Read only published, accepting listings with real catalog services.
+  // Return a message if a refresh changes the customer's selection.
+  String? replaceShops(List<ShopModel> shops) {
+    final seen = <String>{};
+    _barbers = [
+      for (final shop in shops)
+        if (shop.acceptingClients &&
+            shop.placeId.isNotEmpty &&
+            shop.offeredServices.isNotEmpty &&
+            seen.add(shop.placeId))
+          shop,
+    ];
+    _barbers.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+    String? message;
+    if (_barberId != null && selectedBarber == null) {
+      _barberId = null;
+      message = 'The selected barber is not currently listed. Choose another barber.';
+    }
+    if (_serviceIds.isNotEmpty && candidateBarbers.isEmpty) {
+      _serviceIds.clear();
+      message = 'The offered services changed. Please select your services again.';
+    }
+    return message;
+  }
+
+  // The menu comes from one barber, or from all currently published barbers.
+  List<CatalogService> get availableServices => [
+    for (final service in serviceCatalog)
+      if (_barbers.any((barber) =>
+      (_barberId == null || barber.placeId == _barberId) &&
+          barber.services.contains(service.id)))
+        service,
+  ];
+
+  List<CatalogService> get selectedServices => [
+    for (final service in serviceCatalog)
+      if (_serviceIds.contains(service.id)) service,
+  ];
+
+  bool canToggleService(String id) {
+    if (_serviceIds.contains(id)) return true;
+    if (!availableServices.any((service) => service.id == id)) return false;
+    return candidateBarbers.any((barber) => barber.services.contains(id));
+  }
+
+  bool toggleService(String id) {
+    if (_serviceIds.remove(id)) return true;
+    if (!canToggleService(id)) return false;
+    _serviceIds.add(id);
+    return true;
+  }
+
+  bool selectBarber(String? id) {
+    if (id != null && !matchingBarbers.any((barber) => barber.placeId == id)) {
+      return false;
+    }
+    _barberId = id;
+    return true;
+  }
+
+  void clearServices() => _serviceIds.clear();
+
+  int get totalPrice {
+    int total = 0;
+    for (final service in selectedServices) {
+      total += service.price;
+    }
+    return total;
+  }
+
+  int get totalMinutes {
+    int total = 0;
+    for (final service in selectedServices) {
+      total += service.minutes;
+    }
+    return total;
+  }
+
+  bool get canContinue => _serviceIds.isNotEmpty && candidateBarbers.isNotEmpty;
+}

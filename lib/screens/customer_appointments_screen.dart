@@ -5,9 +5,10 @@ import '../widgets/primary_button.dart';
 
 // The Bookings tab shares the logo and navbar from Customer Discover.
 class CustomerAppointmentsScreen extends StatefulWidget {
-  const CustomerAppointmentsScreen({super.key, required this.onDiscover});
+  const CustomerAppointmentsScreen({super.key, required this.onDiscover, this.onNewBooking});
 
   final VoidCallback onDiscover;
+  final VoidCallback? onNewBooking;
 
   @override
   State<CustomerAppointmentsScreen> createState() =>
@@ -99,7 +100,7 @@ class _CustomerAppointmentsScreenState
           Text(
             showPast
                 ? 'Your appointment history will appear here once booking history is connected.'
-                : 'Your appointments will appear here once online booking is connected. For now, explore your nearby shops.',
+                : 'Your appointments will appear here once online booking is connected. You can start selecting your services now.',
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.secondary,
@@ -109,6 +110,15 @@ class _CustomerAppointmentsScreenState
           ),
           if (!showPast) ...[
             const SizedBox(height: 22),
+            if (widget.onNewBooking != null) ...[
+              PrimaryButton(
+                label: 'Start booking',
+                icon: Icons.add_rounded,
+                height: 48,
+                onPressed: widget.onNewBooking,
+              ),
+              const SizedBox(height: 8),
+            ],
             PrimaryButton(
               label: 'Explore shops',
               icon: Icons.arrow_forward_rounded,
