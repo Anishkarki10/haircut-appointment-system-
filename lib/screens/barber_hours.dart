@@ -55,8 +55,8 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
   TimeOfDay breakEnd = const TimeOfDay(hour: 12, minute: 30);
 
   // Days off.
+  // Days off are saved in the schedule as 'yyyy-MM-dd' (see BarberScheduleModel).
   DateTime? pickedDayOff;
-  final daysOff = <DateTime>[];
 
   @override
   void initState() {
@@ -210,23 +210,60 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     if (picked != null && mounted) setState(() => pickedDayOff = picked);
   }
 
-  void _blockDayOff() {
+  // Today's date key; earlier days off are no longer shown or kept.
+  String get _todayKey => BarberScheduleModel.dateKey(DateTime.now());
+
+  /// Blocked days from today on, oldest first.
+  List<String> _upcomingDaysOff(BarberScheduleModel schedule) =>
+      [for (final d in schedule.daysOff) if (d.compareTo(_todayKey) >= 0) d]..sort();
+
+  /// "Friday 18 June 2027" for a 'yyyy-MM-dd' key.
+  String _dayOffLabel(String key) {
+    final d = DateTime.parse(key);
+    return '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d.month - 1]} ${d.year}';
+  }
+
+  /// US77: block the picked date so customers can't book it.
+  Future<void> _blockDayOff() async {
     final d = pickedDayOff;
     if (d == null) {
       _pickDayOff();
       return;
     }
-    if (daysOff.any((x) => DateUtils.isSameDay(x, d))) {
+    final vm = context.read<ScheduleViewModel>();
+    final schedule = vm.schedule;
+    if (schedule == null || vm.saving) return;
+    final key = BarberScheduleModel.dateKey(d);
+    if (schedule.daysOff.contains(key)) {
       showBarberToast(context, 'That day is already blocked');
       return;
     }
-    setState(() {
-      daysOff
-        ..add(d)
-        ..sort();
-      pickedDayOff = null;
-    });
+    if (schedule.isClosedOn(BarberScheduleModel.keyForDate(d))) {
+      showBarberToast(context, 'You are already closed on ${_weekdays[d.weekday - 1]}s');
+      return;
+    }
+    // Past days off are dropped while saving, so the list never grows forever.
+    final ok = await vm.saveSchedule(schedule.copyWith(daysOff: [..._upcomingDaysOff(schedule), key]..sort()));
+    if (!mounted) return;
+    if (!ok) {
+      showBarberToast(context, AppMessage.friendlyError(vm.error));
+      return;
+    }
+    setState(() => pickedDayOff = null);
     showBarberToast(context, '${d.day} ${_months[d.month - 1]} blocked');
+  }
+
+  /// Unblock a day so its slots can be booked again.
+  Future<void> _removeDayOff(String key) async {
+    final vm = context.read<ScheduleViewModel>();
+    final schedule = vm.schedule;
+    if (schedule == null || vm.saving) return;
+    final ok = await vm.saveSchedule(
+        schedule.copyWith(daysOff: [for (final d in _upcomingDaysOff(schedule)) if (d != key) d]));
+    if (!mounted) return;
+    final d = DateTime.parse(key);
+    showBarberToast(context,
+        ok ? '${d.day} ${_months[d.month - 1]} is bookable again' : AppMessage.friendlyError(vm.error));
   }
 
   // ---------------- Pieces ----------------
@@ -529,24 +566,38 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                 ),
               ),
             ),
-            for (final d in daysOff)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Row(
-                  children: [
-                    const Icon(Icons.event_busy_outlined, size: 18, color: BarberColors.red),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text('${d.day} ${_months[d.month - 1]} ${d.year} · day off',
-                          style: barberText(13, weight: FontWeight.w700)),
-                    ),
-                    TextButton(
-                      onPressed: () => setState(() => daysOff.remove(d)),
-                      child: Text('Remove', style: barberText(12.5, weight: FontWeight.w800, color: BarberColors.green)),
-                    ),
-                  ],
+            // Blocked days, soonest first (saved to Firebase).
+            if (schedule != null) ...[
+              if (_upcomingDaysOff(schedule).isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Text('Blocked days', style: barberText(14, weight: FontWeight.w800)),
+              ],
+              for (final key in _upcomingDaysOff(schedule))
+                Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.fromLTRB(13, 4, 4, 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: BarberColors.line),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.event_busy_outlined, size: 18, color: BarberColors.red),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text('${_dayOffLabel(key)} · day off',
+                            style: barberText(13, weight: FontWeight.w700)),
+                      ),
+                      TextButton(
+                        onPressed: scheduleVm.saving ? null : () => _removeDayOff(key),
+                        child: Text('Remove',
+                            style: barberText(12.5, weight: FontWeight.w800, color: BarberColors.green)),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+            ],
           ],
         ),
       ),
