@@ -331,12 +331,82 @@ service cloud.firestore {
       return validCancellation(b, request.resource.data)
         && validSlotRelease(get(dayPath).data, getAfter(dayPath).data, b, bookingId);
     }
+    // US27: keep the same booking ID and move its locks atomically.
+    function futureOwner(b) {
+      return b.customerId == request.auth.uid && b.status in ['confirmed', 'pending']
+        && b.startTime > request.time.toMillis();
+    }
+    function validNotesEdit(b, a) {
+      return futureOwner(b) && a.diff(b).affectedKeys().hasOnly(['notes'])
+        && a.notes is string && a.notes.size() <= 500;
+    }
+    function sameBookingDay(b, a) {
+      return b.barberId == a.barberId && b.date == a.date;
+    }
+    function dayPath(b) {
+      return /databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(b.date);
+    }
+    function validMoveFields(b, a) {
+      let customer = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let barber = get(/databases/$(database)/documents/users/$(a.barberId)).data;
+      let shop = get(/databases/$(database)/documents/shops/$(a.barberId)).data;
+      return futureOwner(b) && a.updatedAt == request.time
+        && a.diff(b).affectedKeys().hasOnly(['barberId','barberName','shopName','serviceIds','service',
+          'price','durationMinutes','date','day','startMinute','startTime','endTime','reservedUntil','blocks','notes','updatedAt'])
+        && (b.status == 'pending' || (a.barberId == b.barberId && a.serviceIds.toSet() == b.serviceIds.toSet()
+          && a.price == b.price && a.durationMinutes == b.durationMinutes))
+        && customer.get('role','customer') == 'customer' && customer.get('approvalStatus','approved') == 'approved'
+        && barber.get('role','customer') == 'barber' && barber.get('approvalStatus','approved') == 'approved'
+        && a.barberId == shop.barberId && a.barberName == shop.barberName && a.shopName == shop.shopName
+        && shop.acceptingClients == true && validServices(a.serviceIds) && a.serviceIds.size() > 0
+        && shop.services.hasAll(a.serviceIds) && a['service'] is string && a['service'].size() > 0 && a['service'].size() <= 500
+        && a.price is int && a.price == bookingPrice(a.serviceIds)
+        && a.durationMinutes is int && a.durationMinutes == bookingMinutes(a.serviceIds)
+        && validBookingBlocks(a) && validBookingDates(a) && a.notes is string && a.notes.size() <= 500;
+    }
+    function exactDay(data, id, expected) {
+      return data.keys().hasOnly(['occupied','lastBookingId']) && data.keys().size() == 2
+        && data.lastBookingId == id && data.occupied is list && data.occupied.size() <= 48
+        && data.occupied.size() == data.occupied.toSet().size() && data.occupied.toSet() == expected;
+    }
+    function moveWithinDay(old, next, b, a, id) {
+      let remaining = old.occupied.toSet().difference(b.blocks.toSet());
+      return old.occupied.hasAll(b.blocks) && !remaining.hasAny(a.blocks)
+        && exactDay(next, id, remaining.union(a.blocks.toSet()));
+    }
+    function moveIntoDay(old, next, a, id) {
+      return !old.hasAny(a.blocks) && exactDay(next, id, old.toSet().union(a.blocks.toSet()));
+    }
+    function validMovedBooking(id) {
+      let b = resource.data;
+      let a = request.resource.data;
+      let old = get(dayPath(b)).data;
+      let oldAfter = getAfter(dayPath(b)).data;
+      return validMoveFields(b, a) && fitsSchedule(a)
+        && (sameBookingDay(b,a) ? moveWithinDay(old, oldAfter, b, a, id)
+          : (validSlotRelease(old, oldAfter, b, id)
+            && moveIntoDay(exists(dayPath(a)) ? get(dayPath(a)).data.occupied : [], getAfter(dayPath(a)).data, a, id)));
+    }
+    // The day write must refer to a real booking update in this atomic request.
+    function validMovedDay(barberId, dateId, old) {
+      let id = request.resource.data.lastBookingId;
+      let path = /databases/$(database)/documents/bookings/$(id);
+      let b = get(path).data;
+      let a = getAfter(path).data;
+      let target = a.barberId == barberId && a.date == dateId;
+      let source = b.barberId == barberId && b.date == dateId;
+      return futureOwner(b) && a.status == b.status && a.updatedAt == request.time && a != b
+        && (target && source ? moveWithinDay(resource.data, request.resource.data, b, a, id)
+          : (target ? moveIntoDay(old, request.resource.data, a, id)
+            : (source && validSlotRelease(resource.data, request.resource.data, b, id))));
+    }
     match /bookingDays/{barberId}/dates/{dateId} {
       // No customer identity or notes in this public occupancy document.
       allow get: if verified();
-      allow create: if verified() && validOccupiedChange(barberId, dateId, []);
+      allow create: if verified() && (exists(/databases/$(database)/documents/bookings/$(request.resource.data.lastBookingId))
+        ? validMovedDay(barberId, dateId, []) : validOccupiedChange(barberId, dateId, []));
       allow update: if verified() && (exists(/databases/$(database)/documents/bookings/$(request.resource.data.lastBookingId))
-        ? validCancelledDay(barberId, dateId)
+        ? (validCancelledDay(barberId, dateId) || validMovedDay(barberId, dateId, resource.data.occupied))
         : validOccupiedChange(barberId, dateId, resource.data.occupied));
       allow delete, list: if false;
     }
@@ -344,7 +414,8 @@ service cloud.firestore {
       allow get, list: if verified() && (resource.data.customerId == request.auth.uid
         || resource.data.barberId == request.auth.uid || isAdmin());
       allow create: if verified() && validNewBooking(request.resource.data, bookingId);
-      allow update: if verified() && validCancelledBooking(bookingId);
+      allow update: if verified() && (validNotesEdit(resource.data, request.resource.data)
+        || validCancelledBooking(bookingId) || validMovedBooking(bookingId));
       allow delete: if false;
     }
   }

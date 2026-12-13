@@ -7,6 +7,9 @@ import '../widgets/app_logo.dart';
 import '../widgets/customer_appointment_card.dart';
 import '../widgets/primary_button.dart';
 import 'customer_booking_screen.dart';
+import 'customer_booking_time_screen.dart';
+import '../repo/customer_availability_repo.dart';
+import '../widgets/shop_model.dart';
 
 class CustomerAppointmentDetailsScreen extends StatefulWidget {
   const CustomerAppointmentDetailsScreen({super.key, required this.appointment});
@@ -45,6 +48,55 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
       setState(() => _cancelling = false);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Could not confirm cancellation. Check your connection and refresh the appointment before trying again.')));
+    }
+  }
+
+  Future<void> editNotes() async {
+    var value = widget.appointment.notes;
+    final notes = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Edit notes'),
+      content: TextFormField(initialValue: value, onChanged: (text) => value = text, maxLength: 500, maxLines: 4),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back')),
+        TextButton(onPressed: () => Navigator.pop(ctx, value.trim()), child: const Text('Save'))],
+    ));
+    if (!mounted || notes == null) return;
+    setState(() => _cancelling = true);
+    try {
+      await _repo.updateNotes(widget.appointment.id, notes);
+      if (!mounted) return;
+      setState(() => _cancelling = false);
+      Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _cancelling = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not update notes. Refresh and try again.')));
+    }
+  }
+
+  Future<void> reschedule() async {
+    final b = widget.appointment;
+    setState(() => _cancelling = true);
+    try {
+      final Widget screen;
+      if (b.status == 'pending') {
+        screen = CustomerBookingScreen(previousBarberId: b.barberId,
+            previousServiceIds: b.serviceIds, editing: b);
+      } else {
+        final repo = CustomerAvailabilityRepo();
+        final doc = await repo.db.collection('shops').doc(b.barberId).get();
+        final data = doc.data();
+        if (data == null) throw StateError('Barber unavailable');
+        screen = CustomerBookingTimeScreen(barbers: [ShopModel.fromFirestore(doc.id, data)],
+            serviceIds: b.serviceIds, totalMinutes: b.durationMinutes, totalPrice: b.price, editing: b);
+      }
+      if (!mounted) return;
+      setState(() => _cancelling = false);
+      final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => screen));
+      if (saved == true && mounted) Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _cancelling = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open rescheduling. Please try again.')));
     }
   }
 
@@ -91,6 +143,10 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
         const SizedBox(height: 5), SelectableText(b.id, style: const TextStyle(fontSize: 13, color: AppColors.text)),
         if (b.canCancel(DateTime.now())) ...[
           const SizedBox(height: 24),
+          PrimaryButton(label: b.status == 'pending' ? 'Edit appointment' : 'Reschedule', icon: Icons.event_outlined, onPressed: _cancelling ? null : reschedule),
+          const SizedBox(height: 10),
+          OutlinedButton(onPressed: _cancelling ? null : editNotes, child: const Text('Edit notes')),
+          const SizedBox(height: 10),
           SizedBox(height: 50, child: OutlinedButton.icon(
             onPressed: _cancelling ? null : cancelBooking,
             style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger,

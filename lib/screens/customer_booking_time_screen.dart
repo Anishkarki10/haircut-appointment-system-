@@ -4,6 +4,7 @@ import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
 import '../model/barber_schedule_model.dart';
 import '../model/customer_booking_slot.dart';
+import '../model/customer_appointment.dart';
 import '../repo/customer_availability_repo.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/primary_button.dart';
@@ -12,8 +13,9 @@ import 'customer_booking_confirmation_screen.dart';
 
 class CustomerBookingTimeScreen extends StatefulWidget {
   const CustomerBookingTimeScreen({super.key, required this.barbers,
-    required this.serviceIds, required this.totalMinutes, required this.totalPrice});
+    required this.serviceIds, required this.totalMinutes, required this.totalPrice, this.editing});
 
+  final CustomerAppointment? editing;
   final List<ShopModel> barbers;
   final List<String> serviceIds;
   final int totalMinutes;
@@ -50,7 +52,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
     });
     try {
       final results = await repo.getSlots(barbers: widget.barbers,
-          serviceIds: widget.serviceIds, serviceMinutes: widget.totalMinutes, date: date);
+          serviceIds: widget.serviceIds, serviceMinutes: widget.totalMinutes, date: date, editing: widget.editing);
       if (!mounted || id != loadId) return;
       setState(() => slots = results);
     } catch (e) {
@@ -140,7 +142,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
     setState(() => loading = true);
     try {
       final fresh = await repo.getSlots(barbers: [chosen.barber], serviceIds: draft.serviceIds,
-          serviceMinutes: draft.minutes, date: chosen.date);
+          serviceMinutes: draft.minutes, date: chosen.date, editing: widget.editing);
       if (!mounted || id != loadId) return;
       CustomerBookingSlot? match;
       for (final slot in fresh) {
@@ -156,7 +158,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
       setState(() => loading = false);
       final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(
         builder: (_) => CustomerBookingConfirmationScreen(
-          draft: CustomerSlotDraft(slot: checked, serviceIds: draft.serviceIds),
+          draft: CustomerSlotDraft(slot: checked, serviceIds: draft.serviceIds), editing: widget.editing,
         ),
       ));
       if (!mounted) return;

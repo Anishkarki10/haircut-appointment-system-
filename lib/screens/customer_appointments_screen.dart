@@ -6,7 +6,7 @@ import '../model/customer_appointment.dart';
 import '../repo/customer_appointments_repo.dart';
 import '../widgets/customer_appointment_card.dart';
 import '../widgets/primary_button.dart';
-import 'customer_appointments_detail_screen.dart';
+import 'customer_appointment_details_screen.dart';
 
 // Discover still owns the logo and the shared glass navigation bar.
 class CustomerAppointmentsScreen extends StatefulWidget {

@@ -5,14 +5,16 @@ import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
 import '../model/barber_schedule_model.dart';
 import '../model/customer_booking_slot.dart';
+import '../model/customer_appointment.dart';
 import '../repo/customer_availability_repo.dart';
 import '../utils/customer_booking_calendar.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/primary_button.dart';
 
 class CustomerBookingConfirmationScreen extends StatefulWidget {
-  const CustomerBookingConfirmationScreen({super.key, required this.draft});
+  const CustomerBookingConfirmationScreen({super.key, required this.draft, this.editing});
 
+  final CustomerAppointment? editing;
   final CustomerSlotDraft draft;
 
   @override
@@ -37,7 +39,8 @@ class _CustomerBookingConfirmationScreenState
   @override
   void initState() {
     super.initState();
-    requestId = repo.newBookingId();
+    requestId = widget.editing?.id ?? repo.newBookingId();
+    notesController.text = widget.editing?.notes ?? '';
   }
 
   @override
@@ -57,8 +60,9 @@ class _CustomerBookingConfirmationScreenState
       error = null;
     });
     try {
-      final id = await repo.reserve(draft,
-          bookingId: requestId, notes: submittedNotes!);
+      final id = widget.editing == null
+          ? await repo.reserve(draft, bookingId: requestId, notes: submittedNotes!)
+          : await repo.reschedule(widget.editing!, draft, submittedNotes!);
       if (!mounted) return;
       setState(() => savedId = id);
     } on StateError catch (e) {
@@ -164,10 +168,10 @@ class _CustomerBookingConfirmationScreenState
         decoration: const BoxDecoration(color: AppColors.selected, shape: BoxShape.circle),
         child: const Icon(Icons.check_circle_outline, color: AppColors.primary, size: 42)),
     const SizedBox(height: 12),
-    const Text('Booking confirmed', style: TextStyle(fontSize: 25,
+    Text(widget.editing == null ? 'Booking confirmed' : 'Appointment updated', style: const TextStyle(fontSize: 25,
         fontWeight: FontWeight.w700, color: AppColors.text)),
     const SizedBox(height: 7),
-    const Text('Your appointment has been reserved.', textAlign: TextAlign.center,
+    Text(widget.editing == null ? 'Your appointment has been reserved.' : 'Your appointment has been updated. Edit any old calendar event manually.', textAlign: TextAlign.center,
         style: TextStyle(color: AppColors.secondary)),
     const SizedBox(height: 8),
     SelectableText('Reference: $savedId', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
@@ -244,7 +248,7 @@ class _CustomerBookingConfirmationScreenState
                 label: Text(openingCalendar ? 'Opening calendar...' : 'Add to phone calendar')),
             const SizedBox(height: 8),
             PrimaryButton(label: 'Done', onPressed: openingCalendar ? null : () => Navigator.pop(context, true)),
-          ]) : PrimaryButton(label: saving ? 'Confirming...' : submittedNotes != null ? 'Retry confirmation' : 'Confirm booking',
+          ]) : PrimaryButton(label: saving ? 'Confirming...' : submittedNotes != null ? 'Retry confirmation' : (widget.editing == null ? 'Confirm booking' : 'Save changes'),
               onPressed: saving || !draft.valid ? null : confirmBooking),
         )),
       ),

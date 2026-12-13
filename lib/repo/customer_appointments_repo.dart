@@ -88,4 +88,11 @@ class CustomerAppointmentsRepo {
       rethrow;
     }
   }
+  Future<void> updateNotes(String bookingId, String notes) async {
+    final user = _auth.currentUser;
+    if (user == null || !user.emailVerified || notes.trim().length > 500) {
+      throw StateError('Invalid notes or account.');
+    }
+    await _firestore.collection('bookings').doc(bookingId).update({'notes': notes.trim()});
+  }
 }

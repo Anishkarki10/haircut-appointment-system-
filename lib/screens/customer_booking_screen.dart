@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
 import '../model/customer_booking_selection.dart';
+import '../model/customer_appointment.dart';
 import '../repo/shop_repo.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/primary_button.dart';
@@ -13,9 +14,10 @@ import 'customer_booking_time_screen.dart';
 
 class CustomerBookingScreen extends StatefulWidget {
   const CustomerBookingScreen({super.key, this.shop, this.isDemo = false,
-    this.previousBarberId, this.previousServiceIds = const []});
+    this.previousBarberId, this.previousServiceIds = const [], this.editing});
 
   // The map and shop details pass a shop. A new booking can start without one.
+  final CustomerAppointment? editing;
   final ShopModel? shop;
   final bool isDemo;
   final String? previousBarberId;
@@ -231,7 +233,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
       barbers: List.of(selection.candidateBarbers),
       serviceIds: List.of(selection.serviceIds),
       totalMinutes: selection.totalMinutes,
-      totalPrice: selection.totalPrice,
+      totalPrice: selection.totalPrice, editing: widget.editing,
     )));
     if (!mounted) return;
     if (confirmed == true) Navigator.pop(context, true);

@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../model/barber_schedule_model.dart';
 import '../model/customer_booking_slot.dart';
+import '../model/customer_appointment.dart';
 import '../widgets/shop_model.dart';
 
 // Customers read only public schedules and occupied blocks, not other bookings.
@@ -39,9 +40,18 @@ class CustomerAvailabilityRepo {
 
   Future<List<CustomerBookingSlot>> getSlots({required List<ShopModel> barbers,
     required List<String> serviceIds, required int serviceMinutes,
-    required DateTime date}) async {
+    required DateTime date, CustomerAppointment? editing}) async {
     const server = GetOptions(source: Source.server);
     final slots = <CustomerBookingSlot>[];
+    Map<String, dynamic>? original;
+    if (editing != null) {
+      original = (await db.collection('bookings').doc(editing.id).get(server)).data();
+      if (original == null || original['customerId'] != auth.currentUser?.uid ||
+          original['startTime'] != editing.startTime.millisecondsSinceEpoch ||
+          original['status'] != editing.status || !editing.canCancel(DateTime.now())) {
+        throw StateError('Appointment changed. Reopen its details.');
+      }
+    }
     // Read fresh data for each eligible barber, not the old selection snapshot.
     for (final barber in barbers) {
       final shopDoc = await db.collection('shops').doc(barber.placeId).get(server);
@@ -53,8 +63,13 @@ class CustomerAvailabilityRepo {
       final schedule = readSchedule(shop.placeId, scheduleDoc.data());
       if (schedule == null) continue;
       final day = await dayRef(shop.placeId, date).get(server);
+      final occupied = readOccupied(day.data());
+      if (original != null && original['barberId'] == shop.placeId &&
+          original['date'] == BarberScheduleModel.dateKey(date)) {
+        occupied.removeAll((original['blocks'] as List).cast<int>());
+      }
       slots.addAll(availableBookingSlots(barber: shop, schedule: schedule,
-          date: date, serviceMinutes: serviceMinutes, occupied: readOccupied(day.data())));
+          date: date, serviceMinutes: serviceMinutes, occupied: occupied));
     }
     slots.sort((a, b) {
       final time = a.startMinute.compareTo(b.startMinute);
@@ -149,5 +164,68 @@ class CustomerAvailabilityRepo {
       rethrow;
     }
     return booking.id;
+  }
+  // Move the existing booking and its locks together, never cancel then rebook.
+  Future<String> reschedule(CustomerAppointment original, CustomerSlotDraft draft, String notes) async {
+    final user = auth.currentUser;
+    if (user == null || !user.emailVerified || !draft.valid || notes.trim().length > 500) {
+      throw StateError('Invalid appointment update.');
+    }
+    final booking = db.collection('bookings').doc(original.id);
+    final slot = draft.slot;
+    final target = dayRef(slot.barber.placeId, slot.date);
+    await db.runTransaction((tx) async {
+      final before = (await tx.get(booking)).data();
+      if (before == null || before['customerId'] != user.uid) throw StateError('Appointment not found.');
+      final current = CustomerAppointment.fromMap(original.id, before);
+      // A retry after a successful move should not release the new locks again.
+      if (current.status == original.status && current.barberId == slot.barber.placeId &&
+          current.startTime == slot.startTime && current.price == draft.price &&
+          current.durationMinutes == draft.minutes && current.notes == notes.trim() &&
+          current.serviceIds.length == draft.serviceIds.length && draft.serviceIds.every(current.serviceIds.contains) &&
+          (current.startTime != original.startTime || current.barberId != original.barberId ||
+              current.notes != original.notes || current.serviceIds.join(',') != original.serviceIds.join(','))) return;
+      if (!current.canCancel(DateTime.now()) || current.status != original.status ||
+          current.startTime != original.startTime || current.barberId != original.barberId ||
+          current.notes != original.notes || current.serviceIds.join(',') != original.serviceIds.join(',')) {
+        throw StateError('Appointment changed. Reopen its details.');
+      }
+      if (current.status != 'pending' && (slot.barber.placeId != current.barberId ||
+          draft.serviceIds.toSet().length != current.serviceIds.toSet().length ||
+          !draft.serviceIds.every(current.serviceIds.contains) || draft.price != current.price)) {
+        throw StateError('Confirmed bookings can only change date and time.');
+      }
+      final oldDay = db.collection('bookingDays').doc(current.barberId).collection('dates').doc(before['date'] as String);
+      final oldOccupied = readOccupied((await tx.get(oldDay)).data());
+      final oldBlocks = (before['blocks'] as List).cast<int>();
+      if (oldBlocks.isEmpty || !oldBlocks.every(oldOccupied.contains)) throw StateError('Reservation data inconsistent.');
+      final sameDay = oldDay.path == target.path;
+      final occupied = sameDay ? oldOccupied : readOccupied((await tx.get(target)).data());
+      final shopData = (await tx.get(db.collection('shops').doc(slot.barber.placeId))).data();
+      final schedule = readSchedule(slot.barber.placeId,
+          (await tx.get(db.collection('schedules').doc(slot.barber.placeId))).data());
+      if (shopData == null || schedule == null) throw StateError('Barber unavailable.');
+      final shop = ShopModel.fromFirestore(slot.barber.placeId, shopData);
+      oldOccupied.removeAll(oldBlocks);
+      if (!draft.serviceIds.every(shop.services.contains) ||
+          !availableBookingSlots(barber: shop, schedule: schedule, date: slot.date,
+              serviceMinutes: draft.minutes, occupied: occupied).any((s) => s.startMinute == slot.startMinute)) {
+        throw StateError('Time no longer available. Choose another time.');
+      }
+      if (auth.currentUser?.uid != user.uid) throw StateError('Account changed.');
+      occupied.addAll(slot.blocks);
+      if (!sameDay) tx.update(oldDay, {'occupied': oldOccupied.toList()..sort(), 'lastBookingId': original.id});
+      tx.set(target, {'occupied': occupied.toList()..sort(), 'lastBookingId': original.id});
+      tx.update(booking, {
+        'barberId': shop.placeId, 'barberName': shopData['barberName'], 'shopName': shopData['shopName'],
+        'serviceIds': draft.serviceIds, 'service': draft.services.map((s) => s.name).join(', '),
+        'price': draft.price, 'durationMinutes': draft.minutes,
+        'date': BarberScheduleModel.dateKey(slot.date), 'day': Timestamp.fromDate(bookingDay(slot.date)),
+        'startMinute': slot.startMinute, 'startTime': slot.startTime.millisecondsSinceEpoch,
+        'endTime': slot.endTime.millisecondsSinceEpoch, 'reservedUntil': slot.reservedUntil.millisecondsSinceEpoch,
+        'blocks': slot.blocks, 'notes': notes.trim(), 'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+    return original.id;
   }
 }
