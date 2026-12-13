@@ -64,6 +64,28 @@ class CustomerBookingSelection {
     return message;
   }
 
+  // Repeat a completed visit using today's menu, never the old price or slot.
+  // Keep the full service combination or ask the customer to choose again.
+  String? prefillServices(List<String> ids) {
+    clearServices();
+    final unique = ids.toSet();
+    if (unique.isEmpty || unique.length != ids.length ||
+        !unique.every((id) => serviceCatalog.any((s) => s.id == id))) {
+      return 'Some previous services are no longer listed. Choose your services again.';
+    }
+    final compatible = _barbers.where((b) => unique.every(b.services.contains));
+    if (compatible.isEmpty) {
+      return 'No barber currently offers all your previous services. Choose your services again.';
+    }
+    String? message;
+    if (_barberId != null && !compatible.any((b) => b.placeId == _barberId)) {
+      _barberId = null;
+      message = 'Your previous barber no longer offers all these services. Choose another barber or any available barber.';
+    }
+    _serviceIds.addAll(ids);
+    return message;
+  }
+
   // The menu comes from one barber, or from all currently published barbers.
   List<CatalogService> get availableServices => [
     for (final service in serviceCatalog)

@@ -12,11 +12,14 @@ import '../widgets/shop_photo.dart';
 import 'customer_booking_time_screen.dart';
 
 class CustomerBookingScreen extends StatefulWidget {
-  const CustomerBookingScreen({super.key, this.shop, this.isDemo = false});
+  const CustomerBookingScreen({super.key, this.shop, this.isDemo = false,
+    this.previousBarberId, this.previousServiceIds = const []});
 
   // The map and shop details pass a shop. A new booking can start without one.
   final ShopModel? shop;
   final bool isDemo;
+  final String? previousBarberId;
+  final List<String> previousServiceIds;
 
   @override
   State<CustomerBookingScreen> createState() => _CustomerBookingScreenState();
@@ -24,9 +27,10 @@ class CustomerBookingScreen extends StatefulWidget {
 
 class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
   late final selection = CustomerBookingSelection(
-    preferredBarberId: widget.shop?.placeId,
+    preferredBarberId: widget.previousBarberId ?? widget.shop?.placeId,
   );
   bool loading = true;
+  bool _prefilled = false;
   String? error;
   String? notice;
 
@@ -51,7 +55,16 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
         shops = await context.read<ShopRepo>().getShops();
       }
       if (!mounted) return;
-      setState(() => notice = selection.replaceShops(shops));
+      setState(() {
+        notice = selection.replaceShops(shops);
+        if (!_prefilled && widget.previousServiceIds.isNotEmpty) {
+          _prefilled = true;
+          final repeatNotice = selection.prefillServices(widget.previousServiceIds);
+          notice = [if (notice != null) notice!, if (repeatNotice != null) repeatNotice]
+              .join(' ');
+          if (notice!.isEmpty) notice = 'Previous services selected. Review the current price and choose a new time.';
+        }
+      });
     } catch (e) {
       debugPrint('Booking listings: $e');
       if (mounted) {
@@ -221,7 +234,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
       totalPrice: selection.totalPrice,
     )));
     if (!mounted) return;
-    if (confirmed == true) Navigator.pop(context);
+    if (confirmed == true) Navigator.pop(context, true);
   }
 
   Widget bookingSummary() {
