@@ -69,8 +69,10 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
     final vm = context.watch<UserViewModel>();
     return PopScope(canPop: false, child: Scaffold(
       backgroundColor: AppColors.background,
+      resizeToAvoidBottomInset: true,
       body: SafeArea(child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Form(key: formKey, child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

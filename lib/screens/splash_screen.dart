@@ -269,27 +269,40 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: Stack(
-          children: [
-            // Centered logo and branding.
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
+        child: LayoutBuilder(builder: (context, constraints) {
+          // Keep the original splash layout on normal screens.
+          if (constraints.maxHeight < 520 || MediaQuery.textScalerOf(context).scale(14) > 20) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(children: [
+                buildMainContent(),
+                const SizedBox(height: 28),
+                buildLoadingSection(),
+              ]),
+            );
+          }
+          return Stack(
+            children: [
+              // Centered logo and branding.
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                  ),
+                  child: buildMainContent(),
                 ),
-                child: buildMainContent(),
               ),
-            ),
 
-            // Bottom loading section.
-            Positioned(
-              bottom: 45,
-              left: 0,
-              right: 0,
-              child: buildLoadingSection(),
-            ),
-          ],
-        ),
+              // Bottom loading section.
+              Positioned(
+                bottom: 45,
+                left: 0,
+                right: 0,
+                child: buildLoadingSection(),
+              ),
+            ],
+          );
+        }),
       ),
     );
   }
