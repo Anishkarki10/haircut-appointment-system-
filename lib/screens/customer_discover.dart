@@ -18,6 +18,7 @@ import '../utils/app_preferences.dart';
 import '../widgets/custom_appbar.dart';
 import '../widgets/custom_bottom_navbar.dart';
 import '../widgets/shop_card.dart';
+import '../widgets/loading_shimmer.dart';
 import '../widgets/shop_model.dart';
 import '../widgets/shop_filter_sheet.dart';
 import '../widgets/customer_map_search_sheet.dart';
@@ -65,14 +66,27 @@ class _CustomerDiscoverScreenState
   // Both tabs share the same device location and published shops.
   LatLng? currentLocation;
   bool locating = false;
+  // Start loading before the first frame, not after it.
+  bool initialLoading = true;
   bool browseAll = false;
   String? locationMessage;
   ShopFilters filters = const ShopFilters();
 
-  // Never substitute sample shops when the database is empty or fails.
+  bool get shopDataLoading =>
+      initialLoading || context.read<ShopViewModel>().loading;
+
+  bool get shopDataError {
+    final vm = context.read<ShopViewModel>();
+    return vm.error != null || !vm.loaded;
+  }
+
+  bool get discoverLoading => shopDataLoading || locating || favouritesLoading;
+
+  // Do not expose old shop data before the new request finishes.
   List<ShopModel> get publishedShops {
-    final results = context.read<ShopViewModel>()
-        .shops.where(hasShopLocation).toList();
+    final vm = context.read<ShopViewModel>();
+    if (shopDataLoading || shopDataError) return [];
+    final results = vm.shops.where(hasShopLocation).toList();
     // Reapply saved hearts whenever Firestore returns new shop objects.
     for (final shop in results) {
       shop.isFavourite = favouriteIds.contains(shop.placeId);
@@ -104,9 +118,18 @@ class _CustomerDiscoverScreenState
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<ShopViewModel>().loadShops();
-      locateCustomer();
+      loadDiscover();
     });
+  }
+
+  // Wait for both Firebase and GPS before showing the nearby shop list.
+  Future<void> loadDiscover() async {
+    final vm = context.read<ShopViewModel>();
+    try {
+      await Future.wait([vm.loadShops(), locateCustomer()]);
+    } finally {
+      if (mounted) setState(() => initialLoading = false);
+    }
   }
 
   // Load a separate saved list when the signed-in customer changes.
@@ -184,6 +207,7 @@ class _CustomerDiscoverScreenState
 
   // Search every registered shop, even outside the default nearby radius.
   Future<void> openDiscoverSearch() async {
+    if (discoverLoading) return;
     final result = await openCustomerSearch(context,
         shops: publishedShops, initialQuery: searchController.text);
     if (!mounted || result == null) return;
@@ -207,6 +231,7 @@ class _CustomerDiscoverScreenState
 
   // Shop Filters
   Future<void> openFilters() async {
+    if (discoverLoading) return;
     FocusScope.of(context).unfocus();
 
     final result = await showModalBottomSheet<ShopFilters>(
@@ -628,8 +653,8 @@ class _CustomerDiscoverScreenState
             ? CustomerFavouritesScreen(
           shops: favouriteShops,
           savedCount: favouriteIds.length,
-          loading: favouritesLoading || context.watch<ShopViewModel>().loading,
-          error: context.watch<ShopViewModel>().error != null,
+          loading: favouritesLoading || shopDataLoading,
+          error: shopDataError,
           onBack: closeFavourites,
           onRefresh: refreshFavouriteShops,
           onShopTap: openShopDetails,
@@ -650,8 +675,8 @@ class _CustomerDiscoverScreenState
         locationMessage: locationMessage,
         onLocate: locateCustomer,
         onLocationSettings: openLocationSettings,
-        shopsLoading: context.watch<ShopViewModel>().loading,
-        shopsError: context.watch<ShopViewModel>().error != null,
+        shopsLoading: shopDataLoading,
+        shopsError: shopDataError,
         onRefreshShops: () => context.read<ShopViewModel>().loadShops(),
         onBack: () => changeTab(0),
         onBook: openMapBooking,
@@ -728,7 +753,9 @@ class _CustomerDiscoverScreenState
 
   // Discover Page
   Widget discoverPage(BuildContext context) {
-    final results = filteredShops;
+    final loading = discoverLoading;
+    final error = shopDataError;
+    final results = loading || error ? <ShopModel>[] : filteredShops;
     final bottomPadding =
         MediaQuery.paddingOf(context).bottom;
 
@@ -831,8 +858,8 @@ class _CustomerDiscoverScreenState
               ],
             ),
             const SizedBox(height: 4),
-            if (filters.activeCount > 0 ||
-                searchController.text.trim().isNotEmpty) ...[
+            if (!loading && !error && (filters.activeCount > 0 ||
+                searchController.text.trim().isNotEmpty)) ...[
               Row(
                 children: [
                   Expanded(
@@ -857,12 +884,9 @@ class _CustomerDiscoverScreenState
               const SizedBox(height: 8),
             ],
             // Shops
-            if (favouritesLoading || context.watch<ShopViewModel>().loading)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (context.watch<ShopViewModel>().error != null)
+            if (loading)
+              const LoadingShimmer()
+            else if (error)
               Center(child: Column(children: [
                 const Text('Could not load shops. Please try again.'),
                 TextButton(onPressed: () => context.read<ShopViewModel>().loadShops(),
@@ -879,6 +903,8 @@ class _CustomerDiscoverScreenState
   // Keep location controls compact without hiding GPS errors or settings.
   Widget locationPanel() {
     final hasLocation = currentLocation != null;
+    final findingLocation = locating ||
+        (initialLoading && !hasLocation && locationMessage == null);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
       decoration: BoxDecoration(
@@ -899,7 +925,7 @@ class _CustomerDiscoverScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      locating ? 'Finding location…'
+                      findingLocation ? 'Finding location…'
                           : hasLocation ? 'Current location' : 'Location unavailable',
                       style: const TextStyle(
                         color: AppColors.text,
@@ -907,7 +933,7 @@ class _CustomerDiscoverScreenState
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    if (hasLocation && !locating)
+                    if (hasLocation && !findingLocation)
                       Text(
                         searchController.text.trim().isNotEmpty ? 'Searching all published shops'
                             : browseAll ? 'All published shops'
@@ -919,7 +945,7 @@ class _CustomerDiscoverScreenState
                   ],
                 ),
               ),
-              if (hasLocation && !locating && searchController.text.trim().isEmpty)
+              if (hasLocation && !findingLocation && searchController.text.trim().isEmpty)
                 TextButton(
                   onPressed: () => setState(() => browseAll = !browseAll),
                   style: TextButton.styleFrom(
@@ -929,7 +955,7 @@ class _CustomerDiscoverScreenState
                   ),
                   child: Text(browseAll ? 'Nearby only' : 'Show all'),
                 ),
-              if (locating)
+              if (findingLocation)
                 const Padding(
                   padding: EdgeInsets.all(12),
                   child: SizedBox(width: 18, height: 18,
@@ -944,7 +970,7 @@ class _CustomerDiscoverScreenState
                 ),
             ],
           ),
-          if (!hasLocation && !locating && locationMessage != null) ...[
+          if (!hasLocation && !findingLocation && locationMessage != null) ...[
             Padding(
               padding: const EdgeInsets.only(left: 4, right: 8),
               child: Text(locationMessage!, style: const TextStyle(
@@ -970,7 +996,7 @@ class _CustomerDiscoverScreenState
             controller: searchController,
             readOnly: true,
             showCursor: false,
-            onTap: openDiscoverSearch,
+            onTap: discoverLoading ? null : openDiscoverSearch,
             style: const TextStyle(fontSize: 14, color: AppColors.text),
             decoration: InputDecoration(
               hintText: 'Shop or area',
@@ -1003,7 +1029,7 @@ class _CustomerDiscoverScreenState
           ),
         ),
         const SizedBox(width: 8),
-        circleButton(Icons.tune_rounded, openFilters,
+        circleButton(Icons.tune_rounded, discoverLoading ? null : openFilters,
             tooltip: 'Filters', filterCount: filters.activeCount),
       ],
     );
@@ -1012,7 +1038,7 @@ class _CustomerDiscoverScreenState
   // Use the same small button style for notifications and filters.
   Widget circleButton(
       IconData icon,
-      VoidCallback onTap, {
+      VoidCallback? onTap, {
         required String tooltip,
         bool showBadge = false,
         int filterCount = 0,
@@ -1166,6 +1192,7 @@ class _CustomerDiscoverScreenState
       children: [
         for (final shop in filtered)
           ShopCard(
+            key: ValueKey(shop.placeId),
             shop: shop,
             distanceLabel: shopDistanceLabel(currentLocation, shop),
             onTap: () {
