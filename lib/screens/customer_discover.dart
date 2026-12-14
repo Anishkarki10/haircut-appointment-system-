@@ -1102,46 +1102,106 @@ class _CustomerDiscoverScreenState
     );
   }
 
-  // A compact green feature card with a translucent icon surface.
+  // Same compact banner, with a soft glass-style finish.
   Widget faceScanBanner() {
-    return Material(
-      color: AppColors.primary,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => showMessage('Face scan is coming soon'),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white24),
-                ),
-                child: const Icon(Icons.face_retouching_natural,
-                    color: Colors.white, size: 23),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.10),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFFF8FCF9),
+                Color(0xFFE6F0E9),
+                Color(0xFFD0E4D8),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white),
+          ),
+          child: InkWell(
+            onTap: () => showMessage('Face scan is coming soon'),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  // Face outline, scan brackets and a thin glowing scan line.
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF8FB8A0), AppColors.primary],
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.white70),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        const Icon(Icons.crop_free_rounded,
+                            color: Colors.white70, size: 36),
+                        const Icon(Icons.face_outlined,
+                            color: Colors.white, size: 24),
+                        Container(
+                          width: 29,
+                          height: 1.5,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(2),
+                            gradient: const LinearGradient(
+                              colors: [
+                                Colors.transparent,
+                                Color(0xFFE4FFEE),
+                                Colors.transparent,
+                              ],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFB5FFD1)
+                                    .withValues(alpha: 0.70),
+                                blurRadius: 5,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Find your signature look', style: TextStyle(
+                            color: AppColors.text, fontSize: 14,
+                            fontWeight: FontWeight.w600)),
+                        SizedBox(height: 4),
+                        Text('Explore face scan', style: TextStyle(
+                            color: AppColors.primary, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_outward_rounded,
+                      color: AppColors.primary, size: 20),
+                ],
               ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Find your signature look', style: TextStyle(
-                        color: Colors.white, fontSize: 14,
-                        fontWeight: FontWeight.w600)),
-                    SizedBox(height: 4),
-                    Text('Explore face scan', style: TextStyle(
-                        color: AppColors.avatar, fontSize: 12)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.arrow_outward_rounded,
-                  color: Colors.white, size: 20),
-            ],
+            ),
           ),
         ),
       ),
