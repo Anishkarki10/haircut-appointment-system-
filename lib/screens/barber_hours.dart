@@ -39,6 +39,8 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
   bool editOpen = true;
   TimeOfDay editStart = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay editEnd = const TimeOfDay(hour: 18, minute: 0);
+  // Barbers working on the day being edited (defaults to the team size).
+  int editBarbers = 1;
 
   // Recurring breaks form + list.
   String breakDay = 'Monday';
@@ -73,6 +75,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
       editOpen = hours != null;
       editStart = hours == null ? const TimeOfDay(hour: 9, minute: 0) : _time(hours.open);
       editEnd = hours == null ? const TimeOfDay(hour: 18, minute: 0) : _time(hours.close);
+      editBarbers = context.read<ScheduleViewModel>().schedule?.barbersOnWeekday(key) ?? 1;
     });
   }
 
@@ -84,9 +87,28 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
       showBarberToast(context, 'Closing time must be after opening time');
       return;
     }
+    final schedule = vm.schedule;
+    if (schedule == null) return;
     final name = BarberScheduleModel.weekdayNames[key]!;
-    final previous = vm.schedule?.weeklyHours[key];
-    final ok = await vm.setDayHours(key, editOpen ? DayHours(_mins(editStart), _mins(editEnd)) : null);
+    final previous = schedule.weeklyHours[key];
+
+    // Hours and barbers for this weekday are saved together. A weekday with
+    // the normal team size is not listed, so it follows later team changes.
+    final dayBarbers = Map.of(schedule.dayBarbers);
+    if (!editOpen || editBarbers == schedule.teamSize) {
+      dayBarbers.remove(key);
+    } else {
+      dayBarbers[key] = editBarbers;
+    }
+    final ok = await vm.saveSchedule(schedule.copyWith(
+      weeklyHours: {
+        ...schedule.weeklyHours,
+        key: editOpen ? DayHours(_mins(editStart), _mins(editEnd)) : null,
+      },
+      // A closed day can't keep breaks.
+      breaks: editOpen ? null : [for (final b in schedule.breaks) if (b.day != key) b],
+      dayBarbers: dayBarbers,
+    ));
     if (!mounted) return;
     if (!ok) {
       // Keep the edit card open so nothing the barber chose is lost.
@@ -355,7 +377,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     );
   }
 
-  Widget _dayRow(String key, DayHours? hours, bool saving) {
+  Widget _dayRow(String key, DayHours? hours, bool saving, int barbers, bool custom) {
     final closed = hours == null;
     final name = BarberScheduleModel.weekdayNames[key]!;
     return Container(
@@ -384,6 +406,11 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                 else
                   Text('${formatMinutes(hours.open)} – ${formatMinutes(hours.close)}',
                       style: barberText(11.5, color: BarberColors.muted)),
+                if (!closed)
+                  // Shown in green when this weekday differs from the normal team.
+                  Text('$barbers barber${barbers == 1 ? '' : 's'}',
+                      style: barberText(11.5, weight: custom ? FontWeight.w800 : FontWeight.w400,
+                          color: custom ? BarberColors.green : BarberColors.muted)),
               ],
             ),
           ),
@@ -429,6 +456,25 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
           if (editOpen) ...[
             _timeField('Opens', editStart, (t) => editStart = t),
             _timeField('Closes', editEnd, (t) => editEnd = t),
+            _label('Barbers on this day'),
+            _box(
+              child: Row(
+                children: [
+                  _stepButton(Icons.remove, 'Fewer barbers on this day',
+                      editBarbers <= BarberScheduleModel.minTeam ? null : () => setState(() => editBarbers--)),
+                  Expanded(
+                    child: Text(
+                      '$editBarbers barber${editBarbers == 1 ? '' : 's'}',
+                      textAlign: TextAlign.center,
+                      style: barberText(16, weight: FontWeight.w800),
+                    ),
+                  ),
+                  _stepButton(Icons.add, 'More barbers on this day',
+                      editBarbers >= BarberScheduleModel.maxTeam ? null : () => setState(() => editBarbers++)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
           ] else
             const SizedBox(height: 8),
           _primaryButton(saving ? 'Saving...' : 'Save hours', saving ? null : _saveHours),
@@ -575,7 +621,8 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
             else ...[
               _teamCard(schedule, scheduleVm.saving),
               for (final key in BarberScheduleModel.weekdayKeys)
-                _dayRow(key, schedule.weeklyHours[key], scheduleVm.saving),
+                _dayRow(key, schedule.weeklyHours[key], scheduleVm.saving,
+                    schedule.barbersOnWeekday(key), schedule.dayBarbers.containsKey(key)),
               if (editing != null) _editCard(editing!, scheduleVm.saving),
             ],
 
