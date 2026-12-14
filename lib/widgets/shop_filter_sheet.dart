@@ -293,9 +293,8 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                 ),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+              child: LayoutBuilder(builder: (context, constraints) {
+                final header = <Widget>[
                   const SizedBox(height: 10),
                   Container(width: 34, height: 4, decoration: BoxDecoration(
                       color: AppColors.disabled, borderRadius: BorderRadius.circular(4))),
@@ -314,63 +313,78 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                           foregroundColor: AppColors.primary), child: const Text('Reset')),
                     ]),
                   ),
-                  Flexible(child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      sectionCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        sectionTitle(Icons.sort_rounded, 'Sort by'),
-                        const SizedBox(height: 8),
-                        Wrap(spacing: 8, runSpacing: 4, children: [
-                          sortChip('Recommended', ShopSort.recommended),
-                          sortChip('Price: low to high', ShopSort.lowestPrice),
-                        ]),
-                        const Text('Recommended keeps nearby shops first when location is available. Prices for the same services are fixed.',
-                            style: TextStyle(fontSize: 11, color: AppColors.secondary)),
-                      ])),
-                      const SizedBox(height: 10),
-                      sectionCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        sectionTitle(Icons.content_cut_rounded, 'Services'),
-                        const SizedBox(height: 6),
-                        const Text('Show barbers offering all selected services.',
-                            style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-                        serviceGroup('Hair', ['haircut', 'styling', 'colouring', 'hair_wash']),
-                        serviceGroup('Beard & shave', ['beard', 'shaving']),
-                        serviceGroup('Face care', ['facial_wash', 'facial_treatment']),
-                        serviceGroup('More', [for (final s in serviceCatalog)
-                          if (!['haircut', 'styling', 'colouring', 'hair_wash', 'beard', 'shaving', 'facial_wash', 'facial_treatment'].contains(s.id)) s.id]),
-                      ])),
-                      const SizedBox(height: 10),
-                      budgetCard(),
-                      const SizedBox(height: 10),
-                      sectionCard(child: SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        secondary: const Icon(Icons.favorite_border_rounded, color: AppColors.primary, size: 21),
-                        title: const Text('Favourites only', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
-                        subtitle: const Text('Show your saved shops', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-                        value: favouritesOnly,
-                        activeThumbColor: AppColors.primary,
-                        onChanged: (value) => setState(() => favouritesOnly = value),
-                      )),
-                      const SizedBox(height: 10),
-                      const Text('Choose a date and time when booking to check live availability.',
+                ];
+                final content = Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    sectionCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      sectionTitle(Icons.sort_rounded, 'Sort by'),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 8, runSpacing: 4, children: [
+                        sortChip('Recommended', ShopSort.recommended),
+                        sortChip('Price: low to high', ShopSort.lowestPrice),
+                      ]),
+                      const Text('Recommended keeps nearby shops first when location is available. Prices for the same services are fixed.',
+                          style: TextStyle(fontSize: 11, color: AppColors.secondary)),
+                    ])),
+                    const SizedBox(height: 10),
+                    sectionCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      sectionTitle(Icons.content_cut_rounded, 'Services'),
+                      const SizedBox(height: 6),
+                      const Text('Show barbers offering all selected services.',
                           style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-                    ]),
-                  )),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
-                    child: SizedBox(width: double.infinity, height: 48,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
-                        onPressed: () => Navigator.pop(context, selectedFilters),
-                        child: Text('Show $count ${count == 1 ? 'shop' : 'shops'}',
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                      ),
+                      serviceGroup('Hair', ['haircut', 'styling', 'colouring', 'hair_wash']),
+                      serviceGroup('Beard & shave', ['beard', 'shaving']),
+                      serviceGroup('Face care', ['facial_wash', 'facial_treatment']),
+                      serviceGroup('More', [for (final s in serviceCatalog)
+                        if (!['haircut', 'styling', 'colouring', 'hair_wash', 'beard', 'shaving', 'facial_wash', 'facial_treatment'].contains(s.id)) s.id]),
+                    ])),
+                    const SizedBox(height: 10),
+                    budgetCard(),
+                    const SizedBox(height: 10),
+                    sectionCard(child: SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.favorite_border_rounded, color: AppColors.primary, size: 21),
+                      title: const Text('Favourites only', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
+                      subtitle: const Text('Show your saved shops', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+                      value: favouritesOnly,
+                      activeThumbColor: AppColors.primary,
+                      onChanged: (value) => setState(() => favouritesOnly = value),
+                    )),
+                    const SizedBox(height: 10),
+                    const Text('Choose a date and time when booking to check live availability.',
+                        style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+                  ]),
+                );
+                final footer = Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+                  child: SizedBox(width: double.infinity,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+                      onPressed: () => Navigator.pop(context, selectedFilters),
+                      child: Text('Show $count ${count == 1 ? 'shop' : 'shops'}',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                     ),
                   ),
-                ],
-              ),
+                );
+                // On short screens let the heading and action scroll too.
+                if (constraints.maxHeight < 360 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 20) {
+                  return SingleChildScrollView(child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [...header, content, footer],
+                  ));
+                }
+                return Column(mainAxisSize: MainAxisSize.min, children: [
+                  ...header,
+                  Flexible(child: SingleChildScrollView(child: content)),
+                  footer,
+                ]);
+              }),
             ),
           ),
         ),

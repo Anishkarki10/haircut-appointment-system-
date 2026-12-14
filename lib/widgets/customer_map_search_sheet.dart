@@ -231,11 +231,12 @@ class _MapSearchSheetState extends State<MapSearchSheet> {
           clipBehavior: Clip.antiAlias,
           child: SafeArea(
             top: false,
-            child: Column(
+            child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               children: [
                 const SizedBox(height: 10),
-                Container(width: 34, height: 4, decoration: BoxDecoration(
-                    color: AppColors.border, borderRadius: BorderRadius.circular(4))),
+                Center(child: Container(width: 34, height: 4, decoration: BoxDecoration(
+                    color: AppColors.border, borderRadius: BorderRadius.circular(4)))),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 10, 12, 8),
                   child: Row(children: [
@@ -266,58 +267,53 @@ class _MapSearchSheetState extends State<MapSearchSheet> {
                   ]),
                 ),
                 const Divider(height: 1, color: AppColors.border),
-                Expanded(child: ListView(
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  children: [
-                    if (hasQuery)
-                      suggestion(icon: Icons.search_rounded,
-                          title: 'Search for "${query.trim()}"',
-                          subtitle: 'Find this shop or place on the map',
-                          onTap: submit),
-                    if (widget.isDemo) section('Sample shops'),
-                    if (!hasQuery || shops.isNotEmpty)
-                      suggestion(icon: Icons.search_rounded,
-                          title: hasQuery ? 'Show all matching shops' : 'Show all shops',
-                          subtitle: hasQuery ? '${shops.length} matching registered shops' : '',
-                          onTap: finish),
-                    section(hasQuery ? 'Matching KapalTime shops' : 'Published shops'),
-                    if (shops.isEmpty)
-                      section('No matching registered shops.'),
-                    for (final shop in shops)
-                      suggestion(icon: Icons.content_cut_rounded, title: shop.name,
-                          subtitle: shop.address, onTap: () => finish(shop: shop)),
-                    if (hasQuery) ...[
-                      const Divider(color: AppColors.border),
-                      section('Places · ${placeSearch.providerName}'),
-                      if (normaliseSearch(query).length < 3 && !submitting && !submittedNoResults)
-                        section('Type at least 3 characters for live suggestions, or press Search.'),
-                      if (loading)
-                        Padding(padding: const EdgeInsets.all(16),
-                            child: Row(children: [const SizedBox(width: 18, height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2)),
-                              const SizedBox(width: 12), Text(submitting ? 'Opening location…' : 'Finding places…')])),
-                      if (failed)
-                        ListTile(title: const Text('Place search unavailable'),
-                            subtitle: Text('$errorMessage\nRegistered shop search still works.'),
-                            trailing: TextButton(onPressed: () => scheduleLookup(query),
-                                child: const Text('Retry'))),
-                      if (!loading && !failed && places.isEmpty && (submittedNoResults || normaliseSearch(query).length >= 3))
-                        section('No places found. Try a longer or different name.'),
-                      for (final place in places)
-                        suggestion(icon: Icons.location_on_outlined, title: place.name,
-                            subtitle: place.address, onTap: () => finish(place: place)),
-                    ],
-                    Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-                        child: Text('Place queries are sent to ${placeSearch.providerName}. Map data © OpenStreetMap contributors.',
-                            style: const TextStyle(fontSize: 11, color: AppColors.secondary))),
-                    if (placeSearch.usesGeoapify)
-                      TextButton(onPressed: () async {
-                        await launchUrl(Uri.parse('https://www.geoapify.com/'),
-                            mode: LaunchMode.externalApplication);
-                      }, child: const Text('Powered by Geoapify')),
+                if (hasQuery)
+                  suggestion(icon: Icons.search_rounded,
+                      title: 'Search for "${query.trim()}"',
+                      subtitle: 'Find this shop or place on the map',
+                      onTap: submit),
+                if (widget.isDemo) section('Sample shops'),
+                if (!hasQuery || shops.isNotEmpty)
+                  suggestion(icon: Icons.search_rounded,
+                      title: hasQuery ? 'Show all matching shops' : 'Show all shops',
+                      subtitle: hasQuery ? '${shops.length} matching registered shops' : '',
+                      onTap: finish),
+                section(hasQuery ? 'Matching KapalTime shops' : 'Published shops'),
+                if (shops.isEmpty)
+                  section('No matching registered shops.'),
+                for (final shop in shops)
+                  suggestion(icon: Icons.content_cut_rounded, title: shop.name,
+                      subtitle: shop.address, onTap: () => finish(shop: shop)),
+                if (hasQuery) ...[
+                  const Divider(color: AppColors.border),
+                  section('Places · ${placeSearch.providerName}'),
+                  if (normaliseSearch(query).length < 3 && !submitting && !submittedNoResults)
+                    section('Type at least 3 characters for live suggestions, or press Search.'),
+                  if (loading)
+                    Padding(padding: const EdgeInsets.all(16),
+                        child: Row(children: [const SizedBox(width: 18, height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2)),
+                          const SizedBox(width: 12), Expanded(child: Text(submitting ? 'Opening location…' : 'Finding places…'))])),
+                  if (failed)
+                    ListTile(title: const Text('Place search unavailable'),
+                        subtitle: Text('$errorMessage\nRegistered shop search still works.'),
+                        trailing: TextButton(onPressed: () => scheduleLookup(query),
+                            child: const Text('Retry'))),
+                  if (!loading && !failed && places.isEmpty && (submittedNoResults || normaliseSearch(query).length >= 3))
+                    section('No places found. Try a longer or different name.'),
+                  for (final place in places)
+                    suggestion(icon: Icons.location_on_outlined, title: place.name,
+                        subtitle: place.address, onTap: () => finish(place: place)),
+                ],
+                Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                    child: Text('Place queries are sent to ${placeSearch.providerName}. Map data © OpenStreetMap contributors.',
+                        style: const TextStyle(fontSize: 11, color: AppColors.secondary))),
+                if (placeSearch.usesGeoapify)
+                  TextButton(onPressed: () async {
+                    await launchUrl(Uri.parse('https://www.geoapify.com/'),
+                        mode: LaunchMode.externalApplication);
+                  }, child: const Text('Powered by Geoapify')),
 
-                  ],
-                )),
               ],
             ),
           ),
