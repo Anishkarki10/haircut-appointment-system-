@@ -1,5 +1,6 @@
-/// A barber's working schedule: weekly opening hours, recurring breaks and
-/// blocked days off. Stored publicly in Firestore at `schedules/{barberId}` so
+/// A salon's working schedule: weekly opening hours, recurring breaks,
+/// blocked days off, and how many barbers (chairs) work each day — that many
+/// customers can book the same 30-minute slot. Stored publicly in Firestore at `schedules/{barberId}` so
 /// the customer booking screen can offer only times the shop is open.
 ///
 /// Times are minutes after midnight in Nepal time (e.g. 9:30 = 570), which
@@ -10,9 +11,14 @@ class BarberScheduleModel {
     Map<String, DayHours?>? weeklyHours,
     List<ScheduleBreak>? breaks,
     List<String>? daysOff,
+    this.teamSize = 1,
+    Map<String, int>? dayBarbers,
+    List<StaffChange>? staffChanges,
   })  : weeklyHours = weeklyHours ?? defaultWeeklyHours(),
         breaks = breaks ?? [],
-        daysOff = daysOff ?? [];
+        daysOff = daysOff ?? [],
+        dayBarbers = dayBarbers ?? {},
+        staffChanges = staffChanges ?? [];
 
   final String barberId;
 
@@ -24,6 +30,20 @@ class BarberScheduleModel {
 
   /// Blocked dates as 'yyyy-MM-dd' (Nepal date), sorted oldest first.
   final List<String> daysOff;
+
+  /// Barbers on a normal day ([minTeam]–[maxTeam]). Older schedules without
+  /// this field count as 1, so they keep one booking per slot.
+  final int teamSize;
+
+  /// A different number of barbers on some weekdays, e.g. {'sat': 2}.
+  /// Weekdays not listed use [teamSize].
+  final Map<String, int> dayBarbers;
+
+  /// Fewer barbers on specific dates (holiday, sick, training), oldest first.
+  final List<StaffChange> staffChanges;
+
+  static const minTeam = 1;
+  static const maxTeam = 10;
 
   /// Monday first, matching how the Hours screen lists the week.
   static const weekdayKeys = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -61,6 +81,21 @@ class BarberScheduleModel {
   /// Opening hours on a specific date, or null if closed or blocked.
   DayHours? hoursOn(DateTime date) => isDayOff(date) ? null : weeklyHours[keyForDate(date)];
 
+  /// How many customers can book the same slot on [date]: 0 when the salon
+  /// is closed or the day is blocked, otherwise any staff change for that
+  /// date, else the weekday's number, else [teamSize].
+  int barbersOn(DateTime date) {
+    if (hoursOn(date) == null) return 0;
+    final key = dateKey(date);
+    for (final change in staffChanges) {
+      if (change.date == key) return change.barbers;
+    }
+    return dayBarbers[keyForDate(date)] ?? teamSize;
+  }
+
+  /// Barbers on a weekday when no date-specific change applies.
+  int barbersOnWeekday(String dayKey) => dayBarbers[dayKey] ?? teamSize;
+
   List<ScheduleBreak> breaksOn(String dayKey) => [
         for (final b in breaks)
           if (b.day == dayKey) b,
@@ -70,12 +105,18 @@ class BarberScheduleModel {
     Map<String, DayHours?>? weeklyHours,
     List<ScheduleBreak>? breaks,
     List<String>? daysOff,
+    int? teamSize,
+    Map<String, int>? dayBarbers,
+    List<StaffChange>? staffChanges,
   }) {
     return BarberScheduleModel(
       barberId: barberId,
       weeklyHours: weeklyHours ?? Map.of(this.weeklyHours),
       breaks: breaks ?? List.of(this.breaks),
       daysOff: daysOff ?? List.of(this.daysOff),
+      teamSize: teamSize ?? this.teamSize,
+      dayBarbers: dayBarbers ?? Map.of(this.dayBarbers),
+      staffChanges: staffChanges ?? List.of(this.staffChanges),
     );
   }
 
@@ -129,6 +170,16 @@ class BarberScheduleModel {
       'breaks': [for (final b in breaks) b.toMap()],
       'blockedBlocks': blockedBlocksByDay(),
       'daysOff': (List.of(daysOff)..sort()),
+      'teamSize': teamSize,
+      'dayBarbers': {
+        for (final e in dayBarbers.entries)
+          if (weekdayKeys.contains(e.key)) e.key: e.value,
+      },
+      // Keyed by date (not a list) so firestore.rules can look up one date
+      // directly; rules cannot search inside a list.
+      'staffChanges': {
+        for (final c in staffChanges) c.date: c.toMap()..remove('date'),
+      },
     };
   }
 
@@ -147,8 +198,24 @@ class BarberScheduleModel {
         for (final d in (map['daysOff'] as List? ?? const []))
           if (d is String) d,
       ]..sort(),
+      teamSize: _readTeam(map['teamSize']) ?? 1,
+      dayBarbers: {
+        if (map['dayBarbers'] case final Map days)
+          for (final key in weekdayKeys)
+            if (_readTeam(days[key]) case final int n) key: n,
+      },
+      staffChanges: [
+        if (map['staffChanges'] case final Map changes)
+          for (final e in changes.entries)
+            if (e.value is Map)
+              if (StaffChange.fromMap({...e.value as Map, 'date': e.key}) case final StaffChange parsed) parsed,
+      ]..sort((a, b) => a.date.compareTo(b.date)),
     );
   }
+
+  // A barber count in range, or null for missing or bad data.
+  static int? _readTeam(dynamic value) =>
+      value is int && value >= minTeam && value <= maxTeam ? value : null;
 }
 
 /// Opening and closing time on one day, in minutes after midnight.
@@ -176,6 +243,32 @@ class DayHours {
 
   @override
   int get hashCode => Object.hash(open, close);
+}
+
+/// Fewer barbers on one date, e.g. 2 of 4 on 18 June because of a holiday.
+/// [barbers] can be 0, which closes the salon that day.
+class StaffChange {
+  const StaffChange(this.date, this.barbers, {this.reason = ''});
+  final String date; // 'yyyy-MM-dd', Nepal date
+  final int barbers;
+  final String reason; // optional: 'Holiday', 'Sick', 'Training' or free text
+
+  Map<String, dynamic> toMap() => {'date': date, 'barbers': barbers, 'reason': reason};
+
+  static StaffChange? fromMap(dynamic map) {
+    if (map is! Map) return null;
+    final date = map['date'], barbers = map['barbers'], reason = map['reason'];
+    if (date is! String || DateTime.tryParse(date) == null) return null;
+    if (barbers is! int || barbers < 0 || barbers > BarberScheduleModel.maxTeam) return null;
+    return StaffChange(date, barbers, reason: reason is String ? reason : '');
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is StaffChange && other.date == date && other.barbers == barbers && other.reason == reason;
+
+  @override
+  int get hashCode => Object.hash(date, barbers, reason);
 }
 
 /// A break that repeats every week, e.g. lunch on Monday 12:00–12:30.

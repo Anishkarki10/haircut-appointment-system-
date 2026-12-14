@@ -24,6 +24,8 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
   static const _aboutLimit = 180;
 
   late final name = TextEditingController(text: widget.profile.name);
+  // US75: the salon's name, shown on the customer map and bookings.
+  late final shop = TextEditingController(text: widget.profile.shopName);
   late final title = TextEditingController(text: widget.profile.title);
   late final about = TextEditingController(text: widget.profile.about);
   late final specialty = TextEditingController(text: widget.profile.specialties);
@@ -31,11 +33,11 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
   bool saving = false;
 
   // Title is optional: the profile shows "Barber" when it is empty.
-  bool get _canSave => !saving && name.text.trim().isNotEmpty;
+  bool get _canSave => !saving && name.text.trim().isNotEmpty && shop.text.trim().isNotEmpty;
 
   @override
   void dispose() {
-    for (final c in [name, title, about, specialty]) {
+    for (final c in [name, shop, title, about, specialty]) {
       c.dispose();
     }
     super.dispose();
@@ -55,6 +57,11 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
     final nameError = AppValidators.name(firstName) ?? AppValidators.name(lastName);
     if (nameError != null) {
       showBarberToast(context, nameError);
+      return;
+    }
+    final shopError = AppValidators.shopName(shop.text);
+    if (shopError != null) {
+      showBarberToast(context, shopError);
       return;
     }
     if (title.text.trim().length > 60) {
@@ -80,6 +87,8 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
       widget.profile.copyWith(
         firstName: firstName,
         lastName: lastName,
+        // Spaces inside the name are tidied, e.g. "Kapal   Cuts " → "Kapal Cuts".
+        shopName: shop.text.trim().replaceAll(RegExp(r'\s+'), ' '),
         title: title.text.trim(),
         about: about.text.trim(),
         specialties: specialties,
@@ -259,6 +268,7 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
                   const SizedBox(height: 20),
                   _acceptingCard(),
                   _field('DISPLAY NAME', name, hint: 'Your name'),
+                  _field('SHOP NAME', shop, hint: 'e.g. Kapal Cuts Salon'),
                   _field('PROFESSIONAL TITLE', title, hint: 'e.g. Senior barber'),
                   _aboutField(),
                   _label('SPECIALTIES'),

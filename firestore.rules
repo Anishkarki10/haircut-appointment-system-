@@ -143,9 +143,27 @@ service cloud.firestore {
         && validBlockedList(week.fri, all) && validBlockedList(week.sat, all)
         && validBlockedList(week.sun, all);
     }
+    // Salon capacity: barbers (chairs) working, 1-10.
+    function validTeam(n) {
+      return n is int && n >= 1 && n <= 10;
+    }
+    // Barbers on specific weekdays; weekdays not listed use teamSize.
+    function validDayBarbers(d) {
+      return d is map && d.keys().hasOnly(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])
+        && (!('mon' in d) || validTeam(d.mon)) && (!('tue' in d) || validTeam(d.tue))
+        && (!('wed' in d) || validTeam(d.wed)) && (!('thu' in d) || validTeam(d.thu))
+        && (!('fri' in d) || validTeam(d.fri)) && (!('sat' in d) || validTeam(d.sat))
+        && (!('sun' in d) || validTeam(d.sun));
+    }
+    // Fewer barbers on dates, keyed by 'yyyy-MM-dd'. Entries can't be looped
+    // over here; booking rules check the one date they need.
+    function validStaffChanges(c) {
+      return c is map && c.size() <= 60;
+    }
     function validSchedule(barberId) {
       let data = request.resource.data;
-      let keys = ['barberId', 'weeklyHours', 'breaks', 'daysOff', 'blockedBlocks'];
+      let keys = ['barberId', 'weeklyHours', 'breaks', 'daysOff', 'blockedBlocks',
+                  'teamSize', 'dayBarbers', 'staffChanges'];
       let days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
       let week = data.weeklyHours;
       return data.keys().hasAll(keys) && data.keys().hasOnly(keys)
@@ -155,7 +173,9 @@ service cloud.firestore {
       && validDay(week.fri) && validDay(week.sat) && validDay(week.sun)
       && data.breaks is list && data.breaks.size() <= 35
       && data.daysOff is list && data.daysOff.size() <= 366
-      && validBlockedWeek(data.blockedBlocks);
+      && validBlockedWeek(data.blockedBlocks)
+      && validTeam(data.teamSize) && validDayBarbers(data.dayBarbers)
+      && validStaffChanges(data.staffChanges);
     }
     // Barber working schedules. Customers read them to offer only open times.
     match /schedules/{barberId} {
