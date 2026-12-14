@@ -1040,22 +1040,77 @@ class _CustomerDiscoverScreenState
           ),
         ),
         const SizedBox(width: 8),
-        circleButton(Icons.tune_rounded, discoverLoading ? null : openFilters,
-            tooltip: 'Filters', filterCount: filters.activeCount),
+        filterButton(),
       ],
     );
   }
 
-  // Use the same small button style for notifications and filters.
+  // Compact glass button, matching the face scan and bottom navigation.
+  Widget filterButton() {
+    final active = filters.activeCount > 0;
+    final radius = BorderRadius.circular(18);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.surface, active ? AppColors.avatar : AppColors.selected],
+            ),
+            border: Border.all(color: active
+                ? AppColors.primary.withValues(alpha: 0.45) : AppColors.border),
+            boxShadow: [BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.06),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            )],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: radius,
+            clipBehavior: Clip.antiAlias,
+            child: IconButton(
+              tooltip: 'Filters',
+              onPressed: discoverLoading || shopDataError ? null : openFilters,
+              icon: const Icon(Icons.tune_rounded, size: 22),
+              color: AppColors.primary,
+              disabledColor: AppColors.disabled,
+            ),
+          ),
+        ),
+        if (active)
+          Positioned(
+            right: -3,
+            top: -3,
+            child: IgnorePointer(child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white),
+              ),
+              child: Text('${filters.activeCount}', style: const TextStyle(
+                  fontSize: 10, fontWeight: FontWeight.w600, color: Colors.white)),
+            )),
+          ),
+      ],
+    );
+  }
+
+  // Shared small header button.
   Widget circleButton(
       IconData icon,
       VoidCallback? onTap, {
         required String tooltip,
         bool showBadge = false,
-        int filterCount = 0,
         bool active = false,
       }) {
-    final highlighted = active || filterCount > 0;
+    final highlighted = active;
     return Stack(
       children: [
         SizedBox(
@@ -1077,20 +1132,6 @@ class _CustomerDiscoverScreenState
             ),
           ),
         ),
-        if (filterCount > 0)
-          Positioned(
-            top: 2,
-            right: 2,
-            child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                    color: AppColors.primary, shape: BoxShape.circle),
-                child: Text('$filterCount', style: const TextStyle(
-                    color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600)),
-              ),
-            ),
-          ),
         if (showBadge)
           const Positioned(
             top: 10,
