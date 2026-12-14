@@ -536,7 +536,7 @@ class _CustomerDiscoverScreenState
           : '${shop.name} was removed from your favourites.')
           : 'Your favourites changed for this session only.',
       title: added ? 'Added to favourites' : 'Removed from favourites',
-      type: MessageType.success,
+      type: added ? MessageType.success : MessageType.error,
     );
 
     if (!favouritesReady) return;
