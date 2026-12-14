@@ -175,9 +175,11 @@ class BarberScheduleModel {
         for (final e in dayBarbers.entries)
           if (weekdayKeys.contains(e.key)) e.key: e.value,
       },
-      'staffChanges': [
-        for (final c in List.of(staffChanges)..sort((a, b) => a.date.compareTo(b.date))) c.toMap(),
-      ],
+      // Keyed by date (not a list) so firestore.rules can look up one date
+      // directly; rules cannot search inside a list.
+      'staffChanges': {
+        for (final c in staffChanges) c.date: c.toMap()..remove('date'),
+      },
     };
   }
 
@@ -203,8 +205,10 @@ class BarberScheduleModel {
             if (_readTeam(days[key]) case final int n) key: n,
       },
       staffChanges: [
-        for (final c in (map['staffChanges'] as List? ?? const []))
-          if (StaffChange.fromMap(c) case final StaffChange parsed) parsed,
+        if (map['staffChanges'] case final Map changes)
+          for (final e in changes.entries)
+            if (e.value is Map)
+              if (StaffChange.fromMap({...e.value as Map, 'date': e.key}) case final StaffChange parsed) parsed,
       ]..sort((a, b) => a.date.compareTo(b.date)),
     );
   }
