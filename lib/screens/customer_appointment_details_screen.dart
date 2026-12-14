@@ -26,6 +26,7 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
   Future<void> cancelBooking() async {
     if (_cancelling || !widget.appointment.canCancel(DateTime.now())) return;
     final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       title: const Text('Cancel appointment?'),
       content: const Text('Your reserved time will become available to other customers. The cancelled appointment will stay in your history.'),
       actions: [
@@ -54,6 +55,7 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
   Future<void> editNotes() async {
     var value = widget.appointment.notes;
     final notes = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+      scrollable: true,
       title: const Text('Edit notes'),
       content: TextFormField(initialValue: value, onChanged: (text) => value = text, maxLength: 500, maxLines: 4),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back')),
@@ -119,56 +121,57 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
       backgroundColor: AppColors.background,
       appBar: AppBar(backgroundColor: AppColors.background, surfaceTintColor: Colors.transparent,
           foregroundColor: AppColors.text, centerTitle: true, title: const AppLogo(size: 34, showText: false)),
-      body: ListView(padding: const EdgeInsets.fromLTRB(18, 16, 18, 24), children: [
-        const Text('Appointment details', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700, color: AppColors.text)),
-        const SizedBox(height: 8),
-        Align(alignment: Alignment.centerLeft, child: CustomerAppointmentStatus(appointment: b)),
-        const SizedBox(height: 18),
-        Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: AppColors.surface,
-            borderRadius: BorderRadius.circular(22), border: Border.all(color: AppColors.border)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              detail(Icons.storefront_outlined, 'Barbershop', b.shopName.isEmpty ? 'Not recorded' : b.shopName),
-              detail(Icons.person_outline, 'Barber', b.barberName.isEmpty ? 'Not recorded' : b.barberName),
-              detail(Icons.calendar_today_outlined, 'Date', b.dateLabel),
-              detail(Icons.schedule, 'Time (Nepal)', b.timeLabel),
-              detail(Icons.content_cut, 'Services', b.serviceLabel),
-              detail(Icons.timelapse, 'Duration', '${b.durationMinutes} min'),
-              detail(Icons.notes_rounded, 'Your notes', b.notes.trim().isEmpty ? 'No notes added' : b.notes),
-              const Divider(color: AppColors.border),
-              Row(children: [const Expanded(child: Text('Booked total', style: TextStyle(fontWeight: FontWeight.w600))),
-                Text(formatRupees(b.price), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.primary))]),
-            ])),
-        const SizedBox(height: 18),
-        const Text('Booking reference', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-        const SizedBox(height: 5), SelectableText(b.id, style: const TextStyle(fontSize: 13, color: AppColors.text)),
-        if (b.canCancel(DateTime.now())) ...[
-          const SizedBox(height: 24),
-          PrimaryButton(label: b.status == 'pending' ? 'Edit appointment' : 'Reschedule', icon: Icons.event_outlined, onPressed: _cancelling ? null : reschedule),
-          const SizedBox(height: 10),
-          OutlinedButton(onPressed: _cancelling ? null : editNotes, child: const Text('Edit notes')),
-          const SizedBox(height: 10),
-          SizedBox(height: 50, child: OutlinedButton.icon(
-            onPressed: _cancelling ? null : cancelBooking,
-            style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger,
-                side: const BorderSide(color: AppColors.danger),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-            icon: _cancelling ? const SizedBox(width: 18, height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.danger)) : const Icon(Icons.event_busy_outlined),
-            label: Text(_cancelling ? 'Cancelling...' : 'Cancel appointment'),
-          )),
-        ],
-        if (b.canRepeat) ...[
-          const SizedBox(height: 20),
-          const Text('Repeat this visit using the current service menu and a new available time. Previous notes and price are not copied.',
-              style: TextStyle(fontSize: 13, color: AppColors.secondary)),
-          const SizedBox(height: 12),
-          PrimaryButton(label: 'Book again', icon: Icons.replay_rounded, onPressed: () async {
-            final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
-                previousBarberId: b.barberId, previousServiceIds: b.serviceIds)));
-            if (confirmed == true && context.mounted) Navigator.pop(context);
-          }),
-        ],
-      ]),
+      body: ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(18, 16, 18, 24 + MediaQuery.paddingOf(context).bottom), children: [
+            const Text('Appointment details', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700, color: AppColors.text)),
+            const SizedBox(height: 8),
+            Align(alignment: Alignment.centerLeft, child: CustomerAppointmentStatus(appointment: b)),
+            const SizedBox(height: 18),
+            Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: AppColors.surface,
+                borderRadius: BorderRadius.circular(22), border: Border.all(color: AppColors.border)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  detail(Icons.storefront_outlined, 'Barbershop', b.shopName.isEmpty ? 'Not recorded' : b.shopName),
+                  detail(Icons.person_outline, 'Barber', b.barberName.isEmpty ? 'Not recorded' : b.barberName),
+                  detail(Icons.calendar_today_outlined, 'Date', b.dateLabel),
+                  detail(Icons.schedule, 'Time (Nepal)', b.timeLabel),
+                  detail(Icons.content_cut, 'Services', b.serviceLabel),
+                  detail(Icons.timelapse, 'Duration', '${b.durationMinutes} min'),
+                  detail(Icons.notes_rounded, 'Your notes', b.notes.trim().isEmpty ? 'No notes added' : b.notes),
+                  const Divider(color: AppColors.border),
+                  Row(children: [const Expanded(child: Text('Booked total', style: TextStyle(fontWeight: FontWeight.w600))),
+                    Text(formatRupees(b.price), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.primary))]),
+                ])),
+            const SizedBox(height: 18),
+            const Text('Booking reference', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+            const SizedBox(height: 5), SelectableText(b.id, style: const TextStyle(fontSize: 13, color: AppColors.text)),
+            if (b.canCancel(DateTime.now())) ...[
+              const SizedBox(height: 24),
+              PrimaryButton(label: b.status == 'pending' ? 'Edit appointment' : 'Reschedule', icon: Icons.event_outlined, onPressed: _cancelling ? null : reschedule),
+              const SizedBox(height: 10),
+              OutlinedButton(onPressed: _cancelling ? null : editNotes, child: const Text('Edit notes')),
+              const SizedBox(height: 10),
+              SizedBox(height: 50, child: OutlinedButton.icon(
+                onPressed: _cancelling ? null : cancelBooking,
+                style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger,
+                    side: const BorderSide(color: AppColors.danger),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                icon: _cancelling ? const SizedBox(width: 18, height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.danger)) : const Icon(Icons.event_busy_outlined),
+                label: Text(_cancelling ? 'Cancelling...' : 'Cancel appointment'),
+              )),
+            ],
+            if (b.canRepeat) ...[
+              const SizedBox(height: 20),
+              const Text('Repeat this visit using the current service menu and a new available time. Previous notes and price are not copied.',
+                  style: TextStyle(fontSize: 13, color: AppColors.secondary)),
+              const SizedBox(height: 12),
+              PrimaryButton(label: 'Book again', icon: Icons.replay_rounded, onPressed: () async {
+                final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
+                    previousBarberId: b.barberId, previousServiceIds: b.serviceIds)));
+                if (confirmed == true && context.mounted) Navigator.pop(context);
+              }),
+            ],
+          ]),
     ));
   }
 }

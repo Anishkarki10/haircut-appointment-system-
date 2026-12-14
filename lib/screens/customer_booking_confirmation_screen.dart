@@ -180,6 +180,23 @@ class _CustomerBookingConfirmationScreenState
   @override
   Widget build(BuildContext context) {
     final confirmed = savedId != null;
+    final media = MediaQuery.of(context);
+    final scrollActions = media.viewInsets.bottom > 0 ||
+        media.size.height - media.padding.vertical < 520 ||
+        media.textScaler.scale(14) > 20;
+    final actions = SafeArea(top: false, child: Container(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+      decoration: const BoxDecoration(color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border))),
+      child: confirmed ? Column(mainAxisSize: MainAxisSize.min, children: [
+        OutlinedButton.icon(onPressed: openingCalendar ? null : openCalendar,
+            icon: const Icon(Icons.calendar_month_outlined),
+            label: Text(openingCalendar ? 'Opening calendar...' : 'Add to phone calendar')),
+        const SizedBox(height: 8),
+        PrimaryButton(label: 'Done', onPressed: openingCalendar ? null : () => Navigator.pop(context, true)),
+      ]) : PrimaryButton(label: saving ? 'Confirming...' : submittedNotes != null ? 'Retry confirmation' : (widget.editing == null ? 'Confirm booking' : 'Save changes'),
+          onPressed: saving || !draft.valid ? null : confirmBooking),
+    ));
     return PopScope<bool>(
       canPop: !saving && !confirmed,
       onPopInvokedWithResult: (didPop, result) {
@@ -194,7 +211,7 @@ class _CustomerBookingConfirmationScreenState
                 tooltip: confirmed ? 'Done' : 'Back', icon: const Icon(Icons.arrow_back),
                 onPressed: () => Navigator.pop(context, confirmed ? true : null)),
             title: const AppLogo(size: 34, showText: false)),
-        body: ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 24), children: [
+        body: ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, padding: const EdgeInsets.fromLTRB(18, 12, 18, 24), children: [
           if (confirmed) successHeader() else ...[
             Row(children: List.generate(3, (index) => Expanded(child: Container(
               height: 4, margin: const EdgeInsets.symmetric(horizontal: 2),
@@ -237,20 +254,9 @@ class _CustomerBookingConfirmationScreenState
           const SizedBox(height: 12),
           if (!confirmed) const Text('Confirm to reserve your appointment. Availability is checked again before saving.',
               style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+          if (scrollActions) actions,
         ]),
-        bottomNavigationBar: SafeArea(top: false, child: Container(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-          decoration: const BoxDecoration(color: AppColors.surface,
-              border: Border(top: BorderSide(color: AppColors.border))),
-          child: confirmed ? Column(mainAxisSize: MainAxisSize.min, children: [
-            OutlinedButton.icon(onPressed: openingCalendar ? null : openCalendar,
-                icon: const Icon(Icons.calendar_month_outlined),
-                label: Text(openingCalendar ? 'Opening calendar...' : 'Add to phone calendar')),
-            const SizedBox(height: 8),
-            PrimaryButton(label: 'Done', onPressed: openingCalendar ? null : () => Navigator.pop(context, true)),
-          ]) : PrimaryButton(label: saving ? 'Confirming...' : submittedNotes != null ? 'Retry confirmation' : (widget.editing == null ? 'Confirm booking' : 'Save changes'),
-              onPressed: saving || !draft.valid ? null : confirmBooking),
-        )),
+        bottomNavigationBar: scrollActions ? null : actions,
       ),
     );
   }
