@@ -438,6 +438,96 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
   }
 
   // Shown instead of the week while loading, or if loading failed.
+  /// Salon capacity: change how many barbers work on a normal day. That many
+  /// customers can book the same 30-minute slot. Saved straight away.
+  Future<void> _changeTeam(BarberScheduleModel schedule, int by) async {
+    final vm = context.read<ScheduleViewModel>();
+    final next = schedule.teamSize + by;
+    if (vm.saving || next < BarberScheduleModel.minTeam || next > BarberScheduleModel.maxTeam) return;
+    final ok = await vm.saveSchedule(schedule.copyWith(teamSize: next));
+    if (!mounted) return;
+    if (!ok) showBarberToast(context, AppMessage.friendlyError(vm.error));
+  }
+
+  Widget _stepButton(IconData icon, String tooltip, VoidCallback? onTap) {
+    return Material(
+      color: onTap == null ? BarberColors.soft : BarberColors.mint,
+      shape: const CircleBorder(),
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onTap,
+        icon: Icon(icon, size: 20, color: onTap == null ? BarberColors.muted : BarberColors.green),
+      ),
+    );
+  }
+
+  // "Barbers available" card with a − n + stepper (Figma: Team size).
+  Widget _teamCard(BarberScheduleModel schedule, bool saving) {
+    final n = schedule.teamSize;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: BarberColors.line),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.groups_outlined, size: 20, color: BarberColors.green),
+              const SizedBox(width: 8),
+              Flexible(child: Text('Barbers available', style: barberText(16, weight: FontWeight.w800))),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text('How many customers you can serve at the same time.',
+              style: barberText(12.5, color: BarberColors.muted, height: 1.35)),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              _stepButton(Icons.remove, 'Fewer barbers',
+                  saving || n <= BarberScheduleModel.minTeam ? null : () => _changeTeam(schedule, -1)),
+              Expanded(
+                child: Column(
+                  children: [
+                    Semantics(
+                      liveRegion: true,
+                      child: Text('$n', style: barberText(30, weight: FontWeight.w800, spacing: -0.5)),
+                    ),
+                    Text('barber${n == 1 ? '' : 's'} on a normal day',
+                        style: barberText(11.5, color: BarberColors.muted)),
+                  ],
+                ),
+              ),
+              _stepButton(Icons.add, 'More barbers',
+                  saving || n >= BarberScheduleModel.maxTeam ? null : () => _changeTeam(schedule, 1)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(color: BarberColors.soft, borderRadius: BorderRadius.circular(10)),
+            child: Row(
+              children: [
+                const Icon(Icons.event_available_outlined, size: 15, color: BarberColors.green),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    '$n customer${n == 1 ? '' : 's'} can book each 30-minute slot.',
+                    style: barberText(12, weight: FontWeight.w700, color: BarberColors.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _weekStatus(ScheduleViewModel vm) {
     if (vm.error != null && !vm.loaded) {
       return Padding(
@@ -483,6 +573,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
             if (schedule == null)
               _weekStatus(scheduleVm)
             else ...[
+              _teamCard(schedule, scheduleVm.saving),
               for (final key in BarberScheduleModel.weekdayKeys)
                 _dayRow(key, schedule.weeklyHours[key], scheduleVm.saving),
               if (editing != null) _editCard(editing!, scheduleVm.saving),
