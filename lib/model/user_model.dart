@@ -62,6 +62,7 @@ class UserModel {
   UserModel copyWith({
     String? firstName,
     String? lastName,
+    String? shopName,
     String? title,
     String? about,
     String? specialties,
@@ -80,7 +81,7 @@ class UserModel {
       appointmentReminders: appointmentReminders,
       bookingChanges: bookingChanges,
       role: role,
-      shopName: shopName,
+      shopName: shopName ?? this.shopName,
       title: title ?? this.title,
       about: about ?? this.about,
       specialties: specialties ?? this.specialties,
