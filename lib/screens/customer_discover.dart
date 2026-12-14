@@ -28,6 +28,7 @@ import 'customer_profile_screen.dart';
 import 'customer_favourites_screen.dart';
 import 'customer_map_screen.dart';
 import 'customer_booking_screen.dart';
+import 'customer_appointments_screen.dart';
 import 'login_screen.dart';
 import 'barber_home_screen.dart';
 import 'admin_review_registrations_screen.dart';
@@ -655,9 +656,14 @@ class _CustomerDiscoverScreenState
         onBack: () => changeTab(0),
         onBook: openMapBooking,
       ),
-      // Bookings - Temporary
-      const Center(
-        child: Text('Bookings'),
+      // Customer appointments use the existing bottom navigation.
+      CustomerAppointmentsScreen(
+        onDiscover: () => changeTab(0),
+        onNewBooking: () {
+          Navigator.push(context, MaterialPageRoute(
+            builder: (_) => const CustomerBookingScreen(),
+          ));
+        },
       ),
       // Customer Profile
       CustomerProfileScreen(
@@ -683,7 +689,7 @@ class _CustomerDiscoverScreenState
         // Allows content to appear behind the glass navbar
         extendBody: !isEditingProfile,
         backgroundColor:
-        isEditingProfile || selectedIndex == 3 || selectedIndex == 0
+        isEditingProfile || selectedIndex != 1
             ? AppColors.background
             : AppColors.surface,
         // Hide bottom navbar on Edit Profile

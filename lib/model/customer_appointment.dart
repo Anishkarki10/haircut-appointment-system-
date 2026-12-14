@@ -1,0 +1,82 @@
+import '../constants/service_catalog.dart';
+import 'customer_booking_slot.dart';
+
+// Customer history uses the saved booking snapshot, not today's shop price.
+class CustomerAppointment {
+  CustomerAppointment.fromMap(this.id, Map<String, dynamic> data)
+      : customerId = data['customerId'] as String,
+        barberId = data['barberId'] as String,
+        barberName = data['barberName'] as String? ?? '',
+        shopName = data['shopName'] as String? ?? '',
+        serviceIds = List<String>.unmodifiable((data['serviceIds'] as List?)?.whereType<String>() ?? const <String>[]),
+        savedServices = data['service'] as String? ?? '',
+        price = data['price'] as int,
+        durationMinutes = data['durationMinutes'] as int,
+        startTime = DateTime.fromMillisecondsSinceEpoch(data['startTime'] as int, isUtc: true),
+        endTime = DateTime.fromMillisecondsSinceEpoch(data['endTime'] as int, isUtc: true),
+        status = data['status'] as String,
+        notes = data['notes'] as String? ?? '' {
+    if (customerId.isEmpty || barberId.isEmpty || price < 0 || durationMinutes <= 0 ||
+        endTime.difference(startTime) != Duration(minutes: durationMinutes)) {
+      throw const FormatException('Invalid appointment data');
+    }
+  }
+
+  final String id, customerId, barberId, barberName, shopName, savedServices, status, notes;
+  final List<String> serviceIds;
+  final int price, durationMinutes;
+  final DateTime startTime, endTime;
+
+  String get serviceLabel {
+    final names = <String>[];
+    for (final id in serviceIds) {
+      final matches = serviceCatalog.where((s) => s.id == id);
+      if (matches.isEmpty) return savedServices.isEmpty ? 'Services unavailable' : savedServices;
+      names.add(matches.first.name);
+    }
+    return names.isEmpty ? (savedServices.isEmpty ? 'Services unavailable' : savedServices) : names.join(', ');
+  }
+
+  // An elapsed booking is history, not automatically marked completed.
+  bool isUpcoming(DateTime now) =>
+      (status == 'confirmed' || status == 'pending') && endTime.isAfter(now);
+
+  // Only a visit that has not started can be cancelled by the customer.
+  bool canCancel(DateTime now) =>
+      (status == 'confirmed' || status == 'pending') && startTime.isAfter(now);
+
+  bool get canRepeat => status == 'completed' && serviceIds.isNotEmpty;
+
+  String get statusLabel => switch (status) {
+    'confirmed' => 'Confirmed',
+    'pending' => 'Pending',
+    'completed' => 'Completed',
+    'cancelled' => 'Cancelled',
+    'noShow' => 'No-show',
+    _ => 'Unknown status',
+  };
+
+  String get dateLabel {
+    final day = startTime.toUtc().add(nepalOffset);
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${day.day} ${months[day.month - 1]} ${day.year}';
+  }
+
+  String get timeLabel => '${nepalClock(startTime)} – ${nepalClock(endTime)}';
+
+  static String nepalClock(DateTime instant) {
+    final time = instant.toUtc().add(nepalOffset);
+    final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
+    return '$hour:${time.minute.toString().padLeft(2, '0')} ${time.hour < 12 ? 'AM' : 'PM'}';
+  }
+}
+
+List<CustomerAppointment> appointmentsForTab(List<CustomerAppointment> bookings,
+    {required bool past, required DateTime now}) {
+  final results = bookings.where((b) => b.isUpcoming(now) != past).toList();
+  results.sort((a, b) {
+    final dateOrder = past ? b.startTime.compareTo(a.startTime) : a.startTime.compareTo(b.startTime);
+    return dateOrder == 0 ? a.id.compareTo(b.id) : dateOrder;
+  });
+  return results;
+}

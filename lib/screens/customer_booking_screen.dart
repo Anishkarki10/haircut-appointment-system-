@@ -1,144 +1,206 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
+import '../model/customer_booking_selection.dart';
+import '../model/customer_appointment.dart';
+import '../repo/shop_repo.dart';
+import '../widgets/app_logo.dart';
 import '../widgets/primary_button.dart';
-import '../widgets/shop_photo.dart';
-import '../repo/shop_repo_impl.dart';
 import '../widgets/shop_model.dart';
+import '../widgets/shop_photo.dart';
+import 'customer_booking_time_screen.dart';
 
 class CustomerBookingScreen extends StatefulWidget {
-  const CustomerBookingScreen({
-    super.key,
-    required this.shop,
-    this.isDemo = false,
-  });
+  const CustomerBookingScreen({super.key, this.shop, this.isDemo = false,
+    this.previousBarberId, this.previousServiceIds = const [], this.editing});
 
-  final ShopModel shop;
+  // The map and shop details pass a shop. A new booking can start without one.
+  final CustomerAppointment? editing;
+  final ShopModel? shop;
   final bool isDemo;
+  final String? previousBarberId;
+  final List<String> previousServiceIds;
 
   @override
   State<CustomerBookingScreen> createState() => _CustomerBookingScreenState();
 }
 
 class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
-  // Keep the selection on this page until the booking backend is ready.
-  final List<String> selectedServices = [];
-
-  late ShopModel shop = widget.shop;
-  bool loading = false;
+  late final selection = CustomerBookingSelection(
+    preferredBarberId: widget.previousBarberId ?? widget.shop?.placeId,
+  );
+  bool loading = true;
+  bool _prefilled = false;
   String? error;
+  String? notice;
 
   @override
   void initState() {
     super.initState();
-    if (!widget.isDemo) loadShop();
+    loadBarbers();
   }
 
-  // Fetch the current public listing rather than using an old card snapshot.
-  Future<void> loadShop() async {
-    if (loading) return;
-    setState(() { loading = true; error = null; });
+  // Read the latest public listings, including their current service IDs.
+  Future<void> loadBarbers() async {
+    setState(() {
+      loading = true;
+      error = null;
+      notice = null;
+    });
     try {
-      final latest = await ShopRepoImpl().getMyShop(widget.shop.placeId);
-      if (!mounted) return;
-      if (latest == null || !latest.acceptingClients) {
-        setState(() => error = 'This shop is no longer accepting clients.');
-        return;
+      final List<ShopModel> shops;
+      if (widget.isDemo) {
+        shops = [if (widget.shop != null) widget.shop!];
+      } else {
+        shops = await context.read<ShopRepo>().getShops();
       }
+      if (!mounted) return;
       setState(() {
-        shop = latest;
-        selectedServices.removeWhere((id) => !shop.services.contains(id));
+        notice = selection.replaceShops(shops);
+        if (!_prefilled && widget.previousServiceIds.isNotEmpty) {
+          _prefilled = true;
+          final repeatNotice = selection.prefillServices(widget.previousServiceIds);
+          notice = [if (notice != null) notice!, if (repeatNotice != null) repeatNotice]
+              .join(' ');
+          if (notice!.isEmpty) notice = 'Previous services selected. Review the current price and choose a new time.';
+        }
       });
     } catch (e) {
-      debugPrint('Booking shop load: $e');
-      if (mounted) setState(() => error = 'Could not refresh the shop. Please retry.');
+      debugPrint('Booking listings: $e');
+      if (mounted) {
+        setState(() => error = 'Could not load the barber listings. Please retry.');
+      }
     } finally {
       if (mounted) setState(() => loading = false);
     }
   }
 
-  // The customer can only select services the barber actually offers.
-  List<CatalogService> get services {
-    if (widget.isDemo) return serviceCatalog;
-    if (loading || error != null) return [];
-    return shop.offeredServices;
+  String barberLabel(ShopModel barber) {
+    return barber.barberName.trim().isEmpty ? barber.name : barber.barberName;
   }
 
-  void toggleService(String id) {
-    setState(() {
-      if (selectedServices.contains(id)) {
-        selectedServices.remove(id);
-      } else {
-        selectedServices.add(id);
-      }
-    });
+  String durationLabel(int minutes) {
+    if (minutes < 60) return '$minutes min';
+    final hours = minutes ~/ 60;
+    final remainder = minutes % 60;
+    return remainder == 0 ? '$hours hr' : '$hours hr $remainder min';
   }
 
-  // Use the shared catalog prices and durations rather than hardcoded values.
-  int get totalPrice {
-    int total = 0;
-    for (final service in services) {
-      if (selectedServices.contains(service.id)) total += service.price;
-    }
-    return total;
-  }
-
-  int get totalMinutes {
-    int total = 0;
-    for (final service in services) {
-      if (selectedServices.contains(service.id)) total += service.minutes;
-    }
-    return total;
-  }
-
-  // Show the shop chosen on the map, without inventing photos or ratings.
-  Widget shopHeader() {
+  Widget panel({required Widget child}) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.selected,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: SizedBox(width: 68, height: 68, child: ShopPhoto(shop: shop)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(shop.name, style: const TextStyle(
-                  fontSize: 17, fontWeight: FontWeight.w700,
-                  color: AppColors.text,
-                )),
-                const SizedBox(height: 4),
-                Text(shop.address.isEmpty ? 'Address not listed' : shop.address,
-                    style: const TextStyle(fontSize: 13, color: AppColors.secondary)),
-                if (!widget.isDemo)
-                  Text(shop.priceLabel, style: const TextStyle(
-                      color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.w600)),
-                if (widget.isDemo)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 4),
-                    child: Text('Sample shop · demo menu in NPR',
-                        style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-                  ),
-              ],
-            ),
-          ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0B235F46), blurRadius: 18, offset: Offset(0, 6)),
         ],
       ),
+      child: child,
     );
   }
 
-  // The whole service row is tappable, not just the checkbox.
+  Widget heading(String text) => Text(text, style: const TextStyle(
+    fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text,
+  ));
+
+  Widget shopImage(ShopModel shop, double size) => ClipRRect(
+    borderRadius: BorderRadius.circular(12),
+    child: SizedBox(width: size, height: size, child: ShopPhoto(shop: shop)),
+  );
+
+  // The picker never removes selected services silently when changing barber.
+  Future<void> chooseBarber() async {
+    final id = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.background,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.62,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+            children: [
+              heading('Choose a barber'),
+              const SizedBox(height: 6),
+              const Text('Only barbers offering all your selected services can be chosen.',
+                  style: TextStyle(fontSize: 13, color: AppColors.secondary)),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(Icons.groups_outlined, color: AppColors.primary),
+                title: const Text('Any available barber'),
+                subtitle: const Text('Find a suitable barber when choosing a time'),
+                trailing: Icon(selection.barberId == null
+                    ? Icons.check_circle : Icons.radio_button_unchecked,
+                    color: AppColors.primary),
+                onTap: () => Navigator.pop(sheetContext, ''),
+              ),
+              const Divider(color: AppColors.border),
+              for (final barber in selection.barbers)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  enabled: selection.offersSelection(barber),
+                  leading: shopImage(barber, 44),
+                  title: Text(barberLabel(barber)),
+                  subtitle: Text(selection.offersSelection(barber)
+                      ? '${barber.name} · ${barber.address}'
+                      : 'Does not offer all selected services'),
+                  trailing: Icon(selection.barberId == barber.placeId
+                      ? Icons.check_circle : Icons.radio_button_unchecked,
+                      color: selection.offersSelection(barber)
+                          ? AppColors.primary : AppColors.disabled),
+                  onTap: selection.offersSelection(barber)
+                      ? () => Navigator.pop(sheetContext, barber.placeId) : null,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || id == null) return;
+    setState(() => selection.selectBarber(id.isEmpty ? null : id));
+  }
+
+  Widget barberCard() {
+    final barber = selection.selectedBarber;
+    return panel(child: Row(
+      children: [
+        if (barber != null) shopImage(barber, 58) else Container(
+          width: 58, height: 58,
+          decoration: BoxDecoration(color: AppColors.selected,
+              borderRadius: BorderRadius.circular(16)),
+          child: const Icon(Icons.groups_outlined, color: AppColors.primary, size: 28),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(barber == null ? 'Any available barber' : barberLabel(barber),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
+                    color: AppColors.text)),
+            const SizedBox(height: 4),
+            Text(barber == null
+                ? '${selection.candidateBarbers.length} matching listings'
+                : '${barber.name} · ${barber.address}',
+                maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+          ],
+        )),
+        TextButton(onPressed: selection.barbers.isEmpty ? null : chooseBarber,
+            child: const Text('Change')),
+      ],
+    ));
+  }
+
+  // Only allow combinations that can be performed by a single barber.
   Widget serviceCard(CatalogService service) {
-    final selected = selectedServices.contains(service.id);
+    final selected = selection.serviceIds.contains(service.id);
+    final enabled = selection.canToggleService(service.id);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -150,69 +212,55 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
         clipBehavior: Clip.antiAlias,
         child: CheckboxListTile(
           value: selected,
-          onChanged: (_) => toggleService(service.id),
+          onChanged: enabled ? (_) => setState(() => selection.toggleService(service.id)) : null,
           activeColor: AppColors.primary,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          title: Text(service.name, style: const TextStyle(
-            color: AppColors.text, fontSize: 15, fontWeight: FontWeight.w600,
-          )),
-          subtitle: Text('${service.minutes} min  •  ${formatRupees(service.price)}',
-              style: const TextStyle(color: AppColors.secondary, fontSize: 13)),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+          title: Text(service.name, style: const TextStyle(fontSize: 14,
+              fontWeight: FontWeight.w600, color: AppColors.text)),
+          subtitle: Text(enabled
+              ? '${service.minutes} min  ·  ${formatRupees(service.price)}'
+              : '${service.minutes} min  ·  ${formatRupees(service.price)}\nNo barber offers this combination',
+              style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+          isThreeLine: !enabled,
         ),
       ),
     );
   }
 
-  // The next booking step will use real availability from the backend.
-  Widget availabilityNote() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.muted,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: const Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.calendar_today_outlined, size: 20, color: AppColors.primary),
-          SizedBox(width: 12),
-          Expanded(child: Text(
-            'Appointment times are not available yet. You can choose services, but no booking will be placed.',
-            style: TextStyle(color: AppColors.secondary, fontSize: 13, height: 1.4),
-          )),
-        ],
-      ),
-    );
+  // Move to step two without saving an appointment or blocking a slot.
+  Future<void> chooseTime() async {
+    final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CustomerBookingTimeScreen(
+      barbers: List.of(selection.candidateBarbers),
+      serviceIds: List.of(selection.serviceIds),
+      totalMinutes: selection.totalMinutes,
+      totalPrice: selection.totalPrice, editing: widget.editing,
+    )));
+    if (!mounted) return;
+    if (confirmed == true) Navigator.pop(context, true);
   }
 
-  // Keep the running total visible while the customer scrolls the menu.
   Widget bookingSummary() {
+    final ready = !widget.isDemo && !loading && error == null && selection.canContinue;
     return SafeArea(
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
+        decoration: const BoxDecoration(color: AppColors.surface,
+            border: Border(top: BorderSide(color: AppColors.border))),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(child: Text(
-                  '${selectedServices.length} selected · $totalMinutes min',
-                  style: const TextStyle(color: AppColors.secondary, fontSize: 13),
-                )),
-                Text(formatRupees(totalPrice), style: const TextStyle(
-                  fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text,
-                )),
-              ],
-            ),
-            const SizedBox(height: 12),
-            // Leave confirmation disabled until real slots can be reserved.
-            const PrimaryButton(label: 'Booking unavailable', onPressed: null),
+            Row(children: [
+              Expanded(child: Text(
+                '${selection.serviceIds.length} selected · ${durationLabel(selection.totalMinutes)}',
+                style: const TextStyle(color: AppColors.secondary, fontSize: 13),
+              )),
+              Text(formatRupees(selection.totalPrice), style: const TextStyle(
+                  fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.text)),
+            ]),
+            const SizedBox(height: 10),
+            PrimaryButton(label: 'Choose date & time', icon: Icons.arrow_forward_rounded,
+                onPressed: ready ? chooseTime : null),
           ],
         ),
       ),
@@ -227,41 +275,61 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
         backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
         foregroundColor: AppColors.text,
-        title: const Text('Book appointment', style: TextStyle(
-          fontSize: 18, fontWeight: FontWeight.w700,
-        )),
         centerTitle: true,
+        title: const AppLogo(size: 34, showText: false),
+        actions: [IconButton(tooltip: 'Refresh barbers', onPressed: loading ? null : loadBarbers,
+            icon: const Icon(Icons.refresh_rounded, color: AppColors.primary))],
       ),
-      // The content scrolls on smaller screens. The back button returns to the map.
-      body: SafeArea(
-        top: false,
-        bottom: false,
+      body: Container(
+        decoration: const BoxDecoration(gradient: LinearGradient(
+          begin: Alignment.topCenter, end: Alignment.bottomCenter,
+          colors: [AppColors.selected, AppColors.background, AppColors.background],
+          stops: [0, 0.48, 1],
+        )),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           children: [
-            shopHeader(),
-            const SizedBox(height: 24),
-            const Text('Choose services', style: TextStyle(
-              color: AppColors.text, fontSize: 19, fontWeight: FontWeight.w700,
-            )),
-            const SizedBox(height: 5),
-            const Text('Select one or more services for your visit.',
-                style: TextStyle(color: AppColors.secondary, fontSize: 13)),
-            const SizedBox(height: 14),
+            const Text('STEP 1 OF 3', style: TextStyle(color: AppColors.primary,
+                fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.4)),
+            const SizedBox(height: 8),
+            const Text('Book appointment', style: TextStyle(fontSize: 26,
+                fontWeight: FontWeight.w700, color: AppColors.text, letterSpacing: -0.6)),
+            const SizedBox(height: 6),
+            const Text('Choose your barber and the services you need.',
+                style: TextStyle(fontSize: 13, color: AppColors.secondary)),
+            const SizedBox(height: 22),
+            if (widget.isDemo) const Text('Demo selection only. No booking will be saved.'),
             if (loading)
-              const Center(child: CircularProgressIndicator())
+              const Center(child: CircularProgressIndicator(color: AppColors.primary))
             else if (error != null) ...[
               Text(error!, style: const TextStyle(color: AppColors.secondary)),
-              TextButton(onPressed: loadShop, child: const Text('Retry')),
-            ] else if (services.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Text('This shop has not published any services yet.',
-                    style: TextStyle(color: AppColors.secondary)),
-              ),
-            for (final service in services) serviceCard(service),
-            const SizedBox(height: 16),
-            availabilityNote(),
+              TextButton(onPressed: loadBarbers, child: const Text('Retry')),
+            ] else ...[
+              if (notice != null) ...[
+                Text(notice!, style: const TextStyle(color: AppColors.secondary, fontSize: 13)),
+                const SizedBox(height: 12),
+              ],
+              heading('Choose a barber'),
+              const SizedBox(height: 10),
+              barberCard(),
+              const SizedBox(height: 20),
+              Row(children: [
+                Expanded(child: heading('Choose services')),
+                if (selection.serviceIds.isNotEmpty)
+                  TextButton(onPressed: () => setState(selection.clearServices), child: const Text('Clear')),
+              ]),
+              const SizedBox(height: 6),
+              const Text('Select one or more. Prices come from the shared catalog.',
+                  style: TextStyle(fontSize: 13, color: AppColors.secondary)),
+              const SizedBox(height: 12),
+              if (selection.availableServices.isEmpty)
+                panel(child: const Text('No published services are available right now. Refresh to try again.',
+                    style: TextStyle(color: AppColors.secondary))),
+              for (final service in selection.availableServices) serviceCard(service),
+              const SizedBox(height: 10),
+              const Text('Available times depend on the selected barber’s saved schedule.',
+                  style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+            ],
           ],
         ),
       ),
