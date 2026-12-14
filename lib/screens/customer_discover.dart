@@ -371,6 +371,8 @@ class _CustomerDiscoverScreenState
     return showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -724,12 +726,13 @@ class _CustomerDiscoverScreenState
       child: Scaffold(
         // Allows content to appear behind the glass navbar
         extendBody: !isEditingProfile,
+        resizeToAvoidBottomInset: true,
         backgroundColor:
         isEditingProfile || selectedIndex != 1
             ? AppColors.background
             : AppColors.surface,
         // Hide bottom navbar on Edit Profile
-        bottomNavigationBar: isEditingProfile
+        bottomNavigationBar: isEditingProfile || MediaQuery.viewInsetsOf(context).bottom > 0
             ? null
             : CustomBottomNav(
           currentIndex: selectedIndex,

@@ -82,6 +82,7 @@ class CustomerProfileScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          scrollable: true,
           backgroundColor: AppColors.surface,
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
@@ -328,6 +329,7 @@ class CustomerProfileScreen extends StatelessWidget {
     final loading = userViewModel.loading;
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + bottomPadding),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('ACCOUNT', style: TextStyle(fontSize: 12,
@@ -491,6 +493,7 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
       child: AlertDialog(
         backgroundColor: AppColors.surface,
         scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         icon: Icon(isDeleting ? LucideIcons.trash2 : LucideIcons.lock,
             color: actionColor, size: 28),
