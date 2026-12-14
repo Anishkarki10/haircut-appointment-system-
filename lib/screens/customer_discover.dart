@@ -528,6 +528,17 @@ class _CustomerDiscoverScreenState
       shop.isFavourite = favouriteIds.contains(shop.placeId);
     });
 
+    // Give feedback using the app's existing message style.
+    final added = favouriteIds.contains(shop.placeId);
+    showMessage(
+      favouritesReady
+          ? (added ? '${shop.name} is now in your favourites.'
+          : '${shop.name} was removed from your favourites.')
+          : 'Your favourites changed for this session only.',
+      title: added ? 'Added to favourites' : 'Removed from favourites',
+      type: MessageType.success,
+    );
+
     if (!favouritesReady) return;
     final saved = favouriteIds.toList();
 
