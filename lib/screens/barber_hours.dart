@@ -51,6 +51,12 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
   // Days off are saved in the schedule as 'yyyy-MM-dd' (see BarberScheduleModel).
   DateTime? pickedDayOff;
 
+  // "Staff changes" form: fewer barbers on one date (holiday, sick, ...).
+  DateTime? staffDate;
+  int staffBarbers = 0;
+  String staffReason = '';
+  static const _staffReasons = ['Holiday', 'Sick', 'Training'];
+
   @override
   void initState() {
     super.initState();
@@ -232,6 +238,186 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     ));
     if (!mounted) return;
     showBarberToast(context, ok ? 'Break removed' : AppMessage.friendlyError(vm.error));
+  }
+
+  /// Staff changes from today on, soonest first.
+  List<StaffChange> _upcomingStaffChanges(BarberScheduleModel schedule) => [
+        for (final c in schedule.staffChanges)
+          if (c.date.compareTo(_todayKey) >= 0) c,
+      ]..sort((a, b) => a.date.compareTo(b.date));
+
+  Future<void> _pickStaffDate(BarberScheduleModel schedule) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 365)),
+      initialDate: staffDate ?? now.add(const Duration(days: 1)),
+      helpText: 'Date with fewer barbers',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      staffDate = picked;
+      // Start one below the normal number for that weekday.
+      final normal = schedule.barbersOnWeekday(BarberScheduleModel.keyForDate(picked));
+      staffBarbers = (normal - 1).clamp(0, normal);
+    });
+  }
+
+  /// Save "N barbers on this date", replacing any earlier change for it.
+  Future<void> _saveStaffChange(BarberScheduleModel schedule) async {
+    final vm = context.read<ScheduleViewModel>();
+    final d = staffDate;
+    if (vm.saving) return;
+    if (d == null) {
+      _pickStaffDate(schedule);
+      return;
+    }
+    final weekday = BarberScheduleModel.keyForDate(d);
+    if (schedule.isClosedOn(weekday) || schedule.isDayOff(d)) {
+      showBarberToast(context, 'You are already closed on that day');
+      return;
+    }
+    final normal = schedule.barbersOnWeekday(weekday);
+    if (staffBarbers >= normal) {
+      showBarberToast(context, 'That is your normal number of barbers for that day');
+      return;
+    }
+    final key = BarberScheduleModel.dateKey(d);
+    final ok = await vm.saveSchedule(schedule.copyWith(staffChanges: [
+      // Past changes are dropped while saving, so the list never grows forever.
+      for (final c in _upcomingStaffChanges(schedule)) if (c.date != key) c,
+      StaffChange(key, staffBarbers, reason: staffReason),
+    ]));
+    if (!mounted) return;
+    if (!ok) {
+      showBarberToast(context, AppMessage.friendlyError(vm.error));
+      return;
+    }
+    setState(() {
+      staffDate = null;
+      staffReason = '';
+    });
+    showBarberToast(context,
+        '${d.day} ${_months[d.month - 1]}: $staffBarbers of $normal barber${normal == 1 ? '' : 's'}');
+  }
+
+  Future<void> _removeStaffChange(BarberScheduleModel schedule, StaffChange change) async {
+    final vm = context.read<ScheduleViewModel>();
+    if (vm.saving) return;
+    final ok = await vm.saveSchedule(schedule.copyWith(staffChanges: [
+      for (final c in _upcomingStaffChanges(schedule)) if (c.date != change.date) c,
+    ]));
+    if (!mounted) return;
+    final d = DateTime.parse(change.date);
+    showBarberToast(context,
+        ok ? '${d.day} ${_months[d.month - 1]} back to the normal team' : AppMessage.friendlyError(vm.error));
+  }
+
+  // "Staff changes" section: form plus the list of upcoming changes.
+  List<Widget> _staffSection(BarberScheduleModel schedule, bool saving) {
+    final d = staffDate;
+    final normal = d == null ? schedule.teamSize : schedule.barbersOnWeekday(BarberScheduleModel.keyForDate(d));
+    return [
+      const SizedBox(height: 26),
+      Text('Staff changes', style: barberText(16, weight: FontWeight.w800)),
+      const SizedBox(height: 4),
+      Text('Someone on holiday? Reduce barbers for a specific date.',
+          style: barberText(12.5, color: BarberColors.muted, height: 1.35)),
+      const SizedBox(height: 10),
+      _card(
+        children: [
+          _label('Date'),
+          _box(
+            onTap: () => _pickStaffDate(schedule),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(d == null ? 'dd/mm/yyyy' : _fmtDate(d),
+                      style: barberText(15, color: d == null ? BarberColors.muted : BarberColors.ink)),
+                ),
+                const Icon(Icons.calendar_today_outlined, size: 18, color: BarberColors.ink),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _label('Barbers that day'),
+          _box(
+            child: Row(
+              children: [
+                _stepButton(Icons.remove, 'Fewer barbers that day',
+                    d == null || staffBarbers <= 0 ? null : () => setState(() => staffBarbers--)),
+                Expanded(
+                  child: Text(
+                    d == null
+                        ? 'Pick a date first'
+                        : staffBarbers == 0
+                            ? 'Closed that day'
+                            : '$staffBarbers of $normal barber${normal == 1 ? '' : 's'}',
+                    textAlign: TextAlign.center,
+                    style: barberText(d == null ? 13 : 16,
+                        weight: FontWeight.w800, color: d == null ? BarberColors.muted : BarberColors.ink),
+                  ),
+                ),
+                _stepButton(Icons.add, 'More barbers that day',
+                    d == null || staffBarbers >= normal - 1 ? null : () => setState(() => staffBarbers++)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _label('Reason (optional)'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final r in _staffReasons)
+                ChoiceChip(
+                  label: Text(r, style: barberText(13, weight: FontWeight.w700,
+                      color: staffReason == r ? Colors.white : BarberColors.ink)),
+                  selected: staffReason == r,
+                  showCheckmark: false,
+                  selectedColor: BarberColors.green,
+                  backgroundColor: BarberColors.soft,
+                  side: BorderSide.none,
+                  onSelected: (on) => setState(() => staffReason = on ? r : ''),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _primaryButton(saving ? 'Saving...' : 'Save staff change', saving ? null : () => _saveStaffChange(schedule)),
+        ],
+      ),
+      for (final c in _upcomingStaffChanges(schedule))
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.fromLTRB(13, 4, 4, 4),
+          decoration: BoxDecoration(
+            color: BarberColors.cream,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.person_off_outlined, size: 18, color: BarberColors.amber),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  () {
+                    final day = DateTime.parse(c.date);
+                    final of = schedule.barbersOnWeekday(BarberScheduleModel.keyForDate(day));
+                    final count = c.barbers == 0 ? 'closed' : '${c.barbers} of $of barbers';
+                    return '${_dayOffLabel(c.date)} · $count${c.reason.isEmpty ? '' : ' · ${c.reason}'}';
+                  }(),
+                  style: barberText(13, weight: FontWeight.w700, height: 1.3),
+                ),
+              ),
+              TextButton(
+                onPressed: saving ? null : () => _removeStaffChange(schedule, c),
+                child: Text('Remove', style: barberText(12.5, weight: FontWeight.w800, color: BarberColors.green)),
+              ),
+            ],
+          ),
+        ),
+    ];
   }
 
   Future<void> _pickDayOff() async {
@@ -750,6 +936,8 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                     ],
                   ),
                 ),
+              // Fewer barbers on specific dates (salon capacity).
+              ..._staffSection(schedule, scheduleVm.saving),
             ],
           ],
         ),
