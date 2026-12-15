@@ -13,6 +13,7 @@ class AuthLayout extends StatelessWidget {
     required this.onSwitch,
     required this.formKey,
     required this.children,
+    this.autovalidateMode = AutovalidateMode.disabled,
   });
 
   static const roles = [
@@ -33,6 +34,7 @@ class AuthLayout extends StatelessWidget {
   final VoidCallback onSwitch;
   final GlobalKey<FormState> formKey;
   final List<Widget> children;
+  final AutovalidateMode autovalidateMode;
 
   Widget tab(String title, bool selected) {
     return Expanded(
@@ -79,6 +81,7 @@ class AuthLayout extends StatelessWidget {
           ScrollViewKeyboardDismissBehavior.onDrag,
           child: Form(
             key: formKey,
+            autovalidateMode: autovalidateMode,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
