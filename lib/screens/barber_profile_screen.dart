@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
 import '../model/user_model.dart';
+import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
 import '../viewmodel/shop_view_model.dart';
 import '../viewmodel/user_view_model.dart';
@@ -152,10 +153,11 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       ),
     );
     if (yes != true || !mounted) return;
-    // Forget this barber's listing and schedule so the next account on this
-    // phone never sees (or republishes) someone else's pin, hours or team.
+    // Forget this barber's listing, schedule and bookings so the next account
+    // on this phone never sees someone else's pin, hours, team or customers.
     context.read<ShopViewModel>().clear();
     context.read<ScheduleViewModel>().clear();
+    context.read<BarberBookingViewModel>().clear();
     widget.onLogout?.call();
   }
 
