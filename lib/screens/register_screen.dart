@@ -1,4 +1,6 @@
 // Use the same fields and validation as the customer profile.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -29,10 +31,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final confirmPasswordController = TextEditingController();
   final addressController = TextEditingController();
   final shopNameController = TextEditingController();
+  final resendPasswordController = TextEditingController();
   final formKey = GlobalKey<FormState>();
+  final verificationFormKey = GlobalKey<FormState>();
   int selectedRole = 0;
   bool isSubmitting = false;
   bool needsSignOut = false;
+  bool validateOnChange = false;
+  String? registeredEmail;
+  bool verificationSent = false;
+  bool alreadyVerified = false;
+  String? verificationError;
+  DateTime? lastEmailAttempt;
+  Timer? resendTimer;
+  static const resendCooldown = Duration(seconds: 60);
+
+  int get resendSecondsLeft {
+    final attempt = lastEmailAttempt;
+    if (attempt == null) return 0;
+    final remaining = attempt.add(resendCooldown).difference(DateTime.now());
+    if (remaining.inMilliseconds <= 0) return 0;
+    return (remaining.inMilliseconds / 1000).ceil();
+  }
+
+  void startResendCooldown() {
+    resendTimer?.cancel();
+    setState(() => lastEmailAttempt = DateTime.now());
+    resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {});
+      if (resendSecondsLeft == 0) timer.cancel();
+    });
+  }
 
   bool get isBarber => selectedRole == 1;
 
@@ -40,6 +73,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
+    resendTimer?.cancel();
+    resendPasswordController.dispose();
     firstNameController.dispose();
     lastNameController.dispose();
     phoneController.dispose();
@@ -65,47 +100,173 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  // Firebase signs in new accounts automatically. Finish registration
-  // by signing out only AFTER the ViewModel has saved the user document.
+  // Leave the saved account signed out while it awaits verification.
   Future<void> finishRegistration(UserViewModel userViewModel) async {
-    final verificationSent = userViewModel.verificationSent;
-    final wasBarber = isBarber;
     final signedOut = await userViewModel.signOut();
     if (!mounted) return;
-
     if (!signedOut) {
       AppMessage.show(context,
         title: 'Registration pending',
-        message: 'Your details are saved. Tap Finish registration to retry signing out.',
+        message: 'Your account is saved. Tap Finish registration to retry signing out.',
         type: MessageType.error,
       );
       return;
     }
+    setState(() => needsSignOut = false);
+  }
 
-    formKey.currentState?.reset();
-    firstNameController.clear();
-    lastNameController.clear();
-    phoneController.clear();
-    emailController.clear();
-    passwordController.clear();
-    confirmPasswordController.clear();
-    addressController.clear();
-    shopNameController.clear();
+  void showVerificationAlert() {
+    if (verificationSent) {
+      AppMessage.show(context,
+        title: 'Verification email requested',
+        message: 'Check your inbox and spam folder, then verify your email before logging in.',
+        type: MessageType.success,
+      );
+    } else {
+      AppMessage.show(context,
+        title: 'Verification email not sent',
+        message: verificationError ?? 'Your account is saved. Try resending the email.',
+        type: MessageType.error,
+      );
+    }
+  }
 
-    setState(() {
-      needsSignOut = false;
-      selectedRole = 0;
-    });
+  // Resend using the existing repository flow, which signs out afterwards.
+  Future<void> resendVerification() async {
+    final email = registeredEmail;
+    if (email == null || isBusy || needsSignOut || alreadyVerified ||
+        resendSecondsLeft > 0) return;
+    if (!(verificationFormKey.currentState?.validate() ?? false)) return;
+    final password = resendPasswordController.text;
+    final vm = context.read<UserViewModel>();
+    FocusScope.of(context).unfocus();
+    setState(() => isSubmitting = true);
+    startResendCooldown();
+    resendPasswordController.clear();
+    try {
+      final success = await vm.resendVerification(email, password);
+      if (!mounted) return;
+      final error = vm.error;
+      setState(() {
+        if (success) verificationSent = true;
+        alreadyVerified = (error ?? '').contains('email-already-verified');
+        verificationError = success || alreadyVerified ? null :
+        AppMessage.friendlyError(error,
+            fallback: 'Could not resend the email. Try again later.');
+      });
+      // If the temporary sign-in could not be cleared, don't allow navigation.
+      if (vm.currentEmail.isNotEmpty) {
+        setState(() => needsSignOut = true);
+        await finishRegistration(vm);
+        if (!mounted || needsSignOut) return;
+      }
+      AppMessage.show(context,
+        title: alreadyVerified ? 'Email already verified' : success
+            ? 'Verification email requested' : 'Unable to resend email',
+        message: alreadyVerified ? 'You can log in now.' : success
+            ? 'Check your inbox and spam folder for the new link.'
+            : verificationError!,
+        type: success || alreadyVerified ? MessageType.success : MessageType.error,
+      );
+    } finally {
+      if (mounted) setState(() => isSubmitting = false);
+    }
+  }
 
-    AppMessage.show(context,
-      title: verificationSent ? 'Verification email sent' : 'Verification email not sent',
-      message: verificationSent
-          ? 'Check your inbox or spam folder to complete registration. Verify your email before logging in.'
-          '${wasBarber ? ' An admin will also review your shop before you can log in.' : ''}'
-          : 'Your details are saved, but email verification is pending. Go to Login, enter your credentials and use Resend verification.',
-      type: verificationSent ? MessageType.success : MessageType.error,
+  Widget verificationPanel(bool loading) {
+    final seconds = resendSecondsLeft;
+    final color = alreadyVerified || verificationError == null
+        ? AppColors.primary : AppColors.danger;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.surface, AppColors.selected, AppColors.avatar],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(alreadyVerified ? Icons.check_circle_outline :
+              Icons.mark_email_unread_outlined, color: color, size: 30),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(needsSignOut ? 'Finish registration' : alreadyVerified
+              ? 'Email verified!' : 'Verify your email',
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold,
+                  color: AppColors.text)),
+          const SizedBox(height: 8),
+          Text(registeredEmail ?? '',
+              style: const TextStyle(color: AppColors.primary,
+                  fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Text(needsSignOut ? 'Your account is saved. Finish signing out first.' :
+          alreadyVerified ? 'Your email is already verified. Log in to continue.' :
+          verificationSent ? 'Your account is saved. Check your inbox or spam folder for the verification link.' :
+          'Your account is saved, but the verification email could not be sent. You can retry below.',
+              style: const TextStyle(color: AppColors.secondary, height: 1.5)),
+          if (isBarber) ...[
+            const SizedBox(height: 8),
+            const Text('An admin must also approve your shop before you can log in.',
+                style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+          ],
+          if (verificationError != null && !alreadyVerified) ...[
+            const SizedBox(height: 12),
+            AppMessage.inlineError(verificationError!),
+          ],
+          const SizedBox(height: 16),
+          if (needsSignOut)
+            PrimaryButton(label: loading ? 'Finishing...' : 'Finish registration',
+                onPressed: loading ? null : createAccount)
+          else ...[
+            if (!alreadyVerified) ...[
+              if (seconds > 0) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(value: seconds / 60,
+                      minHeight: 4, backgroundColor: AppColors.border,
+                      color: AppColors.primary),
+                ),
+                const SizedBox(height: 12),
+              ] else if (!loading) ...[
+                const Text('Re-enter your password to request another email.',
+                    style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+                const SizedBox(height: 10),
+                PasswordField(key: const ValueKey('resendPassword'),
+                    controller: resendPasswordController,
+                    validator: AppValidators.password,
+                    onSubmitted: (_) => resendVerification()),
+                const SizedBox(height: 12),
+              ],
+              PrimaryButton(
+                label: loading ? 'Please wait...' : seconds > 0
+                    ? 'Resend in ${seconds}s' : 'Resend verification email',
+                icon: Icons.mail_outline,
+                onPressed: loading || seconds > 0 ? null : resendVerification,
+              ),
+              const SizedBox(height: 8),
+            ],
+            TextButton(onPressed: loading ? null : goToLogin,
+                child: const Text('Go to login',
+                    style: TextStyle(color: AppColors.primary,
+                        fontWeight: FontWeight.bold))),
+          ],
+        ],
+      ),
     );
-    // No navigation. Stay on the Register screen.
   }
 
   Future<void> createAccount() async {
@@ -117,17 +278,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
       setState(() => isSubmitting = true);
       try {
         await finishRegistration(userViewModel);
+        if (mounted && !needsSignOut && !alreadyVerified) {
+          showVerificationAlert();
+        }
       } finally {
         if (mounted) setState(() => isSubmitting = false);
       }
       return;
     }
 
+    if (registeredEmail != null) return;
+
     if (selectedRole == 2) {
       showMessage('Admin accounts cannot be registered here.');
       return;
     }
-    if (!(formKey.currentState?.validate() ?? false)) return;
+    if (!(formKey.currentState?.validate() ?? false)) {
+      setState(() => validateOnChange = true);
+      AppMessage.show(context, title: 'Check your details',
+          message: 'Please correct the highlighted fields before registering.',
+          type: MessageType.error);
+      return;
+    }
     FocusScope.of(context).unfocus();
 
     final model = UserModel(
@@ -155,8 +327,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
         return;
       }
-      setState(() => needsSignOut = true);
+      // Replace the registration form instead of validating cleared fields.
+      setState(() {
+        registeredEmail = model.email;
+        verificationSent = userViewModel.verificationSent;
+        verificationError = verificationSent ? null : AppMessage.friendlyError(
+            userViewModel.verificationError,
+            fallback: 'Firebase could not send the email. Try resending it.');
+        needsSignOut = true;
+        validateOnChange = false;
+      });
+      passwordController.clear();
+      confirmPasswordController.clear();
+      startResendCooldown();
       await finishRegistration(userViewModel);
+      if (mounted && !needsSignOut) showVerificationAlert();
     } finally {
       if (mounted) setState(() => isSubmitting = false);
     }
@@ -175,85 +360,92 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     return PopScope(
       canPop: !loading && !needsSignOut,
-      child: AuthLayout(
-        isRegister: true,
-        selectedRole: selectedRole,
-        onRoleChanged: (index) {
-          if (!loading && !needsSignOut) setState(() => selectedRole = index);
-        },
-        onSwitch: goToLogin,
-        formKey: formKey,
-        children: [
-          // Shared name fields keep registration and edit profile consistent.
-          LayoutBuilder(builder: (context, constraints) {
-            final first = NameField(label: 'First name', controller: firstNameController,
-                hintText: 'First name');
-            final last = NameField(label: 'Last name', controller: lastNameController,
-                hintText: 'Last name');
-            if (constraints.maxWidth < 340 || MediaQuery.textScalerOf(context).scale(14) > 18) {
-              return Column(children: [first, const SizedBox(height: 12), last]);
+      child: AbsorbPointer(
+        absorbing: loading,
+        child: AuthLayout(
+          isRegister: true,
+          selectedRole: selectedRole,
+          onRoleChanged: (index) {
+            if (!loading && !needsSignOut && registeredEmail == null) {
+              setState(() => selectedRole = index);
             }
-            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: first), const SizedBox(width: 10), Expanded(child: last),
-            ]);
-          }),
-          const SizedBox(height: 16),
-          NepalPhoneField(controller: phoneController,
-              enabled: !loading && !needsSignOut),
-          const SizedBox(height: 16),
-          EmailField(controller: emailController),
-          const SizedBox(height: 16),
-          // Only barbers need to enter shop details.
-          if (isBarber) ...[
-            CustomTextField(
-              label: 'Shop name',
-              controller: shopNameController,
-              icon: Icons.storefront_outlined,
-              hintText: 'Enter your shop name',
-              textCapitalization: TextCapitalization.words,
-              validator: AppValidators.shopName,
+          },
+          onSwitch: goToLogin,
+          formKey: registeredEmail == null ? formKey : verificationFormKey,
+          autovalidateMode: registeredEmail == null && validateOnChange
+              ? AutovalidateMode.always : AutovalidateMode.disabled,
+          children: registeredEmail != null ? [verificationPanel(loading)] : [
+            // Shared name fields keep registration and edit profile consistent.
+            LayoutBuilder(builder: (context, constraints) {
+              final first = NameField(label: 'First name', controller: firstNameController,
+                  hintText: 'First name');
+              final last = NameField(label: 'Last name', controller: lastNameController,
+                  hintText: 'Last name');
+              if (constraints.maxWidth < 340 || MediaQuery.textScalerOf(context).scale(14) > 18) {
+                return Column(children: [first, const SizedBox(height: 12), last]);
+              }
+              return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: first), const SizedBox(width: 10), Expanded(child: last),
+              ]);
+            }),
+            const SizedBox(height: 16),
+            NepalPhoneField(controller: phoneController,
+                enabled: !loading && !needsSignOut),
+            const SizedBox(height: 16),
+            EmailField(controller: emailController),
+            const SizedBox(height: 16),
+            // Only barbers need to enter shop details.
+            if (isBarber) ...[
+              CustomTextField(
+                label: 'Shop name',
+                controller: shopNameController,
+                icon: Icons.storefront_outlined,
+                hintText: 'Enter your shop name',
+                textCapitalization: TextCapitalization.words,
+                validator: AppValidators.shopName,
+              ),
+              const SizedBox(height: 16),
+              CustomTextField(
+                key: const ValueKey('shopAddress'),
+                label: 'Shop address',
+                controller: addressController,
+                icon: Icons.location_on_outlined,
+                hintText: 'Enter your shop address',
+                keyboardType: TextInputType.streetAddress,
+                textCapitalization: TextCapitalization.words,
+                validator: AppValidators.shopAddress,
+              ),
+            ] else
+              AddressField(
+                key: const ValueKey('customerAddress'),
+                controller: addressController,
+              ),
+            const SizedBox(height: 16),
+            PasswordField(
+              controller: passwordController,
+              validator: AppValidators.newPassword,
             ),
             const SizedBox(height: 16),
-            CustomTextField(
-              key: const ValueKey('shopAddress'),
-              label: 'Shop address',
-              controller: addressController,
-              icon: Icons.location_on_outlined,
-              hintText: 'Enter your shop address',
-              keyboardType: TextInputType.streetAddress,
-              textCapitalization: TextCapitalization.words,
-              validator: AppValidators.shopAddress,
+            ConfirmPasswordField(
+              controller: confirmPasswordController,
+              passwordController: passwordController,
+              enabled: !loading && !needsSignOut,
+              onSubmitted: (_) { if (!loading) createAccount(); },
             ),
-          ] else
-            AddressField(
-              key: const ValueKey('customerAddress'),
-              controller: addressController,
+            const SizedBox(height: 24),
+            PrimaryButton(
+              label: buttonLabel,
+              icon: Icons.login,
+              onPressed: loading ? null : createAccount,
             ),
-          const SizedBox(height: 16),
-          PasswordField(
-            controller: passwordController,
-            validator: AppValidators.newPassword,
-          ),
-          const SizedBox(height: 16),
-          ConfirmPasswordField(
-            controller: confirmPasswordController,
-            passwordController: passwordController,
-            enabled: !loading && !needsSignOut,
-            onSubmitted: (_) { if (!loading) createAccount(); },
-          ),
-          const SizedBox(height: 24),
-          PrimaryButton(
-            label: buttonLabel,
-            icon: Icons.login,
-            onPressed: loading ? null : createAccount,
-          ),
-          const SizedBox(height: 12),
-          Center(child: TextButton(
-            onPressed: loading || needsSignOut ? null : goToLogin,
-            child: const Text('Already have an account? Log in',
-                style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
-          )),
-        ],
+            const SizedBox(height: 12),
+            Center(child: TextButton(
+              onPressed: loading || needsSignOut ? null : goToLogin,
+              child: const Text('Already have an account? Log in',
+                  style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
+            )),
+          ],
+        ),
       ),
     );
   }
