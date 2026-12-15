@@ -71,7 +71,7 @@ async function main() {
       barberId:'b1',barberName:shop.barberName,shopName:shop.shopName,serviceIds:['haircut','hair_wash'],
       service:'Haircut, Hair wash',price:700,durationMinutes:45,date,day:Timestamp.fromMillis(dayMs),
       startMinute:start,startTime:dayMs-20700000+start*60000,endTime:dayMs-20700000+(start+45)*60000,
-      reservedUntil:dayMs-20700000+(start+60)*60000,blocks:[start/30,start/30+1],status:'pending',notes:'',createdAt:serverTimestamp(),...extra});
+      reservedUntil:dayMs-20700000+(start+60)*60000,blocks:[start/30,start/30+1],status:'confirmed',notes:'',createdAt:serverTimestamp(),...extra});
     const reserve = (db,uid,start,id,extra={}) => runTransaction(db,async tx=>{
       let snapshot;
       try {
