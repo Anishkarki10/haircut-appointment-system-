@@ -156,7 +156,8 @@ class CustomerAvailabilityRepo {
           'endTime': slot.endTime.millisecondsSinceEpoch,
           'reservedUntil': slot.reservedUntil.millisecondsSinceEpoch,
           'blocks': slot.blocks,
-          'status': 'confirmed',
+          // US69: the salon confirms or declines the request.
+          'status': 'pending',
           'notes': notes.trim(),
           'createdAt': FieldValue.serverTimestamp(),
           'chair': free.chair,
@@ -168,7 +169,7 @@ class CustomerAvailabilityRepo {
       try {
         final saved = (await booking.get(const GetOptions(source: Source.server))).data();
         if (saved != null && saved['customerId'] == user.uid &&
-            saved['barberId'] == barberId && saved['status'] == 'confirmed' &&
+            saved['barberId'] == barberId && saved['status'] == 'pending' &&
             saved['startTime'] == slot.startTime.millisecondsSinceEpoch &&
             saved['price'] == draft.price && saved['durationMinutes'] == draft.minutes &&
             saved['notes'] == notes.trim()) {
