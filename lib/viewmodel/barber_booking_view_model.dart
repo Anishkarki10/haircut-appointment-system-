@@ -27,34 +27,60 @@ class BarberBookingViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _savingStatus = false;
+  bool get savingStatus => _savingStatus;
+  String? _statusError;
+  String? get statusError => _statusError;
+  int _session = 0;
+
   // Load the salon's bookings for one day ('yyyy-MM-dd').
   Future<void> getBookingsByDate(String barberId, String date) async {
+    if (_savingStatus || _loading) return;
+    final session = _session;
     setLoading(true);
     setError(null);
     try {
       final res = await _bookingRepo.getBookingsByDate(barberId, date);
-      _bookings = res;
-    } on Exception catch (e) {
-      setError(e.toString());
+      if (session == _session) _bookings = res;
+    } catch (e) {
+      if (session == _session) setError(e.toString());
     } finally {
-      setLoading(false);
+      if (session == _session) setLoading(false);
     }
   }
 
-  // Change a booking's status on this phone only. The booking rules do not
-  // let the salon save a status to Firebase yet.
-  void changeStatus(String id, String status) {
-    for (int i = 0; i < _bookings.length; i++) {
-      if (_bookings[i].id == id) {
-        _bookings[i].status = status;
+  // Update local state only after Firebase accepts the transaction.
+  Future<bool> changeStatus(String id, String status) async {
+    if (_savingStatus || _loading) return false;
+    final booking = _bookings.where((b) => b.id == id).firstOrNull;
+    if (booking == null) return false;
+    final session = _session;
+    _savingStatus = true;
+    _statusError = null;
+    notifyListeners();
+    try {
+      await _bookingRepo.updateStatus(booking, status);
+      if (session != _session) return false;
+      booking.status = status;
+      return true;
+    } catch (e) {
+      if (session == _session) _statusError = e.toString();
+      return false;
+    } finally {
+      if (session == _session) {
+        _savingStatus = false;
+        notifyListeners();
       }
     }
-    notifyListeners();
   }
 
   // Forget the bookings on logout.
   void clear() {
+    _session++;
     _bookings = [];
+    _loading = false;
+    _savingStatus = false;
+    _statusError = null;
     _error = null;
     notifyListeners();
   }
