@@ -111,71 +111,295 @@ class _CustomerBookingConfirmationScreenState
   Widget panel(Widget child) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: AppColors.surface,
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.surface, AppColors.selected],
+      ),
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: AppColors.border),
+      boxShadow: const [
+        BoxShadow(color: Color(0x0C235F46), blurRadius: 12, offset: Offset(0, 4)),
+      ],
     ),
     child: child,
   );
 
-  Widget detail(IconData icon, String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 7),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, size: 20, color: AppColors.primary),
-      const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
-        const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
-      ])),
-    ]),
+  Widget iconTile(IconData icon) => Container(
+    width: 38,
+    height: 38,
+    decoration: BoxDecoration(
+      color: AppColors.avatar,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Icon(icon, size: 19, color: AppColors.primary),
   );
 
-  Widget appointmentDetails() => panel(Column(children: [
-    detail(Icons.storefront_outlined, 'Barbershop', slot.barber.name),
-    detail(Icons.person_outline, 'Barber', slot.barber.barberName.isEmpty
-        ? slot.barber.name : slot.barber.barberName),
-    detail(Icons.location_on_outlined, 'Address', slot.barber.address),
-    const Divider(color: AppColors.border),
-    detail(Icons.calendar_today_outlined, 'Date', BarberScheduleModel.dateKey(slot.date)),
-    detail(Icons.schedule, 'Time (Nepal)',
-        '${timeLabel(slot.startMinute)} – ${timeLabel(slot.endMinute)}'),
-  ]));
+  Widget sectionHeading(String title) => Text(
+    title,
+    style: const TextStyle(
+      fontSize: 17,
+      fontWeight: FontWeight.w700,
+      color: AppColors.text,
+    ),
+  );
 
-  Widget serviceDetails() => panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const Text('Selected services', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-    const SizedBox(height: 6),
-    for (final service in draft.services)
-      ListTile(contentPadding: EdgeInsets.zero, dense: true,
-          title: Text(service.name), subtitle: Text('${service.minutes} min'),
-          trailing: Text(formatRupees(service.price), style: const TextStyle(fontWeight: FontWeight.w600))),
-    const Divider(color: AppColors.border),
-    Text('Service duration: ${draft.minutes} min'),
-    const SizedBox(height: 5),
-    Text('Reserved time: ${reservedMinutesFor(draft.minutes)} min',
-        style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
-    const SizedBox(height: 12),
-    Row(children: [
-      const Expanded(child: Text('Total price', style: TextStyle(fontWeight: FontWeight.w600))),
-      Text(formatRupees(draft.price), style: const TextStyle(fontSize: 22,
-          color: AppColors.primary, fontWeight: FontWeight.w700)),
-    ]),
-  ]));
+  Widget detail(IconData icon, String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        iconTile(icon),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+              const SizedBox(height: 4),
+              Text(value, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 
-  Widget successHeader() => Column(children: [
-    const SizedBox(height: 10),
-    Container(width: 66, height: 66,
-        decoration: const BoxDecoration(color: AppColors.selected, shape: BoxShape.circle),
-        child: const Icon(Icons.check_circle_outline, color: AppColors.primary, size: 42)),
-    const SizedBox(height: 12),
-    Text(widget.editing == null ? 'Booking confirmed' : 'Appointment updated', style: const TextStyle(fontSize: 25,
-        fontWeight: FontWeight.w700, color: AppColors.text)),
-    const SizedBox(height: 7),
-    Text(widget.editing == null ? 'Your appointment has been reserved.' : 'Your appointment has been updated. Edit any old calendar event manually.', textAlign: TextAlign.center,
-        style: TextStyle(color: AppColors.secondary)),
-    const SizedBox(height: 8),
-    SelectableText('Reference: $savedId', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
-  ]);
+  Widget appointmentDetails() => panel(Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      sectionHeading('Appointment details'),
+      const SizedBox(height: 8),
+      detail(Icons.storefront_outlined, 'Barbershop', slot.barber.name),
+      detail(Icons.person_outline, 'Barber', slot.barber.barberName.isEmpty
+          ? slot.barber.name : slot.barber.barberName),
+      detail(Icons.location_on_outlined, 'Address', slot.barber.address),
+      const Divider(color: AppColors.border),
+      detail(Icons.calendar_today_outlined, 'Date', BarberScheduleModel.dateKey(slot.date)),
+      detail(Icons.schedule, 'Time (Nepal)',
+          '${timeLabel(slot.startMinute)} – ${timeLabel(slot.endMinute)}'),
+    ],
+  ));
+
+  Widget serviceDetails() => panel(Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      sectionHeading('Selected services'),
+      const SizedBox(height: 8),
+      for (final service in draft.services)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              iconTile(Icons.content_cut),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(service.name, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      children: [
+                        Text('${service.minutes} min', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                        Text(formatRupees(service.price), style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      const Divider(color: AppColors.border),
+      const SizedBox(height: 5),
+      Text('Service duration: ${draft.minutes} min'),
+      const SizedBox(height: 5),
+      Text('Reserved time: ${reservedMinutesFor(draft.minutes)} min',
+          style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
+      const SizedBox(height: 14),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.avatar,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 6,
+          children: [
+            const Text('Total price', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
+            Text(formatRupees(draft.price), style: const TextStyle(fontSize: 22,
+                color: AppColors.primary, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
+    ],
+  ));
+
+  Widget successHeader() => panel(Column(
+    children: [
+      const SizedBox(height: 4),
+      Container(
+        width: 76,
+        height: 76,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF50906C), AppColors.primary],
+          ),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 3),
+          boxShadow: const [
+            BoxShadow(color: Color(0x20235F46), blurRadius: 16, offset: Offset(0, 5)),
+          ],
+        ),
+        child: const Icon(Icons.check_rounded, color: Colors.white, size: 40),
+      ),
+      const SizedBox(height: 14),
+      Text(
+        widget.editing == null ? 'Booking confirmed!' : 'Appointment updated',
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.text),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        widget.editing == null
+            ? 'Your appointment has been reserved.'
+            : 'Your appointment has been updated. Edit any old calendar event manually.',
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: AppColors.secondary),
+      ),
+      const SizedBox(height: 16),
+      const Divider(color: AppColors.border),
+      const SizedBox(height: 8),
+      const Text('Booking reference', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+      const SizedBox(height: 5),
+      SelectableText(savedId!, textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary)),
+    ],
+  ));
+
+  Widget notesPanel() => panel(Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      sectionHeading('Notes for your barber'),
+      const SizedBox(height: 4),
+      const Text('Optional · Share any preferences for your visit.',
+          style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+      const SizedBox(height: 12),
+      TextField(
+        controller: notesController,
+        enabled: !saving && submittedNotes == null,
+        maxLines: 3,
+        maxLength: 500,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          hintText: 'Any preferences for your visit?',
+          filled: true,
+          fillColor: AppColors.surface,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primary)),
+        ),
+      ),
+      if (submittedNotes != null) const Text('Notes are kept unchanged when retrying this booking.',
+          style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+    ],
+  ));
+
+  Widget errorPanel() => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColors.dangerLight,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.error_outline, color: AppColors.danger, size: 20),
+        const SizedBox(width: 10),
+        Expanded(child: Text(error!, style: const TextStyle(color: AppColors.danger))),
+      ],
+    ),
+  );
+
+  Widget reviewHeader() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(children: List.generate(3, (index) => Expanded(child: Container(
+        height: 4,
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(4)),
+      )))),
+      const SizedBox(height: 16),
+      const Text('STEP 3 OF 3', style: TextStyle(color: AppColors.primary,
+          fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 8),
+      Text(widget.editing == null ? 'Review appointment' : 'Review changes',
+          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.text)),
+      const SizedBox(height: 6),
+      const Text('Check your details before confirming.', style: TextStyle(color: AppColors.secondary)),
+    ],
+  );
+
+  Widget bookingActions(bool confirmed) => SafeArea(
+    top: false,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (saving || openingCalendar) ...[
+            const LinearProgressIndicator(color: AppColors.primary, backgroundColor: AppColors.avatar),
+            const SizedBox(height: 10),
+          ],
+          if (confirmed) ...[
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: openingCalendar ? null : openCalendar,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: const BorderSide(color: AppColors.disabled),
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.calendar_month_outlined, size: 19),
+                    const SizedBox(width: 8),
+                    Flexible(child: Text(openingCalendar ? 'Opening calendar...' : 'Add to phone calendar', textAlign: TextAlign.center)),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            PrimaryButton(label: 'Done', icon: Icons.check_rounded,
+                onPressed: openingCalendar ? null : () => Navigator.pop(context, true)),
+          ] else
+            PrimaryButton(
+              label: saving ? 'Confirming...' : submittedNotes != null ? 'Retry confirmation' : (widget.editing == null ? 'Confirm booking' : 'Save changes'),
+              icon: saving ? null : Icons.arrow_forward_rounded,
+              onPressed: saving || !draft.valid ? null : confirmBooking,
+            ),
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -183,20 +407,8 @@ class _CustomerBookingConfirmationScreenState
     final media = MediaQuery.of(context);
     final scrollActions = media.viewInsets.bottom > 0 ||
         media.size.height - media.padding.vertical < 520 ||
-        media.textScaler.scale(14) > 20;
-    final actions = SafeArea(top: false, child: Container(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-      decoration: const BoxDecoration(color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border))),
-      child: confirmed ? Column(mainAxisSize: MainAxisSize.min, children: [
-        OutlinedButton.icon(onPressed: openingCalendar ? null : openCalendar,
-            icon: const Icon(Icons.calendar_month_outlined),
-            label: Text(openingCalendar ? 'Opening calendar...' : 'Add to phone calendar')),
-        const SizedBox(height: 8),
-        PrimaryButton(label: 'Done', onPressed: openingCalendar ? null : () => Navigator.pop(context, true)),
-      ]) : PrimaryButton(label: saving ? 'Confirming...' : submittedNotes != null ? 'Retry confirmation' : (widget.editing == null ? 'Confirm booking' : 'Save changes'),
-          onPressed: saving || !draft.valid ? null : confirmBooking),
-    ));
+        media.size.width < 340 || media.textScaler.scale(14) > 20;
+    final actions = bookingActions(confirmed);
     return PopScope<bool>(
       canPop: !saving && !confirmed,
       onPopInvokedWithResult: (didPop, result) {
@@ -204,58 +416,53 @@ class _CustomerBookingConfirmationScreenState
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(backgroundColor: AppColors.background,
-            surfaceTintColor: Colors.transparent, centerTitle: true,
-            foregroundColor: AppColors.text, automaticallyImplyLeading: false,
-            leading: saving || openingCalendar ? null : IconButton(
-                tooltip: confirmed ? 'Done' : 'Back', icon: const Icon(Icons.arrow_back),
-                onPressed: () => Navigator.pop(context, confirmed ? true : null)),
-            title: const AppLogo(size: 34, showText: false)),
-        body: ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, padding: const EdgeInsets.fromLTRB(18, 12, 18, 24), children: [
-          if (confirmed) successHeader() else ...[
-            Row(children: List.generate(3, (index) => Expanded(child: Container(
-              height: 4, margin: const EdgeInsets.symmetric(horizontal: 2),
-              decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(4)),
-            )))),
-            const SizedBox(height: 16),
-            const Text('STEP 3 OF 3', style: TextStyle(color: AppColors.primary,
-                fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            const Text('Review appointment', style: TextStyle(fontSize: 26,
-                fontWeight: FontWeight.w700, color: AppColors.text)),
-            const SizedBox(height: 6),
-            const Text('Check your details before confirming.', style: TextStyle(color: AppColors.secondary)),
-          ],
-          const SizedBox(height: 18),
-          appointmentDetails(),
-          const SizedBox(height: 12),
-          serviceDetails(),
-          const SizedBox(height: 12),
-          if (!confirmed) panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Notes for your barber (optional)', style: TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 10),
-            TextField(controller: notesController, enabled: !saving && submittedNotes == null,
-                maxLines: 3, maxLength: 500, textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(hintText: 'Any preferences for your visit?',
-                    filled: true, fillColor: AppColors.selected,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none))),
-            if (submittedNotes != null) const Text('Notes are kept unchanged when retrying this booking.',
-                style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-          ])) else if (submittedNotes?.isNotEmpty == true) panel(Column(
-              crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Your notes', style: TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8), Text(submittedNotes!),
-          ])),
-          if (error != null) ...[
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          surfaceTintColor: Colors.transparent,
+          centerTitle: true,
+          foregroundColor: AppColors.text,
+          automaticallyImplyLeading: false,
+          leading: saving || openingCalendar ? null : IconButton(
+            tooltip: confirmed ? 'Done' : 'Back',
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.pop(context, confirmed ? true : null),
+          ),
+          title: const AppLogo(size: 34, showText: false),
+        ),
+        body: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+          children: [
+            if (confirmed) successHeader() else reviewHeader(),
+            const SizedBox(height: 18),
+            appointmentDetails(),
             const SizedBox(height: 12),
-            panel(Text(error!, style: const TextStyle(color: AppColors.danger))),
+            serviceDetails(),
+            const SizedBox(height: 12),
+            if (!confirmed) notesPanel()
+            else if (submittedNotes?.isNotEmpty == true) panel(Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                sectionHeading('Your notes'),
+                const SizedBox(height: 8),
+                Text(submittedNotes!),
+              ],
+            )),
+            if (error != null) ...[
+              const SizedBox(height: 12),
+              errorPanel(),
+            ],
+            const SizedBox(height: 12),
+            if (!confirmed) const Text(
+              'Confirm to reserve your appointment. Availability is checked again before saving.',
+              style: TextStyle(fontSize: 12, color: AppColors.secondary),
+            ),
+            if (scrollActions) ...[
+              const SizedBox(height: 12),
+              actions,
+            ],
           ],
-          const SizedBox(height: 12),
-          if (!confirmed) const Text('Confirm to reserve your appointment. Availability is checked again before saving.',
-              style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-          if (scrollActions) actions,
-        ]),
+        ),
         bottomNavigationBar: scrollActions ? null : actions,
       ),
     );
