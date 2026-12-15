@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../viewmodel/user_view_model.dart';
@@ -187,6 +188,48 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     await widget.onSave(model);
   }
 
+  bool get hasUnsavedChanges =>
+      firstNameController.text.trim() != widget.user.firstName.trim() ||
+          lastNameController.text.trim() != widget.user.lastName.trim() ||
+          emailController.text.trim() != widget.user.email.trim() ||
+          phoneController.text.trim() != AppValidators.nationalPhone(widget.user.contact) ||
+          addressController.text.trim() != widget.user.address.trim() ||
+          !listEquals(selectedPhoto, widget.user.profilePhoto);
+
+  bool _confirmingExit = false;
+
+  Future<void> confirmBack() async {
+    if (isBusy || _confirmingExit) return;
+    if (!hasUnsavedChanges) {
+      widget.onBack();
+      return;
+    }
+    _confirmingExit = true;
+    FocusScope.of(context).unfocus();
+    try {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Discard changes?'),
+          content: const Text('Your unsaved profile changes will be lost.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Keep editing'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Discard', style: TextStyle(color: AppColors.danger)),
+            ),
+          ],
+        ),
+      );
+      if (mounted && discard == true && !isBusy) widget.onBack();
+    } finally {
+      _confirmingExit = false;
+    }
+  }
+
   // Page Header
   Widget pageHeader() {
     return Row(
@@ -202,7 +245,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
           child: IconButton(
-            onPressed: isBusy ? null : widget.onBack,
+            onPressed: isBusy ? null : confirmBack,
             tooltip: 'Back',
             padding: EdgeInsets.zero,
             icon: const Icon(
