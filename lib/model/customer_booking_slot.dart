@@ -22,14 +22,27 @@ int reservedMinutesFor(int minutes) =>
     ((minutes + bookingBlockMinutes - 1) ~/ bookingBlockMinutes) *
         bookingBlockMinutes;
 
+// Salon capacity: each barber working that day is one "chair", stored as its
+// own day document. Chair 0 keeps the original id ('2026-12-18') so older
+// bookings still work; chair 1 is '2026-12-18_1', and so on.
+String chairDayId(String dateKey, int chair) {
+  if (chair == 0) return dateKey;
+  return '${dateKey}_$chair';
+}
+
 class CustomerBookingSlot {
   const CustomerBookingSlot({required this.barber, required this.date,
-    required this.startMinute, required this.serviceMinutes});
+    required this.startMinute, required this.serviceMinutes,
+    this.chair = 0, this.freeChairs = 1});
 
   final ShopModel barber;
   final DateTime date;
   final int startMinute;
   final int serviceMinutes;
+  // The first free chair, which a booking for this slot will use.
+  final int chair;
+  // How many chairs are free at this time ("2 left").
+  final int freeChairs;
 
   int get endMinute => startMinute + serviceMinutes;
   int get reservedEndMinute => startMinute + reservedMinutesFor(serviceMinutes);
@@ -91,4 +104,35 @@ List<CustomerBookingSlot> availableBookingSlots({
     slots.add(slot);
   }
   return slots;
+}
+// Combine each chair's free times into one list. [occupiedByChair] has one
+// set of taken blocks per chair (index = chair number). A time is offered
+// while at least one chair is free, and books the lowest free chair.
+List<CustomerBookingSlot> availableChairSlots({
+  required ShopModel barber,
+  required BarberScheduleModel schedule,
+  required DateTime date,
+  required int serviceMinutes,
+  required List<Set<int>> occupiedByChair,
+  DateTime? now,
+}) {
+  final firstChair = <int, int>{};
+  final freeCount = <int, int>{};
+  final sample = <int, CustomerBookingSlot>{};
+  for (int chair = 0; chair < occupiedByChair.length; chair++) {
+    final slots = availableBookingSlots(barber: barber, schedule: schedule, date: date,
+        serviceMinutes: serviceMinutes, occupied: occupiedByChair[chair], now: now);
+    for (final slot in slots) {
+      firstChair.putIfAbsent(slot.startMinute, () => chair);
+      freeCount[slot.startMinute] = (freeCount[slot.startMinute] ?? 0) + 1;
+      sample.putIfAbsent(slot.startMinute, () => slot);
+    }
+  }
+  final result = <CustomerBookingSlot>[];
+  for (final start in sample.keys.toList()..sort()) {
+    result.add(CustomerBookingSlot(barber: barber, date: sample[start]!.date,
+        startMinute: start, serviceMinutes: serviceMinutes,
+        chair: firstChair[start]!, freeChairs: freeCount[start]!));
+  }
+  return result;
 }
