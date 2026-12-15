@@ -51,6 +51,9 @@ class _CustomerDiscoverScreenState
   final searchController = TextEditingController();
 
   int selectedIndex = 0;
+  // Open each tab only on its first visit, then keep its state alive.
+  final Set<int> visitedTabs = {0};
+  int mapSearchVersion = 0;
   MapSearchResult? initialMapSearch;
 
   bool isEditingProfile = false;
@@ -161,6 +164,11 @@ class _CustomerDiscoverScreenState
     if (userId == favouriteAccountId) return;
 
     favouriteAccountId = userId;
+    selectedIndex = 0;
+    visitedTabs.clear();
+    visitedTabs.add(0);
+    initialMapSearch = null;
+    mapSearchVersion = 0;
     favouriteIds.clear();
     favouritesReady = false;
     showFavourites = false;
@@ -290,6 +298,10 @@ class _CustomerDiscoverScreenState
       setState(() {
         searchController.clear();
         initialMapSearch = result;
+        // The map reads initialSearch when it is created. Reset it only
+        // for an explicit new place search, not for ordinary tab switches.
+        mapSearchVersion++;
+        visitedTabs.add(1);
         selectedIndex = 1;
         showFavourites = false;
       });
@@ -688,10 +700,37 @@ class _CustomerDiscoverScreenState
     FocusScope.of(context).unfocus();
 
     setState(() {
+      visitedTabs.add(index);
       selectedIndex = index;
       if (index != 1) initialMapSearch = null;
       showFavourites = false;
     });
+  }
+
+  // Keep each tab's original header and safe area, even when it is hidden.
+  Widget tabPage(Widget page, {required int index, required bool active,
+    bool isMap = false,
+    bool editing = false}) {
+    return TickerMode(
+      key: ValueKey(index),
+      enabled: active,
+      child: ExcludeFocus(
+        excluding: !active,
+        // Hidden scroll views must not share the route's primary controller.
+        child: PrimaryScrollController.none(
+          child: SafeArea(
+            top: !isMap,
+            bottom: editing,
+            child: Column(
+              children: [
+                if (!isMap) const CustomAppBar(),
+                Expanded(child: page),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   // Main UI
@@ -731,29 +770,17 @@ class _CustomerDiscoverScreenState
       );
     }
 
-    // Only the map needs to extend behind the top system bar.
-    final isMapPage = selectedIndex == 1 && !isEditingProfile;
     final isFavouritesPage = selectedIndex == 0 && showFavourites;
+    // Favourites and Edit Profile are temporary pages, separate from the
+    // four main tabs, so opening them does not discard the main pages.
+    final activePage = isEditingProfile ? 5 : (isFavouritesPage ? 4 : selectedIndex);
 
-    final pages = [
+    final pages = <Widget>[
       // Discover
-      Builder(
-        builder: (context) => isFavouritesPage
-            ? CustomerFavouritesScreen(
-          shops: favouriteShops,
-          savedCount: favouriteIds.length,
-          loading: favouritesLoading || shopDataLoading,
-          error: shopDataError,
-          onBack: closeFavourites,
-          onRefresh: refreshFavouriteShops,
-          onShopTap: openShopDetails,
-          onFavouriteTap: toggleFavourite,
-          distanceLabel: (shop) => shopDistanceLabel(currentLocation, shop),
-        )
-            : discoverPage(context),
-      ),
+      Builder(builder: discoverPage),
       // Map uses the same shop data as Discover.
       CustomerMapScreen(
+        key: ValueKey(mapSearchVersion),
         // Keep all published locations on the map for panning and searching.
         shops: filters.apply(publishedShops, ''),
         allShops: publishedShops,
@@ -787,6 +814,30 @@ class _CustomerDiscoverScreenState
         onBookingChangesChanged: updateBookingChanges,
         onSwitchWorkspace: openWorkspaceSwitcher,
       ),
+      // Mount temporary pages only while they are open.
+      if (isFavouritesPage)
+        CustomerFavouritesScreen(
+          shops: favouriteShops,
+          savedCount: favouriteIds.length,
+          loading: favouritesLoading || shopDataLoading,
+          error: shopDataError,
+          onBack: closeFavourites,
+          onRefresh: refreshFavouriteShops,
+          onShopTap: openShopDetails,
+          onFavouriteTap: toggleFavourite,
+          distanceLabel: (shop) => shopDistanceLabel(currentLocation, shop),
+        )
+      else
+        const SizedBox.shrink(),
+      if (isEditingProfile)
+        EditProfileScreen(
+          user: user,
+          onBack: closeEditProfile,
+          saving: isSavingProfile,
+          onSave: saveProfile,
+        )
+      else
+        const SizedBox.shrink(),
     ];
 
     return PopScope(
@@ -814,26 +865,24 @@ class _CustomerDiscoverScreenState
           currentIndex: selectedIndex,
           onTap: changeTab,
         ),
-        body: SafeArea(
-          // Let the map fill the top area. Other tabs keep their header.
-          top: !isMapPage,
-          // Floating navbar handles the bottom safe area
-          bottom: isEditingProfile,
-          child: Column(
+        body: KeyedSubtree(
+          // Never reuse a customer's tab state for a different account.
+          key: ValueKey(user.id),
+          child: IndexedStack(
+            index: activePage,
+            sizing: StackFit.expand,
             children: [
-              // Keep the logo on every tab except the map.
-              if (!isMapPage) const CustomAppBar(),
-              // Current page
-              Expanded(
-                child: isEditingProfile
-                    ? EditProfileScreen(
-                  user: user,
-                  onBack: closeEditProfile,
-                  saving: isSavingProfile,
-                  onSave: saveProfile,
-                )
-                    : pages[selectedIndex],
-              ),
+              for (var index = 0; index < pages.length; index++)
+                if (index < 4 ? visitedTabs.contains(index) : index == activePage)
+                  tabPage(
+                    pages[index],
+                    index: index,
+                    active: index == activePage,
+                    isMap: index == 1,
+                    editing: index == 5,
+                  )
+                else
+                  SizedBox.shrink(key: ValueKey(index)),
             ],
           ),
         ),
