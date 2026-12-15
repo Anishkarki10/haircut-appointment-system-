@@ -1,12 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
+import '../model/barber_booking_model.dart';
 import '../model/barber_schedule_model.dart';
-import '../repo/barber_bookings_repo.dart';
 import '../utils/barber_date_format.dart';
+import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
 import '../viewmodel/user_view_model.dart';
 import '../widgets/app_message.dart';
@@ -20,71 +19,45 @@ import 'barber_view_appointment.dart';
 
 
 class BarberBookingStatusScreen extends StatefulWidget {
-  const BarberBookingStatusScreen({super.key, this.bookingsRepo});
-
-  /// Where today's bookings come from; Firestore when not given (tests pass a fake).
-  final BarberBookingsRepo? bookingsRepo;
+  const BarberBookingStatusScreen({super.key});
 
   @override
   State<BarberBookingStatusScreen> createState() => _BarberBookingStatusScreenState();
 }
 
-enum BookingStatus { pending, confirmed, completed, noShow, cancelled }
-
-extension on BookingStatus {
-  String get label => switch (this) {
-    BookingStatus.pending => 'Pending',
-    BookingStatus.confirmed => 'Confirmed',
-    BookingStatus.completed => 'Completed',
-    BookingStatus.noShow => 'No-show',
-    BookingStatus.cancelled => 'Cancelled',
-  };
-  BarberTone get tone => switch (this) {
-    BookingStatus.pending => BarberTone.amber,
-    BookingStatus.confirmed => BarberTone.green,
-    BookingStatus.completed => BarberTone.green,
-    BookingStatus.noShow => BarberTone.grey,
-    BookingStatus.cancelled => BarberTone.red,
-  };
+// Text shown for each booking status saved in Firestore.
+String statusLabel(String status) {
+  if (status == 'pending') return 'Pending';
+  if (status == 'completed') return 'Completed';
+  if (status == 'noShow') return 'No-show';
+  if (status == 'cancelled') return 'Cancelled';
+  return 'Confirmed';
 }
 
-class _Booking {
-  _Booking(this.id, this.startMinute, this.durationMinutes, this.name, this.service, this.price, this.status);
-  final String id;
-  final int startMinute;
-  final int durationMinutes;
-  final String name;
-  final String service;
-  final int price;
-  BookingStatus status;
-
-  String get time =>
-      '${(startMinute ~/ 60).toString().padLeft(2, '0')}:${(startMinute % 60).toString().padLeft(2, '0')}';
-
-  /// A 45-minute booking from 13:00 also holds the 13:30 chair.
-  bool covers(int slotStart) =>
-      startMinute < slotStart + 30 && startMinute + ((durationMinutes + 29) ~/ 30) * 30 > slotStart;
+// Badge colour for each booking status.
+BarberTone statusTone(String status) {
+  if (status == 'pending') return BarberTone.amber;
+  if (status == 'noShow') return BarberTone.grey;
+  if (status == 'cancelled') return BarberTone.red;
+  return BarberTone.green;
 }
 
-BookingStatus _statusFrom(String s) => switch (s) {
-      'pending' => BookingStatus.pending,
-      'completed' => BookingStatus.completed,
-      'noShow' => BookingStatus.noShow,
-      'cancelled' => BookingStatus.cancelled,
-      _ => BookingStatus.confirmed,
-    };
+// "13:00" for a booking starting at 780 minutes.
+String bookingTime(BarberBookingModel b) {
+  final hour = (b.startMinute ~/ 60).toString().padLeft(2, '0');
+  final minute = (b.startMinute % 60).toString().padLeft(2, '0');
+  return '$hour:$minute';
+}
+
+// True when the booking needs a barber in this 30-minute slot.
+// A 45-minute booking from 13:00 also holds a barber at 13:30.
+bool coversSlot(BarberBookingModel b, int slotStart) {
+  final blocks = (b.durationMinutes + 29) ~/ 30;
+  final end = b.startMinute + blocks * 30;
+  return b.startMinute < slotStart + 30 && end > slotStart;
+}
 
 class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
-  // Today's bookings, read live from Firestore `bookings`.
-  List<_Booking> bookings = [];
-  bool bookingsLoading = true;
-  String? bookingsError;
-  StreamSubscription<List<BarberDayBooking>>? _sub;
-
-  // Status changes made here. Saving a status is not allowed by the booking
-  // rules yet, so they last until the app restarts.
-  final Map<String, BookingStatus> _localStatus = {};
-
   @override
   void initState() {
     super.initState();
@@ -94,72 +67,33 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
       final vm = context.read<ScheduleViewModel>();
       final id = context.read<UserViewModel>().users?.id;
       if (!vm.loaded && !vm.loading && id != null) vm.loadSchedule(id);
-      _watchBookings();
+      _loadBookings();
     });
   }
 
-  @override
-  void dispose() {
-    _sub?.cancel();
-    super.dispose();
-  }
-
-  void _watchBookings() {
+  // Load today's bookings (Nepal date) from Firestore.
+  Future<void> _loadBookings() async {
     final id = context.read<UserViewModel>().users?.id;
-    if (id == null) {
-      setState(() => bookingsLoading = false);
-      return;
-    }
+    if (id == null) return;
     final now = _nowNpt;
-    final dateKey = BarberScheduleModel.dateKey(DateTime(now.year, now.month, now.day));
-    final repo = widget.bookingsRepo ?? BarberBookingsRepoImpl();
-    _sub?.cancel();
-    setState(() {
-      bookingsLoading = true;
-      bookingsError = null;
-    });
-    _sub = repo.watchDay(id, dateKey).listen(
-      (list) {
-        if (!mounted) return;
-        setState(() {
-          bookingsLoading = false;
-          bookings = [
-            for (final b in list)
-              _Booking(b.id, b.startMinute, b.durationMinutes, b.customerName, b.service, b.price,
-                  _localStatus[b.id] ?? _statusFrom(b.status)),
-          ];
-        });
-      },
-      onError: (Object e) {
-        if (!mounted) return;
-        setState(() {
-          bookingsLoading = false;
-          bookingsError = e.toString();
-        });
-      },
-    );
+    final date = BarberScheduleModel.dateKey(DateTime(now.year, now.month, now.day));
+    await context.read<BarberBookingViewModel>().getBookingsByDate(id, date);
   }
 
-  List<_Booking> get _requests => bookings.where((b) => b.status == BookingStatus.pending).toList();
+  void _setStatus(BarberBookingModel b, String status) {
+    final wasPending = b.status == 'pending';
+    context.read<BarberBookingViewModel>().changeStatus(b.id, status);
 
-  void _setStatus(_Booking b, BookingStatus status) {
-    final wasPending = b.status == BookingStatus.pending;
-    setState(() {
-      b.status = status;
-      _localStatus[b.id] = status;
-    });
-    final verb = switch (status) {
-      BookingStatus.confirmed => 'confirmed',
-      BookingStatus.completed => 'marked completed',
-      BookingStatus.noShow => 'marked as no-show',
-      BookingStatus.cancelled => wasPending ? 'declined' : 'cancelled',
-      BookingStatus.pending => 'set to pending',
-    };
-    showBarberToast(context, '${b.name} $verb');
+    String verb = 'updated';
+    if (status == 'confirmed') verb = 'confirmed';
+    if (status == 'completed') verb = 'marked completed';
+    if (status == 'noShow') verb = 'marked as no-show';
+    if (status == 'cancelled') verb = wasPending ? 'declined' : 'cancelled';
+    showBarberToast(context, '${b.customerName} $verb');
   }
 
-  Future<void> _openStatusSheet(_Booking b) async {
-    final picked = await showModalBottomSheet<BookingStatus>(
+  Future<void> _openStatusSheet(BarberBookingModel b) async {
+    final picked = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => _StatusSheet(booking: b),
@@ -169,19 +103,21 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
   }
 
   /// US71 – open the appointment details; it can return a new status.
-  Future<void> _openAppointment(_Booking b) async {
+  Future<void> _openAppointment(BarberBookingModel b) async {
     final result = await Navigator.of(context).push<String>(MaterialPageRoute(
       builder: (_) => BarberViewAppointmentScreen(
-        customerName: b.name,
-        time: b.time,
+        customerName: b.customerName,
+        time: bookingTime(b),
         service: b.service,
         price: b.price,
-        status: b.status.label,
+        status: statusLabel(b.status),
       ),
     ));
     if (!mounted || result == null) return;
-    final picked = BookingStatus.values.firstWhere((s) => s.label == result, orElse: () => b.status);
-    if (picked != b.status) _setStatus(b, picked);
+    // The details screen returns a label such as "Completed".
+    for (final status in ['pending', 'confirmed', 'completed', 'noShow', 'cancelled']) {
+      if (statusLabel(status) == result && status != b.status) _setStatus(b, status);
+    }
   }
 
   // Used until the saved schedule has loaded.
@@ -200,12 +136,17 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final booked = bookings.where((b) => b.status == BookingStatus.confirmed || b.status == BookingStatus.completed).toList()
-      ..sort((a, b) => a.startMinute.compareTo(b.startMinute));
-    final value = booked.fold<int>(0, (sum, b) => sum + b.price);
-    final first = booked.isEmpty ? '–' : booked.first.time;
+    final bookingVm = context.watch<BarberBookingViewModel>();
+    // Confirmed and completed bookings fill the slots; pending ones wait above.
+    final booked = bookingVm.bookings.where((b) => b.status == 'confirmed' || b.status == 'completed').toList();
+    final requests = bookingVm.bookings.where((b) => b.status == 'pending').toList();
+    int value = 0;
+    for (final b in booked) {
+      value = value + b.price;
+    }
+    final first = booked.isEmpty ? '–' : bookingTime(booked.first);
     // The next booking still to do gets "Complete"; the rest get "View".
-    final current = booked.where((b) => b.status == BookingStatus.confirmed).firstOrNull;
+    final current = booked.where((b) => b.status == 'confirmed').firstOrNull;
 
     final now = _nowNpt;
     final nowMinutes = now.hour * 60 + now.minute;
@@ -280,9 +221,9 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
             ),
 
             // Needs your reply (only when there are pending requests)
-            if (_requests.isNotEmpty) ...[
-              BarberSectionRow('Needs your reply', trailing: BarberBadge('${_requests.length}', tone: BarberTone.amber)),
-              for (final b in _requests)
+            if (requests.isNotEmpty) ...[
+              BarberSectionRow('Needs your reply', trailing: BarberBadge('${requests.length}', tone: BarberTone.amber)),
+              for (final b in requests)
                 Container(
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(12),
@@ -293,13 +234,13 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   ),
                   child: Row(
                     children: [
-                      Text(b.time, style: barberText(14, weight: FontWeight.w800)),
+                      Text(bookingTime(b), style: barberText(14, weight: FontWeight.w800)),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(b.name, style: barberText(14, weight: FontWeight.w800)),
+                            Text(b.customerName, style: barberText(14, weight: FontWeight.w800)),
                             const SizedBox(height: 2),
                             Text('${b.service} · Rs. ${b.price}', style: barberText(12, color: BarberColors.muted)),
                           ],
@@ -308,16 +249,16 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                       BarberIconButton(
                         icon: Icons.close,
                         size: 38,
-                        tooltip: 'Decline ${b.name}',
-                        onPressed: () => _setStatus(b, BookingStatus.cancelled),
+                        tooltip: 'Decline ${b.customerName}',
+                        onPressed: () => _setStatus(b, 'cancelled'),
                       ),
                       const SizedBox(width: 6),
                       BarberIconButton(
                         icon: Icons.check,
                         size: 38,
                         filled: true,
-                        tooltip: 'Confirm ${b.name}',
-                        onPressed: () => _setStatus(b, BookingStatus.confirmed),
+                        tooltip: 'Confirm ${b.customerName}',
+                        onPressed: () => _setStatus(b, 'confirmed'),
                       ),
                     ],
                   ),
@@ -333,12 +274,12 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
 
             // Today: every 30-minute slot of the working day, with capacity.
             BarberSectionRow('Today', trailing: Text('First: $first · NPT', style: barberText(12, color: BarberColors.muted))),
-            if (bookingsLoading)
+            if (bookingVm.loading)
               const Padding(
                 padding: EdgeInsets.only(bottom: 10),
                 child: LinearProgressIndicator(minHeight: 2, color: BarberColors.green, backgroundColor: BarberColors.soft),
               ),
-            if (bookingsError != null)
+            if (bookingVm.error != null)
               Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.fromLTRB(13, 4, 4, 4),
@@ -346,11 +287,11 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text("Couldn't load today's bookings. ${AppMessage.friendlyError(bookingsError)}",
+                      child: Text("Couldn't load today's bookings. ${AppMessage.friendlyError(bookingVm.error)}",
                           style: barberText(12.5, color: BarberColors.red, height: 1.3)),
                     ),
                     TextButton(
-                      onPressed: _watchBookings,
+                      onPressed: _loadBookings,
                       child: Text('Try again', style: barberText(12.5, weight: FontWeight.w800, color: BarberColors.green)),
                     ),
                   ],
@@ -367,7 +308,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   onBreak: breaks.any((b) => b.start < start + _slotMinutes && b.end > start),
                   // Count every booking holding a chair in this slot, but list
                   // each customer only in the slot where they start.
-                  booked: booked.where((b) => b.covers(start)).length,
+                  booked: booked.where((b) => coversSlot(b, start)).length,
                   slotBookings: booked.where((b) => b.startMinute >= start && b.startMinute < start + _slotMinutes).toList(),
                   current: current,
                 ),
@@ -420,8 +361,8 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
     required int capacity,
     required bool onBreak,
     required int booked,
-    required List<_Booking> slotBookings,
-    _Booking? current,
+    required List<BarberBookingModel> slotBookings,
+    BarberBookingModel? current,
   }) {
     final end = start + _slotMinutes;
     final isPast = end <= nowMinutes;
@@ -489,7 +430,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
   }
 
   // A customer booked in a slot, with Complete (next to do) or View.
-  Widget _bookingLine(_Booking b, _Booking? current) {
+  Widget _bookingLine(BarberBookingModel b, BarberBookingModel? current) {
     final isCurrent = identical(b, current);
     return InkWell(
       onTap: () => _openAppointment(b),
@@ -501,19 +442,19 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(b.name, style: barberText(14, weight: FontWeight.w800)),
+                  Text(b.customerName, style: barberText(14, weight: FontWeight.w800)),
                   Text(b.service, style: barberText(12, color: BarberColors.muted)),
                 ],
               ),
             ),
-            if (b.status != BookingStatus.confirmed) ...[
-              BarberBadge(b.status.label, tone: b.status.tone),
+            if (b.status != 'confirmed') ...[
+              BarberBadge(statusLabel(b.status), tone: statusTone(b.status)),
               const SizedBox(width: 4),
             ],
             // Long-press keeps the full status options.
             TextButton(
               onLongPress: () => _openStatusSheet(b),
-              onPressed: isCurrent ? () => _setStatus(b, BookingStatus.completed) : () => _openAppointment(b),
+              onPressed: isCurrent ? () => _setStatus(b, 'completed') : () => _openAppointment(b),
               child: Text(
                 isCurrent ? 'Complete' : 'View',
                 style: barberText(13, weight: FontWeight.w800, color: BarberColors.green),
@@ -539,11 +480,11 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
 /// Modal (Figma `modal` style) to pick a new booking status.
 class _StatusSheet extends StatelessWidget {
   const _StatusSheet({required this.booking});
-  final _Booking booking;
+  final BarberBookingModel booking;
 
   @override
   Widget build(BuildContext context) {
-    Widget option(BookingStatus s, IconData icon, String text) {
+    Widget option(String s, IconData icon, String text) {
       final selected = booking.status == s;
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -560,7 +501,7 @@ class _StatusSheet extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               child: Row(
                 children: [
-                  Icon(icon, size: 20, color: s == BookingStatus.cancelled ? BarberColors.red : BarberColors.green),
+                  Icon(icon, size: 20, color: s == 'cancelled' ? BarberColors.red : BarberColors.green),
                   const SizedBox(width: 12),
                   Expanded(child: Text(text, style: barberText(14, weight: FontWeight.w800))),
                   if (selected) const Icon(Icons.check_circle, size: 18, color: BarberColors.green),
@@ -592,12 +533,12 @@ class _StatusSheet extends StatelessWidget {
           BarberHeading(
             center: true,
             title: 'Update booking',
-            copy: '${booking.time} · ${booking.name} · ${booking.service}',
+            copy: '${bookingTime(booking)} · ${booking.customerName} · ${booking.service}',
           ),
-          option(BookingStatus.confirmed, Icons.event_available_outlined, 'Confirmed'),
-          option(BookingStatus.completed, Icons.check_circle_outline, 'Mark as completed'),
-          option(BookingStatus.noShow, Icons.person_off_outlined, 'Mark as no-show'),
-          option(BookingStatus.cancelled, Icons.cancel_outlined, 'Cancel booking'),
+          option('confirmed', Icons.event_available_outlined, 'Confirmed'),
+          option('completed', Icons.check_circle_outline, 'Mark as completed'),
+          option('noShow', Icons.person_off_outlined, 'Mark as no-show'),
+          option('cancelled', Icons.cancel_outlined, 'Cancel booking'),
           BarberButton(label: 'Close', variant: BarberButtonVariant.quiet, onPressed: () => Navigator.pop(context)),
         ],
       ),
