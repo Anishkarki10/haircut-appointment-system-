@@ -197,9 +197,14 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                     ),
                   ),
                   const SizedBox(width: 7),
-                  Text(
-                    profile.acceptingClients ? 'Accepting new clients' : 'Not accepting new clients',
-                    style: barberText(12, weight: FontWeight.w700, color: Colors.white),
+                  // Flexible so large phone text sizes shorten it instead of overflowing.
+                  Flexible(
+                    child: Text(
+                      profile.acceptingClients ? 'Accepting new clients' : 'Not accepting new clients',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: barberText(12, weight: FontWeight.w700, color: Colors.white),
+                    ),
                   ),
                 ],
               ),
