@@ -101,7 +101,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       title: verificationSent ? 'Verification email sent' : 'Verification email not sent',
       message: verificationSent
           ? 'Check your inbox or spam folder to complete registration. Verify your email before logging in.'
-              '${wasBarber ? ' An admin will also review your shop before you can log in.' : ''}'
+          '${wasBarber ? ' An admin will also review your shop before you can log in.' : ''}'
           : 'Your details are saved, but email verification is pending. Go to Login, enter your credentials and use Resend verification.',
       type: verificationSent ? MessageType.success : MessageType.error,
     );
@@ -185,17 +185,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
         formKey: formKey,
         children: [
           // Shared name fields keep registration and edit profile consistent.
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: NameField(
-              label: 'First name', controller: firstNameController,
-              hintText: 'First name',
-            )),
-            const SizedBox(width: 10),
-            Expanded(child: NameField(
-              label: 'Last name', controller: lastNameController,
-              hintText: 'Last name',
-            )),
-          ]),
+          LayoutBuilder(builder: (context, constraints) {
+            final first = NameField(label: 'First name', controller: firstNameController,
+                hintText: 'First name');
+            final last = NameField(label: 'Last name', controller: lastNameController,
+                hintText: 'Last name');
+            if (constraints.maxWidth < 340 || MediaQuery.textScalerOf(context).scale(14) > 18) {
+              return Column(children: [first, const SizedBox(height: 12), last]);
+            }
+            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: first), const SizedBox(width: 10), Expanded(child: last),
+            ]);
+          }),
           const SizedBox(height: 16),
           NepalPhoneField(controller: phoneController,
               enabled: !loading && !needsSignOut),

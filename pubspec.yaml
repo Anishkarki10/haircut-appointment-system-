@@ -50,6 +50,7 @@ dependencies:
   timezone: ^0.11.2
   http:
   add_2_calendar:
+  shimmer:
 
 
 dev_dependencies:

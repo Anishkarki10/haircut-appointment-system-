@@ -125,12 +125,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     FocusScope.of(context).unfocus();
     final action = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -323,34 +325,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   // Name Fields
   Widget nameFields() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: NameField(
-            label: 'First name',
-            controller: firstNameController,
-            icon: LucideIcons.userRound,
-            hintText: 'First name',
-            onChanged: (_) {
-              setState(() {});
-            },
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: NameField(
-            label: 'Last name',
-            controller: lastNameController,
-            icon: LucideIcons.userRound,
-            hintText: 'Last name',
-            onChanged: (_) {
-              setState(() {});
-            },
-          ),
-        ),
-      ],
-    );
+    return LayoutBuilder(builder: (context, constraints) {
+      final first = NameField(label: 'First name', controller: firstNameController,
+          icon: LucideIcons.userRound, hintText: 'First name', onChanged: (_) => setState(() {}));
+      final last = NameField(label: 'Last name', controller: lastNameController,
+          icon: LucideIcons.userRound, hintText: 'Last name', onChanged: (_) => setState(() {}));
+      if (constraints.maxWidth < 340 || MediaQuery.textScalerOf(context).scale(14) > 18) {
+        return Column(children: [first, const SizedBox(height: 12), last]);
+      }
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: first), const SizedBox(width: 12), Expanded(child: last),
+      ]);
+    });
   }
 
   // Main UI

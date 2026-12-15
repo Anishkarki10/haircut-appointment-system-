@@ -35,6 +35,8 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final shortScreen = MediaQuery.sizeOf(context).height < 520 ||
+        MediaQuery.textScalerOf(context).scale(14) > 20;
     return Scaffold(
       backgroundColor: AppColors.background,
       // Use the same logo as the other customer screens, not a text title.
@@ -52,6 +54,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
         centerTitle: true,
       ),
       body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,11 +76,12 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
             const SizedBox(height: 8),
             Text(shop.reviewCount == 0 ? 'No reviews yet' : '${shop.reviewCount} reviews',
                 style: const TextStyle(color: AppColors.secondary, fontSize: 13)),
+            if (shortScreen) bookingBar(),
           ],
         ),
       ),
       // Only the booking action, not the four-tab customer navigation bar.
-      bottomNavigationBar: bookingBar(),
+      bottomNavigationBar: shortScreen ? null : bookingBar(),
     );
   }
 

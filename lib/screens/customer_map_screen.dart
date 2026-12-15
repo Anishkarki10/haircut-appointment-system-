@@ -730,9 +730,12 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       // On a short screen, put the controls above the map to leave room for pins.
       return Column(children: [
         if (compact)
-          Padding(
-            padding: EdgeInsets.only(top: topInset),
-            child: Column(children: [searchBar(), areaLabel()]),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.50),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(top: topInset),
+              child: Column(children: [searchBar(), areaLabel()]),
+            ),
           ),
         Expanded(child: map),
       ]);
@@ -769,67 +772,69 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   // Both views use the same search and area, not a separate shop list.
   Widget listView() {
     final shops = visibleShops;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Keep the list search bar below the system status bar too.
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            12, MediaQuery.paddingOf(context).top + 12, 12, 12,
-          ),
-          child: searchBar(),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${shops.length} ${shops.length == 1 ? 'shop' : 'shops'} in this area',
-                style: const TextStyle(
-                  color: AppColors.text,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                ),
+    return CustomScrollView(
+      key: const PageStorageKey('customer-map-shop-list'),
+      slivers: [
+        SliverToBoxAdapter(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Keep the list search bar below the system status bar too.
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                12, MediaQuery.paddingOf(context).top + 12, 12, 12,
               ),
-              const SizedBox(height: 4),
-              Text(
-                shops.isEmpty
-                    ? 'Try a different map area or search.'
-                    : 'Tap a pin to view that shop on the map.',
-                style: const TextStyle(color: AppColors.secondary, fontSize: 13),
-              ),
-              if (widget.isDemo)
-                const Text('Sample shops',
-                    style: TextStyle(color: AppColors.secondary, fontSize: 12)),
-            ],
-          ),
-        ),
-        // Keep the list scrollable on small screens and reuse the US13 card.
-        Expanded(
-          child: ListView.builder(
-            key: const PageStorageKey('customer-map-shop-list'),
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            itemCount: shops.isEmpty ? 1 : shops.length,
-            itemBuilder: (context, index) {
-              if (shops.isEmpty) {
-                return Column(
-                  children: [
-                    emptyMessage(),
-                    TextButton.icon(
-                      onPressed: toggleView,
-                      icon: const Icon(Icons.map_outlined),
-                      label: const Text('Return to map'),
+              child: searchBar(),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${shops.length} ${shops.length == 1 ? 'shop' : 'shops'} in this area',
+                    style: const TextStyle(
+                      color: AppColors.text,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
                     ),
-                  ],
-                );
-              }
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: preview(shops[index]),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    shops.isEmpty
+                        ? 'Try a different map area or search.'
+                        : 'Tap a pin to view that shop on the map.',
+                    style: const TextStyle(color: AppColors.secondary, fontSize: 13),
+                  ),
+                  if (widget.isDemo)
+                    const Text('Sample shops',
+                        style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+                ],
+              ),
+            ),
+          ],
+        )),
+        // Keep the list scrollable on small screens and reuse the US13 card.
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          sliver: SliverList(delegate: SliverChildBuilderDelegate( (context, index) {
+            if (shops.isEmpty) {
+              return Column(
+                children: [
+                  emptyMessage(),
+                  TextButton.icon(
+                    onPressed: toggleView,
+                    icon: const Icon(Icons.map_outlined),
+                    label: const Text('Return to map'),
+                  ),
+                ],
               );
-            },
-          ),
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: preview(shops[index]),
+            );
+          }, childCount: shops.isEmpty ? 1 : shops.length,
+          )),
         ),
       ],
     );

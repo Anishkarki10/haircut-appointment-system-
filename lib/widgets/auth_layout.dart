@@ -39,7 +39,8 @@ class AuthLayout extends StatelessWidget {
       child: GestureDetector(
         onTap: selected ? null : onSwitch,
         child: Container(
-          height: 44,
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           decoration: BoxDecoration(
             color: selected
                 ? AppColors.surface
@@ -68,6 +69,7 @@ class AuthLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.authBackground,
+      resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(

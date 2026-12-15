@@ -18,11 +18,12 @@ class SocialMediaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 56,
       width: double.infinity,
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 56),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           foregroundColor: AppColors.text,
           backgroundColor: AppColors.surface,
           side: const BorderSide(

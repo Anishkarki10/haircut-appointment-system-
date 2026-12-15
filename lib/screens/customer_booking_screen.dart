@@ -269,6 +269,10 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final scrollActions = media.viewInsets.bottom > 0 ||
+        media.size.height - media.padding.vertical < 520 ||
+        media.textScaler.scale(14) > 20;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -287,6 +291,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
           stops: [0, 0.48, 1],
         )),
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
           children: [
             const Text('STEP 1 OF 3', style: TextStyle(color: AppColors.primary,
@@ -330,10 +335,11 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
               const Text('Available times depend on the selected barber’s saved schedule.',
                   style: TextStyle(fontSize: 12, color: AppColors.secondary)),
             ],
+            if (scrollActions) bookingSummary(),
           ],
         ),
       ),
-      bottomNavigationBar: bookingSummary(),
+      bottomNavigationBar: scrollActions ? null : bookingSummary(),
     );
   }
 }

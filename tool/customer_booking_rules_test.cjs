@@ -45,7 +45,9 @@ async function main() {
     const initialBreaks=[{day:weekday,start:720,end:750}];
     const initialSchedule={barberId:'b1',weeklyHours:Object.fromEntries(
       weekdays.map(d=>[d,{open:540,close:1080}])),
-      breaks:initialBreaks,daysOff:[],blockedBlocks:blockedWeek(initialBreaks)};
+      breaks:initialBreaks,daysOff:[],blockedBlocks:blockedWeek(initialBreaks),
+      // Salon capacity fields, required by the schedules rules.
+      teamSize:1,dayBarbers:{},staffChanges:{}};
     const shop = {barberId:'b1', barberName:'Test Barber', shopName:'Test Shop', title:'', specialties:'',
       acceptingClients:true, address:'Boudha', latitude:27.7, longitude:85.3, services:['haircut','hair_wash'], startingPrice:200};
     await env.withSecurityRulesDisabled(async ctx => {
@@ -69,7 +71,7 @@ async function main() {
       barberId:'b1',barberName:shop.barberName,shopName:shop.shopName,serviceIds:['haircut','hair_wash'],
       service:'Haircut, Hair wash',price:700,durationMinutes:45,date,day:Timestamp.fromMillis(dayMs),
       startMinute:start,startTime:dayMs-20700000+start*60000,endTime:dayMs-20700000+(start+45)*60000,
-      reservedUntil:dayMs-20700000+(start+60)*60000,blocks:[start/30,start/30+1],status:'confirmed',notes:'',createdAt:serverTimestamp(),...extra});
+      reservedUntil:dayMs-20700000+(start+60)*60000,blocks:[start/30,start/30+1],status:'pending',notes:'',createdAt:serverTimestamp(),...extra});
     const reserve = (db,uid,start,id,extra={}) => runTransaction(db,async tx=>{
       let snapshot;
       try {

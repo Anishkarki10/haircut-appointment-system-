@@ -37,7 +37,7 @@ async function main() {
     const payload = (uid,start) => ({customerId:uid,customerName:uid,customerPhone:'',barberId:'b1',barberName:shop.barberName,shopName:shop.shopName,
       serviceIds:['haircut','hair_wash'],service:'Haircut, Hair wash',price:700,durationMinutes:45,date,day:Timestamp.fromMillis(dayMs),
       startMinute:start,startTime:dayMs-20700000+start*60000,endTime:dayMs-20700000+(start+45)*60000,
-      reservedUntil:dayMs-20700000+(start+60)*60000,blocks:[start/30,start/30+1],status:'confirmed',notes:'Keep the sides short',createdAt:serverTimestamp()});
+      reservedUntil:dayMs-20700000+(start+60)*60000,blocks:[start/30,start/30+1],status:'pending',notes:'Keep the sides short',createdAt:serverTimestamp()});
     // Create real reservations through the US24 rules, not just test fixtures.
     const reserve = (db,uid,start,id) => runTransaction(db,async tx=>{
       const occupied=(await tx.get(day(db))).data()?.occupied??[];
@@ -90,7 +90,7 @@ async function main() {
     const {status:oldStatus,...oldRest}=before;
     assert.deepEqual(rest,oldRest);
     assert.deepEqual(await occupancy(),[20,21]);
-    assert.equal((await getDocFromServer(book(b,idB))).data().status,'confirmed');
+    assert.equal((await getDocFromServer(book(b,idB))).data().status,'pending');
     console.log('PASS: cancellation preserves history and releases only its two blocks');
     await assertSucceeds(reserve(b,'c2',540,idC));
     await assertSucceeds(cancel(a,idA)); // idempotent client retry

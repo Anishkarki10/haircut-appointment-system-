@@ -90,6 +90,7 @@ class _CustomerReviewScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFCFDFC),
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         title: const Text(
           'Write a Review',
@@ -102,7 +103,8 @@ class _CustomerReviewScreenState
         iconTheme: const IconThemeData(color: green),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(22),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.fromLTRB(22, 22, 22, 22 + MediaQuery.paddingOf(context).bottom),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -139,8 +141,8 @@ class _CustomerReviewScreenState
 
             const SizedBox(height: 30),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
               children: List.generate(5, (index) {
                 return IconButton(
                   onPressed: () {

@@ -18,6 +18,7 @@ import '../utils/app_preferences.dart';
 import '../widgets/custom_appbar.dart';
 import '../widgets/custom_bottom_navbar.dart';
 import '../widgets/shop_card.dart';
+import '../widgets/loading_shimmer.dart';
 import '../widgets/shop_model.dart';
 import '../widgets/shop_filter_sheet.dart';
 import '../widgets/customer_map_search_sheet.dart';
@@ -65,14 +66,27 @@ class _CustomerDiscoverScreenState
   // Both tabs share the same device location and published shops.
   LatLng? currentLocation;
   bool locating = false;
+  // Start loading before the first frame, not after it.
+  bool initialLoading = true;
   bool browseAll = false;
   String? locationMessage;
   ShopFilters filters = const ShopFilters();
 
-  // Never substitute sample shops when the database is empty or fails.
+  bool get shopDataLoading =>
+      initialLoading || context.read<ShopViewModel>().loading;
+
+  bool get shopDataError {
+    final vm = context.read<ShopViewModel>();
+    return vm.error != null || !vm.loaded;
+  }
+
+  bool get discoverLoading => shopDataLoading || locating || favouritesLoading;
+
+  // Do not expose old shop data before the new request finishes.
   List<ShopModel> get publishedShops {
-    final results = context.read<ShopViewModel>()
-        .shops.where(hasShopLocation).toList();
+    final vm = context.read<ShopViewModel>();
+    if (shopDataLoading || shopDataError) return [];
+    final results = vm.shops.where(hasShopLocation).toList();
     // Reapply saved hearts whenever Firestore returns new shop objects.
     for (final shop in results) {
       shop.isFavourite = favouriteIds.contains(shop.placeId);
@@ -104,9 +118,18 @@ class _CustomerDiscoverScreenState
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<ShopViewModel>().loadShops();
-      locateCustomer();
+      loadDiscover();
     });
+  }
+
+  // Wait for both Firebase and GPS before showing the nearby shop list.
+  Future<void> loadDiscover() async {
+    final vm = context.read<ShopViewModel>();
+    try {
+      await Future.wait([vm.loadShops(), locateCustomer()]);
+    } finally {
+      if (mounted) setState(() => initialLoading = false);
+    }
   }
 
   // Load a separate saved list when the signed-in customer changes.
@@ -184,6 +207,7 @@ class _CustomerDiscoverScreenState
 
   // Search every registered shop, even outside the default nearby radius.
   Future<void> openDiscoverSearch() async {
+    if (discoverLoading) return;
     final result = await openCustomerSearch(context,
         shops: publishedShops, initialQuery: searchController.text);
     if (!mounted || result == null) return;
@@ -207,6 +231,7 @@ class _CustomerDiscoverScreenState
 
   // Shop Filters
   Future<void> openFilters() async {
+    if (discoverLoading) return;
     FocusScope.of(context).unfocus();
 
     final result = await showModalBottomSheet<ShopFilters>(
@@ -346,6 +371,8 @@ class _CustomerDiscoverScreenState
     return showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -503,6 +530,17 @@ class _CustomerDiscoverScreenState
       shop.isFavourite = favouriteIds.contains(shop.placeId);
     });
 
+    // Give feedback using the app's existing message style.
+    final added = favouriteIds.contains(shop.placeId);
+    showMessage(
+      favouritesReady
+          ? (added ? '${shop.name} is now in your favourites.'
+          : '${shop.name} was removed from your favourites.')
+          : 'Your favourites changed for this session only.',
+      title: added ? 'Added to favourites' : 'Removed from favourites',
+      type: added ? MessageType.success : MessageType.error,
+    );
+
     if (!favouritesReady) return;
     final saved = favouriteIds.toList();
 
@@ -628,8 +666,8 @@ class _CustomerDiscoverScreenState
             ? CustomerFavouritesScreen(
           shops: favouriteShops,
           savedCount: favouriteIds.length,
-          loading: favouritesLoading || context.watch<ShopViewModel>().loading,
-          error: context.watch<ShopViewModel>().error != null,
+          loading: favouritesLoading || shopDataLoading,
+          error: shopDataError,
           onBack: closeFavourites,
           onRefresh: refreshFavouriteShops,
           onShopTap: openShopDetails,
@@ -650,8 +688,8 @@ class _CustomerDiscoverScreenState
         locationMessage: locationMessage,
         onLocate: locateCustomer,
         onLocationSettings: openLocationSettings,
-        shopsLoading: context.watch<ShopViewModel>().loading,
-        shopsError: context.watch<ShopViewModel>().error != null,
+        shopsLoading: shopDataLoading,
+        shopsError: shopDataError,
         onRefreshShops: () => context.read<ShopViewModel>().loadShops(),
         onBack: () => changeTab(0),
         onBook: openMapBooking,
@@ -688,12 +726,13 @@ class _CustomerDiscoverScreenState
       child: Scaffold(
         // Allows content to appear behind the glass navbar
         extendBody: !isEditingProfile,
+        resizeToAvoidBottomInset: true,
         backgroundColor:
         isEditingProfile || selectedIndex != 1
             ? AppColors.background
             : AppColors.surface,
         // Hide bottom navbar on Edit Profile
-        bottomNavigationBar: isEditingProfile
+        bottomNavigationBar: isEditingProfile || MediaQuery.viewInsetsOf(context).bottom > 0
             ? null
             : CustomBottomNav(
           currentIndex: selectedIndex,
@@ -728,7 +767,9 @@ class _CustomerDiscoverScreenState
 
   // Discover Page
   Widget discoverPage(BuildContext context) {
-    final results = filteredShops;
+    final loading = discoverLoading;
+    final error = shopDataError;
+    final results = loading || error ? <ShopModel>[] : filteredShops;
     final bottomPadding =
         MediaQuery.paddingOf(context).bottom;
 
@@ -831,8 +872,8 @@ class _CustomerDiscoverScreenState
               ],
             ),
             const SizedBox(height: 4),
-            if (filters.activeCount > 0 ||
-                searchController.text.trim().isNotEmpty) ...[
+            if (!loading && !error && (filters.activeCount > 0 ||
+                searchController.text.trim().isNotEmpty)) ...[
               Row(
                 children: [
                   Expanded(
@@ -857,12 +898,9 @@ class _CustomerDiscoverScreenState
               const SizedBox(height: 8),
             ],
             // Shops
-            if (favouritesLoading || context.watch<ShopViewModel>().loading)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (context.watch<ShopViewModel>().error != null)
+            if (loading)
+              const LoadingShimmer()
+            else if (error)
               Center(child: Column(children: [
                 const Text('Could not load shops. Please try again.'),
                 TextButton(onPressed: () => context.read<ShopViewModel>().loadShops(),
@@ -879,6 +917,8 @@ class _CustomerDiscoverScreenState
   // Keep location controls compact without hiding GPS errors or settings.
   Widget locationPanel() {
     final hasLocation = currentLocation != null;
+    final findingLocation = locating ||
+        (initialLoading && !hasLocation && locationMessage == null);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
       decoration: BoxDecoration(
@@ -899,7 +939,7 @@ class _CustomerDiscoverScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      locating ? 'Finding location…'
+                      findingLocation ? 'Finding location…'
                           : hasLocation ? 'Current location' : 'Location unavailable',
                       style: const TextStyle(
                         color: AppColors.text,
@@ -907,7 +947,7 @@ class _CustomerDiscoverScreenState
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    if (hasLocation && !locating)
+                    if (hasLocation && !findingLocation)
                       Text(
                         searchController.text.trim().isNotEmpty ? 'Searching all published shops'
                             : browseAll ? 'All published shops'
@@ -919,7 +959,7 @@ class _CustomerDiscoverScreenState
                   ],
                 ),
               ),
-              if (hasLocation && !locating && searchController.text.trim().isEmpty)
+              if (hasLocation && !findingLocation && searchController.text.trim().isEmpty)
                 TextButton(
                   onPressed: () => setState(() => browseAll = !browseAll),
                   style: TextButton.styleFrom(
@@ -929,7 +969,7 @@ class _CustomerDiscoverScreenState
                   ),
                   child: Text(browseAll ? 'Nearby only' : 'Show all'),
                 ),
-              if (locating)
+              if (findingLocation)
                 const Padding(
                   padding: EdgeInsets.all(12),
                   child: SizedBox(width: 18, height: 18,
@@ -944,7 +984,7 @@ class _CustomerDiscoverScreenState
                 ),
             ],
           ),
-          if (!hasLocation && !locating && locationMessage != null) ...[
+          if (!hasLocation && !findingLocation && locationMessage != null) ...[
             Padding(
               padding: const EdgeInsets.only(left: 4, right: 8),
               child: Text(locationMessage!, style: const TextStyle(
@@ -970,7 +1010,7 @@ class _CustomerDiscoverScreenState
             controller: searchController,
             readOnly: true,
             showCursor: false,
-            onTap: openDiscoverSearch,
+            onTap: discoverLoading ? null : openDiscoverSearch,
             style: const TextStyle(fontSize: 14, color: AppColors.text),
             decoration: InputDecoration(
               hintText: 'Shop or area',
@@ -1003,22 +1043,77 @@ class _CustomerDiscoverScreenState
           ),
         ),
         const SizedBox(width: 8),
-        circleButton(Icons.tune_rounded, openFilters,
-            tooltip: 'Filters', filterCount: filters.activeCount),
+        filterButton(),
       ],
     );
   }
 
-  // Use the same small button style for notifications and filters.
+  // Compact glass button, matching the face scan and bottom navigation.
+  Widget filterButton() {
+    final active = filters.activeCount > 0;
+    final radius = BorderRadius.circular(18);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.surface, active ? AppColors.avatar : AppColors.selected],
+            ),
+            border: Border.all(color: active
+                ? AppColors.primary.withValues(alpha: 0.45) : AppColors.border),
+            boxShadow: [BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.06),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            )],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: radius,
+            clipBehavior: Clip.antiAlias,
+            child: IconButton(
+              tooltip: 'Filters',
+              onPressed: discoverLoading || shopDataError ? null : openFilters,
+              icon: const Icon(Icons.tune_rounded, size: 22),
+              color: AppColors.primary,
+              disabledColor: AppColors.disabled,
+            ),
+          ),
+        ),
+        if (active)
+          Positioned(
+            right: -3,
+            top: -3,
+            child: IgnorePointer(child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white),
+              ),
+              child: Text('${filters.activeCount}', style: const TextStyle(
+                  fontSize: 10, fontWeight: FontWeight.w600, color: Colors.white)),
+            )),
+          ),
+      ],
+    );
+  }
+
+  // Shared small header button.
   Widget circleButton(
       IconData icon,
-      VoidCallback onTap, {
+      VoidCallback? onTap, {
         required String tooltip,
         bool showBadge = false,
-        int filterCount = 0,
         bool active = false,
       }) {
-    final highlighted = active || filterCount > 0;
+    final highlighted = active;
     return Stack(
       children: [
         SizedBox(
@@ -1040,20 +1135,6 @@ class _CustomerDiscoverScreenState
             ),
           ),
         ),
-        if (filterCount > 0)
-          Positioned(
-            top: 2,
-            right: 2,
-            child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                    color: AppColors.primary, shape: BoxShape.circle),
-                child: Text('$filterCount', style: const TextStyle(
-                    color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600)),
-              ),
-            ),
-          ),
         if (showBadge)
           const Positioned(
             top: 10,
@@ -1065,46 +1146,106 @@ class _CustomerDiscoverScreenState
     );
   }
 
-  // A compact green feature card with a translucent icon surface.
+  // Same compact banner, with a soft glass-style finish.
   Widget faceScanBanner() {
-    return Material(
-      color: AppColors.primary,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => showMessage('Face scan is coming soon'),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white24),
-                ),
-                child: const Icon(Icons.face_retouching_natural,
-                    color: Colors.white, size: 23),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.10),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFFF8FCF9),
+                Color(0xFFE6F0E9),
+                Color(0xFFD0E4D8),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white),
+          ),
+          child: InkWell(
+            onTap: () => showMessage('Face scan is coming soon'),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  // Face outline, scan brackets and a thin glowing scan line.
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF8FB8A0), AppColors.primary],
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.white70),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        const Icon(Icons.crop_free_rounded,
+                            color: Colors.white70, size: 36),
+                        const Icon(Icons.face_outlined,
+                            color: Colors.white, size: 24),
+                        Container(
+                          width: 29,
+                          height: 1.5,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(2),
+                            gradient: const LinearGradient(
+                              colors: [
+                                Colors.transparent,
+                                Color(0xFFE4FFEE),
+                                Colors.transparent,
+                              ],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFB5FFD1)
+                                    .withValues(alpha: 0.70),
+                                blurRadius: 5,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Find your signature look', style: TextStyle(
+                            color: AppColors.text, fontSize: 14,
+                            fontWeight: FontWeight.w600)),
+                        SizedBox(height: 4),
+                        Text('Explore face scan', style: TextStyle(
+                            color: AppColors.primary, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_outward_rounded,
+                      color: AppColors.primary, size: 20),
+                ],
               ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Find your signature look', style: TextStyle(
-                        color: Colors.white, fontSize: 14,
-                        fontWeight: FontWeight.w600)),
-                    SizedBox(height: 4),
-                    Text('Explore face scan', style: TextStyle(
-                        color: AppColors.avatar, fontSize: 12)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.arrow_outward_rounded,
-                  color: Colors.white, size: 20),
-            ],
+            ),
           ),
         ),
       ),
@@ -1166,6 +1307,7 @@ class _CustomerDiscoverScreenState
       children: [
         for (final shop in filtered)
           ShopCard(
+            key: ValueKey(shop.placeId),
             shop: shop,
             distanceLabel: shopDistanceLabel(currentLocation, shop),
             onTap: () {

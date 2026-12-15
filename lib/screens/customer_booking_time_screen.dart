@@ -124,8 +124,22 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
       child: ListTile(
         title: Text('${timeLabel(slot.startMinute)} – ${timeLabel(slot.endMinute)}',
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
-        subtitle: Text('${barberLabel(slot.barber)} · ${slot.barber.name}',
-            style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+        subtitle: Text.rich(TextSpan(
+          text: '${barberLabel(slot.barber)} · ${slot.barber.name}',
+          style: const TextStyle(fontSize: 12, color: AppColors.secondary),
+          children: [
+            // Salon capacity: only salons with more than one barber show
+            // how many places are left; the last one is shown in amber.
+            if (slot.totalChairs > 1)
+              TextSpan(
+                text: ' · ${slot.freeChairs} left',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: slot.freeChairs == 1 ? const Color(0xFF9B641F) : AppColors.primary,
+                ),
+              ),
+          ],
+        )),
         trailing: Icon(active ? Icons.check_circle : Icons.radio_button_unchecked,
             color: active ? AppColors.primary : AppColors.secondary),
         onTap: () => setState(() => selected = slot),
@@ -180,13 +194,23 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
   @override
   Widget build(BuildContext context) {
     final today = nepalToday();
+    final media = MediaQuery.of(context);
+    final scrollActions = media.viewInsets.bottom > 0 ||
+        media.size.height - media.padding.vertical < 520 ||
+        media.textScaler.scale(14) > 20;
+    final actions = SafeArea(top: false, child: Container(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+      decoration: const BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: AppColors.border))),
+      child: PrimaryButton(label: 'Continue to review', icon: Icons.arrow_forward_rounded,
+          onPressed: !loading && error == null && selected != null ? reviewSlot : null),
+    ));
     return Scaffold(backgroundColor: AppColors.background,
       appBar: AppBar(backgroundColor: AppColors.background, surfaceTintColor: Colors.transparent,
           centerTitle: true, foregroundColor: AppColors.text,
           title: const AppLogo(size: 34, showText: false),
           actions: [IconButton(tooltip: 'Refresh availability', onPressed: loading ? null : () => loadSlots(),
               icon: const Icon(Icons.refresh, color: AppColors.primary))]),
-      body: ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 24), children: [
+      body: ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, padding: const EdgeInsets.fromLTRB(18, 12, 18, 24), children: [
         const Text('STEP 2 OF 3', style: TextStyle(color: AppColors.primary, fontSize: 11,
             letterSpacing: 1.4, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
@@ -223,13 +247,10 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
         else if (slots.isEmpty) panel(const Text('No available times. The barber may be closed, fully booked, or have no saved hours. Try another date or barber.',
               style: TextStyle(color: AppColors.secondary)))
           else for (final slot in slots) slotTile(slot),
+        if (scrollActions) actions,
       ]),
-      bottomNavigationBar: SafeArea(top: false, child: Container(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-        decoration: const BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: AppColors.border))),
-        child: PrimaryButton(label: 'Continue to review', icon: Icons.arrow_forward_rounded,
-            onPressed: !loading && error == null && selected != null ? reviewSlot : null),
-      )),
+      bottomNavigationBar: scrollActions ? null : actions,
+
     );
   }
 }
