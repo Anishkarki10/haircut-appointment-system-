@@ -25,6 +25,7 @@ class BarberViewAppointmentScreen extends StatelessWidget {
     this.duration = 30,
     this.price = 22,
     this.status = 'Confirmed',
+    this.allowStatusUpdate = true,
     this.notes = 'Keep the length on top, short back and sides. Allergic to strong-scented products.',
   });
 
@@ -39,9 +40,10 @@ class BarberViewAppointmentScreen extends StatelessWidget {
   final int duration;
   final int price;
   final String status;
+  final bool allowStatusUpdate;
   final String? notes;
 
-  bool get _canUpdate => status == 'Confirmed';
+  bool get _canUpdate => allowStatusUpdate && status == 'Confirmed';
 
   BarberTone get _tone => switch (status) {
     'Pending' => BarberTone.amber,
