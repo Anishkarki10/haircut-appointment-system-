@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../widgets/loading_shimmer.dart';
 import '../widgets/shop_card.dart';
 import '../widgets/shop_model.dart';
 
@@ -77,7 +78,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
                     const Icon(Icons.favorite_rounded,
                         size: 15, color: AppColors.primary),
                     const SizedBox(width: 5),
-                    Text('$savedCount saved', style: const TextStyle(
+                    Text(loading ? 'Loading…' : '$savedCount saved', style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: AppColors.primary,
@@ -92,10 +93,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
               style: TextStyle(fontSize: 13, color: AppColors.secondary)),
           const SizedBox(height: 18),
           if (loading)
-            const Padding(
-              padding: EdgeInsets.all(28),
-              child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
-            )
+            const LoadingShimmer()
           else if (error)
             emptyState(
               icon: Icons.cloud_off_rounded,
