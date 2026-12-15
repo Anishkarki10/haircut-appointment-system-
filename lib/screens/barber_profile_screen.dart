@@ -45,15 +45,17 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
   bool get _onMap => context.watch<ShopViewModel>().myShop != null;
 
   // How complete the public profile is: name, title, about, specialties,
-  // photo and shop location.
+  // shop photo and shop location. The shop photo is the one customers see on
+  // Discover and Map (set on the Shop photo page below), so it counts here.
   double get _healthScore {
+    final shop = context.watch<ShopViewModel>().myShop;
     final done = [
       profile.name.isNotEmpty,
       profile.title.isNotEmpty,
       profile.about.isNotEmpty,
       _tags.isNotEmpty,
-      profile.profilePhoto != null,
-      _onMap,
+      shop?.shopPhoto != null,
+      shop != null,
     ].where((v) => v).length;
     return done / 6;
   }
@@ -73,6 +75,17 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       MaterialPageRoute(builder: (_) => BarberShopLocationScreen(barber: profile)),
     );
     if (saved == true && mounted) showBarberToast(context, 'Shop location saved');
+  }
+
+  // Open the Shop photo page, then reload the listing so the health score
+  // sees a newly added or removed photo.
+  Future<void> _openShopPhoto() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const BarberShopPhotoScreen()),
+    );
+    if (!mounted) return;
+    final id = context.read<UserViewModel>().users?.id;
+    if (id != null) await context.read<ShopViewModel>().loadMyShop(id);
   }
 
   // Copy a saved profile change to the public map listing, and say so if it
@@ -414,9 +427,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             title: 'Shop photo',
             subtitle: 'Add the photo customers see on Discover and Map.',
             // Keep the photo upload on its own page.
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const BarberShopPhotoScreen()),
-            ),
+            onTap: _openShopPhoto,
           ),
         ],
       ),
