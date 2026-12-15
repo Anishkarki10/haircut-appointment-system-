@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
@@ -92,59 +93,203 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
 
   Widget panel(Widget child) => Container(
     padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: AppColors.surface,
-        border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(18)),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.surface, AppColors.selected],
+      ),
+      border: Border.all(color: AppColors.border),
+      borderRadius: BorderRadius.circular(18),
+    ),
     child: child,
   );
 
   Widget dateChip(DateTime day) {
     final active = bookingDay(day) == date;
-    return Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
-      label: Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Column(
-        mainAxisSize: MainAxisSize.min, children: [
-        Text(const ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][day.weekday - 1]),
-        const SizedBox(height: 4), Text('${day.day}', style: const TextStyle(fontWeight: FontWeight.w700)),
-      ],
-      )),
-      showCheckmark: false, selected: active,
-      selectedColor: AppColors.primary, backgroundColor: AppColors.surface,
-      labelStyle: TextStyle(color: active ? Colors.white : AppColors.text),
-      side: BorderSide(color: active ? AppColors.primary : AppColors.border),
-      onSelected: (_) => loadSlots(newDate: day),
-    ));
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day.weekday - 1]),
+              const SizedBox(height: 4),
+              Text('${day.day}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+        showCheckmark: false,
+        selected: active,
+        selectedColor: AppColors.primary,
+        backgroundColor: AppColors.selected,
+        labelStyle: TextStyle(color: active ? Colors.white : AppColors.text),
+        side: BorderSide(color: active ? AppColors.primary : AppColors.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        onSelected: (_) => loadSlots(newDate: day),
+      ),
+    );
+  }
+
+  Widget capacityLabel(CustomerBookingSlot slot) {
+    final lastPlace = slot.freeChairs == 1;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: lastPlace ? const Color(0xFFFFF1DB) : AppColors.avatar,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        lastPlace ? '1 place left' : '${slot.freeChairs} places left',
+        style: TextStyle(
+          color: lastPlace ? const Color(0xFF9B641F) : AppColors.primary,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
   }
 
   Widget slotTile(CustomerBookingSlot slot) {
     final active = selected == slot;
-    return Padding(padding: const EdgeInsets.only(bottom: 8), child: Material(
-      color: active ? AppColors.selected : AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: active ? AppColors.primary : AppColors.border)),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        title: Text('${timeLabel(slot.startMinute)} – ${timeLabel(slot.endMinute)}',
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
-        subtitle: Text.rich(TextSpan(
-          text: '${barberLabel(slot.barber)} · ${slot.barber.name}',
-          style: const TextStyle(fontSize: 12, color: AppColors.secondary),
-          children: [
-            // Salon capacity: only salons with more than one barber show
-            // how many places are left; the last one is shown in amber.
-            if (slot.totalChairs > 1)
-              TextSpan(
-                text: ' · ${slot.freeChairs} left',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: slot.freeChairs == 1 ? const Color(0xFF9B641F) : AppColors.primary,
+    final radius = BorderRadius.circular(16);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: active
+                  ? const [Color(0xFFF6FAF7), Color(0xFFDCEBE1)]
+                  : const [AppColors.surface, AppColors.selected],
+            ),
+            borderRadius: radius,
+            border: Border.all(color: active ? AppColors.primary : AppColors.border),
+          ),
+          child: Semantics(
+            selected: active,
+            button: true,
+            child: InkWell(
+              onTap: () => setState(() => selected = slot),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: active ? AppColors.primary : AppColors.avatar,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(Icons.access_time_rounded,
+                          size: 20, color: active ? Colors.white : AppColors.primary),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${timeLabel(slot.startMinute)} – ${timeLabel(slot.endMinute)}',
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
+                                  color: AppColors.text)),
+                          const SizedBox(height: 4),
+                          Text('${barberLabel(slot.barber)} · ${slot.barber.name}',
+                              style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                          if (slot.totalChairs > 1) ...[
+                            const SizedBox(height: 6),
+                            capacityLabel(slot),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Icon(active ? Icons.check_circle : Icons.radio_button_unchecked,
+                        size: 22, color: active ? AppColors.primary : AppColors.secondary),
+                  ],
                 ),
               ),
-          ],
-        )),
-        trailing: Icon(active ? Icons.check_circle : Icons.radio_button_unchecked,
-            color: active ? AppColors.primary : AppColors.secondary),
-        onTap: () => setState(() => selected = slot),
+            ),
+          ),
+        ),
       ),
-    ));
+    );
+  }
+
+  Widget skeletonBlock(double height, {double? width}) => Container(
+    height: height,
+    width: width,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(8),
+    ),
+  );
+
+  Widget loadingSlots() => Semantics(
+    label: 'Loading available appointment times',
+    child: ExcludeSemantics(
+      child: Column(
+        children: [
+          for (int i = 0; i < 4; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: panel(Shimmer.fromColors(
+                baseColor: Colors.grey.shade300,
+                highlightColor: Colors.grey.shade100,
+                child: Row(
+                  children: [
+                    skeletonBlock(38, width: 38),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        skeletonBlock(12),
+                        const SizedBox(height: 8),
+                        FractionallySizedBox(widthFactor: 0.65, child: skeletonBlock(10)),
+                      ],
+                    )),
+                    const SizedBox(width: 8),
+                    skeletonBlock(22, width: 22),
+                  ],
+                ),
+              )),
+            ),
+        ],
+      ),
+    ),
+  );
+
+  // Group only real available times, keeping their original order.
+  String timeGroup(int minute) {
+    if (minute < 12 * 60) return 'Morning';
+    if (minute < 17 * 60) return 'Afternoon';
+    return 'Evening';
+  }
+
+  List<Widget> groupedSlots() {
+    final children = <Widget>[];
+    String? previousGroup;
+    for (final slot in slots) {
+      final group = timeGroup(slot.startMinute);
+      if (group != previousGroup) {
+        children.add(Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 8),
+          child: Text(group, style: const TextStyle(
+            color: AppColors.secondary, fontSize: 13, fontWeight: FontWeight.w600,
+          )),
+        ));
+        previousGroup = group;
+      }
+      children.add(slotTile(slot));
+    }
+    return children;
   }
 
   // Recheck the selected time before opening the final confirmation screen.
@@ -160,12 +305,18 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
       if (!mounted || id != loadId) return;
       CustomerBookingSlot? match;
       for (final slot in fresh) {
-        if (slot.startMinute == chosen.startMinute) { match = slot; break; }
+        if (slot.startMinute == chosen.startMinute) {
+          match = slot;
+          break;
+        }
       }
       if (match == null) {
         await loadSlots();
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('That time is no longer available. Choose another slot.')));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('That time is no longer available. Choose another slot.')),
+          );
+        }
         return;
       }
       final checked = match;
@@ -200,8 +351,16 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
         media.textScaler.scale(14) > 20;
     final actions = SafeArea(top: false, child: Container(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-      decoration: const BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: AppColors.border))),
-      child: PrimaryButton(label: 'Continue to review', icon: Icons.arrow_forward_rounded,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.surface, AppColors.selected],
+        ),
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: PrimaryButton(label: loading && selected != null
+          ? 'Checking selected time…' : 'Continue to review', icon: Icons.arrow_forward_rounded,
           onPressed: !loading && error == null && selected != null ? reviewSlot : null),
     ));
     return Scaffold(backgroundColor: AppColors.background,
@@ -220,11 +379,20 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
         const Text('Available times follow the barber’s saved schedule. All times are Nepal time.',
             style: TextStyle(color: AppColors.secondary, fontSize: 13)),
         const SizedBox(height: 18),
-        panel(Row(children: [
-          const Icon(Icons.calendar_month_outlined, color: AppColors.primary), const SizedBox(width: 12),
-          Expanded(child: Text(BarberScheduleModel.dateKey(date), style: const TextStyle(fontWeight: FontWeight.w600))),
-          TextButton(onPressed: pickDate, child: const Text('Calendar')),
-        ])),
+        panel(Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 10,
+          runSpacing: 4,
+          children: [
+            Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              const Icon(Icons.calendar_month_outlined, color: AppColors.primary),
+              Text(BarberScheduleModel.dateKey(date),
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+            ]),
+            TextButton(onPressed: pickDate, child: const Text('Calendar')),
+          ],
+        )),
         const SizedBox(height: 12),
         SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           for (int i = 0; i < 7; i++) dateChip(today.add(Duration(days: i))),
@@ -241,12 +409,19 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
         Text('Available times${loading || error != null ? '' : ' · ${slots.length}'}',
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text)),
         const SizedBox(height: 12),
-        if (loading) const Center(child: CircularProgressIndicator(color: AppColors.primary))
+        if (loading) ...[
+          if (selected != null)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text('Checking your selected time…', style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+            ),
+          loadingSlots(),
+        ]
         else if (error != null) panel(Column(children: [Text(error!),
           TextButton(onPressed: () => loadSlots(), child: const Text('Retry'))]))
         else if (slots.isEmpty) panel(const Text('No available times. The barber may be closed, fully booked, or have no saved hours. Try another date or barber.',
               style: TextStyle(color: AppColors.secondary)))
-          else for (final slot in slots) slotTile(slot),
+          else ...groupedSlots(),
         if (scrollActions) actions,
       ]),
       bottomNavigationBar: scrollActions ? null : actions,
