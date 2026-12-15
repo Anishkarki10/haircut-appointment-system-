@@ -33,7 +33,7 @@ String chairDayId(String dateKey, int chair) {
 class CustomerBookingSlot {
   const CustomerBookingSlot({required this.barber, required this.date,
     required this.startMinute, required this.serviceMinutes,
-    this.chair = 0, this.freeChairs = 1});
+    this.chair = 0, this.freeChairs = 1, this.totalChairs = 1});
 
   final ShopModel barber;
   final DateTime date;
@@ -43,6 +43,8 @@ class CustomerBookingSlot {
   final int chair;
   // How many chairs are free at this time ("2 left").
   final int freeChairs;
+  // How many chairs (barbers) the salon has that day.
+  final int totalChairs;
 
   int get endMinute => startMinute + serviceMinutes;
   int get reservedEndMinute => startMinute + reservedMinutesFor(serviceMinutes);
@@ -132,7 +134,8 @@ List<CustomerBookingSlot> availableChairSlots({
   for (final start in sample.keys.toList()..sort()) {
     result.add(CustomerBookingSlot(barber: barber, date: sample[start]!.date,
         startMinute: start, serviceMinutes: serviceMinutes,
-        chair: firstChair[start]!, freeChairs: freeCount[start]!));
+        chair: firstChair[start]!, freeChairs: freeCount[start]!,
+        totalChairs: occupiedByChair.length));
   }
   return result;
 }
