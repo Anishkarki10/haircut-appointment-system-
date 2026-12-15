@@ -398,7 +398,7 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
   final currentController = TextEditingController();
   final newController = TextEditingController();
   final confirmController = TextEditingController();
-  bool hidePasswords = true;
+  final Set<TextEditingController> visiblePasswords = {};
   String? submitError;
 
   @override
@@ -458,7 +458,9 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
       TextFormField(
         controller: controller,
         readOnly: loading,
-        obscureText: hidePasswords,
+        obscureText: !visiblePasswords.contains(controller),
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        onChanged: (_) => setState(() => submitError = null),
         autocorrect: false,
         enableSuggestions: false,
         keyboardType: TextInputType.visiblePassword,
@@ -466,6 +468,15 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
         style: const TextStyle(fontSize: 14, color: AppColors.text),
         decoration: InputDecoration(
           hintText: 'Enter password',
+          suffixIcon: IconButton(
+            tooltip: visiblePasswords.contains(controller) ? 'Hide password' : 'Show password',
+            onPressed: loading ? null : () => setState(() {
+              if (!visiblePasswords.remove(controller)) {
+                visiblePasswords.add(controller);
+              }
+            }),
+            icon: Icon(visiblePasswords.contains(controller) ? LucideIcons.eyeOff : LucideIcons.eye, size: 18),
+          ),
           hintStyle: const TextStyle(fontSize: 13, color: AppColors.secondary),
           prefixIcon: const Icon(LucideIcons.lock, size: 18, color: AppColors.secondary),
           filled: true,
@@ -522,18 +533,15 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
                         if (value == currentController.text) return 'Choose a different password';
                         return null;
                       }),
+                  const SizedBox(height: 8),
+                  const Text('Use 8–128 characters and a different password.',
+                      style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                   const SizedBox(height: 16),
                   passwordField(label: 'Confirm new password', controller: confirmController,
                       loading: loading,
                       validator: (value) => AppValidators.confirmPassword(value, newController.text)),
                 ],
                 const SizedBox(height: 8),
-                if (!useGoogle) TextButton.icon(
-                  onPressed: loading ? null : () => setState(() => hidePasswords = !hidePasswords),
-                  style: TextButton.styleFrom(foregroundColor: AppColors.primary),
-                  icon: Icon(hidePasswords ? LucideIcons.eye : LucideIcons.eyeOff, size: 17),
-                  label: Text(hidePasswords ? 'Show password' : 'Hide password'),
-                ),
                 if (submitError != null) ...[
                   const SizedBox(height: 12),
                   AppMessage.inlineError(submitError!),
