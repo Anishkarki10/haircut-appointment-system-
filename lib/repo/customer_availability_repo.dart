@@ -14,9 +14,14 @@ class CustomerAvailabilityRepo {
   final FirebaseFirestore db;
   final FirebaseAuth auth;
 
-  DocumentReference<Map<String, dynamic>> dayRef(String barberId, DateTime date) =>
+  // Salon capacity: one day document per chair (see chairDayId).
+  DocumentReference<Map<String, dynamic>> dayRef(String barberId, DateTime date, [int chair = 0]) =>
       db.collection('bookingDays').doc(barberId).collection('dates')
-          .doc(BarberScheduleModel.dateKey(date));
+          .doc(chairDayId(BarberScheduleModel.dateKey(date), chair));
+
+  // How many chairs (barbers) the salon has on this date. 0 when closed.
+  int chairsOn(BarberScheduleModel schedule, DateTime date) =>
+      schedule.barbersOn(bookingDay(date));
 
   Set<int> readOccupied(Map<String, dynamic>? data) {
     if (data == null) return {};
@@ -62,14 +67,21 @@ class CustomerAvailabilityRepo {
       final scheduleDoc = await db.collection('schedules').doc(shop.placeId).get(server);
       final schedule = readSchedule(shop.placeId, scheduleDoc.data());
       if (schedule == null) continue;
-      final day = await dayRef(shop.placeId, date).get(server);
-      final occupied = readOccupied(day.data());
+      final occupiedByChair = <Set<int>>[];
+      for (int chair = 0; chair < chairsOn(schedule, date); chair++) {
+        final day = await dayRef(shop.placeId, date, chair).get(server);
+        occupiedByChair.add(readOccupied(day.data()));
+      }
+      // When rescheduling, the customer's own booking does not block itself.
       if (original != null && original['barberId'] == shop.placeId &&
           original['date'] == BarberScheduleModel.dateKey(date)) {
-        occupied.removeAll((original['blocks'] as List).cast<int>());
+        final chair = original['chair'] is int ? original['chair'] as int : 0;
+        if (chair < occupiedByChair.length) {
+          occupiedByChair[chair].removeAll((original['blocks'] as List).cast<int>());
+        }
       }
-      slots.addAll(availableBookingSlots(barber: shop, schedule: schedule,
-          date: date, serviceMinutes: serviceMinutes, occupied: occupied));
+      slots.addAll(availableChairSlots(barber: shop, schedule: schedule,
+          date: date, serviceMinutes: serviceMinutes, occupiedByChair: occupiedByChair));
     }
     slots.sort((a, b) {
       final time = a.startMinute.compareTo(b.startMinute);
@@ -95,14 +107,12 @@ class CustomerAvailabilityRepo {
     final slot = draft.slot;
     final barberId = slot.barber.placeId;
     final booking = db.collection('bookings').doc(bookingId);
-    final day = dayRef(barberId, slot.date);
     try {
       await db.runTransaction((tx) async {
         final profile = (await tx.get(db.collection('users').doc(user.uid))).data();
         final shopData = (await tx.get(db.collection('shops').doc(barberId))).data();
         final schedule = readSchedule(barberId,
             (await tx.get(db.collection('schedules').doc(barberId))).data());
-        final occupied = readOccupied((await tx.get(day)).data());
         if (profile == null || (profile['role'] ?? 'customer') != 'customer' ||
             (profile['approvalStatus'] ?? 'approved') != 'approved' || shopData == null || schedule == null) {
           throw StateError('Booking is no longer available');
@@ -113,14 +123,21 @@ class CustomerAvailabilityRepo {
           throw StateError('Shop details changed. Go back and review the updated listing.');
         }
         if (!draft.serviceIds.every(shop.services.contains)) throw StateError('Services changed');
-        final available = availableBookingSlots(barber: shop, schedule: schedule,
-            date: slot.date, serviceMinutes: draft.minutes, occupied: occupied);
-        if (!available.any((s) => s.startMinute == slot.startMinute)) {
+        // Read every chair, then take the first one free at this time.
+        final occupiedByChair = <Set<int>>[];
+        for (int chair = 0; chair < chairsOn(schedule, slot.date); chair++) {
+          occupiedByChair.add(readOccupied((await tx.get(dayRef(barberId, slot.date, chair))).data()));
+        }
+        final available = availableChairSlots(barber: shop, schedule: schedule,
+            date: slot.date, serviceMinutes: draft.minutes, occupiedByChair: occupiedByChair);
+        final free = available.where((s) => s.startMinute == slot.startMinute).firstOrNull;
+        if (free == null) {
           throw StateError('This slot is no longer available. Choose another time.');
         }
         // No reads after this point. Firestore retries if the day changes.
-        occupied.addAll(slot.blocks);
-        tx.set(day, {'occupied': occupied.toList()..sort(), 'lastBookingId': booking.id});
+        final occupied = occupiedByChair[free.chair]..addAll(slot.blocks);
+        tx.set(dayRef(barberId, slot.date, free.chair),
+            {'occupied': occupied.toList()..sort(), 'lastBookingId': booking.id});
         tx.set(booking, {
           'customerId': user.uid,
           'customerName': profile['name'],
@@ -142,6 +159,7 @@ class CustomerAvailabilityRepo {
           'status': 'confirmed',
           'notes': notes.trim(),
           'createdAt': FieldValue.serverTimestamp(),
+          'chair': free.chair,
         });
       });
     } catch (_) {
@@ -173,7 +191,6 @@ class CustomerAvailabilityRepo {
     }
     final booking = db.collection('bookings').doc(original.id);
     final slot = draft.slot;
-    final target = dayRef(slot.barber.placeId, slot.date);
     await db.runTransaction((tx) async {
       final before = (await tx.get(booking)).data();
       if (before == null || before['customerId'] != user.uid) throw StateError('Appointment not found.');
@@ -195,25 +212,36 @@ class CustomerAvailabilityRepo {
           !draft.serviceIds.every(current.serviceIds.contains) || draft.price != current.price)) {
         throw StateError('Confirmed bookings can only change date and time.');
       }
-      final oldDay = db.collection('bookingDays').doc(current.barberId).collection('dates').doc(before['date'] as String);
+      // Salon capacity: the old booking's own chair document.
+      final oldChair = before['chair'] is int ? before['chair'] as int : 0;
+      final oldDay = db.collection('bookingDays').doc(current.barberId).collection('dates')
+          .doc(chairDayId(before['date'] as String, oldChair));
       final oldOccupied = readOccupied((await tx.get(oldDay)).data());
       final oldBlocks = (before['blocks'] as List).cast<int>();
       if (oldBlocks.isEmpty || !oldBlocks.every(oldOccupied.contains)) throw StateError('Reservation data inconsistent.');
-      final sameDay = oldDay.path == target.path;
-      final occupied = sameDay ? oldOccupied : readOccupied((await tx.get(target)).data());
+      oldOccupied.removeAll(oldBlocks);
       final shopData = (await tx.get(db.collection('shops').doc(slot.barber.placeId))).data();
       final schedule = readSchedule(slot.barber.placeId,
           (await tx.get(db.collection('schedules').doc(slot.barber.placeId))).data());
       if (shopData == null || schedule == null) throw StateError('Barber unavailable.');
       final shop = ShopModel.fromFirestore(slot.barber.placeId, shopData);
-      oldOccupied.removeAll(oldBlocks);
-      if (!draft.serviceIds.every(shop.services.contains) ||
-          !availableBookingSlots(barber: shop, schedule: schedule, date: slot.date,
-              serviceMinutes: draft.minutes, occupied: occupied).any((s) => s.startMinute == slot.startMinute)) {
+      // Read every chair on the new date. The old chair is already read,
+      // without the booking's own blocks, so it is not read twice.
+      final occupiedByChair = <Set<int>>[];
+      for (int chair = 0; chair < chairsOn(schedule, slot.date); chair++) {
+        final ref = dayRef(slot.barber.placeId, slot.date, chair);
+        occupiedByChair.add(ref.path == oldDay.path ? oldOccupied : readOccupied((await tx.get(ref)).data()));
+      }
+      final free = availableChairSlots(barber: shop, schedule: schedule, date: slot.date,
+          serviceMinutes: draft.minutes, occupiedByChair: occupiedByChair)
+          .where((s) => s.startMinute == slot.startMinute).firstOrNull;
+      if (!draft.serviceIds.every(shop.services.contains) || free == null) {
         throw StateError('Time no longer available. Choose another time.');
       }
       if (auth.currentUser?.uid != user.uid) throw StateError('Account changed.');
-      occupied.addAll(slot.blocks);
+      final target = dayRef(slot.barber.placeId, slot.date, free.chair);
+      final sameDay = oldDay.path == target.path;
+      final occupied = occupiedByChair[free.chair]..addAll(slot.blocks);
       if (!sameDay) tx.update(oldDay, {'occupied': oldOccupied.toList()..sort(), 'lastBookingId': original.id});
       tx.set(target, {'occupied': occupied.toList()..sort(), 'lastBookingId': original.id});
       tx.update(booking, {
@@ -224,6 +252,7 @@ class CustomerAvailabilityRepo {
         'startMinute': slot.startMinute, 'startTime': slot.startTime.millisecondsSinceEpoch,
         'endTime': slot.endTime.millisecondsSinceEpoch, 'reservedUntil': slot.reservedUntil.millisecondsSinceEpoch,
         'blocks': slot.blocks, 'notes': notes.trim(), 'updatedAt': FieldValue.serverTimestamp(),
+        'chair': free.chair,
       });
     });
     return original.id;
