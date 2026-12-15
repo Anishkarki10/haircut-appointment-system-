@@ -459,7 +459,7 @@ service cloud.firestore {
     }
     function validMoveRequest(b, a, id) {
       let changed = a.diff(b).affectedKeys();
-      return a.status == b.status && changed.hasAny(['updatedAt'])
+      return changed.hasAny(['updatedAt'])
         && a.get('updatedAt', null) == request.time
         && changed.hasOnly(['barberId','barberName','shopName','serviceIds','service',
           'price','durationMinutes','date','day','startMinute','startTime','endTime',
@@ -470,14 +470,18 @@ service cloud.firestore {
         && (b.status == 'pending' || (a.barberId == b.barberId && sameBookedServices(b, a)))
         && validMoveLocks(b, a, id) && validMoveFields(b, a);
     }
-    // These are mutually exclusive: notes, cancellation, or a move.
+    // Route each update through exactly one permission branch.
+    // Terminal outcomes are barber-only; cancellation and other edits are
+    // customer-only. Keep a single allow update to avoid duplicate evaluation.
     function validBookingUpdate(id) {
       let b = resource.data;
       let a = request.resource.data;
-      return futureOwner(b) && (validNotesEdit(b, a)
-        || (a.status == 'cancelled' && a.status != b.status
-          && validCancelledBooking(id))
-        || (a.status == b.status && validMoveRequest(b, a, id)));
+      return a.status in ['completed', 'noShow']
+        ? validBarberStatusUpdate(b, a)
+        : (futureOwner(b) && (a.status == 'cancelled'
+          ? validCancelledBooking(id)
+          : (a.status == b.status && (validNotesEdit(b, a)
+            || validMoveRequest(b, a, id)))));
     }
     // A day update must be paired with a real booking update in this batch.
     // The booking rule verifies the exact before/after occupancy of BOTH days.
@@ -517,6 +521,15 @@ service cloud.firestore {
         ? validExistingDayUpdate(barberId, dateId)
         : validOccupiedChange(barberId, dateId, resource.data.occupied));
       allow delete, list: if false;
+    }
+    // An assigned, approved barber may finish a started booking, but may
+    // not change its services, price, chair, owner or reserved time blocks.
+    function validBarberStatusUpdate(b, a) {
+      return b.barberId == request.auth.uid
+        && b.status == 'confirmed'
+        && b.startTime is int && b.startTime <= request.time.toMillis()
+        && a.diff(b).affectedKeys().hasOnly(['status'])
+        && isBarber();
     }
     match /bookings/{bookingId} {
       allow get, list: if verified() && (resource.data.customerId == request.auth.uid
