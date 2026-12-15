@@ -31,6 +31,19 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
   late final specialty = TextEditingController(text: widget.profile.specialties);
   late bool acceptingClients = widget.profile.acceptingClients;
   bool saving = false;
+  // Shown above the Publish button. A floating toast here used to cover the
+  // button for about 2 seconds after each error.
+  String? formError;
+
+  // Show a problem above the Publish button.
+  void _showError(String message) {
+    setState(() => formError = message);
+  }
+
+  // Typing in any field hides the old message.
+  void _changed() {
+    setState(() => formError = null);
+  }
 
   // Title is optional: the profile shows "Barber" when it is empty.
   bool get _canSave => !saving && name.text.trim().isNotEmpty && shop.text.trim().isNotEmpty;
@@ -49,23 +62,23 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
     // Display name is saved as first + last name: last word is the last name.
     final parts = name.text.trim().split(RegExp(r'\s+'));
     if (parts.length < 2) {
-      showBarberToast(context, 'Enter your first and last name');
+      _showError('Enter your first and last name');
       return;
     }
     final firstName = parts.sublist(0, parts.length - 1).join(' ');
     final lastName = parts.last;
     final nameError = AppValidators.name(firstName) ?? AppValidators.name(lastName);
     if (nameError != null) {
-      showBarberToast(context, nameError);
+      _showError(nameError);
       return;
     }
     final shopError = AppValidators.shopName(shop.text);
     if (shopError != null) {
-      showBarberToast(context, shopError);
+      _showError(shopError);
       return;
     }
     if (title.text.trim().length > 60) {
-      showBarberToast(context, 'Use at most 60 characters for your title');
+      _showError('Use at most 60 characters for your title');
       return;
     }
 
@@ -76,12 +89,15 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
         .where((s) => s.isNotEmpty)
         .join(', ');
     if (specialties.length > 200) {
-      showBarberToast(context, 'Use fewer specialties (200 characters max)');
+      _showError('Use fewer specialties (200 characters max)');
       return;
     }
 
     final vm = context.read<UserViewModel>();
-    setState(() => saving = true);
+    setState(() {
+      saving = true;
+      formError = null;
+    });
     final ok = await vm.editProfile(
       widget.profile.id,
       widget.profile.copyWith(
@@ -100,7 +116,7 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
     if (ok) {
       Navigator.pop(context, true);
     } else {
-      showBarberToast(context, AppMessage.friendlyError(vm.error));
+      _showError(AppMessage.friendlyError(vm.error));
     }
   }
 
@@ -141,7 +157,7 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
           _label(label),
           TextField(
             controller: controller,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => _changed(),
             textCapitalization: TextCapitalization.sentences,
             style: barberText(15),
             decoration: _decoration(hint: hint),
@@ -165,7 +181,7 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
                 minLines: 4,
                 maxLines: 6,
                 maxLength: _aboutLimit,
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) => _changed(),
                 textCapitalization: TextCapitalization.sentences,
                 style: barberText(15, height: 1.45),
                 // Counter is drawn inside the box (bottom-right) like the design.
@@ -274,6 +290,7 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
                   _label('SPECIALTIES'),
                   TextField(
                     controller: specialty,
+                    onChanged: (_) => _changed(),
                     textCapitalization: TextCapitalization.words,
                     style: barberText(15),
                     decoration: _decoration(hint: 'e.g. Skin fades, Beard work'),
@@ -285,6 +302,26 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
                 ],
               ),
             ),
+            if (formError != null)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFBEDEC),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline, size: 18, color: BarberColors.red),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(formError!,
+                          style: barberText(13, weight: FontWeight.w600, color: BarberColors.red)),
+                    ),
+                  ],
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: SizedBox(

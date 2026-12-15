@@ -316,8 +316,7 @@ service cloud.firestore {
         && b.price is int && b.price == bookingPrice(b.serviceIds)
         && b.durationMinutes is int && b.durationMinutes == bookingMinutes(b.serviceIds)
         && validBookingBlocks(b) && validBookingDates(b)
-        // New bookings wait for the salon to confirm them (US69/US37).
-        && b.status == 'pending' && b.notes is string && b.notes.size() <= 500
+        && b.status == 'confirmed' && b.notes is string && b.notes.size() <= 500
         && b.createdAt == request.time
         && day.lastBookingId == bookingId && day.occupied.hasAll(b.blocks)
         && (!exists(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(chairDayId(b)))
@@ -334,7 +333,7 @@ service cloud.firestore {
         && bookingId is string && bookingId.matches('^[A-Za-z0-9]{20}$')
         && !exists(/databases/$(database)/documents/bookings/$(bookingId))
         && b.customerId == request.auth.uid && b.barberId == barberId && chairDayId(b) == dateId
-        && b.status == 'pending' && b.createdAt == request.time
+        && b.status == 'confirmed' && b.createdAt == request.time
         && data.occupied is list && data.occupied.size() <= 48
         && data.occupied.toSet().size() == data.occupied.size()
         && !old.hasAny(b.blocks) && data.occupied.hasAll(old) && data.occupied.hasAll(b.blocks)
