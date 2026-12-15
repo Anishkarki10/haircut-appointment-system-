@@ -91,10 +91,10 @@ class _CustomerBookingConfirmationScreenState
     try {
       final opened = await addBookingToCalendar(draft, id);
       message = opened
-          ? 'Use Save in your calendar if prompted. Your request is still sent to the salon.'
-          : 'Calendar was not opened or saved. Your request is still sent to the salon.';
+          ? 'Use Save in your calendar if prompted. Your booking is confirmed.'
+          : 'Calendar was not opened or saved. Your booking is still confirmed.';
     } catch (_) {
-      message = 'Calendar is unavailable. Your request is still sent to the salon.';
+      message = 'Calendar is unavailable. Your booking is still confirmed.';
     }
     if (!mounted) return;
     setState(() => openingCalendar = false);
@@ -168,10 +168,10 @@ class _CustomerBookingConfirmationScreenState
         decoration: const BoxDecoration(color: AppColors.selected, shape: BoxShape.circle),
         child: const Icon(Icons.check_circle_outline, color: AppColors.primary, size: 42)),
     const SizedBox(height: 12),
-    Text(widget.editing == null ? 'Request sent' : 'Appointment updated', style: const TextStyle(fontSize: 25,
+    Text(widget.editing == null ? 'Booking confirmed' : 'Appointment updated', style: const TextStyle(fontSize: 25,
         fontWeight: FontWeight.w700, color: AppColors.text)),
     const SizedBox(height: 7),
-    Text(widget.editing == null ? 'Your time is held. Waiting for the salon to confirm.' : 'Your appointment has been updated. Edit any old calendar event manually.', textAlign: TextAlign.center,
+    Text(widget.editing == null ? 'Your appointment has been reserved.' : 'Your appointment has been updated. Edit any old calendar event manually.', textAlign: TextAlign.center,
         style: TextStyle(color: AppColors.secondary)),
     const SizedBox(height: 8),
     SelectableText('Reference: $savedId', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
