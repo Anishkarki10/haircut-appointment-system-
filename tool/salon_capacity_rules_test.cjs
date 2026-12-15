@@ -58,7 +58,7 @@ async function main() {
       date, day: Timestamp.fromMillis(dayMs), startMinute: start,
       startTime: dayMs - 20700000 + start * 60000, endTime: dayMs - 20700000 + (start + 45) * 60000,
       reservedUntil: dayMs - 20700000 + (start + 60) * 60000, blocks: [start / 30, start / 30 + 1],
-      status: 'confirmed', notes: '', createdAt: serverTimestamp(),
+      status: 'pending', notes: '', createdAt: serverTimestamp(),
       ...(chair === undefined ? {} : { chair }) });
     // force: skip the app's own "occupied" check so the rules must refuse it.
     const reserve = (db, uid, start, id, chair, force = false) => runTransaction(db, async tx => {
@@ -83,6 +83,14 @@ async function main() {
     await deny(reserve(c, 'c3', 600, id('C'), -1, true));
     await deny(reserve(c, 'c3', 600, id('C'), '1', true));
     console.log('PASS: a full chair, chair 2 of a 2-barber team, and bad chair values are rejected');
+
+    // A customer cannot confirm their own booking; the salon does that.
+    await deny(runTransaction(c, async tx => {
+      await tx.get(day(c, 0));
+      tx.set(day(c, 0), { occupied: [20, 21, 26, 27], lastBookingId: id('Z') });
+      tx.set(book(c, id('Z')), { ...payload('c3', 780, 0), status: 'confirmed' });
+    }));
+    console.log('PASS: new bookings must start as pending');
 
     // A booking without "chair" (older app) still books chair 0.
     await assertSucceeds(reserve(c, 'c3', 660, id('C')));
