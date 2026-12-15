@@ -124,8 +124,22 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
       child: ListTile(
         title: Text('${timeLabel(slot.startMinute)} – ${timeLabel(slot.endMinute)}',
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
-        subtitle: Text('${barberLabel(slot.barber)} · ${slot.barber.name}',
-            style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+        subtitle: Text.rich(TextSpan(
+          text: '${barberLabel(slot.barber)} · ${slot.barber.name}',
+          style: const TextStyle(fontSize: 12, color: AppColors.secondary),
+          children: [
+            // Salon capacity: only salons with more than one barber show
+            // how many places are left; the last one is shown in amber.
+            if (slot.totalChairs > 1)
+              TextSpan(
+                text: ' · ${slot.freeChairs} left',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: slot.freeChairs == 1 ? const Color(0xFF9B641F) : AppColors.primary,
+                ),
+              ),
+          ],
+        )),
         trailing: Icon(active ? Icons.check_circle : Icons.radio_button_unchecked,
             color: active ? AppColors.primary : AppColors.secondary),
         onTap: () => setState(() => selected = slot),

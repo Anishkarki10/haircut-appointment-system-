@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../model/customer_appointment.dart';
+import '../model/customer_booking_slot.dart';
 
 class CustomerAppointmentsResult {
   const CustomerAppointmentsResult(this.appointments, {required this.isCached});
@@ -59,8 +60,11 @@ class CustomerAppointmentsRepo {
             blocks.toSet().length != blocks.length) {
           throw StateError('Invalid reservation details.');
         }
+        // Salon capacity: free the chair this booking used. Bookings made
+        // before chairs existed have no 'chair' field and used chair 0.
+        final chair = data['chair'] is int ? data['chair'] as int : 0;
         final day = _firestore.collection('bookingDays')
-            .doc(appointment.barberId).collection('dates').doc(date);
+            .doc(appointment.barberId).collection('dates').doc(chairDayId(date, chair));
         final occupied = (await transaction.get(day)).data()?['occupied'];
         if (occupied is! List || occupied.any((b) => b is! int || b < 0 || b >= 48) ||
             occupied.toSet().length != occupied.length ||

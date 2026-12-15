@@ -247,6 +247,29 @@ service cloud.firestore {
     function bookingWeekday(day) {
       return ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][(int(day.toMillis() / 86400000) + 3) % 7];
     }
+    // Salon capacity: each barber working that day is one "chair". Chair 0
+    // uses the original day document ('2026-12-18'), so bookings made before
+    // chairs existed (no 'chair' field) keep working. Chair 1 is
+    // '2026-12-18_1', and so on.
+    function bookingChair(b) {
+      return b.get('chair', 0);
+    }
+    function chairDayId(b) {
+      let chair = bookingChair(b);
+      return chair == 0 ? b.date : b.date + '_' + string(chair);
+    }
+    // Barbers that day: a staff change for the date, else the weekday's
+    // number, else the team size (older schedules count as 1). Chair 0 only
+    // needs the short check (is the day closed by a staff change?), which
+    // keeps the 35-break reschedule test inside the expression budget.
+    function chairFits(b, schedule, weekday) {
+      let chair = bookingChair(b);
+      let changes = schedule.get('staffChanges', {});
+      return chair == 0
+        ? (!(b.date in changes) || changes[b.date].barbers > 0)
+        : (chair is int && chair > 0 && chair < (b.date in changes ? changes[b.date].barbers
+            : schedule.get('dayBarbers', {}).get(weekday, schedule.get('teamSize', 1))));
+    }
     // A single list intersection replaces all per-break rule expressions.
     // A missing slot map fails closed; a barber must save their schedule again.
     function fitsSchedule(b) {
@@ -259,7 +282,8 @@ service cloud.firestore {
         && b.startMinute >= hours.open && end <= hours.close
         && !schedule.daysOff.hasAny([b.date])
         && blocked is map && weekday in blocked
-        && blocked[weekday] is list && !blocked[weekday].hasAny(b.blocks);
+        && blocked[weekday] is list && !blocked[weekday].hasAny(b.blocks)
+        && chairFits(b, schedule, weekday);
     }
     function validBookingDates(b) {
       let today = (request.time + duration.time(5, 45, 0, 0)).date();
@@ -275,11 +299,12 @@ service cloud.firestore {
       let customer = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
       let barber = get(/databases/$(database)/documents/users/$(b.barberId)).data;
       let shop = get(/databases/$(database)/documents/shops/$(b.barberId)).data;
-      let day = getAfter(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(b.date)).data;
+      let day = getAfter(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(chairDayId(b))).data;
       let keys = ['customerId','customerName','customerPhone','barberId','barberName','shopName',
         'serviceIds','service','price','durationMinutes','date','day','startMinute','startTime',
         'endTime','reservedUntil','blocks','status','notes','createdAt'];
-      return b.keys().hasOnly(keys) && b.keys().size() == keys.size()
+      // 'chair' is optional: older app versions always book chair 0.
+      return b.keys().hasOnly(keys.concat(['chair'])) && b.keys().hasAll(keys)
         && customer.get('role', 'customer') == 'customer'
         && customer.get('approvalStatus', 'approved') == 'approved'
         && b.customerId == request.auth.uid && b.customerName == customer.name && b.customerPhone == customer.contact
@@ -291,11 +316,12 @@ service cloud.firestore {
         && b.price is int && b.price == bookingPrice(b.serviceIds)
         && b.durationMinutes is int && b.durationMinutes == bookingMinutes(b.serviceIds)
         && validBookingBlocks(b) && validBookingDates(b)
-        && b.status == 'confirmed' && b.notes is string && b.notes.size() <= 500
+        // New bookings wait for the salon to confirm them (US69/US37).
+        && b.status == 'pending' && b.notes is string && b.notes.size() <= 500
         && b.createdAt == request.time
         && day.lastBookingId == bookingId && day.occupied.hasAll(b.blocks)
-        && (!exists(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(b.date))
-          || get(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(b.date)).data.lastBookingId != bookingId);
+        && (!exists(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(chairDayId(b)))
+          || get(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(chairDayId(b))).data.lastBookingId != bookingId);
     }
     // Only add a previously free set of blocks, paired with a new booking.
     // No client may remove or overwrite a reserved block in US24.
@@ -307,8 +333,8 @@ service cloud.firestore {
         && data.keys().size() == 2
         && bookingId is string && bookingId.matches('^[A-Za-z0-9]{20}$')
         && !exists(/databases/$(database)/documents/bookings/$(bookingId))
-        && b.customerId == request.auth.uid && b.barberId == barberId && b.date == dateId
-        && b.status == 'confirmed' && b.createdAt == request.time
+        && b.customerId == request.auth.uid && b.barberId == barberId && chairDayId(b) == dateId
+        && b.status == 'pending' && b.createdAt == request.time
         && data.occupied is list && data.occupied.size() <= 48
         && data.occupied.toSet().size() == data.occupied.size()
         && !old.hasAny(b.blocks) && data.occupied.hasAll(old) && data.occupied.hasAll(b.blocks)
@@ -335,14 +361,14 @@ service cloud.firestore {
     }
     // Day update is allowed only with a matching booking cancellation.
     function validCancelledDay(barberId, dateId, b, changed, bookingId) {
-      return b.barberId == barberId && b.date == dateId
+      return b.barberId == barberId && chairDayId(b) == dateId
         && validCancellation(b, changed)
         && validSlotRelease(resource.data, request.resource.data, b, bookingId);
     }
     // The booking update must also see the same exact slot release.
     function validCancelledBooking(bookingId) {
       let b = resource.data;
-      let dayPath = /databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(b.date);
+      let dayPath = /databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(chairDayId(b));
       return validCancellation(b, request.resource.data)
         && validSlotRelease(get(dayPath).data, getAfter(dayPath).data, b, bookingId);
     }
@@ -356,10 +382,10 @@ service cloud.firestore {
         && a.notes is string && a.notes.size() <= 500;
     }
     function sameBookingDay(b, a) {
-      return b.barberId == a.barberId && b.date == a.date;
+      return b.barberId == a.barberId && chairDayId(b) == chairDayId(a);
     }
     function dayPath(b) {
-      return /databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(b.date);
+      return /databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(chairDayId(b));
     }
     // Only pending appointments may change their service combination or barber.
     // Unchanged service totals were already validated when the booking was made.
@@ -410,19 +436,27 @@ service cloud.firestore {
     function moveIntoDay(old, next, a, id) {
       return !old.hasAny(a.blocks) && exactDay(next, id, old.toSet().union(a.blocks.toSet()));
     }
-    function moveAcrossDays(b, a, id, old, oldAfter) {
+    function dayPathFor(barberId, dayId) {
+      return /databases/$(database)/documents/bookingDays/$(barberId)/dates/$(dayId);
+    }
+    function moveAcrossDays(b, a, id, old, oldAfter, target) {
       return validSlotRelease(old, oldAfter, b, id)
-        && existsAfter(dayPath(a))
-        && moveIntoDay(exists(dayPath(a)) ? get(dayPath(a)).data.occupied : [],
-          getAfter(dayPath(a)).data, a, id);
+        && existsAfter(target)
+        && moveIntoDay(exists(target) ? get(target).data.occupied : [],
+          getAfter(target).data, a, id);
     }
     function validMoveLocks(b, a, id) {
-      let old = get(dayPath(b)).data;
-      let oldAfter = getAfter(dayPath(b)).data;
+      // Each chair document id is worked out once; moves are close to the
+      // 1000-expression budget (see the 35-break stress test).
+      let fromDay = chairDayId(b);
+      let toDay = chairDayId(a);
+      let source = dayPathFor(b.barberId, fromDay);
+      let old = get(source).data;
+      let oldAfter = getAfter(source).data;
       // A missing source update is rejected before expensive catalog checks.
       return oldAfter.lastBookingId == id
-        && (sameBookingDay(b, a) ? moveWithinDay(old, oldAfter, b, a, id)
-          : moveAcrossDays(b, a, id, old, oldAfter));
+        && ((b.barberId == a.barberId && fromDay == toDay) ? moveWithinDay(old, oldAfter, b, a, id)
+          : moveAcrossDays(b, a, id, old, oldAfter, dayPathFor(a.barberId, toDay)));
     }
     function validMoveRequest(b, a, id) {
       let changed = a.diff(b).affectedKeys();
@@ -430,7 +464,7 @@ service cloud.firestore {
         && a.get('updatedAt', null) == request.time
         && changed.hasOnly(['barberId','barberName','shopName','serviceIds','service',
           'price','durationMinutes','date','day','startMinute','startTime','endTime',
-          'reservedUntil','blocks','notes','updatedAt'])
+          'reservedUntil','blocks','notes','updatedAt','chair'])
         && a.barberId is string && a.date is string && a.blocks is list
         && a.blocks.size() > 0 && a.blocks.size() <= 9
         // Reject forbidden confirmed edits without reading any day documents.
@@ -456,15 +490,15 @@ service cloud.firestore {
     }
     function validMovedDay(barberId, dateId, b, a) {
       return pairedMove(b, a)
-        && ((a.barberId == barberId && a.date == dateId)
-          ? validMoveTarget(a) : (b.barberId == barberId && b.date == dateId));
+        && ((a.barberId == barberId && chairDayId(a) == dateId)
+          ? validMoveTarget(a) : (b.barberId == barberId && chairDayId(b) == dateId));
     }
     function validMovedDayCreate(barberId, dateId) {
       let path = /databases/$(database)/documents/bookings/$(request.resource.data.lastBookingId);
       let b = get(path).data;
       let a = getAfter(path).data;
       return pairedMove(b, a) && !sameBookingDay(b, a)
-        && a.barberId == barberId && a.date == dateId && validMoveTarget(a);
+        && a.barberId == barberId && chairDayId(a) == dateId && validMoveTarget(a);
     }
     function validExistingDayUpdate(barberId, dateId) {
       let id = request.resource.data.lastBookingId;
