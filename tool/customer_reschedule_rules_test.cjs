@@ -41,7 +41,7 @@ async function main() {
     const payload = (uid,start) => ({customerId:uid,customerName:uid,customerPhone:'',barberId:'b1',barberName:shop.barberName,shopName:shop.shopName,
       serviceIds:['haircut','hair_wash'],service:'Haircut, Hair wash',price:700,durationMinutes:45,date,day:Timestamp.fromMillis(dayMs),
       startMinute:start,startTime:dayMs-20700000+start*60000,endTime:dayMs-20700000+(start+45)*60000,
-      reservedUntil:dayMs-20700000+(start+60)*60000,blocks:[start/30,start/30+1],status:'pending',notes:'Keep the sides short',createdAt:serverTimestamp()});
+      reservedUntil:dayMs-20700000+(start+60)*60000,blocks:[start/30,start/30+1],status:'confirmed',notes:'Keep the sides short',createdAt:serverTimestamp()});
     // Create real reservations through the US24 rules, not just test fixtures.
     const reserve = (db,uid,start,id) => runTransaction(db,async tx=>{
       const occupied=(await tx.get(day(db))).data()?.occupied??[];
@@ -71,12 +71,6 @@ async function main() {
     const occupancy=async ref=>(await getDocFromServer(ref)).data().occupied.slice().sort((x,y)=>x-y);
     await assertSucceeds(reserve(a,'c1',540,idA));
     await assertSucceeds(reserve(b,'c2',600,idB));
-    // New bookings start pending; seed "the salon confirmed them" so the
-    // confirmed-booking restrictions below are still tested.
-    await env.withSecurityRulesDisabled(async ctx=>{
-      await updateDoc(book(ctx.firestore(),idA),{status:'confirmed'});
-      await updateDoc(book(ctx.firestore(),idB),{status:'confirmed'});
-    });
     await assertSucceeds(updateDoc(book(a,idA),{notes:'New notes'}));
     await deny(updateDoc(book(b,idA),{notes:'Not mine'}));
     await deny(updateDoc(book(a,idA),{notes:'x'.repeat(501)}));
