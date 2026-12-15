@@ -1,4 +1,6 @@
 // Use the ViewModel for sign-in and shared widgets for the form.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -32,13 +34,57 @@ class _LoginScreenState extends State<LoginScreen> {
   final passwordController = TextEditingController();
   final formKey = GlobalKey<FormState>();
   int selectedRole = 0;
-  bool showResend = false;
+  static const resendCooldown = Duration(seconds: 60);
+  String? verificationEmail;
   DateTime? lastResendAttempt;
+  Timer? resendTimer;
+  bool resendingVerification = false;
 
   bool get isBarber => selectedRole == 1;
 
+  bool get showResend => selectedRole != 2 &&
+      verificationEmail != null &&
+      verificationEmail == emailController.text.trim();
+
+  int get resendSecondsLeft {
+    final attempt = lastResendAttempt;
+    if (attempt == null) return 0;
+    final remaining = attempt.add(resendCooldown).difference(DateTime.now());
+    if (remaining.inMilliseconds <= 0) return 0;
+    return (remaining.inMilliseconds / 1000).ceil();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    emailController.addListener(onEmailChanged);
+  }
+
+  // Do not show a verification prompt belonging to another email address.
+  void onEmailChanged() {
+    if (verificationEmail != null &&
+        verificationEmail != emailController.text.trim()) {
+      setState(() => verificationEmail = null);
+    }
+  }
+
+  void startResendCooldown() {
+    resendTimer?.cancel();
+    setState(() => lastResendAttempt = DateTime.now());
+    resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {});
+      if (resendSecondsLeft == 0) timer.cancel();
+    });
+  }
+
   @override
   void dispose() {
+    resendTimer?.cancel();
+    emailController.removeListener(onEmailChanged);
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
@@ -71,9 +117,10 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    setState(() => showResend = false);
+    final email = emailController.text.trim();
+    setState(() => verificationEmail = null);
     final success = await userViewModel.login(
-      emailController.text.trim(),
+      email,
       passwordController.text,
       role: isBarber ? 'barber' : 'customer',
     );
@@ -82,9 +129,13 @@ class _LoginScreenState extends State<LoginScreen> {
     if (success) {
       openHome(isBarber: isBarber);
     } else {
-      setState(() => showResend = (userViewModel.error ?? '').contains('email-not-verified'));
+      final unverified = (userViewModel.error ?? '').contains('email-not-verified');
+      setState(() {
+        verificationEmail = unverified && emailController.text.trim() == email
+            ? email : null;
+      });
       AppMessage.show(context,
-        title: showResend ? 'Verify your email' : 'Unable to log in',
+        title: unverified ? 'Verify your email' : 'Unable to log in',
         message: AppMessage.friendlyError(userViewModel.error),
         type: MessageType.error,
       );
@@ -94,7 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
   // Admins go straight to the new registrations list.
   Future<void> loginAsAdmin() async {
     final vm = context.read<UserViewModel>();
-    setState(() => showResend = false);
+    setState(() => verificationEmail = null);
     final success = await vm.adminLogin(
       emailController.text.trim(),
       passwordController.text,
@@ -133,21 +184,96 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> resendVerification() async {
     final vm = context.read<UserViewModel>();
-    if (vm.loading || selectedRole == 2) return;
+    if (vm.loading || resendingVerification || !showResend) return;
+    if (resendSecondsLeft > 0) return;
     if (!(formKey.currentState?.validate() ?? false)) return;
-    final now = DateTime.now();
-    if (lastResendAttempt != null && now.difference(lastResendAttempt!).inSeconds < 60) {
-      showMessage('Please wait 60 seconds between verification requests.');
-      return;
-    }
-    lastResendAttempt = now;
+
+    final email = emailController.text.trim();
+    final password = passwordController.text;
     FocusScope.of(context).unfocus();
-    final success = await vm.resendVerification(emailController.text.trim(), passwordController.text);
-    if (!mounted) return;
-    AppMessage.show(context,
-      title: success ? 'Verification email sent' : 'Unable to resend',
-      message: success ? 'Check your inbox and spam folder, then log in.' : AppMessage.friendlyError(vm.error),
-      type: success ? MessageType.success : MessageType.error,
+    // Preserve the existing cooldown on every request, including failed ones.
+    setState(() => resendingVerification = true);
+    startResendCooldown();
+    try {
+      final success = await vm.resendVerification(email, password);
+      if (!mounted) return;
+      if ((vm.error ?? '').contains('email-already-verified') &&
+          verificationEmail == email) {
+        setState(() => verificationEmail = null);
+      }
+      AppMessage.show(context,
+        title: success ? 'Verification email sent' : 'Unable to resend',
+        message: success ? 'Check your inbox and spam folder, then log in.' : AppMessage.friendlyError(vm.error),
+        type: success ? MessageType.success : MessageType.error,
+      );
+    } finally {
+      if (mounted) setState(() => resendingVerification = false);
+    }
+  }
+
+  // Keep the verification action in the existing scrollable login form.
+  Widget verificationPanel(bool loading) {
+    final seconds = resendSecondsLeft;
+    final disabled = loading || resendingVerification || seconds > 0;
+    String buttonLabel = 'Resend verification email';
+    if (seconds > 0) buttonLabel = 'Resend in ${seconds}s';
+    if (resendingVerification) buttonLabel = 'Sending verification email...';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.surface, AppColors.selected, AppColors.avatar],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.mark_email_unread_outlined,
+                  color: AppColors.primary, size: 22),
+              SizedBox(width: 10),
+              Expanded(child: Text('Verify your email',
+                  style: TextStyle(color: AppColors.text,
+                      fontWeight: FontWeight.w600))),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text('Check your inbox and spam folder before logging in.',
+              style: TextStyle(color: AppColors.secondary, fontSize: 13)),
+          const SizedBox(height: 8),
+          if (seconds > 0) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: seconds / resendCooldown.inSeconds,
+                minHeight: 3,
+                backgroundColor: AppColors.border,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: 4),
+          ],
+          SizedBox(
+            width: double.infinity,
+            child: TextButton(
+              onPressed: disabled ? null : resendVerification,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                disabledForegroundColor: AppColors.secondary,
+              ),
+              child: Text(buttonLabel, textAlign: TextAlign.center),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -215,7 +341,12 @@ class _LoginScreenState extends State<LoginScreen> {
         isRegister: false,
         selectedRole: selectedRole,
         onRoleChanged: (index) {
-          if (!loading) setState(() => selectedRole = index);
+          if (!loading && index != selectedRole) {
+            setState(() {
+              selectedRole = index;
+              verificationEmail = null;
+            });
+          }
         },
         onSwitch: goToRegister,
         formKey: formKey,
@@ -239,14 +370,13 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           const SizedBox(height: 12),
           PrimaryButton(
-            label: loading ? 'Signing in...' : 'Log in',
+            label: loading && !resendingVerification ? 'Signing in...' : 'Log in',
             icon: Icons.login,
             onPressed: loading ? null : login,
           ),
           if (showResend) ...[
             const SizedBox(height: 8),
-            TextButton(onPressed: loading ? null : resendVerification,
-                child: const Text('Resend verification email', style: TextStyle(color: AppColors.primary))),
+            verificationPanel(loading),
           ],
           const SizedBox(height: 16),
           const Row(children: [
