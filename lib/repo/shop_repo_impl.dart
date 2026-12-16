@@ -19,7 +19,9 @@ class ShopRepoImpl implements ShopRepo {
     'specialties': barber.specialties,
     'acceptingClients': barber.acceptingClients,
     'services': barber.services,
-    'startingPrice': startingPriceFor(barber.services),
+    // The barber's own prices, so customers see and pay the right amount.
+    'prices': barber.prices,
+    'startingPrice': startingPriceFor(barber.services, barber.prices),
   };
 
   @override
@@ -55,12 +57,15 @@ class ShopRepoImpl implements ShopRepo {
       final profile = await transaction.get(db.collection('users').doc(barber.id));
       final saved = UserModel.fromMap(profile.data()!);
       if (!saved.isBarber || !saved.isApproved) throw Exception('permission-denied');
-      transaction.set(collection.doc(barber.id), {
+      final data = {
         ..._profileFields(saved),
         'address': address.trim(),
         'latitude': latitude,
         'longitude': longitude,
-      }, SetOptions(merge: true));
+      };
+      // mergeFields replaces these fields whole (so a removed price really
+      // goes) and keeps every other field, such as the shop photo.
+      transaction.set(collection.doc(barber.id), data, SetOptions(mergeFields: data.keys.toList()));
     });
   }
 
