@@ -1,6 +1,7 @@
 // Customer-facing shop details, using the same palette and photo as Discover.
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'constants/app_colors.dart';
 import 'constants/service_catalog.dart';
@@ -32,6 +33,22 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
       shop.isFavourite = !shop.isFavourite;
     }
     setState(() {});
+  }
+
+  Future<void> openDirections() async {
+    final lat = shop.latitude;
+    final lng = shop.longitude;
+    if (!lat.isFinite || !lng.isFinite || lat.abs() > 90 || lng.abs() > 180 || (lat == 0 && lng == 0)) {
+      AppMessage.show(context, title: 'Location unavailable', message: 'This shop has not published a valid location.');
+      return;
+    }
+    final uri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1', 'destination': '$lat,$lng',
+    });
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) { /* Show a friendly recovery message below. */ }
+    if (mounted) AppMessage.show(context, title: 'Unable to open directions', message: 'Open your maps app and search for the shop address.');
   }
 
   @override
@@ -240,8 +257,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
           Expanded(child: Text(shop.address.trim().isEmpty ? 'Address not listed' : shop.address,
               style: const TextStyle(color: AppColors.text, fontSize: 13))),
           TextButton(
-            onPressed: () => AppMessage.show(context, title: shop.name,
-                message: 'Directions are coming soon'),
+            onPressed: openDirections,
             style: TextButton.styleFrom(foregroundColor: AppColors.primary),
             child: const Text('Directions'),
           ),
