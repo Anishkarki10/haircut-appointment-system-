@@ -49,6 +49,7 @@ class _CustomerDiscoverScreenState
     extends State<CustomerDiscoverScreen> with WidgetsBindingObserver {
 
   final searchController = TextEditingController();
+  final editProfileKey = GlobalKey<EditProfileScreenState>();
 
   int selectedIndex = 0;
   // Open each tab only on its first visit, then keep its state alive.
@@ -831,6 +832,7 @@ class _CustomerDiscoverScreenState
         const SizedBox.shrink(),
       if (isEditingProfile)
         EditProfileScreen(
+          key: editProfileKey,
           user: user,
           onBack: closeEditProfile,
           saving: isSavingProfile,
@@ -845,7 +847,7 @@ class _CustomerDiscoverScreenState
       onPopInvokedWithResult: (didPop, result) {
         if (didPop || userViewModel.loading) return;
         if (isEditingProfile && !isSavingProfile) {
-          closeEditProfile();
+          editProfileKey.currentState?.confirmBack();
         } else if (isFavouritesPage && !isEditingProfile) {
           closeFavourites();
         }
