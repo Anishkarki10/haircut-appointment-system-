@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/constants/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/model/customer_booking_slot.dart';
 import 'package:haircut_appointment_booking_system/widgets/shop_model.dart';
 
 // A shop document as saved in Firestore `shops/{barberId}`.
@@ -46,5 +47,20 @@ void main() {
     expect(result.prices, isEmpty);
     expect(result.priceLabel, 'Haircut · Rs. 500');
     expect(shop(['haircut'], prices: [800]).prices, isEmpty);
+  });
+
+  // The booking total a customer pays (and the rules check).
+  int bookingTotal(ShopModel salon, List<String> ids) => CustomerSlotDraft(
+        slot: CustomerBookingSlot(barber: salon, date: DateTime.utc(2027, 1, 2), startMinute: 600, serviceMinutes: 45),
+        serviceIds: ids,
+      ).price;
+
+  test('booking total uses the salon\'s prices', () {
+    final salon = shop(['haircut', 'hair_wash'], prices: {'haircut': 800});
+    expect(bookingTotal(salon, ['haircut', 'hair_wash']), 1000); // 800 + catalog 200
+  });
+
+  test('booking total at a salon without prices is the catalog total', () {
+    expect(bookingTotal(shop(['haircut', 'hair_wash']), ['haircut', 'hair_wash']), 700);
   });
 }

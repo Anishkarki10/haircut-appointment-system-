@@ -68,7 +68,9 @@ class CustomerSlotDraft {
     for (final service in serviceCatalog)
       if (serviceIds.contains(service.id)) service,
   ];
-  int get price => services.fold(0, (int sum, s) => sum + s.price);
+  // The salon's own prices (catalog price where it has none). The rules
+  // check this total against the salon's published prices.
+  int get price => services.fold(0, (int sum, s) => sum + slot.barber.priceOf(s));
   int get minutes => services.fold(0, (int sum, s) => sum + s.minutes);
   bool get valid => serviceIds.isNotEmpty && services.length == serviceIds.length
       && serviceIds.toSet().length == serviceIds.length

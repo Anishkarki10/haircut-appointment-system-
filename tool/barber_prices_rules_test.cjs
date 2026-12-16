@@ -111,6 +111,23 @@ async function main() {
     await deny(reserve(660, 1100, 'B'.repeat(20)));
     await assertSucceeds(reserve(660, 1000, 'B'.repeat(20)));
     console.log('PASS: booking must use the barber\'s price (Rs. 800 + catalog Rs. 200 = Rs. 1,000)');
+
+    // Booking A was made at Rs. 700 before the price change. Moving it to
+    // another time keeps the price it was booked at.
+    const { writeBatch } = require('firebase/firestore');
+    const moveA = price => {
+      const start = 720;
+      const batch = writeBatch(c1);
+      batch.update(doc(c1, 'bookings', 'A'.repeat(20)), { startMinute: start,
+        startTime: dayMs - 20700000 + start * 60000, endTime: dayMs - 20700000 + (start + 45) * 60000,
+        reservedUntil: dayMs - 20700000 + (start + 60) * 60000, blocks: [24, 25], price,
+        updatedAt: serverTimestamp() });
+      batch.update(doc(c1, 'bookingDays', 'b1', 'dates', date), { occupied: [22, 23, 24, 25], lastBookingId: 'A'.repeat(20) });
+      return batch.commit();
+    };
+    await deny(moveA(1000));
+    await assertSucceeds(moveA(700));
+    console.log('PASS: moving a confirmed booking keeps the price it was booked at (Rs. 700)');
   } finally {
     await env.cleanup();
   }
