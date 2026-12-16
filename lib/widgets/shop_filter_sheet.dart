@@ -41,7 +41,7 @@ class ShopFilters {
       if (!shop.services.contains(id)) return null;
       final matches = serviceCatalog.where((service) => service.id == id);
       if (matches.isEmpty) return null;
-      total += matches.first.price;
+      total += shop.priceOf(matches.first);
     }
     return total;
   }
@@ -124,24 +124,12 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
   }
 
   // The budget refers to the combined price if services are selected.
-  int get selectedTotal {
-    int total = 0;
-    for (final service in serviceCatalog) {
-      if (serviceIds.contains(service.id)) total += service.price;
-    }
-    return total;
-  }
-
   int get budgetUpper {
-    int highest = 0;
-    for (final service in serviceCatalog) {
-      highest += service.price;
-    }
+    int highest = maxPrice ?? 0;
     for (final shop in widget.shops) {
-      final price = shop.displayPrice;
+      final price = selectedFilters.priceFor(shop);
       if (price != null && price > highest) highest = price;
     }
-    // One extra step represents no budget limit.
     return ((highest + 49) ~/ 50 + 1) * 50;
   }
 
@@ -244,7 +232,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
         const SizedBox(height: 6),
         Text(serviceIds.isEmpty
             ? 'Based on the price displayed on each shop card.'
-            : 'Selected services total ${formatRupees(selectedTotal)}.',
+            : 'Combined price of selected services at each salon.',
             style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
         Slider(
           min: 0,
