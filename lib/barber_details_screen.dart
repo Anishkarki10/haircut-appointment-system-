@@ -1,6 +1,10 @@
 // Customer-facing shop details, using the same palette and photo as Discover.
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'model/barber_schedule_model.dart';
+import 'model/customer_booking_slot.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'constants/app_colors.dart';
@@ -24,6 +28,54 @@ class BarberDetailsScreen extends StatefulWidget {
 
 class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
   ShopModel get shop => widget.shop;
+  late final _schedule = FirebaseFirestore.instance.collection('schedules')
+      .doc(shop.placeId).snapshots(includeMetadataChanges: true);
+  final _services = <String>{};
+
+  String clock(int minutes) {
+    if (minutes == 1440) return 'Midnight';
+    final hour = minutes ~/ 60;
+    return '${hour % 12 == 0 ? 12 : hour % 12}:${(minutes % 60).toString().padLeft(2, '0')} ${hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  Widget openingHours() => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: _schedule,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return const Text('Opening hours unavailable.');
+        if (!snapshot.hasData) return const LinearProgressIndicator();
+        final doc = snapshot.data!;
+        final data = doc.data();
+        if (data == null || data['weeklyHours'] is! Map) {
+          return Text(doc.metadata.isFromCache ? 'Connect to confirm opening hours.' : 'Opening hours not published.');
+        }
+        final schedule = BarberScheduleModel.fromMap(shop.placeId, data);
+        final today = DateTime.now().toUtc().add(nepalOffset);
+        final todayKey = BarberScheduleModel.keyForDate(today);
+        return Container(padding: const EdgeInsets.all(14), decoration: surfaceDecoration(),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(doc.metadata.isFromCache ? 'Saved weekly hours · Nepal time' : 'Weekly hours · Nepal time',
+                  style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
+              const SizedBox(height: 8),
+              for (final day in BarberScheduleModel.weekdayKeys)
+                Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(children: [
+                  Expanded(child: Text('${BarberScheduleModel.weekdayNames[day]}${day == todayKey ? ' (today)' : ''}',
+                      style: TextStyle(fontWeight: day == todayKey ? FontWeight.w700 : FontWeight.w400))),
+                  Text(day == todayKey && (schedule.isDayOff(today) || schedule.barbersOn(today) == 0)
+                      ? 'Closed today' : schedule.weeklyHours[day] == null ? 'Closed' :
+                  '${clock(schedule.weeklyHours[day]!.open)} – ${clock(schedule.weeklyHours[day]!.close)}',
+                      style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
+                ])),
+              const SizedBox(height: 6),
+              const Text('Breaks, days off and reserved chairs can affect availability. Choose a booking time to confirm.',
+                  style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+            ]));
+      });
+
+  Future<void> copyShop() async {
+    await Clipboard.setData(ClipboardData(text: '${shop.name}\n${shop.address}\nhttps://www.google.com/maps/search/?api=1&query=${shop.latitude},${shop.longitude}'));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Shop details copied')));
+  }
+
 
   // Keep the saved heart in sync with the Discover screen.
   void toggleFavourite() {
@@ -87,8 +139,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
             const SizedBox(height: 24),
             sectionTitle('Opening hours'),
             const SizedBox(height: 8),
-            const Text('Opening hours are not listed yet.',
-                style: TextStyle(color: AppColors.secondary, fontSize: 13)),
+            openingHours(),
             const SizedBox(height: 24),
             sectionTitle('Reviews'),
             const SizedBox(height: 8),
@@ -166,6 +217,13 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
             child: ShopRatingRow(barberId: shop.placeId),
           ),
           infoChip(Icons.content_cut_rounded, shop.priceLabel),
+          infoChip(shop.acceptingClients ? Icons.check_circle_outline : Icons.pause_circle_outline,
+              shop.acceptingClients ? 'Accepting bookings' : 'Not accepting bookings'),
+        ]),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, children: [
+          OutlinedButton.icon(onPressed: openDirections, icon: const Icon(Icons.directions_outlined), label: const Text('Directions')),
+          OutlinedButton.icon(onPressed: copyShop, icon: const Icon(Icons.copy_outlined), label: const Text('Copy details')),
         ]),
       ],
     );
@@ -198,6 +256,8 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
           Text('${services.length} offered', style: const TextStyle(
               color: AppColors.secondary, fontSize: 12)),
         ]),
+        const SizedBox(height: 6),
+        const Text('Select services to start your booking, or choose them on the next screen.', style: TextStyle(color: AppColors.secondary, fontSize: 12)),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
@@ -239,6 +299,10 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
         // This salon's own price (catalog price where it has none).
         Text(formatRupees(shop.priceOf(service)), style: const TextStyle(color: AppColors.primary,
             fontSize: 14, fontWeight: FontWeight.w700)),
+        Checkbox(value: _services.contains(service.id), activeColor: AppColors.primary,
+            onChanged: shop.acceptingClients ? (value) => setState(() {
+              if (value == true) { _services.add(service.id); } else { _services.remove(service.id); }
+            }) : null),
       ]),
     );
   }
@@ -297,13 +361,13 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
                   const Text('Your next appointment', style: TextStyle(
                       color: AppColors.secondary, fontSize: 11)),
                   const SizedBox(height: 4),
-                  Text(shop.priceLabel, style: const TextStyle(color: AppColors.primary,
+                  Text(_services.isEmpty ? shop.priceLabel : '${_services.length} selected · ${formatRupees(shop.offeredServices.where((s) => _services.contains(s.id)).fold<int>(0, (sum, s) => sum + shop.priceOf(s)))}', style: const TextStyle(color: AppColors.primary,
                       fontSize: 14, fontWeight: FontWeight.w700)),
                 ])),
             const SizedBox(width: 8),
             FilledButton(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(
-                builder: (_) => CustomerBookingScreen(shop: shop),
+              onPressed: !shop.acceptingClients || shop.offeredServices.isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => CustomerBookingScreen(shop: shop, previousServiceIds: _services.toList()),
               )),
               style: FilledButton.styleFrom(backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
