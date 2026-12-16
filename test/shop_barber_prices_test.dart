@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/constants/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/model/customer_booking_selection.dart';
 import 'package:haircut_appointment_booking_system/model/customer_booking_slot.dart';
 import 'package:haircut_appointment_booking_system/widgets/shop_model.dart';
 
@@ -62,5 +63,47 @@ void main() {
 
   test('booking total at a salon without prices is the catalog total', () {
     expect(bookingTotal(shop(['haircut', 'hair_wash']), ['haircut', 'hair_wash']), 700);
+  });
+
+  // Two salons: A charges its own Rs. 800 haircut, B uses the catalog Rs. 500.
+  CustomerBookingSelection twoSalons({String? chosen}) {
+    final selection = CustomerBookingSelection(preferredBarberId: chosen);
+    selection.replaceShops([
+      ShopModel.fromFirestore('a', {'shopName': 'A', 'address': 'Boudha', 'latitude': 27.7, 'longitude': 85.3,
+        'services': ['haircut', 'beard'], 'prices': {'haircut': 800}, 'acceptingClients': true}),
+      ShopModel.fromFirestore('b', {'shopName': 'B', 'address': 'Boudha', 'latitude': 27.7, 'longitude': 85.3,
+        'services': ['haircut', 'beard'], 'acceptingClients': true}),
+    ]);
+    return selection;
+  }
+
+  test('a chosen salon shows and totals its own prices', () {
+    final selection = twoSalons(chosen: 'a');
+    selection.toggleService('haircut');
+    selection.toggleService('beard');
+    expect(selection.servicePrice(service('haircut')), 800);
+    expect(selection.servicePriceVaries(service('haircut')), isFalse);
+    expect(selection.totalPrice, 1050);
+    expect(selection.totalPriceVaries, isFalse);
+  });
+
+  test('with any salon, prices start from the cheapest salon', () {
+    final selection = twoSalons();
+    selection.toggleService('haircut');
+    expect(selection.servicePrice(service('haircut')), 500);
+    expect(selection.servicePriceVaries(service('haircut')), isTrue);
+    expect(selection.servicePriceVaries(service('beard')), isFalse);
+    expect(selection.totalPrice, 500);
+    expect(selection.totalPriceVaries, isTrue);
+    expect(selection.priceAt(selection.barbers.first), 800);
+  });
+
+  test('switching salon changes the total', () {
+    final selection = twoSalons();
+    selection.toggleService('haircut');
+    selection.selectBarber('a');
+    expect(selection.totalPrice, 800);
+    selection.selectBarber('b');
+    expect(selection.totalPrice, 500);
   });
 }

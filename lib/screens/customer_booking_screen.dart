@@ -288,7 +288,10 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
                   runSpacing: 3,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(formatRupees(service.price),
+                    // The chosen salon's price, or "From" the cheapest salon.
+                    Text(selection.servicePriceVaries(service)
+                            ? 'From ${formatRupees(selection.servicePrice(service))}'
+                            : formatRupees(selection.servicePrice(service)),
                         style: TextStyle(fontSize: 13,
                             color: iconColor, fontWeight: FontWeight.w600)),
                     Text(durationLabel(service.minutes),
@@ -405,7 +408,9 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
                     '${selection.serviceIds.length} selected · ${durationLabel(selection.totalMinutes)}',
                     style: const TextStyle(color: AppColors.secondary, fontSize: 13),
                   ),
-                  Text(formatRupees(selection.totalPrice), style: const TextStyle(
+                  Text(selection.totalPriceVaries
+                          ? 'From ${formatRupees(selection.totalPrice)}'
+                          : formatRupees(selection.totalPrice), style: const TextStyle(
                       fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.primary)),
                 ],
               ),
