@@ -89,7 +89,7 @@ class _CustomerBookingConfirmationScreenState
     setState(() => openingCalendar = true);
     String message;
     try {
-      final opened = await addBookingToCalendar(draft, id);
+      final opened = await addBookingToCalendar(draft, id, price: totalPrice);
       message = opened
           ? 'Use Save in your calendar if prompted. Your booking is confirmed.'
           : 'Calendar was not opened or saved. Your booking is still confirmed.';
@@ -181,6 +181,12 @@ class _CustomerBookingConfirmationScreenState
     ],
   ));
 
+  // Moving a confirmed booking keeps the price it was booked at, even if the
+  // salon has changed its prices since.
+  bool get keepsPrice => widget.editing != null && widget.editing!.status != 'pending';
+
+  int get totalPrice => keepsPrice ? widget.editing!.price : draft.price;
+
   Widget serviceDetails() => panel(Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -205,7 +211,10 @@ class _CustomerBookingConfirmationScreenState
                       runSpacing: 4,
                       children: [
                         Text('${service.minutes} min', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
-                        Text(formatRupees(service.price), style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
+                        // The salon's own price; hidden when the booked total is kept.
+                        if (!keepsPrice)
+                          Text(formatRupees(draft.slot.barber.priceOf(service)),
+                              style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
                       ],
                     ),
                   ],
@@ -235,11 +244,16 @@ class _CustomerBookingConfirmationScreenState
           runSpacing: 6,
           children: [
             const Text('Total price', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
-            Text(formatRupees(draft.price), style: const TextStyle(fontSize: 22,
+            Text(formatRupees(totalPrice), style: const TextStyle(fontSize: 22,
                 color: AppColors.primary, fontWeight: FontWeight.w700)),
           ],
         ),
       ),
+      if (keepsPrice) ...[
+        const SizedBox(height: 6),
+        const Text('Same price as when you booked.',
+            style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+      ],
     ],
   ));
 

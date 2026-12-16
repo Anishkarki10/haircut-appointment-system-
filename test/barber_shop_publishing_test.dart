@@ -120,7 +120,7 @@ void main() {
   });
 
   // firestore.rules repeats the catalog ids and prices so the server can
-  // check startingPrice. This fails if the two ever drift apart.
+  // check booking prices. This fails if the two ever drift apart.
   test('firestore.rules matches the service catalog', () {
     final rules = File('firestore.rules').readAsStringSync();
     final ids = RegExp(r"function catalogIds\(\) \{\s*return \[([^\]]*)\]")
@@ -131,11 +131,10 @@ void main() {
         .toSet();
     expect(ids, {for (final s in serviceCatalog) s.id});
 
+    // bookingPrice() falls back to the catalog price: prices.get('haircut', 500).
     final prices = <String, int>{};
-    for (final m in RegExp(r"hasAny\(\[([^\]]*)\]\) \? (\d+)").allMatches(rules)) {
-      for (final id in m.group(1)!.split(',')) {
-        prices[id.trim().replaceAll("'", '')] = int.parse(m.group(2)!);
-      }
+    for (final m in RegExp(r"prices\.get\('(\w+)', (\d+)\)").allMatches(rules)) {
+      prices[m.group(1)!] = int.parse(m.group(2)!);
     }
     expect(prices, {for (final s in serviceCatalog) s.id: s.price});
   });

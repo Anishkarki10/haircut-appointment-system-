@@ -196,9 +196,12 @@ class CustomerAvailabilityRepo {
       final before = (await tx.get(booking)).data();
       if (before == null || before['customerId'] != user.uid) throw StateError('Appointment not found.');
       final current = CustomerAppointment.fromMap(original.id, before);
+      // A confirmed booking keeps the price it was booked at, even if the
+      // salon has changed its prices since (the rules require the same price).
+      final price = current.status == 'pending' ? draft.price : current.price;
       // A retry after a successful move should not release the new locks again.
       if (current.status == original.status && current.barberId == slot.barber.placeId &&
-          current.startTime == slot.startTime && current.price == draft.price &&
+          current.startTime == slot.startTime && current.price == price &&
           current.durationMinutes == draft.minutes && current.notes == notes.trim() &&
           current.serviceIds.length == draft.serviceIds.length && draft.serviceIds.every(current.serviceIds.contains) &&
           (current.startTime != original.startTime || current.barberId != original.barberId ||
@@ -210,7 +213,7 @@ class CustomerAvailabilityRepo {
       }
       if (current.status != 'pending' && (slot.barber.placeId != current.barberId ||
           draft.serviceIds.toSet().length != current.serviceIds.toSet().length ||
-          !draft.serviceIds.every(current.serviceIds.contains) || draft.price != current.price)) {
+          !draft.serviceIds.every(current.serviceIds.contains))) {
         throw StateError('Confirmed bookings can only change date and time.');
       }
       // Salon capacity: the old booking's own chair document.
@@ -248,7 +251,7 @@ class CustomerAvailabilityRepo {
       tx.update(booking, {
         'barberId': shop.placeId, 'barberName': shopData['barberName'], 'shopName': shopData['shopName'],
         'serviceIds': draft.serviceIds, 'service': draft.services.map((s) => s.name).join(', '),
-        'price': draft.price, 'durationMinutes': draft.minutes,
+        'price': price, 'durationMinutes': draft.minutes,
         'date': BarberScheduleModel.dateKey(slot.date), 'day': Timestamp.fromDate(bookingDay(slot.date)),
         'startMinute': slot.startMinute, 'startTime': slot.startTime.millisecondsSinceEpoch,
         'endTime': slot.endTime.millisecondsSinceEpoch, 'reservedUntil': slot.reservedUntil.millisecondsSinceEpoch,
