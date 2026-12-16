@@ -13,6 +13,7 @@ import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
 import 'barber_edit_profile_screen.dart';
 import '../widgets/barber_sync_banner.dart';
+import '../widgets/customer_review_widgets.dart';
 import 'barber_shop_location_screen.dart';
 import 'barber_shop_photo_screen.dart';
 
@@ -29,10 +30,8 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
   // The logged-in barber, loaded from Firestore at login.
   late UserModel profile;
 
-  // Ratings, reviews and completed cuts are not stored yet.
-  static const _rating = '–';
-  static const _reviews = '0';
-  static const _cuts = '0';
+  // Lifetime completed cuts are not calculated by the review feature.
+  static const _cuts = '–';
 
   List<String> get _tags => profile.specialties
       .split(',')
@@ -312,17 +311,27 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       ),
     );
     const divider = SizedBox(height: 34, child: VerticalDivider(width: 1, color: BarberColors.line));
-    return _card(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        children: [
-          stat(_rating, 'rating'),
-          divider,
-          stat(_reviews, 'reviews'),
-          divider,
-          stat(_cuts, 'cuts'),
-        ],
-      ),
+    return ShopReviewBuilder(barberId: profile.id,
+      builder: (context, snapshot, retry) {
+        final feed = snapshot.hasError ? null : snapshot.data;
+        final ready = feed != null && (!feed.isCached || feed.count > 0);
+        return _card(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Column(children: [
+            Row(children: [
+              stat(feed != null && ready && feed.count > 0 ? feed.average.toStringAsFixed(1) : '–', 'rating'),
+              divider,
+              stat(feed != null && ready ? '${feed.count}' : '–', 'reviews'),
+              divider,
+              stat(_cuts, 'cuts'),
+            ]),
+            if (snapshot.hasError)
+              TextButton(onPressed: retry, child: const Text('Retry ratings'))
+            else if (feed?.isCached == true)
+              Text('Showing saved ratings', style: barberText(11, color: BarberColors.muted)),
+          ]),
+        );
+      },
     );
   }
 
@@ -470,6 +479,11 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                 children: [
                   const BarberSyncBanner(),
                   _stats(),
+                  _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Customer reviews', style: barberText(16, weight: FontWeight.w800)),
+                    const SizedBox(height: 12),
+                    ShopReviewsSection(barberId: profile.id),
+                  ])),
                   _about(),
                   _profileHealth(),
                   _card(
