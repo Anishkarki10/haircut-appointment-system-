@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
 import '../model/customer_appointment.dart';
+import 'customer_review_widgets.dart';
 
 class CustomerAppointmentStatus extends StatelessWidget {
   const CustomerAppointmentStatus({super.key, required this.appointment});
@@ -60,6 +61,10 @@ class CustomerAppointmentCard extends StatelessWidget {
               const Text('View details', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary)),
               const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
             ]),
+            if (b.status == 'completed') ...[
+              const SizedBox(height: 12),
+              CustomerReviewAction(key: ValueKey(b.id), appointment: b),
+            ],
           ]),
         )),
       ),
