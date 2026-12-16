@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -26,12 +28,12 @@ class CustomerReview {
 }
 
 class ShopReviewFeed {
-  const ShopReviewFeed(this.reviews, {required this.isCached});
+  ShopReviewFeed(this.reviews, {required this.isCached});
   final List<CustomerReview> reviews;
   final bool isCached;
 
   int get count => reviews.length;
-  double get average => count == 0 ? 0 :
+  late final double average = count == 0 ? 0.0 :
   reviews.fold<int>(0, (sum, review) => sum + review.rating) / count;
   String get label => count == 0 ? 'No reviews yet' :
   '${average.toStringAsFixed(1)} ($count)';
@@ -62,7 +64,66 @@ class CustomerReviewRepo {
   CollectionReference<Map<String, dynamic>> get _reviews =>
       _db.collection('verifiedReviews');
 
-  Stream<ShopReviewFeed> watchShopReviews(String barberId) => _reviews
+  static final _activeFeeds = <(FirebaseFirestore, String, String), _SharedReviewFeed>{};
+
+  // Share one query between cards, detail pages and rating filters. Release
+  // the subscription and cached feed when the final listener leaves.
+  Stream<ShopReviewFeed> watchShopReviews(String barberId) => Stream.multi((sink) {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) {
+      sink.addError(const ReviewException('Sign in to view ratings.'));
+      sink.close();
+      return;
+    }
+    final key = (_db, uid, barberId);
+    final entry = _activeFeeds.putIfAbsent(key, () => _SharedReviewFeed());
+    entry.listeners.add(sink);
+    if (entry.latest != null) sink.add(entry.latest!);
+    if (entry.error != null) sink.addError(entry.error!);
+    sink.onCancel = () async {
+      entry.listeners.remove(sink);
+      if (entry.listeners.isEmpty) {
+        if (identical(_activeFeeds[key], entry)) _activeFeeds.remove(key);
+        await entry.subscription?.cancel();
+      }
+    };
+    entry.subscription ??= _watchShopReviews(barberId).listen((feed) {
+      if (_auth.currentUser?.uid != uid) {
+        entry.latest = null;
+        entry.error = const ReviewException('Account changed.');
+        for (final listener in entry.listeners.toList()) {
+          listener.addError(entry.error!);
+          listener.close();
+        }
+        if (identical(_activeFeeds[key], entry)) _activeFeeds.remove(key);
+        unawaited(entry.subscription?.cancel());
+        return;
+      }
+      entry.latest = feed;
+      entry.error = null;
+      for (final listener in entry.listeners.toList()) {
+        listener.add(feed);
+      }
+    }, onError: (Object error, StackTrace stack) {
+      entry.latest = null;
+      entry.error = error;
+      for (final listener in entry.listeners.toList()) {
+        listener.addError(error, stack);
+      }
+      if (identical(_activeFeeds[key], entry)) _activeFeeds.remove(key);
+      unawaited(entry.subscription?.cancel());
+      for (final listener in entry.listeners.toList()) {
+        listener.close();
+      }
+    }, onDone: () {
+      if (identical(_activeFeeds[key], entry)) _activeFeeds.remove(key);
+      for (final listener in entry.listeners.toList()) {
+        listener.close();
+      }
+    });
+  });
+
+  Stream<ShopReviewFeed> _watchShopReviews(String barberId) => _reviews
       .where('barberId', isEqualTo: barberId)
       .snapshots(includeMetadataChanges: true).map((snapshot) {
     final reviews = snapshot.docs.where((doc) => !doc.metadata.hasPendingWrites).map((doc) =>
@@ -141,4 +202,11 @@ class CustomerReviewRepo {
       return true;
     });
   }
+}
+
+class _SharedReviewFeed {
+  final listeners = <MultiStreamController<ShopReviewFeed>>{};
+  StreamSubscription<ShopReviewFeed>? subscription;
+  ShopReviewFeed? latest;
+  Object? error;
 }
