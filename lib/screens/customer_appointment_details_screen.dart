@@ -7,6 +7,7 @@ import '../model/customer_appointment.dart';
 import '../repo/customer_appointments_repo.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/customer_appointment_card.dart';
+import '../widgets/customer_review_widgets.dart';
 import '../widgets/primary_button.dart';
 import 'customer_booking_screen.dart';
 import 'customer_booking_time_screen.dart';
@@ -323,6 +324,10 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
                     child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.danger)) : const Icon(Icons.event_busy_outlined),
                 label: Text(_busy ? 'Please wait...' : 'Cancel appointment'),
               )),
+            ],
+            if (!_isCached && !_busy && b.status == 'completed') ...[
+              const SizedBox(height: 20),
+              CustomerReviewAction(key: ValueKey(b.id), appointment: b),
             ],
             if (_canRepeat) ...[
               const SizedBox(height: 20),
