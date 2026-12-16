@@ -558,6 +558,26 @@ service cloud.firestore {
         && a.diff(b).affectedKeys().hasOnly(['status'])
         && isBarber();
     }
+    // One public, immutable review per real completed booking. No private
+    // customer fields or client-editable rating totals are stored here.
+    function validCompletedBookingReview(bookingId) {
+      let booking = get(/databases/$(database)/documents/bookings/$(bookingId)).data;
+      let review = request.resource.data;
+      return booking.customerId == request.auth.uid
+        && booking.status == 'completed'
+        && review.keys().hasAll(['barberId', 'rating', 'comment', 'createdAt'])
+        && review.keys().hasOnly(['barberId', 'rating', 'comment', 'createdAt'])
+        && review.barberId is string && review.barberId == booking.barberId
+        && review.rating is int && review.rating >= 1 && review.rating <= 5
+        && review.comment is string && review.comment.size() <= 500
+        && review.createdAt == request.time;
+    }
+    match /verifiedReviews/{bookingId} {
+      allow read: if verified();
+      allow create: if verified() && validCompletedBookingReview(bookingId);
+      // A second write to the same booking is an update, and is denied.
+      allow update, delete: if false;
+    }
     match /bookings/{bookingId} {
       allow get, list: if verified() && (resource.data.customerId == request.auth.uid
         || resource.data.barberId == request.auth.uid || isAdmin());
