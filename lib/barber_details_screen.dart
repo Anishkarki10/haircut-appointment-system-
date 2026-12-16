@@ -9,6 +9,7 @@ import 'widgets/app_logo.dart';
 import 'widgets/app_message.dart';
 import 'widgets/shop_model.dart';
 import 'widgets/shop_photo.dart';
+import 'widgets/customer_review_widgets.dart';
 
 class BarberDetailsScreen extends StatefulWidget {
   const BarberDetailsScreen({super.key, required this.shop, this.onFavouriteTap});
@@ -74,8 +75,7 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
             const SizedBox(height: 24),
             sectionTitle('Reviews'),
             const SizedBox(height: 8),
-            Text(shop.reviewCount == 0 ? 'No reviews yet' : '${shop.reviewCount} reviews',
-                style: const TextStyle(color: AppColors.secondary, fontSize: 13)),
+            ShopReviewsSection(barberId: shop.placeId),
             if (shortScreen) bookingBar(),
           ],
         ),
@@ -141,9 +141,13 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
         ]),
         const SizedBox(height: 14),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          infoChip(Icons.star_outline_rounded, shop.reviewCount > 0
-              ? '${shop.rating.toStringAsFixed(1)} (${shop.reviewCount} reviews)'
-              : 'No reviews yet'),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(color: AppColors.selected,
+                border: Border.all(color: AppColors.border),
+                borderRadius: BorderRadius.circular(12)),
+            child: ShopRatingRow(barberId: shop.placeId),
+          ),
           infoChip(Icons.content_cut_rounded, shop.priceLabel),
         ]),
       ],
