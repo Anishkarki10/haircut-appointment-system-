@@ -201,6 +201,7 @@ class _ReviewList extends StatefulWidget {
 
 class _ReviewListState extends State<_ReviewList> {
   int _limit = 3;
+  int _sort = 0;
 
   String dateLabel(DateTime? date) {
     if (date == null) return '';
@@ -212,6 +213,14 @@ class _ReviewListState extends State<_ReviewList> {
   @override
   Widget build(BuildContext context) {
     final feed = widget.feed;
+    final sorted = feed.reviews.toList();
+    if (_sort != 0) {
+      sorted.sort((a, b) {
+        final order = _sort == 1 ? b.rating.compareTo(a.rating) : a.rating.compareTo(b.rating);
+        if (order != 0) return order;
+        return (b.createdAt?.millisecondsSinceEpoch ?? 0).compareTo(a.createdAt?.millisecondsSinceEpoch ?? 0);
+      });
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         const Icon(Icons.star_rounded, color: AppColors.star, size: 27),
@@ -220,7 +229,24 @@ class _ReviewListState extends State<_ReviewList> {
       ]),
       if (feed.isCached) const Text('Showing saved reviews.', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
       const SizedBox(height: 12),
-      for (final review in feed.reviews.take(_limit))
+      for (int star = 5; star >= 1; star--)
+        Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Row(children: [
+          SizedBox(width: 32, child: Text('$star ★')),
+          Expanded(child: LinearProgressIndicator(
+            value: feed.reviews.where((r) => r.rating == star).length / feed.count,
+            color: AppColors.star, backgroundColor: AppColors.avatar,
+          )),
+          const SizedBox(width: 8),
+          Text('${feed.reviews.where((r) => r.rating == star).length}'),
+        ])),
+      const SizedBox(height: 12),
+      Wrap(spacing: 8, children: [
+        for (final entry in ['Most recent', 'Highest rated', 'Lowest rated'].asMap().entries)
+          ChoiceChip(label: Text(entry.value), selected: _sort == entry.key,
+              onSelected: (_) => setState(() { _sort = entry.key; _limit = 3; })),
+      ]),
+      const SizedBox(height: 12),
+      for (final review in sorted.take(_limit))
         Container(
           width: double.infinity,
           margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(14),
