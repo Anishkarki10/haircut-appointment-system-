@@ -426,7 +426,7 @@ service cloud.firestore {
     }
     function validMoveFields(b, a) {
       // Confirmed-service restrictions are already checked in validMoveRequest.
-      return (b.status == 'confirmed' || sameBookedServices(b, a) || validPendingServices(a))
+      return (b.status == 'confirmed' || (b.barberId == a.barberId && sameBookedServices(b, a)) || validPendingServices(a))
         && a['service'] is string && a['service'].size() > 0 && a['service'].size() <= 500
         && a.notes is string && a.notes.size() <= 500
         && validBookingBlocks(a) && validBookingDates(a);
