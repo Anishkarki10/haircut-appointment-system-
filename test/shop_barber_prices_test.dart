@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/constants/service_catalog.dart';
 import 'package:haircut_appointment_booking_system/model/customer_booking_selection.dart';
 import 'package:haircut_appointment_booking_system/model/customer_booking_slot.dart';
+import 'package:haircut_appointment_booking_system/utils/customer_booking_calendar.dart';
 import 'package:haircut_appointment_booking_system/widgets/shop_model.dart';
 
 // A shop document as saved in Firestore `shops/{barberId}`.
@@ -105,5 +106,15 @@ void main() {
     expect(selection.totalPrice, 800);
     selection.selectBarber('b');
     expect(selection.totalPrice, 500);
+  });
+
+  test('calendar event shows the salon price, or the kept price after a move', () {
+    final salon = shop(['haircut', 'hair_wash'], prices: {'haircut': 800});
+    final draft = CustomerSlotDraft(
+      slot: CustomerBookingSlot(barber: salon, date: DateTime.utc(2027, 1, 2), startMinute: 600, serviceMinutes: 45),
+      serviceIds: ['haircut', 'hair_wash'],
+    );
+    expect(bookingCalendarEvent(draft, 'ref').description, contains('Rs. 1,000'));
+    expect(bookingCalendarEvent(draft, 'ref', price: 700).description, contains('Rs. 700'));
   });
 }
