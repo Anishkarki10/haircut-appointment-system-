@@ -26,6 +26,8 @@ class ShopModel {
 
   // The service IDs the barber chose from the shared catalog.
   List<String> services;
+  // The barber's own prices, e.g. {'haircut': 800}. Others use the catalog price.
+  Map<String, int> prices;
   bool acceptingClients;
 
   bool isFavourite;
@@ -46,6 +48,7 @@ class ShopModel {
     this.nextSlot,
     this.isFavourite = false,
     this.services = const [],
+    this.prices = const {},
     this.acceptingClients = true,
   });
 
@@ -61,6 +64,7 @@ class ShopModel {
       startingPrice: (map['startingPrice'] as num?)?.toInt(),
       shopPhoto: readShopPhoto(map['shopPhoto']),
       services: readServices(map['services']),
+      prices: readPrices(map['prices']),
       acceptingClients: map['acceptingClients'] == true,
     );
   }
@@ -84,18 +88,21 @@ class ShopModel {
       if (services.contains(service.id)) service,
   ];
 
-  // Show the standard haircut price only if this shop offers haircuts.
+  // What this barber charges for a service: their own price or the catalog price.
+  int priceOf(CatalogService service) => priceFor(service, prices);
+
+  // Show this barber's haircut price only if this shop offers haircuts.
   int? get haircutPrice {
     if (!services.contains('haircut')) return null;
     for (final service in serviceCatalog) {
-      if (service.id == 'haircut') return service.price;
+      if (service.id == 'haircut') return priceOf(service);
     }
     return null;
   }
 
   // The backend still stores the cheapest price. Display a haircut first,
   // otherwise use the cheapest offered service, never an obsolete price.
-  int? get displayPrice => haircutPrice ?? startingPriceFor(services);
+  int? get displayPrice => haircutPrice ?? startingPriceFor(services, prices);
 
   String get priceLabel {
     final price = displayPrice;
@@ -103,6 +110,18 @@ class ShopModel {
     return haircutPrice != null
         ? 'Haircut · ${formatRupees(price)}'
         : 'From ${formatRupees(price)}';
+  }
+
+  // Older shop documents have no prices. Anything that is not a whole number
+  // is ignored, so a bad value falls back to the catalog price.
+  static Map<String, int> readPrices(dynamic value) {
+    final prices = <String, int>{};
+    if (value is Map) {
+      for (final entry in value.entries) {
+        if (entry.key is String && entry.value is int) prices[entry.key as String] = entry.value as int;
+      }
+    }
+    return prices;
   }
 
   // Older shop documents may not have a service list yet.

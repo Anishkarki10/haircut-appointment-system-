@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
@@ -21,10 +23,127 @@ class CustomerAppointmentDetailsScreen extends StatefulWidget {
 
 class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDetailsScreen> {
   final _repo = CustomerAppointmentsRepo();
-  bool _cancelling = false;
+  final _auth = FirebaseAuth.instance;
+  StreamSubscription<CustomerAppointmentsResult>? _bookingSubscription;
+  StreamSubscription<User?>? _authSubscription;
+  Timer? _clock;
+  CustomerAppointment? _appointment;
+  bool _isCached = true;
+  bool _unavailable = false;
+  bool _loadError = false;
+  bool _busy = false;
+  int _watchVersion = 0;
+
+  bool get _ownsAppointment =>
+      _auth.currentUser?.uid == widget.appointment.customerId;
+
+  bool get _canEdit => _ownsAppointment && !_isCached && !_loadError &&
+      !_unavailable && (_appointment?.canCancel(DateTime.now()) ?? false);
+
+  bool get _canRepeat => _ownsAppointment && !_isCached && !_loadError &&
+      !_unavailable && (_appointment?.canRepeat ?? false);
+
+  @override
+  void initState() {
+    super.initState();
+    // The list's record can be displayed while the server confirms it.
+    if (_ownsAppointment) _appointment = widget.appointment;
+    watchAppointment();
+    _authSubscription = _auth.authStateChanges().listen((user) {
+      if (!mounted) return;
+      if (user?.uid != widget.appointment.customerId) {
+        _watchVersion++;
+        _bookingSubscription?.cancel();
+        setState(() {
+          _appointment = null;
+          _isCached = true;
+          _unavailable = true;
+          _loadError = false;
+        });
+      }
+    });
+    // Hide editing actions when the appointment reaches its start time.
+    _clock = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void watchAppointment() {
+    final version = ++_watchVersion;
+    _bookingSubscription?.cancel();
+    if (!_ownsAppointment) {
+      setState(() {
+        _appointment = null;
+        _isCached = true;
+        _unavailable = true;
+        _loadError = false;
+      });
+      return;
+    }
+    setState(() {
+      _isCached = true;
+      _loadError = false;
+      _unavailable = false;
+    });
+    // Reuse the existing owner-scoped stream. Do not query all bookings.
+    _bookingSubscription = _repo.watchMyAppointments(
+      widget.appointment.customerId,
+    ).listen((result) {
+      if (!mounted || version != _watchVersion || !_ownsAppointment) return;
+      CustomerAppointment? latest;
+      for (final booking in result.appointments) {
+        if (booking.id == widget.appointment.id) {
+          latest = booking;
+          break;
+        }
+      }
+      setState(() {
+        _isCached = result.isCached;
+        _loadError = false;
+        if (latest != null || !result.isCached) _appointment = latest;
+        _unavailable = !result.isCached && latest == null;
+      });
+    }, onError: (Object error) {
+      if (!mounted || version != _watchVersion) return;
+      // Never continue displaying private details after a failed read.
+      setState(() {
+        _appointment = null;
+        _isCached = true;
+        _loadError = true;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _watchVersion++;
+    _clock?.cancel();
+    _bookingSubscription?.cancel();
+    _authSubscription?.cancel();
+    super.dispose();
+  }
+
+  bool sameAppointment(CustomerAppointment original) {
+    final current = _appointment;
+    return current != null && current.id == original.id &&
+        current.status == original.status &&
+        current.barberId == original.barberId &&
+        current.startTime == original.startTime &&
+        current.endTime == original.endTime &&
+        current.notes == original.notes &&
+        current.price == original.price &&
+        current.serviceIds.join(',') == original.serviceIds.join(',');
+  }
+
+  void changedMessage() {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('Appointment changed. Check the latest details and try again.'),
+    ));
+  }
 
   Future<void> cancelBooking() async {
-    if (_cancelling || !widget.appointment.canCancel(DateTime.now())) return;
+    final b = _appointment;
+    if (_busy || !_canEdit || b == null) return;
     final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       scrollable: true,
       title: const Text('Cancel appointment?'),
@@ -35,25 +154,31 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
             style: TextButton.styleFrom(foregroundColor: AppColors.danger), child: const Text('Cancel appointment')),
       ],
     ));
-    if (!mounted || confirmed != true || _cancelling) return;
-    setState(() => _cancelling = true);
+    if (!mounted || confirmed != true || _busy) return;
+    if (!_canEdit || !sameAppointment(b)) {
+      changedMessage();
+      return;
+    }
+    setState(() => _busy = true);
     try {
-      await _repo.cancelAppointment(widget.appointment.id);
+      await _repo.cancelAppointment(b.id);
       if (!mounted) return;
-      setState(() => _cancelling = false);
+      setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Appointment cancelled. View it in Past appointments. Remove any saved calendar event manually.')));
       Navigator.pop(context);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _cancelling = false);
+      setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Could not confirm cancellation. Check your connection and refresh the appointment before trying again.')));
     }
   }
 
   Future<void> editNotes() async {
-    var value = widget.appointment.notes;
+    final b = _appointment;
+    if (_busy || !_canEdit || b == null) return;
+    var value = b.notes;
     final notes = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
       scrollable: true,
       title: const Text('Edit notes'),
@@ -61,23 +186,28 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back')),
         TextButton(onPressed: () => Navigator.pop(ctx, value.trim()), child: const Text('Save'))],
     ));
-    if (!mounted || notes == null) return;
-    setState(() => _cancelling = true);
+    if (!mounted || notes == null || _busy) return;
+    if (!_canEdit || !sameAppointment(b)) {
+      changedMessage();
+      return;
+    }
+    setState(() => _busy = true);
     try {
-      await _repo.updateNotes(widget.appointment.id, notes);
+      await _repo.updateNotes(b.id, notes);
       if (!mounted) return;
-      setState(() => _cancelling = false);
-      Navigator.pop(context);
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Notes updated.')));
     } catch (_) {
       if (!mounted) return;
-      setState(() => _cancelling = false);
+      setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not update notes. Refresh and try again.')));
     }
   }
 
   Future<void> reschedule() async {
-    final b = widget.appointment;
-    setState(() => _cancelling = true);
+    final b = _appointment;
+    if (_busy || !_canEdit || b == null) return;
+    setState(() => _busy = true);
     try {
       final Widget screen;
       if (b.status == 'pending') {
@@ -92,12 +222,16 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
             serviceIds: b.serviceIds, totalMinutes: b.durationMinutes, totalPrice: b.price, editing: b);
       }
       if (!mounted) return;
-      setState(() => _cancelling = false);
+      setState(() => _busy = false);
+      if (!_canEdit || !sameAppointment(b)) {
+        changedMessage();
+        return;
+      }
       final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => screen));
       if (saved == true && mounted) Navigator.pop(context);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _cancelling = false);
+      setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open rescheduling. Please try again.')));
     }
   }
@@ -114,18 +248,48 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
     ]),
   );
 
+  Widget statusContent() {
+    final signedIn = _ownsAppointment;
+    if (signedIn && !_loadError && !_unavailable) {
+      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+    }
+    return ListView(padding: const EdgeInsets.all(24), children: [
+      const SizedBox(height: 32),
+      Icon(_loadError ? Icons.cloud_off_outlined : Icons.event_busy_outlined,
+          size: 42, color: AppColors.secondary),
+      const SizedBox(height: 16),
+      Text(!signedIn ? 'Sign in to view this appointment.' :
+      _loadError ? 'Could not load appointment details.' : 'Appointment unavailable.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16, color: AppColors.text)),
+      if (signedIn) ...[
+        const SizedBox(height: 16),
+        PrimaryButton(label: 'Retry', onPressed: _busy ? null : watchAppointment),
+      ],
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final b = widget.appointment;
-    return PopScope(canPop: !_cancelling, child: Scaffold(
+    final b = _ownsAppointment ? _appointment : null;
+    return PopScope(canPop: !_busy, child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(backgroundColor: AppColors.background, surfaceTintColor: Colors.transparent,
           foregroundColor: AppColors.text, centerTitle: true, title: const AppLogo(size: 34, showText: false)),
-      body: ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      body: !_ownsAppointment || _unavailable || _loadError || b == null
+          ? statusContent()
+          : ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.fromLTRB(18, 16, 18, 24 + MediaQuery.paddingOf(context).bottom), children: [
             const Text('Appointment details', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700, color: AppColors.text)),
             const SizedBox(height: 8),
             Align(alignment: Alignment.centerLeft, child: CustomerAppointmentStatus(appointment: b)),
+            if (_isCached) ...[
+              const SizedBox(height: 12),
+              const Text('Showing saved details. Waiting for the latest server update.',
+                  style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+              Align(alignment: Alignment.centerLeft, child: TextButton(
+                  onPressed: _busy ? null : watchAppointment, child: const Text('Retry connection'))),
+            ],
             const SizedBox(height: 18),
             Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: AppColors.surface,
                 borderRadius: BorderRadius.circular(22), border: Border.all(color: AppColors.border)),
@@ -144,28 +308,29 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
             const SizedBox(height: 18),
             const Text('Booking reference', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
             const SizedBox(height: 5), SelectableText(b.id, style: const TextStyle(fontSize: 13, color: AppColors.text)),
-            if (b.canCancel(DateTime.now())) ...[
+            if (_canEdit) ...[
               const SizedBox(height: 24),
-              PrimaryButton(label: b.status == 'pending' ? 'Edit appointment' : 'Reschedule', icon: Icons.event_outlined, onPressed: _cancelling ? null : reschedule),
+              PrimaryButton(label: b.status == 'pending' ? 'Edit appointment' : 'Reschedule', icon: Icons.event_outlined, onPressed: _busy ? null : reschedule),
               const SizedBox(height: 10),
-              OutlinedButton(onPressed: _cancelling ? null : editNotes, child: const Text('Edit notes')),
+              OutlinedButton(onPressed: _busy ? null : editNotes, child: const Text('Edit notes')),
               const SizedBox(height: 10),
               SizedBox(height: 50, child: OutlinedButton.icon(
-                onPressed: _cancelling ? null : cancelBooking,
+                onPressed: _busy ? null : cancelBooking,
                 style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger,
                     side: const BorderSide(color: AppColors.danger),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                icon: _cancelling ? const SizedBox(width: 18, height: 18,
+                icon: _busy ? const SizedBox(width: 18, height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.danger)) : const Icon(Icons.event_busy_outlined),
-                label: Text(_cancelling ? 'Cancelling...' : 'Cancel appointment'),
+                label: Text(_busy ? 'Please wait...' : 'Cancel appointment'),
               )),
             ],
-            if (b.canRepeat) ...[
+            if (_canRepeat) ...[
               const SizedBox(height: 20),
               const Text('Repeat this visit using the current service menu and a new available time. Previous notes and price are not copied.',
                   style: TextStyle(fontSize: 13, color: AppColors.secondary)),
               const SizedBox(height: 12),
-              PrimaryButton(label: 'Book again', icon: Icons.replay_rounded, onPressed: () async {
+              PrimaryButton(label: 'Book again', icon: Icons.replay_rounded, onPressed: _busy ? null : () async {
+                if (!_canRepeat || !sameAppointment(b)) return;
                 final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
                     previousBarberId: b.barberId, previousServiceIds: b.serviceIds)));
                 if (confirmed == true && context.mounted) Navigator.pop(context);

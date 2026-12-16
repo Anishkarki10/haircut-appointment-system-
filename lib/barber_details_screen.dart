@@ -215,7 +215,8 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
           Text('${service.minutes} min', style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
         ])),
         const SizedBox(width: 8),
-        Text(formatRupees(service.price), style: const TextStyle(color: AppColors.primary,
+        // This salon's own price (catalog price where it has none).
+        Text(formatRupees(shop.priceOf(service)), style: const TextStyle(color: AppColors.primary,
             fontSize: 14, fontWeight: FontWeight.w700)),
       ]),
     );

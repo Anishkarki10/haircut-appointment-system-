@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shimmer/shimmer.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
@@ -197,31 +198,170 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
     ));
   }
 
+  // Use the same icon for each service wherever it appears in this menu.
+  IconData serviceIcon(String id) {
+    switch (id) {
+      case 'haircut':
+        return Icons.content_cut;
+      case 'beard':
+      case 'shaving':
+        return Icons.face_outlined;
+      case 'facial_wash':
+      case 'hair_wash':
+        return Icons.water_drop_outlined;
+      case 'colouring':
+        return Icons.palette_outlined;
+      case 'styling':
+        return Icons.brush_outlined;
+      default:
+        return Icons.spa_outlined;
+    }
+  }
+
   // Only allow combinations that can be performed by a single barber.
   Widget serviceCard(CatalogService service) {
     final selected = selection.serviceIds.contains(service.id);
     final enabled = selection.canToggleService(service.id);
+    final radius = BorderRadius.circular(18);
+    final iconColor = enabled ? AppColors.primary : AppColors.secondary;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: selected ? AppColors.selected : AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
-        ),
+        color: AppColors.surface,
+        borderRadius: radius,
         clipBehavior: Clip.antiAlias,
-        child: CheckboxListTile(
-          value: selected,
-          onChanged: enabled ? (_) => setState(() => selection.toggleService(service.id)) : null,
-          activeColor: AppColors.primary,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-          title: Text(service.name, style: const TextStyle(fontSize: 14,
-              fontWeight: FontWeight.w600, color: AppColors.text)),
-          subtitle: Text(enabled
-              ? '${service.minutes} min  ·  ${formatRupees(service.price)}'
-              : '${service.minutes} min  ·  ${formatRupees(service.price)}\nNo barber offers this combination',
-              style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
-          isThreeLine: !enabled,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: selected
+                  ? const [Color(0xFFF6FAF7), Color(0xFFDCEBE1)]
+                  : [AppColors.surface, enabled ? AppColors.selected : AppColors.muted],
+            ),
+            borderRadius: radius,
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border,
+            ),
+          ),
+          child: CheckboxListTile(
+            value: selected,
+            selected: selected,
+            onChanged: enabled
+                ? (_) => setState(() => selection.toggleService(service.id))
+                : null,
+            activeColor: AppColors.primary,
+            checkColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: radius),
+            checkboxShape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(6),
+            ),
+            controlAffinity: ListTileControlAffinity.trailing,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            secondary: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: selected ? AppColors.primary : AppColors.avatar,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white),
+              ),
+              child: Icon(serviceIcon(service.id),
+                  color: selected ? Colors.white : iconColor, size: 20),
+            ),
+            title: Text(
+              service.name,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: enabled ? AppColors.text : AppColors.secondary,
+              ),
+            ),
+            subtitle: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 3,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    // The chosen salon's price, or "From" the cheapest salon.
+                    Text(selection.servicePriceVaries(service)
+                            ? 'From ${formatRupees(selection.servicePrice(service))}'
+                            : formatRupees(selection.servicePrice(service)),
+                        style: TextStyle(fontSize: 13,
+                            color: iconColor, fontWeight: FontWeight.w600)),
+                    Text(durationLabel(service.minutes),
+                        style: const TextStyle(fontSize: 12,
+                            color: AppColors.secondary)),
+                  ],
+                ),
+                if (!enabled) ...[
+                  const SizedBox(height: 4),
+                  const Text('No barber offers this combination',
+                      style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+                ],
+              ],
+            ),
+            isThreeLine: !enabled,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget skeletonBlock(double height, {double? width}) {
+    return Container(
+      height: height,
+      width: width,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+      ),
+    );
+  }
+
+  Widget loadingMenu() {
+    return Semantics(
+      label: 'Loading barber and service options',
+      child: ExcludeSemantics(
+        child: Column(
+          children: [
+            for (int i = 0; i < 4; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: panel(
+                  child: Shimmer.fromColors(
+                    baseColor: Colors.grey.shade300,
+                    highlightColor: Colors.grey.shade100,
+                    child: Row(
+                      children: [
+                        skeletonBlock(i == 0 ? 48 : 38, width: i == 0 ? 48 : 38),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              skeletonBlock(12),
+                              const SizedBox(height: 8),
+                              FractionallySizedBox(
+                                widthFactor: 0.65,
+                                child: skeletonBlock(10),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        skeletonBlock(22, width: 22),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -245,19 +385,36 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-        decoration: const BoxDecoration(color: AppColors.surface,
-            border: Border(top: BorderSide(color: AppColors.border))),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [AppColors.surface, AppColors.selected],
+          ),
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(children: [
-              Expanded(child: Text(
-                '${selection.serviceIds.length} selected · ${durationLabel(selection.totalMinutes)}',
-                style: const TextStyle(color: AppColors.secondary, fontSize: 13),
-              )),
-              Text(formatRupees(selection.totalPrice), style: const TextStyle(
-                  fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.text)),
-            ]),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 6,
+                children: [
+                  Text(
+                    '${selection.serviceIds.length} selected · ${durationLabel(selection.totalMinutes)}',
+                    style: const TextStyle(color: AppColors.secondary, fontSize: 13),
+                  ),
+                  Text(selection.totalPriceVaries
+                          ? 'From ${formatRupees(selection.totalPrice)}'
+                          : formatRupees(selection.totalPrice), style: const TextStyle(
+                      fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                ],
+              ),
+            ),
             const SizedBox(height: 10),
             PrimaryButton(label: 'Choose date & time', icon: Icons.arrow_forward_rounded,
                 onPressed: ready ? chooseTime : null),
@@ -305,7 +462,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
             const SizedBox(height: 22),
             if (widget.isDemo) const Text('Demo selection only. No booking will be saved.'),
             if (loading)
-              const Center(child: CircularProgressIndicator(color: AppColors.primary))
+              loadingMenu()
             else if (error != null) ...[
               Text(error!, style: const TextStyle(color: AppColors.secondary)),
               TextButton(onPressed: loadBarbers, child: const Text('Retry')),

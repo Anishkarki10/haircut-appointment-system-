@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../model/barber_booking_model.dart';
 import 'barber_booking_repo.dart';
@@ -25,5 +26,35 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
     // Earliest booking first.
     allBookings.sort((a, b) => a.startMinute.compareTo(b.startMinute));
     return allBookings;
+  }
+  // Check the latest booking in a transaction before changing its status.
+  Future<void> updateStatus(BarberBookingModel booking, String status) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid != booking.barberId) {
+      throw StateError('Sign in to the assigned barber account.');
+    }
+    if (status != 'completed' && status != 'noShow') {
+      throw StateError('Unsupported booking status.');
+    }
+    final ref = collection.doc(booking.id);
+    final date = booking.date;
+    final startMinute = booking.startMinute;
+    await db.runTransaction((transaction) async {
+      final data = (await transaction.get(ref)).data();
+      if (data == null || data['barberId'] != uid ||
+          data['date'] != date || data['startMinute'] != startMinute) {
+        throw StateError('The booking changed. Refresh and try again.');
+      }
+      if (FirebaseAuth.instance.currentUser?.uid != uid) {
+        throw StateError('Account changed.');
+      }
+      if (data['status'] == status) return;
+      final start = data['startTime'];
+      if (data['status'] != 'confirmed' || start is! int ||
+          start > DateTime.now().millisecondsSinceEpoch) {
+        throw StateError('Only started, confirmed bookings can be updated.');
+      }
+      transaction.update(ref, {'status': status});
+    });
   }
 }

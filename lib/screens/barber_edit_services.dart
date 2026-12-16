@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
@@ -16,7 +17,8 @@ import '../widgets/shop_photo.dart';
 import 'barber_shop_location_screen.dart';
 
 /// Services tab: the barber ticks which services from the shared menu they
-/// offer. Prices come from the Super Admin's menu ([serviceCatalog]).
+/// offer and can set their own price for each one. A service without its own
+/// price uses the standard price from [serviceCatalog].
 class BarberEditServicesScreen extends StatefulWidget {
   const BarberEditServicesScreen({super.key});
 
@@ -32,7 +34,7 @@ class _ServiceGroup {
   final List<String> ids;
 }
 
-// Display grouping only; ids and prices still come from serviceCatalog.
+// Display grouping only; ids and standard prices come from serviceCatalog.
 // Any catalog service not listed here falls into "More".
 const _groups = [
   _ServiceGroup('Hair', Icons.content_cut, ['haircut', 'styling', 'colouring', 'hair_wash']),
@@ -104,28 +106,34 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     return [for (final id in user.services) if (known.contains(id)) id];
   }
 
-  /// Save a new service list to the profile, then copy it to the listing.
+  /// Save new services to the profile, then copy them to the listing.
   /// [changed] are the ids that show a spinner while this runs.
   Future<void> _save(List<String> services, Set<String> changed) async {
+    final user = context.read<UserViewModel>().users;
+    if (user == null) return;
+    await _saveProfile(user.copyWith(services: services), changed);
+  }
+
+  /// Save the profile (services or prices), then copy it to the listing.
+  Future<bool> _saveProfile(UserModel updated, Set<String> changed) async {
     final vm = context.read<UserViewModel>();
-    final user = vm.users;
-    if (user == null || vm.loading || _busy) return;
-    final updated = user.copyWith(services: services);
+    if (vm.users == null || vm.loading || _busy) return false;
 
     setState(() => savingIds = changed);
     try {
-      final ok = await vm.editProfile(user.id, updated);
-      if (!mounted) return;
+      final ok = await vm.editProfile(updated.id, updated);
+      if (!mounted) return false;
       if (!ok) {
         showBarberToast(context, AppMessage.friendlyError(vm.error));
-        return;
+        return false;
       }
       // Keep the boxes busy until the public listing has also synced.
       final synced = await context.read<ShopViewModel>().syncProfile(updated);
-      if (!mounted) return;
+      if (!mounted) return true;
       if (!synced) {
         showBarberToast(context, 'Saved, but customers still see your old menu. Tap Retry above.');
       }
+      return true;
     } finally {
       if (mounted) setState(() => savingIds = {});
     }
@@ -141,6 +149,36 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
           : [...current, service.id],
       {service.id},
     );
+  }
+
+  // Open the price sheet for one service and save the new price.
+  Future<void> _editPrice(CatalogService service) async {
+    final user = context.read<UserViewModel>().users;
+    if (user == null || _busy) return;
+    final current = priceFor(service, user.prices);
+    final newPrice = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _PriceSheet(
+        service: service,
+        price: current,
+        offered: user.services.contains(service.id),
+      ),
+    );
+    if (newPrice == null || newPrice == current || !mounted) return;
+
+    // The standard price is not stored, so the barber's list stays short.
+    final prices = Map<String, int>.from(user.prices);
+    if (newPrice == service.price) {
+      prices.remove(service.id);
+    } else {
+      prices[service.id] = newPrice;
+    }
+    final ok = await _saveProfile(user.copyWith(prices: prices), {service.id});
+    if (ok && mounted) {
+      showBarberToast(context, '${service.name} is now ${formatRupees(newPrice)}');
+    }
   }
 
   // Tick every service in a group, or clear them all if all are ticked.
@@ -210,8 +248,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
   // ---- Pieces of the screen -------------------------------------------
 
   // Green card: how many services, starting price and listing status.
-  Widget _summary(List<String> offered, _ListingState state) {
-    final from = startingPriceFor(offered);
+  Widget _summary(List<String> offered, Map<String, int> prices, _ListingState state) {
+    final from = startingPriceFor(offered, prices);
     final (label, icon) = switch (state) {
       _ListingState.live => ('Live for customers', Icons.check_circle),
       _ListingState.outdated => ('Customers see an older menu', Icons.sync_problem),
@@ -330,92 +368,120 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     );
   }
 
-  Widget _serviceTile(CatalogService s, {required bool on, required bool busy, required bool setsPrice}) {
+  Widget _serviceTile(CatalogService s, {
+    required bool on,
+    required bool busy,
+    required bool setsPrice,
+    required int price,
+  }) {
+    final custom = price != s.price;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Semantics(
-        button: true,
-        checked: on,
-        label: '${on ? 'Stop offering' : 'Offer'} ${s.name}, ${s.minutes} minutes, ${formatRupees(s.price)}',
-        excludeSemantics: true,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: _busy ? null : () => _toggle(s),
-            borderRadius: BorderRadius.circular(14),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
-              decoration: BoxDecoration(
-                color: on ? const Color(0xFFF2F8F4) : Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: on ? BarberColors.green.withValues(alpha: 0.45) : BarberColors.line,
-                  width: on ? 1.4 : 1,
-                ),
-              ),
-              child: Row(
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: on ? BarberColors.mint : BarberColors.soft,
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: Icon(_serviceIcons[s.id] ?? Icons.content_cut, size: 20,
-                        color: on ? BarberColors.green : BarberColors.muted),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        decoration: BoxDecoration(
+          color: on ? const Color(0xFFF2F8F4) : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: on ? BarberColors.green.withValues(alpha: 0.45) : BarberColors.line,
+            width: on ? 1.4 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            // Left part: tap to offer or stop offering the service.
+            Expanded(
+              child: Semantics(
+                button: true,
+                checked: on,
+                label: '${on ? 'Stop offering' : 'Offer'} ${s.name}, ${s.minutes} minutes, ${formatRupees(price)}',
+                excludeSemantics: true,
+                child: InkWell(
+                  onTap: _busy ? null : () => _toggle(s),
+                  borderRadius: const BorderRadius.horizontal(left: Radius.circular(14)),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 11, 6, 11),
+                    child: Row(
                       children: [
-                        Text(s.name, style: barberText(14.5, weight: FontWeight.w700)),
-                        const SizedBox(height: 4),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            // Text.rich (not a Row) so it wraps on narrow screens.
-                            Text.rich(
-                              TextSpan(children: [
-                                const WidgetSpan(
-                                  alignment: PlaceholderAlignment.middle,
-                                  child: Padding(
-                                    padding: EdgeInsets.only(right: 3),
-                                    child: Icon(Icons.schedule, size: 13, color: BarberColors.muted),
-                                  ),
-                                ),
-                                TextSpan(text: '${s.minutes} min'),
-                              ]),
-                              style: barberText(12, color: BarberColors.muted),
-                            ),
-                            if (setsPrice)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: BarberColors.cream,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text('Sets your starting price',
-                                    style: barberText(10.5, weight: FontWeight.w700, color: BarberColors.amber)),
+                        _checkbox(on, busy),
+                        const SizedBox(width: 11),
+                        Icon(_serviceIcons[s.id] ?? Icons.content_cut, size: 19,
+                            color: on ? BarberColors.green : BarberColors.muted),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(s.name, style: barberText(14.5, weight: FontWeight.w700)),
+                              const SizedBox(height: 4),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text('${s.minutes} min', style: barberText(12, color: BarberColors.muted)),
+                                  if (custom)
+                                    Text('Standard ${formatRupees(s.price)}',
+                                        style: barberText(12, color: BarberColors.muted)),
+                                  if (setsPrice)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: BarberColors.cream,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text('Starting price',
+                                          style: barberText(10.5, weight: FontWeight.w700, color: BarberColors.amber)),
+                                    ),
+                                ],
                               ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(formatRupees(s.price),
-                      style: barberText(14.5, weight: FontWeight.w800,
-                          color: on ? BarberColors.ink : BarberColors.muted)),
-                  const SizedBox(width: 12),
-                  _checkbox(on, busy),
-                ],
+                ),
               ),
+            ),
+            // Right part: tap the price to change it.
+            Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: _priceButton(s, price, custom: custom, on: on),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _priceButton(CatalogService s, int price, {required bool custom, required bool on}) {
+    return Semantics(
+      button: true,
+      label: 'Change price for ${s.name}, now ${formatRupees(price)}',
+      excludeSemantics: true,
+      child: Material(
+        color: custom ? BarberColors.mint : Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: _busy ? null : () => _editPrice(s),
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: custom ? BarberColors.green.withValues(alpha: 0.35) : BarberColors.line),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(formatRupees(price),
+                    style: barberText(13.5, weight: FontWeight.w800,
+                        color: on || custom ? BarberColors.ink : BarberColors.muted)),
+                const SizedBox(width: 4),
+                const Icon(Icons.edit_outlined, size: 14, color: BarberColors.green),
+              ],
             ),
           ),
         ),
@@ -535,7 +601,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     final shops = context.watch<ShopViewModel>();
     final shop = shops.myShop;
     final offered = user == null ? const <String>[] : _known(user);
-    final cheapest = startingPriceFor(offered);
+    final prices = user?.prices ?? const <String, int>{};
+    final cheapest = startingPriceFor(offered, prices);
     final shopName = (user?.shopName ?? '').isEmpty ? 'Your shop' : user!.shopName;
     final address = shop?.address ?? user?.address ?? '';
 
@@ -550,16 +617,16 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
             const BarberHeading(
               eyebrow: 'YOUR BUSINESS',
               title: 'Services',
-              copy: 'Choose the services you offer. Customers see them when they book you.',
+              copy: 'Tick the services you offer and set your own prices. Customers see them when they book you.',
             ),
-            _summary(offered, _listingState(user, shop, shops)),
+            _summary(offered, prices, _listingState(user, shop, shops)),
             const SizedBox(height: 10),
             Row(
               children: [
-                const Icon(Icons.lock_outline, size: 14, color: BarberColors.muted),
+                const Icon(Icons.sell_outlined, size: 14, color: BarberColors.muted),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('Prices are set by the Super Admin and are the same at every shop.',
+                  child: Text('Tap a price to set your own. Customers pay the price shown here.',
                       style: barberText(11.5, color: BarberColors.muted)),
                 ),
               ],
@@ -574,9 +641,10 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                   s,
                   on: offered.contains(s.id),
                   busy: savingIds.contains(s.id),
+                  price: priceFor(s, prices),
                   // Mark the service that decides the starting price (only
                   // when the barber offers more than one).
-                  setsPrice: offered.length > 1 && offered.contains(s.id) && s.price == cheapest,
+                  setsPrice: offered.length > 1 && offered.contains(s.id) && priceFor(s, prices) == cheapest,
                 ),
             ],
 
@@ -584,6 +652,161 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
             const BarberSectionRow('Shop profile'),
             _shopCard(shop, shopName, address),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom sheet to change one service's price. Returns the new price, or null
+/// when the barber closes it.
+class _PriceSheet extends StatefulWidget {
+  const _PriceSheet({required this.service, required this.price, required this.offered});
+
+  final CatalogService service;
+  final int price;
+  final bool offered;
+
+  @override
+  State<_PriceSheet> createState() => _PriceSheetState();
+}
+
+class _PriceSheetState extends State<_PriceSheet> {
+  late final amount = TextEditingController(text: '${widget.price}');
+
+  int? get _price => int.tryParse(amount.text);
+
+  bool get _valid {
+    final price = _price;
+    return price != null && price >= minServicePrice && price <= maxServicePrice;
+  }
+
+  @override
+  void dispose() {
+    amount.dispose();
+    super.dispose();
+  }
+
+  // The −50 / +50 buttons, kept inside the allowed range.
+  void _add(int change) {
+    var price = (_price ?? widget.service.price) + change;
+    if (price < minServicePrice) price = minServicePrice;
+    if (price > maxServicePrice) price = maxServicePrice;
+    setState(() => amount.text = '$price');
+  }
+
+  // A short line under the field: the limit, or how it compares to standard.
+  (String, Color) get _hint {
+    final price = _price;
+    final standard = widget.service.price;
+    if (!_valid) {
+      return ('Enter a price from ${formatRupees(minServicePrice)} to ${formatRupees(maxServicePrice)}', BarberColors.red);
+    }
+    if (price == standard) return ('Same as the standard price', BarberColors.muted);
+    if (price! > standard) return ('${formatRupees(price - standard)} more than standard', BarberColors.muted);
+    return ('${formatRupees(standard - price)} less than standard', BarberColors.muted);
+  }
+
+  Widget _stepButton(String label, int change) {
+    return Expanded(
+      child: OutlinedButton(
+        onPressed: () => _add(change),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: BarberColors.green,
+          side: const BorderSide(color: BarberColors.line),
+          minimumSize: const Size(0, 44),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        child: Text(label, style: barberText(14, weight: FontWeight.w800, color: BarberColors.green)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.service;
+    final (hint, hintColor) = _hint;
+    final changed = _price != widget.price;
+    return Padding(
+      // Lift the sheet above the keyboard.
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        margin: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(color: BarberColors.line, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text('YOUR PRICE', style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.4)),
+              const SizedBox(height: 4),
+              Text(s.name, style: barberText(20, weight: FontWeight.w800, spacing: -0.3)),
+              const SizedBox(height: 3),
+              Text('${s.minutes} min · Standard price ${formatRupees(s.price)}',
+                  style: barberText(12.5, color: BarberColors.muted)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: amount,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(5)],
+                onChanged: (_) => setState(() {}),
+                style: barberText(28, weight: FontWeight.w800),
+                decoration: InputDecoration(
+                  prefixText: 'Rs. ',
+                  prefixStyle: barberText(28, weight: FontWeight.w800, color: BarberColors.muted),
+                  filled: true,
+                  fillColor: BarberColors.soft,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(hint, style: barberText(12.5, weight: FontWeight.w600, color: hintColor)),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  _stepButton('− 50', -50),
+                  const SizedBox(width: 10),
+                  _stepButton('+ 50', 50),
+                ],
+              ),
+              if (!widget.offered) ...[
+                const SizedBox(height: 12),
+                Text("You don't offer this yet. Customers see the price once you tick it.",
+                    style: barberText(12, color: BarberColors.amber, height: 1.35)),
+              ],
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 50,
+                child: FilledButton(
+                  onPressed: _valid && changed ? () => Navigator.pop(context, _price) : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: BarberColors.green,
+                    disabledBackgroundColor: BarberColors.green.withValues(alpha: 0.4),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: Text('Save price', style: barberText(15, weight: FontWeight.w800, color: Colors.white)),
+                ),
+              ),
+              if (widget.price != s.price)
+                TextButton(
+                  onPressed: () => Navigator.pop(context, s.price),
+                  child: Text('Use standard price (${formatRupees(s.price)})',
+                      style: barberText(13.5, weight: FontWeight.w700, color: BarberColors.green)),
+                ),
+            ],
+          ),
         ),
       ),
     );

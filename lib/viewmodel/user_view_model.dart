@@ -27,6 +27,9 @@ class UserViewModel extends ChangeNotifier {
   bool _verificationSent = false;
   bool get verificationSent => _verificationSent;
 
+  String? _verificationError;
+  String? get verificationError => _verificationError;
+
   // Used by the login and account settings screens.
   bool get hasPassword => _userRepo.hasPassword;
   bool get hasGoogle => _userRepo.hasGoogle;
@@ -181,6 +184,7 @@ class UserViewModel extends ChangeNotifier {
     setLoading(true);
     setError(null);
     _verificationSent = false;
+    _verificationError = null;
     String? uid;
     try {
       await forgetLogin();
@@ -192,8 +196,9 @@ class UserViewModel extends ChangeNotifier {
       try {
         await _userRepo.sendVerification();
         _verificationSent = true;
-      } catch (_) {
+      } catch (e) {
         _verificationSent = false;
+        _verificationError = e.toString();
       }
       return true;
     } catch (e) {

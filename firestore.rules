@@ -22,18 +22,40 @@ service cloud.firestore {
         && services.hasOnly(catalogIds())
         && services.toSet().size() == services.size();
     }
-    // Price of the cheapest chosen service (Rs.), or null when none are chosen.
-    // Mirrors startingPriceFor() and the catalog prices in service_catalog.dart.
-    function cheapestPrice(services) {
-      return services.hasAny(['hair_wash']) ? 200
-        : services.hasAny(['beard']) ? 250
-        : services.hasAny(['shaving']) ? 300
-        : services.hasAny(['facial_wash', 'other_grooming']) ? 350
-        : services.hasAny(['styling']) ? 400
-        : services.hasAny(['haircut']) ? 500
-        : services.hasAny(['facial_treatment']) ? 1000
-        : services.hasAny(['colouring']) ? 1500
-        : null;
+    // A barber's own price for one service: whole rupees, Rs. 50 to Rs. 20,000.
+    // Services without a saved price use the catalog price.
+    function validPrice(prices, id) {
+      let price = prices.get(id, 50);
+      return price is int && price >= 50 && price <= 20000;
+    }
+    // The optional 'prices' map on a barber profile and shop: {serviceId: rupees}.
+    function validPrices(prices) {
+      return prices is map && prices.keys().hasOnly(catalogIds())
+        && validPrice(prices, 'haircut') && validPrice(prices, 'beard')
+        && validPrice(prices, 'hair_wash') && validPrice(prices, 'facial_wash')
+        && validPrice(prices, 'facial_treatment') && validPrice(prices, 'colouring')
+        && validPrice(prices, 'styling') && validPrice(prices, 'other_grooming')
+        && validPrice(prices, 'shaving');
+    }
+    // The barber's price for one chosen service, or -1 when it is not chosen.
+    function chosenPrice(services, prices, id, catalogPrice) {
+      return id in services ? prices.get(id, catalogPrice) : -1;
+    }
+    // startingPrice is the cheapest chosen service, or null when none are chosen.
+    // Mirrors startingPriceFor() in service_catalog.dart.
+    function validStartingPrice(price, services, prices) {
+      let all = [chosenPrice(services, prices, 'haircut', 500), chosenPrice(services, prices, 'beard', 250),
+        chosenPrice(services, prices, 'hair_wash', 200), chosenPrice(services, prices, 'facial_wash', 350),
+        chosenPrice(services, prices, 'facial_treatment', 1000), chosenPrice(services, prices, 'colouring', 1500),
+        chosenPrice(services, prices, 'styling', 400), chosenPrice(services, prices, 'other_grooming', 350),
+        chosenPrice(services, prices, 'shaving', 300)];
+      return services.size() == 0 ? price == null
+        : price is int && price in all
+          && (all[0] < 0 || price <= all[0]) && (all[1] < 0 || price <= all[1])
+          && (all[2] < 0 || price <= all[2]) && (all[3] < 0 || price <= all[3])
+          && (all[4] < 0 || price <= all[4]) && (all[5] < 0 || price <= all[5])
+          && (all[6] < 0 || price <= all[6]) && (all[7] < 0 || price <= all[7])
+          && (all[8] < 0 || price <= all[8]);
     }
     function validUser(userId) {
       let data = request.resource.data;
@@ -46,7 +68,7 @@ service cloud.firestore {
         'id', 'firstName', 'lastName', 'name', 'contact', 'email',
         'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
         'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients',
-        'services', 'approvalStatus'
+        'services', 'approvalStatus', 'prices'
       ])
       && data.id == userId
       && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 80
@@ -64,6 +86,7 @@ service cloud.firestore {
       && data.specialties is string && data.specialties.size() <= 200
       && data.acceptingClients is bool
       && validServices(data.services)
+      && validPrices(data.get('prices', {}))
       && (data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 524288));
     }
     // New barbers must start as pending, customers are approved straight away.
@@ -94,7 +117,7 @@ service cloud.firestore {
       let keys = ['barberId', 'barberName', 'shopName', 'title', 'specialties',
                   'acceptingClients', 'address', 'latitude', 'longitude',
                   'services', 'startingPrice'];
-      return data.keys().hasAll(keys) && data.keys().hasOnly(keys.concat(['shopPhoto']))
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys.concat(['shopPhoto', 'prices']))
       && (data.get('shopPhoto', null) == null
         || (data.shopPhoto is string && data.shopPhoto.size() > 0 && data.shopPhoto.size() <= 218456))
       && data.barberId == barberId
@@ -109,7 +132,8 @@ service cloud.firestore {
       && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
       && !(data.latitude == 0 && data.longitude == 0)
       && validServices(data.services)
-      && data.startingPrice == cheapestPrice(data.services);
+      && validPrices(data.get('prices', {}))
+      && validStartingPrice(data.startingPrice, data.services, data.get('prices', {}));
     }
     // Public barber shop listings for the customer map. Each barber owns one.
     match /shops/{barberId} {
@@ -202,16 +226,18 @@ service cloud.firestore {
     }
 
     // US24: confirmation writes the private appointment and public occupancy together.
-    function bookingPrice(ids) {
-      return ('haircut' in ids ? 500 : 0)
-        + ('beard' in ids ? 250 : 0)
-        + ('hair_wash' in ids ? 200 : 0)
-        + ('facial_wash' in ids ? 350 : 0)
-        + ('facial_treatment' in ids ? 1000 : 0)
-        + ('colouring' in ids ? 1500 : 0)
-        + ('styling' in ids ? 400 : 0)
-        + ('other_grooming' in ids ? 350 : 0)
-        + ('shaving' in ids ? 300 : 0);
+    // Total price of the chosen services at this barber's prices (catalog
+    // price when the barber has not set one).
+    function bookingPrice(ids, prices) {
+      return ('haircut' in ids ? prices.get('haircut', 500) : 0)
+        + ('beard' in ids ? prices.get('beard', 250) : 0)
+        + ('hair_wash' in ids ? prices.get('hair_wash', 200) : 0)
+        + ('facial_wash' in ids ? prices.get('facial_wash', 350) : 0)
+        + ('facial_treatment' in ids ? prices.get('facial_treatment', 1000) : 0)
+        + ('colouring' in ids ? prices.get('colouring', 1500) : 0)
+        + ('styling' in ids ? prices.get('styling', 400) : 0)
+        + ('other_grooming' in ids ? prices.get('other_grooming', 350) : 0)
+        + ('shaving' in ids ? prices.get('shaving', 300) : 0);
     }
     function bookingMinutes(ids) {
       return ('haircut' in ids ? 30 : 0)
@@ -313,7 +339,7 @@ service cloud.firestore {
         && shop.acceptingClients == true
         && validServices(b.serviceIds) && b.serviceIds.size() > 0 && shop.services.hasAll(b.serviceIds)
         && b['service'] is string && b['service'].size() > 0 && b['service'].size() <= 500
-        && b.price is int && b.price == bookingPrice(b.serviceIds)
+        && b.price is int && b.price == bookingPrice(b.serviceIds, shop.get('prices', {}))
         && b.durationMinutes is int && b.durationMinutes == bookingMinutes(b.serviceIds)
         && validBookingBlocks(b) && validBookingDates(b)
         && b.status == 'confirmed' && b.notes is string && b.notes.size() <= 500
@@ -394,7 +420,8 @@ service cloud.firestore {
     }
     function validPendingServices(a) {
       return validServices(a.serviceIds) && a.serviceIds.size() > 0
-        && a.price is int && a.price == bookingPrice(a.serviceIds)
+        && a.price is int && a.price == bookingPrice(a.serviceIds,
+          get(/databases/$(database)/documents/shops/$(a.barberId)).data.get('prices', {}))
         && a.durationMinutes is int && a.durationMinutes == bookingMinutes(a.serviceIds);
     }
     function validMoveFields(b, a) {
@@ -459,7 +486,7 @@ service cloud.firestore {
     }
     function validMoveRequest(b, a, id) {
       let changed = a.diff(b).affectedKeys();
-      return a.status == b.status && changed.hasAny(['updatedAt'])
+      return changed.hasAny(['updatedAt'])
         && a.get('updatedAt', null) == request.time
         && changed.hasOnly(['barberId','barberName','shopName','serviceIds','service',
           'price','durationMinutes','date','day','startMinute','startTime','endTime',
@@ -470,14 +497,18 @@ service cloud.firestore {
         && (b.status == 'pending' || (a.barberId == b.barberId && sameBookedServices(b, a)))
         && validMoveLocks(b, a, id) && validMoveFields(b, a);
     }
-    // These are mutually exclusive: notes, cancellation, or a move.
+    // Route each update through exactly one permission branch.
+    // Terminal outcomes are barber-only; cancellation and other edits are
+    // customer-only. Keep a single allow update to avoid duplicate evaluation.
     function validBookingUpdate(id) {
       let b = resource.data;
       let a = request.resource.data;
-      return futureOwner(b) && (validNotesEdit(b, a)
-        || (a.status == 'cancelled' && a.status != b.status
-          && validCancelledBooking(id))
-        || (a.status == b.status && validMoveRequest(b, a, id)));
+      return a.status in ['completed', 'noShow']
+        ? validBarberStatusUpdate(b, a)
+        : (futureOwner(b) && (a.status == 'cancelled'
+          ? validCancelledBooking(id)
+          : (a.status == b.status && (validNotesEdit(b, a)
+            || validMoveRequest(b, a, id)))));
     }
     // A day update must be paired with a real booking update in this batch.
     // The booking rule verifies the exact before/after occupancy of BOTH days.
@@ -517,6 +548,15 @@ service cloud.firestore {
         ? validExistingDayUpdate(barberId, dateId)
         : validOccupiedChange(barberId, dateId, resource.data.occupied));
       allow delete, list: if false;
+    }
+    // An assigned, approved barber may finish a started booking, but may
+    // not change its services, price, chair, owner or reserved time blocks.
+    function validBarberStatusUpdate(b, a) {
+      return b.barberId == request.auth.uid
+        && b.status == 'confirmed'
+        && b.startTime is int && b.startTime <= request.time.toMillis()
+        && a.diff(b).affectedKeys().hasOnly(['status'])
+        && isBarber();
     }
     match /bookings/{bookingId} {
       allow get, list: if verified() && (resource.data.customerId == request.auth.uid

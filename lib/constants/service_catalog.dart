@@ -1,5 +1,5 @@
-/// One service from the shared menu. Prices are set by the Super Admin, so
-/// barbers can only choose which ones they offer.
+/// One service from the shared menu. [price] is the standard price; each
+/// barber can set their own price instead (see [priceFor]).
 class CatalogService {
   const CatalogService(this.id, this.name, this.minutes, this.price);
   final String id;
@@ -21,6 +21,16 @@ const serviceCatalog = [
   CatalogService('shaving', 'Shaving', 20, 300),
 ];
 
+// Limits for a barber's own price, the same as firestore.rules (validPrice).
+const minServicePrice = 50;
+const maxServicePrice = 20000;
+
+/// The barber's own price for a service, or the standard price when they
+/// have not set one. [prices] is {serviceId: rupees}.
+int priceFor(CatalogService service, Map<String, int> prices) {
+  return prices[service.id] ?? service.price;
+}
+
 /// "Rs. 1,000" style price.
 String formatRupees(int amount) {
   final digits = amount.toString();
@@ -33,10 +43,12 @@ String formatRupees(int amount) {
 }
 
 /// Cheapest price among the chosen services, or null if none are chosen.
-int? startingPriceFor(List<String> serviceIds) {
+/// Uses the barber's own [prices] when given.
+int? startingPriceFor(List<String> serviceIds, [Map<String, int> prices = const {}]) {
   int? lowest;
   for (final s in serviceCatalog) {
-    if (serviceIds.contains(s.id) && (lowest == null || s.price < lowest)) lowest = s.price;
+    final price = priceFor(s, prices);
+    if (serviceIds.contains(s.id) && (lowest == null || price < lowest)) lowest = price;
   }
   return lowest;
 }

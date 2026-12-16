@@ -123,12 +123,65 @@ class CustomerBookingSelection {
 
   void clearServices() => _serviceIds.clear();
 
+  // What one salon charges for the selected services, at its own prices.
+  int priceAt(ShopModel barber) {
+    int total = 0;
+    for (final service in selectedServices) {
+      total += barber.priceOf(service);
+    }
+    return total;
+  }
+
+  // The price shown next to a service: the chosen salon's price, or the
+  // lowest price among salons offering it when any salon is fine.
+  int servicePrice(CatalogService service) {
+    final chosen = selectedBarber;
+    if (chosen != null) return chosen.priceOf(service);
+    int? lowest;
+    for (final barber in _barbers) {
+      if (!barber.services.contains(service.id)) continue;
+      final price = barber.priceOf(service);
+      if (lowest == null || price < lowest) lowest = price;
+    }
+    return lowest ?? service.price;
+  }
+
+  // True when no salon is chosen and salons charge different prices for it.
+  bool servicePriceVaries(CatalogService service) {
+    if (selectedBarber != null) return false;
+    final prices = <int>{};
+    for (final barber in _barbers) {
+      if (barber.services.contains(service.id)) prices.add(barber.priceOf(service));
+    }
+    return prices.length > 1;
+  }
+
+  // The chosen salon's total. With any salon, the cheapest matching salon's
+  // total; the booking itself is charged at the salon of the chosen time.
   int get totalPrice {
+    final chosen = selectedBarber;
+    if (chosen != null) return priceAt(chosen);
+    int? lowest;
+    for (final barber in candidateBarbers) {
+      final price = priceAt(barber);
+      if (lowest == null || price < lowest) lowest = price;
+    }
+    if (lowest != null) return lowest;
     int total = 0;
     for (final service in selectedServices) {
       total += service.price;
     }
     return total;
+  }
+
+  // True when no salon is chosen and matching salons have different totals.
+  bool get totalPriceVaries {
+    if (selectedBarber != null) return false;
+    final totals = <int>{};
+    for (final barber in candidateBarbers) {
+      totals.add(priceAt(barber));
+    }
+    return totals.length > 1;
   }
 
   int get totalMinutes {

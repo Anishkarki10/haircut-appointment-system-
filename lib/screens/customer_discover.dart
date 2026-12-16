@@ -1,4 +1,6 @@
 // Main customer tabs, shop search and profile navigation.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -44,11 +46,14 @@ class CustomerDiscoverScreen extends StatefulWidget {
 }
 
 class _CustomerDiscoverScreenState
-    extends State<CustomerDiscoverScreen> {
+    extends State<CustomerDiscoverScreen> with WidgetsBindingObserver {
 
   final searchController = TextEditingController();
 
   int selectedIndex = 0;
+  // Open each tab only on its first visit, then keep its state alive.
+  final Set<int> visitedTabs = {0};
+  int mapSearchVersion = 0;
   MapSearchResult? initialMapSearch;
 
   bool isEditingProfile = false;
@@ -66,6 +71,7 @@ class _CustomerDiscoverScreenState
   // Both tabs share the same device location and published shops.
   LatLng? currentLocation;
   bool locating = false;
+  bool usingLastKnownLocation = false;
   // Start loading before the first frame, not after it.
   bool initialLoading = true;
   bool browseAll = false;
@@ -80,7 +86,9 @@ class _CustomerDiscoverScreenState
     return vm.error != null || !vm.loaded;
   }
 
-  bool get discoverLoading => shopDataLoading || locating || favouritesLoading;
+  bool get discoverLoading => shopDataLoading || favouritesLoading ||
+      (locating && currentLocation == null && !browseAll &&
+          searchController.text.trim().isEmpty);
 
   // Do not expose old shop data before the new request finishes.
   List<ShopModel> get publishedShops {
@@ -102,7 +110,10 @@ class _CustomerDiscoverScreenState
   List<ShopModel> get shops {
     final location = currentLocation;
     final results = publishedShops;
-    if (location == null) return results;
+    // All shops are shown only if the customer explicitly chooses them or searches.
+    if (location == null) {
+      return browseAll || searchController.text.trim().isNotEmpty ? results : [];
+    }
     if (!browseAll && searchController.text.trim().isEmpty) {
       results.removeWhere((shop) => shopDistanceKm(location, shop)! > nearbyRadiusKm);
     }
@@ -116,19 +127,31 @@ class _CustomerDiscoverScreenState
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       loadDiscover();
     });
   }
 
-  // Wait for both Firebase and GPS before showing the nearby shop list.
+  // Start both requests together. The list can render as soon as shops and
+  // a usable location arrive; it need not wait for a second GPS reading.
   Future<void> loadDiscover() async {
     final vm = context.read<ShopViewModel>();
+    unawaited(locateCustomer());
     try {
-      await Future.wait([vm.loadShops(), locateCustomer()]);
+      await vm.loadShops();
     } finally {
       if (mounted) setState(() => initialLoading = false);
+    }
+  }
+
+  // Returning from Android location settings should retry automatically.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted &&
+        !locating && (currentLocation == null || usingLastKnownLocation)) {
+      unawaited(locateCustomer());
     }
   }
 
@@ -141,6 +164,11 @@ class _CustomerDiscoverScreenState
     if (userId == favouriteAccountId) return;
 
     favouriteAccountId = userId;
+    selectedIndex = 0;
+    visitedTabs.clear();
+    visitedTabs.add(0);
+    initialMapSearch = null;
+    mapSearchVersion = 0;
     favouriteIds.clear();
     favouritesReady = false;
     showFavourites = false;
@@ -167,30 +195,85 @@ class _CustomerDiscoverScreenState
     }
   }
 
-  // Ask permission once on entry; the location button can refresh it later.
+  // Reuse only a recent device reading, and only with location permission.
+  // This is not saved in Firebase or in our own local preferences.
+  Future<LatLng?> recentDeviceLocation() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) {
+        return null;
+      }
+      final position = await Geolocator.getLastKnownPosition()
+          .timeout(const Duration(seconds: 2));
+      if (position == null) return null;
+      final age = DateTime.now().difference(position.timestamp);
+      if (age.isNegative || age > const Duration(minutes: 2) ||
+          !position.accuracy.isFinite || position.accuracy < 0 ||
+          position.accuracy > 1000 ||
+          !position.latitude.isFinite || !position.longitude.isFinite ||
+          position.latitude.abs() > 90 || position.longitude.abs() > 180 ||
+          (position.latitude == 0 && position.longitude == 0)) {
+        return null;
+      }
+      return LatLng(position.latitude, position.longitude);
+    } catch (_) {
+      // A missing device cache must not stop the fresh location request.
+      return null;
+    }
+  }
+
+  // Use a recent reading immediately, then request a fresh GPS position.
   Future<LatLng?> locateCustomer() async {
-    if (locating) return currentLocation;
+    if (!mounted || locating) return currentLocation;
     setState(() {
       locating = true;
       locationMessage = null;
+      currentLocation = null;
+      usingLastKnownLocation = false;
     });
     try {
-      final location = await requestCustomerLocation();
+      final recent = await recentDeviceLocation();
+      if (!mounted) return null;
+      if (recent != null) {
+        setState(() {
+          currentLocation = recent;
+          usingLastKnownLocation = true;
+        });
+      }
+
+      LatLng location;
+      try {
+        location = await requestCustomerLocation();
+      } on TimeoutException {
+        // On a cold emulator boot, GPS may not be ready on the first attempt.
+        // Retry once if we still have no position. Never retry permission errors.
+        if (!mounted) return null;
+        if (currentLocation != null) rethrow;
+        location = await requestCustomerLocation();
+      }
       if (!mounted) return null;
       setState(() {
-        if (currentLocation == null) browseAll = false;
         currentLocation = location;
+        usingLastKnownLocation = false;
       });
       return location;
     } catch (error) {
       if (!mounted) return null;
       setState(() {
-        currentLocation = null;
-        locationMessage = error is StateError
+        // Retain the recent reading only for a GPS timeout, not denied access.
+        if (error is! TimeoutException || !usingLastKnownLocation) {
+          currentLocation = null;
+          usingLastKnownLocation = false;
+        }
+        locationMessage = currentLocation != null
+            ? 'Could not refresh GPS. Using your last known location.'
+            : error is StateError
             ? error.message.toString()
-            : 'Could not get your location. Check GPS and try again.';
+            : 'Could not get your location. Tap refresh or check GPS.';
       });
-      return null;
+      return currentLocation;
     } finally {
       if (mounted) setState(() => locating = false);
     }
@@ -215,6 +298,10 @@ class _CustomerDiscoverScreenState
       setState(() {
         searchController.clear();
         initialMapSearch = result;
+        // The map reads initialSearch when it is created. Reset it only
+        // for an explicit new place search, not for ordinary tab switches.
+        mapSearchVersion++;
+        visitedTabs.add(1);
         selectedIndex = 1;
         showFavourites = false;
       });
@@ -256,6 +343,7 @@ class _CustomerDiscoverScreenState
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     searchController.dispose();
     super.dispose();
   }
@@ -612,10 +700,37 @@ class _CustomerDiscoverScreenState
     FocusScope.of(context).unfocus();
 
     setState(() {
+      visitedTabs.add(index);
       selectedIndex = index;
       if (index != 1) initialMapSearch = null;
       showFavourites = false;
     });
+  }
+
+  // Keep each tab's original header and safe area, even when it is hidden.
+  Widget tabPage(Widget page, {required int index, required bool active,
+    bool isMap = false,
+    bool editing = false}) {
+    return TickerMode(
+      key: ValueKey(index),
+      enabled: active,
+      child: ExcludeFocus(
+        excluding: !active,
+        // Hidden scroll views must not share the route's primary controller.
+        child: PrimaryScrollController.none(
+          child: SafeArea(
+            top: !isMap,
+            bottom: editing,
+            child: Column(
+              children: [
+                if (!isMap) const CustomAppBar(),
+                Expanded(child: page),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   // Main UI
@@ -655,29 +770,17 @@ class _CustomerDiscoverScreenState
       );
     }
 
-    // Only the map needs to extend behind the top system bar.
-    final isMapPage = selectedIndex == 1 && !isEditingProfile;
     final isFavouritesPage = selectedIndex == 0 && showFavourites;
+    // Favourites and Edit Profile are temporary pages, separate from the
+    // four main tabs, so opening them does not discard the main pages.
+    final activePage = isEditingProfile ? 5 : (isFavouritesPage ? 4 : selectedIndex);
 
-    final pages = [
+    final pages = <Widget>[
       // Discover
-      Builder(
-        builder: (context) => isFavouritesPage
-            ? CustomerFavouritesScreen(
-          shops: favouriteShops,
-          savedCount: favouriteIds.length,
-          loading: favouritesLoading || shopDataLoading,
-          error: shopDataError,
-          onBack: closeFavourites,
-          onRefresh: refreshFavouriteShops,
-          onShopTap: openShopDetails,
-          onFavouriteTap: toggleFavourite,
-          distanceLabel: (shop) => shopDistanceLabel(currentLocation, shop),
-        )
-            : discoverPage(context),
-      ),
+      Builder(builder: discoverPage),
       // Map uses the same shop data as Discover.
       CustomerMapScreen(
+        key: ValueKey(mapSearchVersion),
         // Keep all published locations on the map for panning and searching.
         shops: filters.apply(publishedShops, ''),
         allShops: publishedShops,
@@ -711,6 +814,30 @@ class _CustomerDiscoverScreenState
         onBookingChangesChanged: updateBookingChanges,
         onSwitchWorkspace: openWorkspaceSwitcher,
       ),
+      // Mount temporary pages only while they are open.
+      if (isFavouritesPage)
+        CustomerFavouritesScreen(
+          shops: favouriteShops,
+          savedCount: favouriteIds.length,
+          loading: favouritesLoading || shopDataLoading,
+          error: shopDataError,
+          onBack: closeFavourites,
+          onRefresh: refreshFavouriteShops,
+          onShopTap: openShopDetails,
+          onFavouriteTap: toggleFavourite,
+          distanceLabel: (shop) => shopDistanceLabel(currentLocation, shop),
+        )
+      else
+        const SizedBox.shrink(),
+      if (isEditingProfile)
+        EditProfileScreen(
+          user: user,
+          onBack: closeEditProfile,
+          saving: isSavingProfile,
+          onSave: saveProfile,
+        )
+      else
+        const SizedBox.shrink(),
     ];
 
     return PopScope(
@@ -738,26 +865,24 @@ class _CustomerDiscoverScreenState
           currentIndex: selectedIndex,
           onTap: changeTab,
         ),
-        body: SafeArea(
-          // Let the map fill the top area. Other tabs keep their header.
-          top: !isMapPage,
-          // Floating navbar handles the bottom safe area
-          bottom: isEditingProfile,
-          child: Column(
+        body: KeyedSubtree(
+          // Never reuse a customer's tab state for a different account.
+          key: ValueKey(user.id),
+          child: IndexedStack(
+            index: activePage,
+            sizing: StackFit.expand,
             children: [
-              // Keep the logo on every tab except the map.
-              if (!isMapPage) const CustomAppBar(),
-              // Current page
-              Expanded(
-                child: isEditingProfile
-                    ? EditProfileScreen(
-                  user: user,
-                  onBack: closeEditProfile,
-                  saving: isSavingProfile,
-                  onSave: saveProfile,
-                )
-                    : pages[selectedIndex],
-              ),
+              for (var index = 0; index < pages.length; index++)
+                if (index < 4 ? visitedTabs.contains(index) : index == activePage)
+                  tabPage(
+                    pages[index],
+                    index: index,
+                    active: index == activePage,
+                    isMap: index == 1,
+                    editing: index == 5,
+                  )
+                else
+                  SizedBox.shrink(key: ValueKey(index)),
             ],
           ),
         ),
@@ -846,7 +971,7 @@ class _CustomerDiscoverScreenState
                 Expanded(
                   child: Text(
                     searchController.text.trim().isNotEmpty ? 'Search results' :
-                    currentLocation != null && !browseAll ? 'Nearby shops' : 'Available shops',
+                    !browseAll ? 'Nearby shops' : 'Available shops',
                     style: const TextStyle(
                       color: AppColors.text,
                       fontSize: 21,
@@ -917,8 +1042,8 @@ class _CustomerDiscoverScreenState
   // Keep location controls compact without hiding GPS errors or settings.
   Widget locationPanel() {
     final hasLocation = currentLocation != null;
-    final findingLocation = locating ||
-        (initialLoading && !hasLocation && locationMessage == null);
+    final findingLocation = !hasLocation && (locating ||
+        (initialLoading && locationMessage == null));
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
       decoration: BoxDecoration(
@@ -940,6 +1065,7 @@ class _CustomerDiscoverScreenState
                   children: [
                     Text(
                       findingLocation ? 'Finding location…'
+                          : usingLastKnownLocation ? 'Last known location'
                           : hasLocation ? 'Current location' : 'Location unavailable',
                       style: const TextStyle(
                         color: AppColors.text,
@@ -947,11 +1073,11 @@ class _CustomerDiscoverScreenState
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    if (hasLocation && !findingLocation)
+                    if (hasLocation || browseAll || searchController.text.trim().isNotEmpty)
                       Text(
                         searchController.text.trim().isNotEmpty ? 'Searching all published shops'
                             : browseAll ? 'All published shops'
-                            : 'Within ${nearbyRadiusKm.toInt()} km',
+                            : 'Within ${nearbyRadiusKm.toInt()} km${locating ? ' · Updating…' : ''}',
                         style: const TextStyle(
                           fontSize: 11, color: AppColors.secondary,
                         ),
@@ -959,7 +1085,7 @@ class _CustomerDiscoverScreenState
                   ],
                 ),
               ),
-              if (hasLocation && !findingLocation && searchController.text.trim().isEmpty)
+              if (searchController.text.trim().isEmpty)
                 TextButton(
                   onPressed: () => setState(() => browseAll = !browseAll),
                   style: TextButton.styleFrom(
@@ -969,7 +1095,7 @@ class _CustomerDiscoverScreenState
                   ),
                   child: Text(browseAll ? 'Nearby only' : 'Show all'),
                 ),
-              if (findingLocation)
+              if (locating || findingLocation)
                 const Padding(
                   padding: EdgeInsets.all(12),
                   child: SizedBox(width: 18, height: 18,
@@ -984,17 +1110,18 @@ class _CustomerDiscoverScreenState
                 ),
             ],
           ),
-          if (!hasLocation && !findingLocation && locationMessage != null) ...[
+          if (!locating && !findingLocation && locationMessage != null) ...[
             Padding(
               padding: const EdgeInsets.only(left: 4, right: 8),
               child: Text(locationMessage!, style: const TextStyle(
                   fontSize: 12, color: AppColors.secondary)),
             ),
-            TextButton(
-              onPressed: openLocationSettings,
-              style: TextButton.styleFrom(foregroundColor: AppColors.primary),
-              child: const Text('Location settings'),
-            ),
+            if (!hasLocation)
+              TextButton(
+                onPressed: openLocationSettings,
+                style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+                child: const Text('Location settings'),
+              ),
           ],
         ],
       ),
@@ -1254,7 +1381,34 @@ class _CustomerDiscoverScreenState
 
   // Shop List
   Widget shopList(List<ShopModel> filtered) {
-
+    // Do not label all shops as nearby when the device has no GPS reading.
+    if (currentLocation == null && !browseAll &&
+        searchController.text.trim().isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+        child: Center(
+          child: Column(
+            children: [
+              const Icon(Icons.location_off_outlined,
+                  size: 34, color: AppColors.secondary),
+              const SizedBox(height: 12),
+              const Text('Location needed for nearby shops',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600,
+                      color: AppColors.text)),
+              const SizedBox(height: 6),
+              const Text('Allow location and try again to find shops within 10 km.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: AppColors.secondary)),
+              TextButton(onPressed: locateCustomer,
+                  child: const Text('Retry location')),
+              TextButton(onPressed: () => setState(() => browseAll = true),
+                  child: const Text('Show all shops')),
+            ],
+          ),
+        ),
+      );
+    }
     if (filtered.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),

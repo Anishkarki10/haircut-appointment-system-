@@ -23,6 +23,9 @@ class UserModel {
   String specialties; // comma-separated
   bool acceptingClients;
   List<String> services; // ids from serviceCatalog the barber offers
+  // The barber's own price per service in rupees, e.g. {'haircut': 800}.
+  // A service missing here uses its standard catalog price.
+  Map<String, int> prices;
 
   // New barbers wait as 'pending' until an admin approves or rejects them.
   // Customers are always 'approved'.
@@ -49,6 +52,7 @@ class UserModel {
     this.specialties = '',
     this.acceptingClients = true,
     this.services = const [],
+    this.prices = const {},
     String? approvalStatus,
   }) : approvalStatus = approvalStatus ??
             (role == 'barber' ? pendingStatus : approvedStatus);
@@ -68,6 +72,7 @@ class UserModel {
     String? specialties,
     bool? acceptingClients,
     List<String>? services,
+    Map<String, int>? prices,
     String? approvalStatus,
   }) {
     return UserModel(
@@ -87,6 +92,7 @@ class UserModel {
       specialties: specialties ?? this.specialties,
       acceptingClients: acceptingClients ?? this.acceptingClients,
       services: services ?? this.services,
+      prices: prices ?? this.prices,
       approvalStatus: approvalStatus ?? this.approvalStatus,
     );
   }
@@ -115,8 +121,20 @@ class UserModel {
       'specialties': specialties,
       'acceptingClients': acceptingClients,
       'services': services,
+      'prices': prices,
       'approvalStatus': approvalStatus,
     };
+  }
+
+  // Read the saved prices. Older profiles have none.
+  static Map<String, int> readPrices(Object? saved) {
+    final prices = <String, int>{};
+    if (saved is Map) {
+      for (final entry in saved.entries) {
+        if (entry.value is int) prices[entry.key.toString()] = entry.value as int;
+      }
+    }
+    return prices;
   }
 
   // Read the saved user details.
@@ -140,6 +158,7 @@ class UserModel {
       specialties: map['specialties'] as String? ?? '',
       acceptingClients: map['acceptingClients'] as bool? ?? true,
       services: [for (final s in (map['services'] as List? ?? const [])) s.toString()],
+      prices: readPrices(map['prices']),
       // Accounts saved before approvals existed count as approved.
       approvalStatus: map['approvalStatus'] as String? ?? approvedStatus,
     );
