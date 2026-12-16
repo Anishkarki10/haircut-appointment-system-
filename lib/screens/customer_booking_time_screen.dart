@@ -91,6 +91,25 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
 
   String barberLabel(ShopModel b) => b.barberName.trim().isEmpty ? b.name : b.barberName;
 
+  // What the customer pays for this time: the salon's own prices. Moving a
+  // confirmed booking keeps the price it was booked at.
+  int slotPrice(CustomerBookingSlot slot) {
+    final editing = widget.editing;
+    if (editing != null && editing.status != 'pending') return editing.price;
+    return CustomerSlotDraft(slot: slot, serviceIds: widget.serviceIds).price;
+  }
+
+  // Price line above the times: the chosen time's price, or "From" when the
+  // listed salons charge different amounts.
+  String get priceLabel {
+    final chosen = selected;
+    if (chosen != null) return formatRupees(slotPrice(chosen));
+    final prices = {for (final slot in slots) slotPrice(slot)};
+    if (prices.isEmpty) return formatRupees(widget.totalPrice);
+    final lowest = prices.reduce((a, b) => a < b ? a : b);
+    return prices.length > 1 ? 'From ${formatRupees(lowest)}' : formatRupees(lowest);
+  }
+
   Widget panel(Widget child) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
@@ -210,6 +229,9 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    Text(formatRupees(slotPrice(slot)),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
                     const SizedBox(width: 8),
                     Icon(active ? Icons.check_circle : Icons.radio_button_unchecked,
                         size: 22, color: active ? AppColors.primary : AppColors.secondary),
@@ -399,7 +421,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
         ])),
         const SizedBox(height: 18),
         panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${widget.totalMinutes} min of services · ${formatRupees(widget.totalPrice)}',
+          Text('${widget.totalMinutes} min of services · $priceLabel',
               style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
           const SizedBox(height: 4),
           Text('${reservedMinutesFor(widget.totalMinutes)} min reserved on confirmation (30-minute blocks)',
