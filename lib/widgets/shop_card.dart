@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import 'shop_photo.dart';
 import 'shop_model.dart';
+import 'customer_review_widgets.dart';
 
 class ShopCard extends StatelessWidget {
   const ShopCard({
@@ -84,15 +85,7 @@ class ShopCard extends StatelessWidget {
             maxLines: 2, overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
         const SizedBox(height: 5),
-        Row(children: [
-          Icon(shop.reviewCount > 0 ? Icons.star_rounded : Icons.star_outline_rounded,
-              size: 14, color: shop.reviewCount > 0 ? AppColors.star : AppColors.secondary),
-          const SizedBox(width: 4),
-          Expanded(child: Text(shop.reviewCount > 0
-              ? '${shop.rating.toStringAsFixed(1)} (${shop.reviewCount})'
-              : 'No reviews yet',
-              style: const TextStyle(fontSize: 11, color: AppColors.secondary))),
-        ]),
+        ShopRatingRow(barberId: shop.placeId, fontSize: 11),
         if (distanceLabel != null) ...[
           const SizedBox(height: 4),
           Text('$distanceLabel · straight line', style: const TextStyle(
