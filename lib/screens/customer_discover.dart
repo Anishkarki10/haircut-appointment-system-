@@ -7,6 +7,11 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../model/user_model.dart';
+import '../model/customer_appointment.dart';
+import '../repo/customer_appointments_repo.dart';
+import '../repo/customer_review_repo.dart';
+import 'customer_notifications_screen.dart';
+import 'customer_appointment_details_screen.dart';
 import '../viewmodel/shop_view_model.dart';
 import '../viewmodel/user_view_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
@@ -49,6 +54,7 @@ class _CustomerDiscoverScreenState
     extends State<CustomerDiscoverScreen> with WidgetsBindingObserver {
 
   final searchController = TextEditingController();
+  final editProfileKey = GlobalKey<EditProfileScreenState>();
 
   int selectedIndex = 0;
   // Open each tab only on its first visit, then keep its state alive.
@@ -77,6 +83,181 @@ class _CustomerDiscoverScreenState
   bool browseAll = false;
   String? locationMessage;
   ShopFilters filters = const ShopFilters();
+  final _reviewRepo = CustomerReviewRepo();
+  final _ratings = <String, ShopReviewFeed>{};
+  final _ratingSubscriptions = <String, StreamSubscription<ShopReviewFeed>>{};
+  final _ratingErrors = <String>{};
+  bool _ratingSyncScheduled = false;
+  final _recentIds = <String>[];
+  Future<void> _recentWrites = Future<void>.value();
+  Future<void> _noticeWrites = Future<void>.value();
+  final _readNotices = <String>{};
+  CustomerAppointmentsResult? _history;
+  StreamSubscription<CustomerAppointmentsResult>? _historySubscription;
+  Timer? _discoveryClock;
+  bool _noticeReadReady = false;
+
+  void clearRatingListeners() {
+    for (final sub in _ratingSubscriptions.values) {
+      unawaited(sub.cancel());
+    }
+    _ratingSubscriptions.clear();
+    _ratings.clear();
+    _ratingErrors.clear();
+  }
+
+  // Only load extra rating queries while rating filters are in use. Cards
+  // share these subscriptions through CustomerReviewRepo.
+  void scheduleRatingSync() {
+    if (_ratingSyncScheduled) return;
+    _ratingSyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _ratingSyncScheduled = false;
+      if (!mounted) return;
+      final uid = favouriteAccountId;
+      final wanted = filters.needsRatings && uid != null
+          ? publishedShops.where((s) => s.acceptingClients).map((s) => s.placeId).toSet()
+          : <String>{};
+      for (final id in _ratingSubscriptions.keys.toList()) {
+        if (wanted.contains(id)) continue;
+        unawaited(_ratingSubscriptions.remove(id)!.cancel());
+        _ratings.remove(id);
+        _ratingErrors.remove(id);
+      }
+      for (final id in wanted) {
+        if (_ratingSubscriptions.containsKey(id)) continue;
+        _ratingSubscriptions[id] = _reviewRepo.watchShopReviews(id).listen((feed) {
+          if (!mounted || favouriteAccountId != uid || !_ratingSubscriptions.containsKey(id)) return;
+          setState(() {
+            _ratingErrors.remove(id);
+            if (feed.isCached) { _ratings.remove(id); } else { _ratings[id] = feed; }
+          });
+        }, onError: (Object error) {
+          if (!mounted || favouriteAccountId != uid || !_ratingSubscriptions.containsKey(id)) return;
+          setState(() { _ratings.remove(id); _ratingErrors.add(id); });
+        });
+      }
+    });
+  }
+
+  Future<void> loadPersonalData(String uid) async {
+    try {
+      await _recentWrites;
+      await _noticeWrites;
+      final recent = await AppPreferences.getRecentShops(uid);
+      final read = await AppPreferences.getReadNotices(uid);
+      if (!mounted || favouriteAccountId != uid) return;
+      setState(() {
+        // Preserve any new taps made while preferences were loading.
+        _recentIds.addAll(recent.where((id) => !_recentIds.contains(id)));
+        if (_recentIds.length > 10) _recentIds.removeRange(10, _recentIds.length);
+        _readNotices.addAll(read);
+        _noticeReadReady = true;
+      });
+    } catch (_) {
+      if (mounted && favouriteAccountId == uid) setState(() => _noticeReadReady = true);
+    }
+  }
+
+  void rememberShop(ShopModel shop) {
+    final uid = favouriteAccountId;
+    if (uid == null) return;
+    setState(() {
+      _recentIds.remove(shop.placeId);
+      _recentIds.insert(0, shop.placeId);
+      if (_recentIds.length > 10) _recentIds.removeLast();
+    });
+    final saved = [..._recentIds];
+    _recentWrites = _recentWrites.then((_) async {
+      try {
+        // Merge existing history if it had not finished loading yet.
+        final existing = await AppPreferences.getRecentShops(uid);
+        await AppPreferences.saveRecentShops(uid, [...saved, ...existing.where((id) => !saved.contains(id))]);
+      } catch (_) { /* Recent views are optional. */ }
+    });
+  }
+
+  void watchHistory(String uid) {
+    _historySubscription = CustomerAppointmentsRepo().watchMyAppointments(uid).listen((result) {
+      if (mounted && favouriteAccountId == uid) setState(() => _history = result);
+    }, onError: (Object error) {
+      if (mounted && favouriteAccountId == uid) setState(() => _history = null);
+    });
+  }
+
+  List<CustomerNotice> get notices {
+    final user = context.read<UserViewModel>().users;
+    if (user == null || _history == null) return [];
+    return customerNotices(_history!.appointments, reminders: user.appointmentReminders,
+        changes: user.bookingChanges, now: DateTime.now());
+  }
+
+  void openNotifications() {
+    final uid = favouriteAccountId;
+    final user = context.read<UserViewModel>().users;
+    if (uid == null || user == null || !_noticeReadReady) return;
+    Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerNotificationsScreen(
+      uid: uid, reminders: user.appointmentReminders, changes: user.bookingChanges,
+      readIds: {..._readNotices}, onRead: (ids) {
+      if (!mounted || favouriteAccountId != uid) return;
+      setState(() => _readNotices.addAll(ids));
+      final saved = {..._readNotices};
+      _noticeWrites = _noticeWrites.then((_) async {
+        try { await AppPreferences.saveReadNotices(uid, saved); } catch (_) { /* Session read state remains. */ }
+      });
+    },
+    )));
+  }
+
+  Widget personalSections() {
+    final history = _history;
+    final past = history == null || history.isCached ? <CustomerAppointment>[] :
+    appointmentsForTab(history.appointments, past: true, now: DateTime.now())
+        .where((b) => b.canRepeat).toList();
+    final upcoming = history == null || history.isCached ? <CustomerAppointment>[] :
+    appointmentsForTab(history.appointments, past: false, now: DateTime.now());
+    final byId = {for (final shop in publishedShops) shop.placeId: shop};
+    final recent = _recentIds.map((id) => byId[id]).whereType<ShopModel>().take(3).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (upcoming.isNotEmpty)
+        Card(elevation: 0, color: AppColors.selected, child: ListTile(
+          leading: const Icon(Icons.event_available, color: AppColors.primary),
+          title: const Text('Your next appointment', style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text('${upcoming.first.shopName} · ${upcoming.first.dateLabel} · ${upcoming.first.timeLabel}'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerAppointmentDetailsScreen(appointment: upcoming.first))),
+        )),
+      if (past.isNotEmpty)
+        Card(elevation: 0, color: AppColors.surface, child: ListTile(
+          leading: const Icon(Icons.replay_rounded, color: AppColors.primary),
+          title: const Text('Book again', style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text('${past.first.shopName} · ${past.first.serviceLabel}'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
+              previousBarberId: past.first.barberId, previousServiceIds: past.first.serviceIds))),
+        )),
+      if (recent.isNotEmpty) ...[
+        const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Recently viewed', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+        for (final shop in recent)
+          Card(elevation: 0, color: AppColors.surface, child: ListTile(
+              leading: const Icon(Icons.history, color: AppColors.primary),
+              title: Text(shop.name), subtitle: Text(shop.priceLabel),
+              trailing: const Icon(Icons.chevron_right), onTap: () => openShopDetails(shop))),
+      ],
+    ]);
+  }
+
+  Widget quickFilters() => Wrap(spacing: 8, runSpacing: 4, children: [
+    ChoiceChip(label: const Text('Recommended'), selected: filters.sort == ShopSort.recommended && filters.minimumRating == null,
+        onSelected: (_) => setState(() => filters = const ShopFilters())),
+    ChoiceChip(label: const Text('Top rated'), selected: filters.sort == ShopSort.highestRated,
+        onSelected: (_) => setState(() => filters = const ShopFilters(sort: ShopSort.highestRated))),
+    ChoiceChip(label: const Text('Most reviewed'), selected: filters.sort == ShopSort.mostReviewed,
+        onSelected: (_) => setState(() => filters = const ShopFilters(sort: ShopSort.mostReviewed))),
+    ChoiceChip(label: const Text('Lowest price'), selected: filters.sort == ShopSort.lowestPrice,
+        onSelected: (_) => setState(() => filters = const ShopFilters(sort: ShopSort.lowestPrice))),
+  ]);
+
 
   bool get shopDataLoading =>
       initialLoading || context.read<ShopViewModel>().loading;
@@ -122,12 +303,15 @@ class _CustomerDiscoverScreenState
     return results;
   }
 
-  List<ShopModel> get filteredShops => filters.apply(shops, searchController.text);
+  List<ShopModel> get filteredShops => filters.apply(shops, searchController.text, ratings: _ratings);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _discoveryClock = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       loadDiscover();
@@ -163,7 +347,18 @@ class _CustomerDiscoverScreenState
     final userId = user.users == null ? null : user.userId;
     if (userId == favouriteAccountId) return;
 
+    unawaited(_historySubscription?.cancel());
+    _history = null;
+    clearRatingListeners();
+    filters = const ShopFilters();
+    _recentIds.clear();
+    _readNotices.clear();
+    _noticeReadReady = false;
     favouriteAccountId = userId;
+    if (userId != null) {
+      watchHistory(userId);
+      unawaited(loadPersonalData(userId));
+    }
     selectedIndex = 0;
     visitedTabs.clear();
     visitedTabs.add(0);
@@ -344,6 +539,9 @@ class _CustomerDiscoverScreenState
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _discoveryClock?.cancel();
+    unawaited(_historySubscription?.cancel());
+    clearRatingListeners();
     searchController.dispose();
     super.dispose();
   }
@@ -664,6 +862,7 @@ class _CustomerDiscoverScreenState
   void openShopDetails(ShopModel shop) {
     if (favouritesLoading) return;
     shop.isFavourite = favouriteIds.contains(shop.placeId);
+    rememberShop(shop);
     FocusScope.of(context).unfocus();
 
     Navigator.push(
@@ -681,6 +880,7 @@ class _CustomerDiscoverScreenState
 
   // Start a booking with the exact shop selected on the map.
   void openMapBooking(ShopModel shop) {
+    rememberShop(shop);
     FocusScope.of(context).unfocus();
 
     Navigator.push(
@@ -738,6 +938,7 @@ class _CustomerDiscoverScreenState
   Widget build(BuildContext context) {
     final userViewModel = context.watch<UserViewModel>();
     context.watch<ShopViewModel>(); // rebuild when published shops load
+    scheduleRatingSync();
     if (switchingWorkspace) {
       return const Scaffold(
         backgroundColor: AppColors.background,
@@ -782,7 +983,7 @@ class _CustomerDiscoverScreenState
       CustomerMapScreen(
         key: ValueKey(mapSearchVersion),
         // Keep all published locations on the map for panning and searching.
-        shops: filters.apply(publishedShops, ''),
+        shops: filters.apply(publishedShops, '', ratings: _ratings),
         allShops: publishedShops,
         initialSearch: initialMapSearch,
         isDemo: false,
@@ -831,6 +1032,7 @@ class _CustomerDiscoverScreenState
         const SizedBox.shrink(),
       if (isEditingProfile)
         EditProfileScreen(
+          key: editProfileKey,
           user: user,
           onBack: closeEditProfile,
           saving: isSavingProfile,
@@ -845,7 +1047,7 @@ class _CustomerDiscoverScreenState
       onPopInvokedWithResult: (didPop, result) {
         if (didPop || userViewModel.loading) return;
         if (isEditingProfile && !isSavingProfile) {
-          closeEditProfile();
+          editProfileKey.currentState?.confirmBack();
         } else if (isFavouritesPage && !isEditingProfile) {
           closeFavourites();
         }
@@ -949,9 +1151,9 @@ class _CustomerDiscoverScreenState
                 const SizedBox(width: 6),
                 circleButton(
                   Icons.notifications_none_rounded,
-                      () => showMessage('Notifications are coming soon'),
+                  _noticeReadReady ? openNotifications : null,
                   tooltip: 'Notifications',
-                  showBadge: true,
+                  showBadge: _noticeReadReady && notices.any((n) => !_readNotices.contains(n.id)),
                 ),
               ],
             ),
@@ -961,7 +1163,16 @@ class _CustomerDiscoverScreenState
             const SizedBox(height: 10),
             locationPanel(),
             const SizedBox(height: 10),
-            faceScanBanner(),
+            // Hide the unfinished face-scan prototype from the production flow.
+            if (!loading && !error) ...[
+              const Text('Quick filters (replace current filters)', style: TextStyle(color: AppColors.secondary, fontSize: 11)),
+              quickFilters(),
+              if (searchController.text.trim().isEmpty && filters.activeCount == 0) personalSections(),
+              if (filters.needsRatings && shops.any((s) => s.acceptingClients && !_ratings.containsKey(s.placeId) && !_ratingErrors.contains(s.placeId)))
+                const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Checking verified ratings… Connect to confirm results.', style: TextStyle(color: AppColors.secondary, fontSize: 12))),
+              if (filters.needsRatings && _ratingErrors.isNotEmpty)
+                TextButton(onPressed: () => setState(clearRatingListeners), child: const Text('Some ratings unavailable. Retry')),
+            ],
             const SizedBox(height: 16),
             // Nearby shops heading
             Row(
@@ -1031,8 +1242,11 @@ class _CustomerDiscoverScreenState
                 TextButton(onPressed: () => context.read<ShopViewModel>().loadShops(),
                     child: const Text('Retry')),
               ]))
-            else
-              shopList(results),
+            else if (results.isEmpty && filters.needsRatings &&
+                  shops.any((s) => s.acceptingClients && !_ratings.containsKey(s.placeId) && !_ratingErrors.contains(s.placeId)))
+                const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+              else
+                shopList(results),
           ],
         ),
       ),
@@ -1270,112 +1484,6 @@ class _CustomerDiscoverScreenState
                 radius: 3.5, backgroundColor: AppColors.danger)),
           ),
       ],
-    );
-  }
-
-  // Same compact banner, with a soft glass-style finish.
-  Widget faceScanBanner() {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.10),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFF8FCF9),
-                Color(0xFFE6F0E9),
-                Color(0xFFD0E4D8),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white),
-          ),
-          child: InkWell(
-            onTap: () => showMessage('Face scan is coming soon'),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  // Face outline, scan brackets and a thin glowing scan line.
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0xFF8FB8A0), AppColors.primary],
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white70),
-                    ),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        const Icon(Icons.crop_free_rounded,
-                            color: Colors.white70, size: 36),
-                        const Icon(Icons.face_outlined,
-                            color: Colors.white, size: 24),
-                        Container(
-                          width: 29,
-                          height: 1.5,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(2),
-                            gradient: const LinearGradient(
-                              colors: [
-                                Colors.transparent,
-                                Color(0xFFE4FFEE),
-                                Colors.transparent,
-                              ],
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFB5FFD1)
-                                    .withValues(alpha: 0.70),
-                                blurRadius: 5,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Find your signature look', style: TextStyle(
-                            color: AppColors.text, fontSize: 14,
-                            fontWeight: FontWeight.w600)),
-                        SizedBox(height: 4),
-                        Text('Explore face scan', style: TextStyle(
-                            color: AppColors.primary, fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.arrow_outward_rounded,
-                      color: AppColors.primary, size: 20),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 

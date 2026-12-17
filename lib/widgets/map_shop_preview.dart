@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import 'shop_photo.dart';
 import 'shop_model.dart';
+import 'customer_review_widgets.dart';
 
 // The map and list both use this card to show a shop.
 class MapShopPreview extends StatelessWidget {
@@ -37,6 +38,7 @@ class MapShopPreview extends StatelessWidget {
 
   // Don't display a zero-star rating when the shop has no reviews yet.
   Widget ratingRow() {
+    if (!isDemo) return ShopRatingRow(barberId: shop.placeId);
     final hasReviews = shop.reviewCount > 0 && shop.rating > 0;
     return Row(
       children: [

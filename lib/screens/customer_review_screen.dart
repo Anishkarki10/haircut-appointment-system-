@@ -1,230 +1,169 @@
-
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../constants/app_colors.dart';
+import '../repo/customer_review_repo.dart';
 import '../utils/notification_service.dart';
+import '../widgets/app_message.dart';
+import '../widgets/primary_button.dart';
 
 class CustomerReviewScreen extends StatefulWidget {
+  const CustomerReviewScreen({super.key, required this.appointmentId,
+    required this.barberName});
   final String appointmentId;
+  // Retained for older callers. The displayed name comes from the real booking.
   final String barberName;
 
-  const CustomerReviewScreen({
-    super.key,
-    required this.appointmentId,
-    required this.barberName,
-  });
-
   @override
-  State<CustomerReviewScreen> createState() =>
-      _CustomerReviewScreenState();
+  State<CustomerReviewScreen> createState() => _CustomerReviewScreenState();
 }
 
-class _CustomerReviewScreenState
-    extends State<CustomerReviewScreen> {
-
-  static const Color green = Color(0xFF23664E);
-
-  final TextEditingController commentController =
-  TextEditingController();
-
+class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
+  final _repo = CustomerReviewRepo();
+  final _comment = TextEditingController();
+  late Future<ReviewTarget> _target;
   int rating = 0;
-  bool isSubmitting = false;
+  bool submitting = false;
+  String? error;
 
-  Future<void> submitReview() async {
-    if (rating == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a rating')),
-      );
-      return;
-    }
-
-    setState(() => isSubmitting = true);
-
-    try {
-      await FirebaseFirestore.instance
-          .collection('reviews')
-          .add({
-        'appointmentId': widget.appointmentId,
-        'barberName': widget.barberName,
-        'rating': rating,
-        'comment': commentController.text.trim(),
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-
-      // Cancel reminder only after Firebase saves the review.
-      await NotificationService.cancelReviewReminder(
-        widget.appointmentId,
-      );
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Thank you! Your review was submitted.'),
-          backgroundColor: green,
-        ),
-      );
-
-      Navigator.pop(context);
-
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to submit review: $e')),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => isSubmitting = false);
-      }
-    }
+  @override
+  void initState() {
+    super.initState();
+    _target = _repo.loadTarget(widget.appointmentId);
   }
 
   @override
   void dispose() {
-    commentController.dispose();
+    _comment.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFCFDFC),
-      resizeToAvoidBottomInset: true,
-      appBar: AppBar(
-        title: const Text(
-          'Write a Review',
-          style: TextStyle(
-            color: green,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        backgroundColor: const Color(0xFFFCFDFC),
-        iconTheme: const IconThemeData(color: green),
+  String friendly(Object e) => e is ReviewException ? e.message :
+  AppMessage.friendlyError(e.toString(), fallback: 'Could not load or save the review. Please try again.');
+
+  Future<void> submit(ReviewTarget target) async {
+    if (submitting || target.review != null) return;
+    if (rating == 0) {
+      setState(() => error = 'Please choose a star rating.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() { submitting = true; error = null; });
+    try {
+      final created = await _repo.submit(bookingId: widget.appointmentId,
+          customerId: target.appointment.customerId, rating: rating, comment: _comment.text);
+      // Notification cleanup is best effort, never a reason to report a failed save.
+      try {
+        await NotificationService.cancelReviewReminder(widget.appointmentId);
+      } catch (_) {
+        // The review was already saved, even if local reminder cleanup failed.
+      }
+      if (!mounted) return;
+      setState(() => submitting = false);
+      AppMessage.show(context, title: created ? 'Thank you for your review!' : 'Already reviewed',
+          message: created ? 'Your rating and feedback are now visible to the shop.' :
+          'This appointment already has a review. Only one review is allowed per visit.',
+          type: MessageType.success);
+      // Pop after the busy PopScope is rebuilt.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ModalRoute.of(context)?.isCurrent == true) Navigator.pop(context, true);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { submitting = false; error = friendly(e); });
+    }
+  }
+
+  Widget starPicker(int value, {required bool readOnly}) => Wrap(
+    alignment: WrapAlignment.center,
+    children: List.generate(5, (index) => IconButton(
+      tooltip: '${index + 1} ${index == 0 ? 'star' : 'stars'}',
+      onPressed: readOnly || submitting ? null : () => setState(() {
+        rating = index + 1;
+        error = null;
+      }),
+      icon: Icon(index < value ? Icons.star_rounded : Icons.star_border_rounded,
+          size: 36, color: AppColors.star),
+    )),
+  );
+
+  Widget panel(ReviewTarget target) {
+    final booking = target.appointment;
+    final existing = target.review;
+    final chosen = existing?.rating ?? rating;
+    final labels = ['Tap a star to rate', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [AppColors.surface, AppColors.selected],
+            begin: Alignment.topLeft, end: Alignment.bottomRight),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.border),
       ),
-      body: SingleChildScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(22, 22, 22, 22 + MediaQuery.paddingOf(context).bottom),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-
-            const SizedBox(height: 25),
-
-            const Icon(
-              Icons.rate_review_outlined,
-              color: green,
-              size: 65,
-            ),
-
-            const SizedBox(height: 20),
-
-            const Text(
-              'How was your haircut?',
-              style: TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
-                color: green,
-              ),
-            ),
-
-            const SizedBox(height: 8),
-
-            Text(
-              'Share your experience with ${widget.barberName}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.black54,
-                fontSize: 14,
-              ),
-            ),
-
-            const SizedBox(height: 30),
-
-            Wrap(
-              alignment: WrapAlignment.center,
-              children: List.generate(5, (index) {
-                return IconButton(
-                  onPressed: () {
-                    setState(() {
-                      rating = index + 1;
-                    });
-                  },
-                  icon: Icon(
-                    index < rating
-                        ? Icons.star
-                        : Icons.star_border,
-                    color: const Color(0xFFD58B32),
-                    size: 42,
-                  ),
-                );
-              }),
-            ),
-
-            Text(
-              rating == 0
-                  ? 'Tap to rate'
-                  : '$rating out of 5 stars',
-              style: const TextStyle(
-                color: green,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-
-            const SizedBox(height: 30),
-
-            TextField(
-              controller: commentController,
-              maxLines: 5,
-              decoration: InputDecoration(
-                hintText: 'Write about your experience...',
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(
-                    color: Color(0xFFE5EAE6),
-                  ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(
-                    color: Color(0xFFE5EAE6),
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 30),
-
-            SizedBox(
-              width: double.infinity,
-              height: 55,
-              child: ElevatedButton(
-                onPressed: isSubmitting ? null : submitReview,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: green,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-                child: isSubmitting
-                    ? const CircularProgressIndicator(
-                  color: Colors.white,
-                )
-                    : const Text(
-                  'Submit Review',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-            ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Icon(Icons.rate_review_outlined, size: 42, color: AppColors.primary),
+        const SizedBox(height: 16),
+        Text(existing == null ? 'How was your visit?' : 'Your review', textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.text)),
+        const SizedBox(height: 10),
+        Text(booking.shopName.isEmpty ? booking.barberName : booking.shopName,
+            textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
+        const SizedBox(height: 4),
+        Text('${booking.serviceLabel} · ${booking.dateLabel}', textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+        const SizedBox(height: 18),
+        starPicker(chosen, readOnly: existing != null),
+        Text(chosen == 0 ? labels[0] : '$chosen/5 · ${labels[chosen]}', textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 20),
+        if (existing != null) ...[
+          Text(existing.comment.isEmpty ? 'Rating only' : existing.comment,
+              style: const TextStyle(color: AppColors.text, height: 1.5)),
+          const SizedBox(height: 12),
+          const Text('Review submitted · Verified visit', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+        ] else ...[
+          TextField(controller: _comment, enabled: !submitting, maxLines: 5, maxLength: 500,
+              onChanged: (_) { if (error != null) setState(() => error = null); },
+              decoration: InputDecoration(labelText: 'Your feedback (optional)',
+                  hintText: 'Tell others about your experience', filled: true, fillColor: AppColors.surface,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)))),
+          const Text('Your rating and comment will be visible to signed-in users. Do not include private information.',
+              style: TextStyle(color: AppColors.secondary, fontSize: 12, height: 1.4)),
+          if (error != null) ...[
+            const SizedBox(height: 12),
+            AppMessage.inlineError(error!),
           ],
-        ),
-      ),
+          const SizedBox(height: 18),
+          PrimaryButton(label: submitting ? 'Submitting…' : 'Submit review',
+              icon: Icons.star_outline, onPressed: submitting ? null : () => submit(target)),
+        ],
+      ]),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !submitting,
+    child: Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(title: const Text('Review appointment'), backgroundColor: AppColors.background,
+          surfaceTintColor: Colors.transparent, foregroundColor: AppColors.text),
+      body: FutureBuilder<ReviewTarget>(future: _target, builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+        }
+        if (snapshot.hasError || !snapshot.hasData) {
+          return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(
+            mainAxisSize: MainAxisSize.min, children: [
+            Text(friendly(snapshot.error ?? const ReviewException('Appointment unavailable.')),
+                textAlign: TextAlign.center),
+            TextButton(onPressed: () => setState(() => _target = _repo.loadTarget(widget.appointmentId)),
+                child: const Text('Retry')),
+          ],
+          )));
+        }
+        return ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.all(18), children: [panel(snapshot.data!)]);
+      }),
+    ),
+  );
 }

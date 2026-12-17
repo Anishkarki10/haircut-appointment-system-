@@ -72,7 +72,7 @@ class AdminHeader extends StatelessWidget {
             child: Row(
               children: [
                 buildRole('Customer', false),
-                buildRole('Barber', false),
+                buildRole('Salon', false),
                 buildRole('Admin', true),
               ],
             ),

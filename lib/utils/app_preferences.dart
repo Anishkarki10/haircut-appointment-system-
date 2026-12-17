@@ -63,4 +63,28 @@ class AppPreferences {
       throw StateError('Unable to remove favourites');
     }
   }
+  // Device-local and isolated by Firebase customer ID.
+  static Future<List<String>> getRecentShops(String uid) async {
+    final prefs = await getPreferences();
+    return prefs.getStringList('customer_recent_$uid') ?? [];
+  }
+
+  static Future<void> saveRecentShops(String uid, List<String> ids) async {
+    final prefs = await getPreferences();
+    if (!await prefs.setStringList('customer_recent_$uid', ids.take(10).toList())) {
+      throw StateError('Unable to save recent shops');
+    }
+  }
+
+  static Future<Set<String>> getReadNotices(String uid) async {
+    final prefs = await getPreferences();
+    return (prefs.getStringList('customer_read_notices_$uid') ?? []).toSet();
+  }
+
+  static Future<void> saveReadNotices(String uid, Set<String> ids) async {
+    final prefs = await getPreferences();
+    if (!await prefs.setStringList('customer_read_notices_$uid', ids.toList())) {
+      throw StateError('Unable to save notification status');
+    }
+  }
 }

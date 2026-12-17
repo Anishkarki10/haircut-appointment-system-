@@ -8,6 +8,7 @@ import '../repo/customer_appointments_repo.dart';
 import '../widgets/customer_appointment_card.dart';
 import '../widgets/primary_button.dart';
 import 'customer_appointment_details_screen.dart';
+import 'customer_booking_screen.dart';
 
 // Discover still owns the logo and the shared glass navigation bar.
 class CustomerAppointmentsScreen extends StatefulWidget {
@@ -192,9 +193,15 @@ class _AppointmentHistoryState extends State<_AppointmentHistory> {
                             result.isCached ? 'Connect to the internet to confirm your appointment history.' : (showPast ? 'Your previous visits will appear here.' : 'Choose a barber and book your next visit.'),
                             allowBooking: !showPast)
                       else ...[
-                        for (final b in appointments) CustomerAppointmentCard(appointment: b, onDetails: () {
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerAppointmentDetailsScreen(appointment: b)));
-                        }),
+                        for (final b in appointments) CustomerAppointmentCard(key: ValueKey(b.id), appointment: b,
+                            onRepeat: fromServer && b.canRepeat ? () {
+                              if (FirebaseAuth.instance.currentUser?.uid != b.customerId) return;
+                              Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
+                                  previousBarberId: b.barberId, previousServiceIds: b.serviceIds)));
+                            } : null,
+                            onDetails: () {
+                              Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerAppointmentDetailsScreen(appointment: b)));
+                            }),
                         if (!showPast && widget.onNewBooking != null) PrimaryButton(label: 'New booking', icon: Icons.add_rounded, onPressed: widget.onNewBooking),
                       ],
                     ],

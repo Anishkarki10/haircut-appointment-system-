@@ -65,7 +65,9 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
           final repeatNotice = selection.prefillServices(widget.previousServiceIds);
           notice = [if (notice != null) notice!, if (repeatNotice != null) repeatNotice]
               .join(' ');
-          if (notice!.isEmpty) notice = 'Previous services selected. Review the current price and choose a new time.';
+          if (notice!.isEmpty) notice = widget.shop != null && widget.previousBarberId == null
+              ? 'Services selected. Review the current price and choose an available time.'
+              : 'Previous services selected. Review the current price and choose a new time.';
         }
       });
     } catch (e) {
@@ -290,8 +292,8 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
                   children: [
                     // The chosen salon's price, or "From" the cheapest salon.
                     Text(selection.servicePriceVaries(service)
-                            ? 'From ${formatRupees(selection.servicePrice(service))}'
-                            : formatRupees(selection.servicePrice(service)),
+                        ? 'From ${formatRupees(selection.servicePrice(service))}'
+                        : formatRupees(selection.servicePrice(service)),
                         style: TextStyle(fontSize: 13,
                             color: iconColor, fontWeight: FontWeight.w600)),
                     Text(durationLabel(service.minutes),
@@ -409,8 +411,8 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
                     style: const TextStyle(color: AppColors.secondary, fontSize: 13),
                   ),
                   Text(selection.totalPriceVaries
-                          ? 'From ${formatRupees(selection.totalPrice)}'
-                          : formatRupees(selection.totalPrice), style: const TextStyle(
+                      ? 'From ${formatRupees(selection.totalPrice)}'
+                      : formatRupees(selection.totalPrice), style: const TextStyle(
                       fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.primary)),
                 ],
               ),

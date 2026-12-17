@@ -4,11 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/service_catalog.dart';
+import '../repo/customer_review_repo.dart';
 import '../utils/customer_place_search.dart';
 import 'shop_model.dart';
 
 // Only filter information that is published by the barber.
-enum ShopSort { recommended, lowestPrice }
+enum ShopSort { recommended, lowestPrice, highestRated, mostReviewed }
 
 class ShopFilters {
   const ShopFilters({
@@ -16,12 +17,16 @@ class ShopFilters {
     this.serviceIds = const [],
     this.maxPrice,
     this.favouritesOnly = false,
+    this.minimumRating,
   });
 
   final ShopSort sort;
   final List<String> serviceIds;
   final int? maxPrice;
   final bool favouritesOnly;
+  final double? minimumRating;
+  bool get needsRatings => minimumRating != null ||
+      sort == ShopSort.highestRated || sort == ShopSort.mostReviewed;
 
   int get activeCount {
     int count = 0;
@@ -29,6 +34,7 @@ class ShopFilters {
     if (serviceIds.isNotEmpty) count++;
     if (maxPrice != null) count++;
     if (favouritesOnly) count++;
+    if (minimumRating != null) count++;
     return count;
   }
 
@@ -41,12 +47,13 @@ class ShopFilters {
       if (!shop.services.contains(id)) return null;
       final matches = serviceCatalog.where((service) => service.id == id);
       if (matches.isEmpty) return null;
-      total += matches.first.price;
+      total += shop.priceOf(matches.first);
     }
     return total;
   }
 
-  List<ShopModel> apply(List<ShopModel> shops, String search) {
+  List<ShopModel> apply(List<ShopModel> shops, String search,
+      {Map<String, ShopReviewFeed> ratings = const {}}) {
     final results = <ShopModel>[];
     for (final shop in shops) {
       if (!matchesCustomerSearch(shop, search)) continue;
@@ -55,6 +62,9 @@ class ShopFilters {
       if (serviceIds.isNotEmpty && price == null) continue;
       if (maxPrice != null && (price == null || price > maxPrice!)) continue;
       if (favouritesOnly && !shop.isFavourite) continue;
+      final feed = ratings[shop.placeId];
+      if (minimumRating != null && (feed == null || feed.count == 0 ||
+          feed.average < minimumRating!)) continue;
       results.add(shop);
     }
 
@@ -69,6 +79,17 @@ class ShopFilters {
         if (bPrice == null) return -1;
         final order = aPrice.compareTo(bPrice);
         return order == 0 ? originalOrder : order;
+      });
+    }
+    if (sort == ShopSort.highestRated || sort == ShopSort.mostReviewed) {
+      results.sort((a, b) {
+        final x = ratings[a.placeId];
+        final y = ratings[b.placeId];
+        final byCount = (y?.count ?? 0).compareTo(x?.count ?? 0);
+        final byRating = (y?.average ?? 0).compareTo(x?.average ?? 0);
+        final first = sort == ShopSort.highestRated ? byRating : byCount;
+        final second = sort == ShopSort.highestRated ? byCount : byRating;
+        return first != 0 ? first : second != 0 ? second : shops.indexOf(a).compareTo(shops.indexOf(b));
       });
     }
     return results;
@@ -96,6 +117,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
   late List<String> serviceIds;
   late int? maxPrice;
   late bool favouritesOnly;
+  late double? minimumRating;
 
   @override
   void initState() {
@@ -105,6 +127,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     serviceIds = List.of(initial.serviceIds);
     maxPrice = initial.maxPrice;
     favouritesOnly = initial.favouritesOnly;
+    minimumRating = initial.minimumRating;
   }
 
   ShopFilters get selectedFilters => ShopFilters(
@@ -112,6 +135,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     serviceIds: List.of(serviceIds),
     maxPrice: maxPrice,
     favouritesOnly: favouritesOnly,
+    minimumRating: minimumRating,
   );
 
   void resetFilters() {
@@ -120,28 +144,17 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
       serviceIds = [];
       maxPrice = null;
       favouritesOnly = false;
+      minimumRating = null;
     });
   }
 
   // The budget refers to the combined price if services are selected.
-  int get selectedTotal {
-    int total = 0;
-    for (final service in serviceCatalog) {
-      if (serviceIds.contains(service.id)) total += service.price;
-    }
-    return total;
-  }
-
   int get budgetUpper {
-    int highest = 0;
-    for (final service in serviceCatalog) {
-      highest += service.price;
-    }
+    int highest = maxPrice ?? 0;
     for (final shop in widget.shops) {
-      final price = shop.displayPrice;
+      final price = selectedFilters.priceFor(shop);
       if (price != null && price > highest) highest = price;
     }
-    // One extra step represents no budget limit.
     return ((highest + 49) ~/ 50 + 1) * 50;
   }
 
@@ -244,7 +257,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
         const SizedBox(height: 6),
         Text(serviceIds.isEmpty
             ? 'Based on the price displayed on each shop card.'
-            : 'Selected services total ${formatRupees(selectedTotal)}.',
+            : 'Combined price of selected services at each salon.',
             style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
         Slider(
           min: 0,
@@ -323,12 +336,24 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                       Wrap(spacing: 8, runSpacing: 4, children: [
                         sortChip('Recommended', ShopSort.recommended),
                         sortChip('Price: low to high', ShopSort.lowestPrice),
+                        sortChip('Highest rated', ShopSort.highestRated),
+                        sortChip('Most reviewed', ShopSort.mostReviewed),
                       ]),
-                      const Text('Recommended keeps nearby shops first when location is available. Prices for the same services are fixed.',
+                      const Text('Recommended keeps nearby shops first when location is available. Ratings are from verified reviews.',
                           style: TextStyle(fontSize: 11, color: AppColors.secondary)),
                     ])),
                     const SizedBox(height: 10),
                     sectionCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      sectionTitle(Icons.star_outline_rounded, 'Minimum rating'),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 8, children: [
+                        ChoiceChip(label: const Text('Any'), selected: minimumRating == null,
+                            onSelected: (_) => setState(() => minimumRating = null)),
+                        for (final value in [3.0, 4.0, 4.5])
+                          ChoiceChip(label: Text('$value+ stars'), selected: minimumRating == value,
+                              onSelected: (_) => setState(() => minimumRating = value)),
+                      ]),
+                      const SizedBox(height: 10),
                       sectionTitle(Icons.content_cut_rounded, 'Services'),
                       const SizedBox(height: 6),
                       const Text('Show barbers offering all selected services.',
@@ -366,7 +391,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
                       onPressed: () => Navigator.pop(context, selectedFilters),
-                      child: Text('Show $count ${count == 1 ? 'shop' : 'shops'}',
+                      child: Text(selectedFilters.needsRatings ? 'Apply filters' : 'Show $count ${count == 1 ? 'shop' : 'shops'}',
                           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                     ),
                   ),

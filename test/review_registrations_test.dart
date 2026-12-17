@@ -185,7 +185,7 @@ void main() {
 
       await tester.tap(find.text('Approve'));
       await tester.pumpAndSettle();
-      expect(find.text('Approve barber?'), findsOneWidget);
+      expect(find.text('Approve salon?'), findsOneWidget);
       await tester.tap(find.widgetWithText(TextButton, 'Approve'));
       await tester.pumpAndSettle();
 

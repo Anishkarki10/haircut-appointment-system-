@@ -426,7 +426,7 @@ service cloud.firestore {
     }
     function validMoveFields(b, a) {
       // Confirmed-service restrictions are already checked in validMoveRequest.
-      return (b.status == 'confirmed' || sameBookedServices(b, a) || validPendingServices(a))
+      return (b.status == 'confirmed' || (b.barberId == a.barberId && sameBookedServices(b, a)) || validPendingServices(a))
         && a['service'] is string && a['service'].size() > 0 && a['service'].size() <= 500
         && a.notes is string && a.notes.size() <= 500
         && validBookingBlocks(a) && validBookingDates(a);
@@ -557,6 +557,26 @@ service cloud.firestore {
         && b.startTime is int && b.startTime <= request.time.toMillis()
         && a.diff(b).affectedKeys().hasOnly(['status'])
         && isBarber();
+    }
+    // One public, immutable review per real completed booking. No private
+    // customer fields or client-editable rating totals are stored here.
+    function validCompletedBookingReview(bookingId) {
+      let booking = get(/databases/$(database)/documents/bookings/$(bookingId)).data;
+      let review = request.resource.data;
+      return booking.customerId == request.auth.uid
+        && booking.status == 'completed'
+        && review.keys().hasAll(['barberId', 'rating', 'comment', 'createdAt'])
+        && review.keys().hasOnly(['barberId', 'rating', 'comment', 'createdAt'])
+        && review.barberId is string && review.barberId == booking.barberId
+        && review.rating is int && review.rating >= 1 && review.rating <= 5
+        && review.comment is string && review.comment.size() <= 500
+        && review.createdAt == request.time;
+    }
+    match /verifiedReviews/{bookingId} {
+      allow read: if verified();
+      allow create: if verified() && validCompletedBookingReview(bookingId);
+      // A second write to the same booking is an update, and is denied.
+      allow update, delete: if false;
     }
     match /bookings/{bookingId} {
       allow get, list: if verified() && (resource.data.customerId == request.auth.uid

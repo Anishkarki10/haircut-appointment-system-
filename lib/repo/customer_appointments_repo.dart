@@ -29,7 +29,7 @@ class CustomerAppointmentsRepo {
         if (doc.data()['customerId'] != uid) throw StateError('Unexpected appointment owner.');
         appointments.add(CustomerAppointment.fromMap(doc.id, doc.data()));
       }
-      return CustomerAppointmentsResult(appointments, isCached: snapshot.metadata.isFromCache);
+      return CustomerAppointmentsResult(appointments, isCached: snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites);
     });
   }
 

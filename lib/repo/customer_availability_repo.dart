@@ -123,6 +123,9 @@ class CustomerAvailabilityRepo {
           throw StateError('Shop details changed. Go back and review the updated listing.');
         }
         if (!draft.serviceIds.every(shop.services.contains)) throw StateError('Services changed');
+        if (draft.services.any((service) => shop.priceOf(service) != slot.barber.priceOf(service))) {
+          throw StateError('Service prices changed. Return to Discover, refresh shops and review the new prices before booking.');
+        }
         // Read every chair, then take the first one free at this time.
         final occupiedByChair = <Set<int>>[];
         for (int chair = 0; chair < chairsOn(schedule, slot.date); chair++) {
@@ -229,6 +232,13 @@ class CustomerAvailabilityRepo {
           (await tx.get(db.collection('schedules').doc(slot.barber.placeId))).data());
       if (shopData == null || schedule == null) throw StateError('Barber unavailable.');
       final shop = ShopModel.fromFirestore(slot.barber.placeId, shopData);
+      if (!draft.serviceIds.every(shop.services.contains)) {
+        throw StateError('Services changed. Reopen the shop and select services again.');
+      }
+      if (current.status == 'pending' && draft.services.any((service) =>
+      shop.priceOf(service) != slot.barber.priceOf(service))) {
+        throw StateError('Service prices changed. Reopen the shop and review the new prices.');
+      }
       // Read every chair on the new date. The old chair is already read,
       // without the booking's own blocks, so it is not read twice.
       final occupiedByChair = <Set<int>>[];

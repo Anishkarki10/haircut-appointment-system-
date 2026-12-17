@@ -208,7 +208,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
     final point = pin;
     final text = address.text.trim();
     if (point == null) {
-      showBarberToast(context, 'Tap the map on your shop to place the pin');
+      showBarberToast(context, 'Tap the map on your salon to place the pin');
       return;
     }
     if (!isValidShopPoint(point.latitude, point.longitude)) {
@@ -216,11 +216,11 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
       return;
     }
     if (text.length < 5 || text.length > 500) {
-      showBarberToast(context, 'Enter your full shop address');
+      showBarberToast(context, 'Enter your full salon address');
       return;
     }
     if (widget.barber.shopName.trim().isEmpty) {
-      showBarberToast(context, 'Your account has no shop name');
+      showBarberToast(context, 'Your account has no salon name');
       return;
     }
     final fix = device;
@@ -257,8 +257,8 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Remove your shop from the map?', style: barberText(17, weight: FontWeight.w800)),
-        content: Text('Customers will no longer find your shop. You can add it again at any time.',
+        title: Text('Remove your salon from the map?', style: barberText(17, weight: FontWeight.w800)),
+        content: Text('Customers will no longer find your salon. You can add it again at any time.',
             style: barberText(14, color: BarberColors.muted, height: 1.4)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
@@ -274,7 +274,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
     final ok = await vm.deleteMyShop(widget.barber.id);
     if (!mounted) return;
     if (ok) {
-      showBarberToast(context, 'Your shop was removed from the map');
+      showBarberToast(context, 'Your salon was removed from the map');
       Navigator.pop(context);
     } else {
       showBarberToast(context, AppMessage.friendlyError(vm.error));
@@ -414,7 +414,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
       line(
         Icons.place_outlined,
         pin == null
-            ? 'No pin yet — tap your shop on the map, or use your location.'
+            ? 'No pin yet — tap your salon on the map, or use your location.'
             : 'Pin: ${pin!.latitude.toStringAsFixed(6)}, ${pin!.longitude.toStringAsFixed(6)}'
                 '${savedPin != null && pin != savedPin ? '  ·  not saved yet' : ''}',
         BarberColors.muted,
@@ -427,12 +427,12 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
         lines.add(line(
           Icons.gps_not_fixed,
           '$where is approximate ($accuracy${fix.reduced ? ', precise location is off' : ''}). '
-              'Zoom in and tap your exact shop entrance.',
+              'Zoom in and tap your exact salon entrance.',
           BarberColors.amber,
         ));
       } else {
         lines.add(line(Icons.gps_fixed,
-            '$where: $accuracy. Check the pin is on your shop, then tap to adjust.', BarberColors.green));
+            '$where: $accuracy. Check the pin is on your salon, then tap to adjust.', BarberColors.green));
       }
     }
     if (tileError) {
@@ -447,7 +447,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
     final shops = context.watch<ShopViewModel>();
     final accepting =
         context.watch<UserViewModel>().users?.acceptingClients ?? widget.barber.acceptingClients;
-    final shopName = widget.barber.shopName.isEmpty ? 'your shop' : widget.barber.shopName;
+    final shopName = widget.barber.shopName.isEmpty ? 'your salon' : widget.barber.shopName;
 
     return Scaffold(
       backgroundColor: BarberColors.paper,
@@ -459,7 +459,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
-                  const BarberTopBar(title: 'Shop location'),
+                  const BarberTopBar(title: 'Salon location'),
                   Text('ON THE MAP',
                       style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.6)),
                   const SizedBox(height: 8),
@@ -467,8 +467,8 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                       style: barberText(26, weight: FontWeight.w800, spacing: -0.8, height: 1.15)),
                   const SizedBox(height: 8),
                   Text(
-                      'Zoom in and tap the exact spot of your shop entrance. '
-                      'If you are at the shop now, you can start from your current location.',
+                      'Zoom in and tap the exact spot of your salon entrance. '
+                      'If you are at the salon now, you can start from your current location.',
                       style: barberText(14, color: BarberColors.muted, height: 1.45)),
                   const SizedBox(height: 16),
                   _map(),
@@ -523,7 +523,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        'You are not accepting new clients, so customers will not see your shop '
+                        'You are not accepting new clients, so customers will not see your salon '
                         'until you turn it back on in your profile.',
                         style: barberText(12, color: BarberColors.amber, height: 1.35),
                       ),
@@ -532,7 +532,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                     const SizedBox(height: 14),
                     TextButton(
                       onPressed: shops.saving ? null : _remove,
-                      child: Text('Remove my shop from the map',
+                      child: Text('Remove my salon from the map',
                           style: barberText(13.5, weight: FontWeight.w700, color: BarberColors.red)),
                     ),
                   ],
@@ -589,7 +589,7 @@ class _ConfirmSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Is this your shop?', style: barberText(20, weight: FontWeight.w800)),
+            Text('Is this your salon?', style: barberText(20, weight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text('Customers will be directed to this exact pin.',
                 style: barberText(13, color: BarberColors.muted)),
@@ -636,7 +636,7 @@ class _ConfirmSheet extends StatelessWidget {
                 style: barberText(11.5, color: BarberColors.muted)),
             if (gpsWarning) ...[
               const SizedBox(height: 8),
-              Text('This pin came from an approximate GPS reading. Go back and tap your exact shop if it is off.',
+              Text('This pin came from an approximate GPS reading. Go back and tap your exact salon if it is off.',
                   style: barberText(12, color: BarberColors.amber, height: 1.35)),
             ],
             const SizedBox(height: 14),
