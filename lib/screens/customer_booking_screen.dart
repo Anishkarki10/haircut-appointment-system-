@@ -432,73 +432,98 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
     final scrollActions = media.viewInsets.bottom > 0 ||
         media.size.height - media.padding.vertical < 520 ||
         media.textScaler.scale(14) > 20;
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: AppColors.text,
-        centerTitle: true,
-        title: const AppLogo(size: 34, showText: false),
-        actions: [IconButton(tooltip: 'Refresh barbers', onPressed: loading ? null : loadBarbers,
-            icon: const Icon(Icons.refresh_rounded, color: AppColors.primary))],
-      ),
-      body: Container(
-        decoration: const BoxDecoration(gradient: LinearGradient(
-          begin: Alignment.topCenter, end: Alignment.bottomCenter,
-          colors: [AppColors.selected, AppColors.background, AppColors.background],
-          stops: [0, 0.48, 1],
-        )),
-        child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-          children: [
-            const Text('STEP 1 OF 3', style: TextStyle(color: AppColors.primary,
-                fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.4)),
-            const SizedBox(height: 8),
-            const Text('Book appointment', style: TextStyle(fontSize: 26,
-                fontWeight: FontWeight.w700, color: AppColors.text, letterSpacing: -0.6)),
-            const SizedBox(height: 6),
-            const Text('Choose your barber and the services you need.',
-                style: TextStyle(fontSize: 13, color: AppColors.secondary)),
-            const SizedBox(height: 22),
-            if (widget.isDemo) const Text('Demo selection only. No booking will be saved.'),
-            if (loading)
-              loadingMenu()
-            else if (error != null) ...[
-              Text(error!, style: const TextStyle(color: AppColors.secondary)),
-              TextButton(onPressed: loadBarbers, child: const Text('Retry')),
-            ] else ...[
-              if (notice != null) ...[
-                Text(notice!, style: const TextStyle(color: AppColors.secondary, fontSize: 13)),
-                const SizedBox(height: 12),
-              ],
-              heading('Choose a barber'),
-              const SizedBox(height: 10),
-              barberCard(),
-              const SizedBox(height: 20),
-              Row(children: [
-                Expanded(child: heading('Choose services')),
-                if (selection.serviceIds.isNotEmpty)
-                  TextButton(onPressed: () => setState(selection.clearServices), child: const Text('Clear')),
-              ]),
-              const SizedBox(height: 6),
-              const Text('Select one or more. Prices come from the shared catalog.',
-                  style: TextStyle(fontSize: 13, color: AppColors.secondary)),
-              const SizedBox(height: 12),
-              if (selection.availableServices.isEmpty)
-                panel(child: const Text('No published services are available right now. Refresh to try again.',
-                    style: TextStyle(color: AppColors.secondary))),
-              for (final service in selection.availableServices) serviceCard(service),
-              const SizedBox(height: 10),
-              const Text('Available times depend on the selected barber’s saved schedule.',
-                  style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+    return PopScope(
+      canPop: selection.serviceIds.isEmpty,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop || selection.serviceIds.isEmpty) return;
+        final names = selection.selectedServices.map((service) => service.name).join(', ');
+        final leave = await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+            title: const Text('Discard your selection?'),
+            content: SingleChildScrollView(child: Text(
+              '${selection.selectedBarber?.name ?? "Any available barber"}\n'
+                  '$names\n${selection.totalMinutes} min\n\n'
+                  'Your unsaved selections will be lost.',
+            )),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialog, false),
+                  child: const Text('Keep editing')),
+              TextButton(onPressed: () => Navigator.pop(dialog, true),
+                  child: const Text('Discard', style: TextStyle(color: AppColors.danger))),
             ],
-            if (scrollActions) bookingSummary(),
-          ],
+          ),
+        );
+        if (mounted && leave == true) Navigator.pop(context);
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          surfaceTintColor: Colors.transparent,
+          foregroundColor: AppColors.text,
+          centerTitle: true,
+          title: const AppLogo(size: 34, showText: false),
+          actions: [IconButton(tooltip: 'Refresh barbers', onPressed: loading ? null : loadBarbers,
+              icon: const Icon(Icons.refresh_rounded, color: AppColors.primary))],
         ),
+        body: Container(
+          decoration: const BoxDecoration(gradient: LinearGradient(
+            begin: Alignment.topCenter, end: Alignment.bottomCenter,
+            colors: [AppColors.selected, AppColors.background, AppColors.background],
+            stops: [0, 0.48, 1],
+          )),
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+            children: [
+              const Text('STEP 1 OF 3', style: TextStyle(color: AppColors.primary,
+                  fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.4)),
+              const SizedBox(height: 8),
+              const Text('Book appointment', style: TextStyle(fontSize: 26,
+                  fontWeight: FontWeight.w700, color: AppColors.text, letterSpacing: -0.6)),
+              const SizedBox(height: 6),
+              const Text('Choose your barber and the services you need.',
+                  style: TextStyle(fontSize: 13, color: AppColors.secondary)),
+              const SizedBox(height: 22),
+              if (widget.isDemo) const Text('Demo selection only. No booking will be saved.'),
+              if (loading)
+                loadingMenu()
+              else if (error != null) ...[
+                Text(error!, style: const TextStyle(color: AppColors.secondary)),
+                TextButton(onPressed: loadBarbers, child: const Text('Retry')),
+              ] else ...[
+                if (notice != null) ...[
+                  Text(notice!, style: const TextStyle(color: AppColors.secondary, fontSize: 13)),
+                  const SizedBox(height: 12),
+                ],
+                heading('Choose a barber'),
+                const SizedBox(height: 10),
+                barberCard(),
+                const SizedBox(height: 20),
+                Row(children: [
+                  Expanded(child: heading('Choose services')),
+                  if (selection.serviceIds.isNotEmpty)
+                    TextButton(onPressed: () => setState(selection.clearServices), child: const Text('Clear')),
+                ]),
+                const SizedBox(height: 6),
+                const Text('Select one or more. Prices come from the shared catalog.',
+                    style: TextStyle(fontSize: 13, color: AppColors.secondary)),
+                const SizedBox(height: 12),
+                if (selection.availableServices.isEmpty)
+                  panel(child: const Text('No published services are available right now. Refresh to try again.',
+                      style: TextStyle(color: AppColors.secondary))),
+                for (final service in selection.availableServices) serviceCard(service),
+                const SizedBox(height: 10),
+                const Text('Available times depend on the selected barber’s saved schedule.',
+                    style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+              ],
+              if (scrollActions) bookingSummary(),
+            ],
+          ),
+        ),
+        bottomNavigationBar: scrollActions ? null : bookingSummary(),
       ),
-      bottomNavigationBar: scrollActions ? null : bookingSummary(),
     );
   }
 }
