@@ -97,7 +97,13 @@ class _CustomerDiscoverScreenState
   Timer? _discoveryClock;
   bool _noticeReadReady = false;
 
+  final _ratingTimers = <String, Timer>{};
+
   void clearRatingListeners() {
+    for (final timer in _ratingTimers.values) {
+      timer.cancel();
+    }
+    _ratingTimers.clear();
     for (final sub in _ratingSubscriptions.values) {
       unawaited(sub.cancel());
     }
@@ -120,21 +126,30 @@ class _CustomerDiscoverScreenState
           : <String>{};
       for (final id in _ratingSubscriptions.keys.toList()) {
         if (wanted.contains(id)) continue;
+        _ratingTimers.remove(id)?.cancel();
         unawaited(_ratingSubscriptions.remove(id)!.cancel());
         _ratings.remove(id);
         _ratingErrors.remove(id);
       }
       for (final id in wanted) {
         if (_ratingSubscriptions.containsKey(id)) continue;
+        // A slow shop must not keep the whole results list loading.
+        _ratingTimers[id] = Timer(const Duration(seconds: 10), () {
+          _ratingTimers.remove(id);
+          if (!mounted || uid != favouriteAccountId || _ratings.containsKey(id)) return;
+          setState(() => _ratingErrors.add(id));
+        });
         _ratingSubscriptions[id] = _reviewRepo.watchShopReviews(id).listen((feed) {
           if (!mounted || favouriteAccountId != uid || !_ratingSubscriptions.containsKey(id)) return;
+          _ratingTimers.remove(id)?.cancel();
           setState(() {
             _ratingErrors.remove(id);
-            if (feed.isCached) { _ratings.remove(id); } else { _ratings[id] = feed; }
+            _ratings[id] = feed;
           });
         }, onError: (Object error) {
           if (!mounted || favouriteAccountId != uid || !_ratingSubscriptions.containsKey(id)) return;
-          setState(() { _ratings.remove(id); _ratingErrors.add(id); });
+          _ratingTimers.remove(id)?.cancel();
+          setState(() => _ratingErrors.add(id));
         });
       }
     });
@@ -371,6 +386,10 @@ class _CustomerDiscoverScreenState
     final userId = user.users == null ? null : user.userId;
     if (userId == favouriteAccountId) return;
 
+    // Start each account on Nearby without the previous customer's search.
+    searchController.clear();
+    browseAll = false;
+
     unawaited(_historySubscription?.cancel());
     _history = null;
     clearRatingListeners();
@@ -510,9 +529,10 @@ class _CustomerDiscoverScreenState
   // Search every registered shop, even outside the default nearby radius.
   Future<void> openDiscoverSearch() async {
     if (discoverLoading) return;
+    final uid = favouriteAccountId;
     final result = await openCustomerSearch(context,
         shops: publishedShops, initialQuery: searchController.text);
-    if (!mounted || result == null) return;
+    if (!mounted || uid != favouriteAccountId || result == null) return;
     if (result.place != null) {
       setState(() {
         searchController.clear();
@@ -538,6 +558,7 @@ class _CustomerDiscoverScreenState
   // Shop Filters
   Future<void> openFilters() async {
     if (discoverLoading) return;
+    final uid = favouriteAccountId;
     FocusScope.of(context).unfocus();
 
     final result = await showModalBottomSheet<ShopFilters>(
@@ -552,7 +573,7 @@ class _CustomerDiscoverScreenState
       ),
     );
 
-    if (!mounted || result == null) return;
+    if (!mounted || uid != favouriteAccountId || result == null) return;
     setState(() => filters = result);
   }
 
@@ -1121,6 +1142,13 @@ class _CustomerDiscoverScreenState
     final loading = discoverLoading;
     final error = shopDataError;
     final results = loading || error ? <ShopModel>[] : filteredShops;
+    final ratingIds = filters.needsRatings && !loading && !error
+        ? shops.where((shop) => shop.acceptingClients).map((shop) => shop.placeId).toList()
+        : const <String>[];
+    final waiting = ratingIds.any((id) =>
+    !_ratings.containsKey(id) && !_ratingErrors.contains(id));
+    final cached = ratingIds.any((id) => _ratings[id]?.isCached == true);
+    final failed = ratingIds.any(_ratingErrors.contains);
     final bottomPadding =
         MediaQuery.paddingOf(context).bottom;
 
@@ -1192,10 +1220,16 @@ class _CustomerDiscoverScreenState
               const Text('Quick filters (replace current filters)', style: TextStyle(color: AppColors.secondary, fontSize: 11)),
               quickFilters(),
               if (searchController.text.trim().isEmpty && filters.activeCount == 0) personalSections(),
-              if (filters.needsRatings && shops.any((s) => s.acceptingClients && !_ratings.containsKey(s.placeId) && !_ratingErrors.contains(s.placeId)))
-                const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Checking verified ratings… Connect to confirm results.', style: TextStyle(color: AppColors.secondary, fontSize: 12))),
-              if (filters.needsRatings && _ratingErrors.isNotEmpty)
-                TextButton(onPressed: () => setState(clearRatingListeners), child: const Text('Some ratings unavailable. Retry')),
+              if (waiting)
+                const Text('Checking ratings…'),
+              if (cached)
+                const Text('Showing saved ratings. Results may be incomplete offline.',
+                    style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+              if (failed || cached)
+                TextButton(
+                  onPressed: () => setState(clearRatingListeners),
+                  child: Text(failed ? 'Some ratings unavailable. Retry' : 'Refresh ratings'),
+                ),
             ],
             const SizedBox(height: 16),
             // Nearby shops heading
@@ -1266,11 +1300,18 @@ class _CustomerDiscoverScreenState
                 TextButton(onPressed: () => context.read<ShopViewModel>().loadShops(),
                     child: const Text('Retry')),
               ]))
-            else if (results.isEmpty && filters.needsRatings &&
-                  shops.any((s) => s.acceptingClients && !_ratings.containsKey(s.placeId) && !_ratingErrors.contains(s.placeId)))
-                const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
-              else
-                shopList(results),
+            else if (results.isEmpty && waiting)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (results.isEmpty && (failed || cached))
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('Reconnect to check all shops or clear the rating filter.'),
+                  )
+                else
+                  shopList(results),
           ],
         ),
       ),
