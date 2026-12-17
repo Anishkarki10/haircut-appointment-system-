@@ -18,15 +18,101 @@ class _FullScreenShopPhotoState
   final TransformationController _transformationController =
   TransformationController();
 
-  // Reset the photo to its original size.
+  int _imageVersion = 0;
+  bool _retrying = false;
+
   void _resetZoom() {
     _transformationController.value = Matrix4.identity();
+  }
+
+  // Reload the photo if it failed to load.
+  Future<void> _retryImage() async {
+    if (_retrying) return;
+
+    setState(() {
+      _retrying = true;
+    });
+
+    try {
+      await widget.imageProvider.evict();
+    } catch (_) {
+      // Attempt to reload even if removing the cached image fails.
+    }
+
+    if (!mounted) return;
+
+    _resetZoom();
+
+    setState(() {
+      _imageVersion++;
+      _retrying = false;
+    });
   }
 
   @override
   void dispose() {
     _transformationController.dispose();
     super.dispose();
+  }
+
+  Widget _loadingIndicator({double? progress}) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(
+            value: progress,
+            color: Colors.white,
+            strokeWidth: 2.5,
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Loading photo...',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _errorState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.broken_image_outlined,
+            color: Colors.white54,
+            size: 48,
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Unable to load shop photo',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: _retrying ? null : _retryImage,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white,
+              side: const BorderSide(
+                color: Colors.white54,
+              ),
+            ),
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(
+              _retrying ? 'Retrying...' : 'Try again',
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -56,29 +142,46 @@ class _FullScreenShopPhotoState
           scaleEnabled: true,
           child: SizedBox.expand(
             child: Image(
+              key: ValueKey(_imageVersion),
               image: widget.imageProvider,
               fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return const Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.broken_image_outlined,
-                        color: Colors.white54,
-                        size: 48,
-                      ),
-                      SizedBox(height: 12),
-                      Text(
-                        'Unable to load shop photo',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
-                  ),
+              frameBuilder: (
+                  context,
+                  child,
+                  frame,
+                  wasSynchronouslyLoaded,
+                  ) {
+                if (wasSynchronouslyLoaded || frame != null) {
+                  return child;
+                }
+
+                return _loadingIndicator();
+              },
+              loadingBuilder: (
+                  context,
+                  child,
+                  loadingProgress,
+                  ) {
+                if (loadingProgress == null) {
+                  return child;
+                }
+
+                final total =
+                    loadingProgress.expectedTotalBytes;
+
+                final progress = total != null && total > 0
+                    ? (loadingProgress.cumulativeBytesLoaded /
+                    total)
+                    .clamp(0.0, 1.0)
+                    .toDouble()
+                    : null;
+
+                return _loadingIndicator(
+                  progress: progress,
                 );
+              },
+              errorBuilder: (context, error, stackTrace) {
+                return _errorState();
               },
             ),
           ),
