@@ -109,7 +109,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
                   title: savedCount == 0 ? 'No favourites yet' : 'No saved shops available',
                   message: savedCount == 0
                       ? 'Tap the heart on a barber shop to save it here.'
-                      : 'Your saved shops are not currently accepting clients or published.',
+                      : 'Your saved shops are unavailable right now. Pull down to check again.',
                   action: 'Discover shops',
                   onAction: onBack,
                 )
@@ -155,17 +155,17 @@ class CustomerFavouritesScreen extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            width: 58,
-            height: 58,
+            width: 48,
+            height: 48,
             decoration: const BoxDecoration(
               color: AppColors.selected,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppColors.primary, size: 27),
+            child: Icon(icon, color: AppColors.primary, size: 24),
           ),
           const SizedBox(height: 14),
           Text(title, textAlign: TextAlign.center, style: const TextStyle(
-            fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.text,
+            fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text,
           )),
           const SizedBox(height: 6),
           Text(message, textAlign: TextAlign.center, style: const TextStyle(
