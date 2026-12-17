@@ -34,9 +34,9 @@ class UserViewModel extends ChangeNotifier {
   bool get hasPassword => _userRepo.hasPassword;
   bool get hasGoogle => _userRepo.hasGoogle;
   String get currentEmail => _userRepo.currentEmail;
-  bool get needsGoogleProfile => _userId != null && _users == null && hasGoogle;
+  bool get needsGoogleProfile =>
+      _userId != null && _users == null && hasGoogle;
 
-  // Update the screen when an error or loading state changes.
   void setError(String? msg) {
     _error = msg;
     notifyListeners();
@@ -51,6 +51,27 @@ class UserViewModel extends ChangeNotifier {
     _userId = id;
   }
 
+  // US75: Update the cached shop name after a successful Firestore save.
+  bool applySavedShopName(
+      String barberId,
+      String newName,
+      ) {
+    final user = _users;
+    final shopName = newName.trim();
+
+    if (user == null ||
+        user.id != barberId ||
+        !user.isBarber ||
+        shopName.isEmpty) {
+      return false;
+    }
+
+    _users = user.copyWith(shopName: shopName);
+    notifyListeners();
+
+    return true;
+  }
+
   // Clear the local user details after signing out.
   void clearUser() {
     _userId = null;
@@ -58,21 +79,22 @@ class UserViewModel extends ChangeNotifier {
     _allUsers = [];
   }
 
-  // Local storage is a convenience, not proof that an account is authorized.
+  // Local storage is a convenience, not proof of authorization.
   Future<void> rememberLogin(String uid, String role) async {
     try {
       await AppPreferences.saveLogin(uid, role);
     } catch (_) {
-      // A storage failure should not prevent a valid Firebase sign-in.
       try {
         await AppPreferences.clearLogin();
       } catch (_) {}
+
       debugPrint('Unable to remember login on this device.');
     }
   }
 
   Future<void> forgetLogin() async {
     clearUser();
+
     try {
       await AppPreferences.clearLogin();
     } catch (_) {
@@ -81,38 +103,52 @@ class UserViewModel extends ChangeNotifier {
   }
 
   // Restore only a matching verified Firebase session with a valid role.
-  // Return the role so the splash screen can open the correct dashboard.
   Future<String?> restoreLogin() async {
     if (loading) return null;
+
     setLoading(true);
     setError(null);
+
     try {
       final savedId = await AppPreferences.getUserId();
       final role = await AppPreferences.getRole();
       final uid = await _userRepo.restoreVerifiedSession();
-      if (uid == null || savedId != uid ||
-          (role != 'customer' && role != 'barber' && role != 'admin')) {
+
+      if (uid == null ||
+          savedId != uid ||
+          (role != 'customer' &&
+              role != 'barber' &&
+              role != 'admin')) {
         throw StateError('No matching saved login');
       }
 
       if (role == 'admin') {
-        if (!await _userRepo.isAdmin(uid)) throw Exception('not-admin');
+        if (!await _userRepo.isAdmin(uid)) {
+          throw Exception('not-admin');
+        }
+
         _users = null;
       } else {
         final user = await _userRepo.getUserByID(uid);
-        if (user.role != role) throw Exception('wrong-role-${user.role}');
+
+        if (user.role != role) {
+          throw Exception('wrong-role-${user.role}');
+        }
+
         if (user.isBarber && !user.isApproved) {
           throw Exception('barber-${user.approvalStatus}');
         }
+
         _users = user;
       }
+
       setUserId(uid);
       return role;
     } catch (e) {
-      // Do not open a dashboard if the live checks fail.
       try {
         await _userRepo.signOut();
       } catch (_) {}
+
       await forgetLogin();
       return null;
     } finally {
@@ -121,78 +157,112 @@ class UserViewModel extends ChangeNotifier {
   }
 
   // Check the saved account role before opening the home screen.
-  Future<bool> login(String email, String password, {
-    String role = 'customer',
-  }) async {
+  Future<bool> login(
+      String email,
+      String password, {
+        String role = 'customer',
+      }) async {
     if (loading) return false;
+
     setLoading(true);
     setError(null);
+
     try {
       final uid = await _userRepo.login(email, password);
       final user = await _userRepo.getUserByID(uid);
+
       if (user.role != role) {
         throw Exception('wrong-role-${user.role}');
       }
-      // Barbers have to be approved by an admin first.
-      if (user.isBarber && user.isPending) throw Exception('barber-pending');
-      if (user.isBarber && user.isRejected) throw Exception('barber-rejected');
+
+      if (user.isBarber && user.isPending) {
+        throw Exception('barber-pending');
+      }
+
+      if (user.isBarber && user.isRejected) {
+        throw Exception('barber-rejected');
+      }
+
       _users = user;
       setUserId(uid);
+
       await rememberLogin(uid, role);
       return true;
     } catch (e) {
       try {
         await _userRepo.signOut();
       } catch (_) {}
+
       await forgetLogin();
       setError(e.toString());
+
       return false;
     } finally {
       setLoading(false);
     }
   }
 
-  // Admins sign in with email and password, then we check they're on the admin list.
-  Future<bool> adminLogin(String email, String password) async {
+  // Admin login.
+  Future<bool> adminLogin(
+      String email,
+      String password,
+      ) async {
     if (loading) return false;
+
     setLoading(true);
     setError(null);
+
     try {
       final uid = await _userRepo.login(email, password);
+
       if (!await _userRepo.isAdmin(uid)) {
         throw Exception('not-admin');
       }
+
       _users = null;
       setUserId(uid);
+
       await rememberLogin(uid, 'admin');
       return true;
     } catch (e) {
       try {
         await _userRepo.signOut();
       } catch (_) {}
+
       await forgetLogin();
       setError(e.toString());
+
       return false;
     } finally {
       setLoading(false);
     }
   }
 
-  // Create the account and save its details.
-  Future<bool> register(String email, String password, UserModel model) async {
+  // Create an account and save its details.
+  Future<bool> register(
+      String email,
+      String password,
+      UserModel model,
+      ) async {
     if (loading) return false;
+
     setLoading(true);
     setError(null);
+
     _verificationSent = false;
     _verificationError = null;
+
     String? uid;
+
     try {
       await forgetLogin();
+
       uid = await _userRepo.register(email, password);
       await _userRepo.addUser(uid, model);
+
       setUserId(uid);
       _users = model;
-      // Keep the account if the email cannot be sent.
+
       try {
         await _userRepo.sendVerification();
         _verificationSent = true;
@@ -200,9 +270,11 @@ class UserViewModel extends ChangeNotifier {
         _verificationSent = false;
         _verificationError = e.toString();
       }
+
       return true;
     } catch (e) {
       String message = e.toString();
+
       if (uid != null) {
         try {
           await _userRepo.deleteAccount(uid, password);
@@ -210,11 +282,14 @@ class UserViewModel extends ChangeNotifier {
           message = 'Registration was incomplete';
         }
       }
+
       try {
         await _userRepo.signOut();
       } catch (_) {}
+
       await forgetLogin();
       setError(message);
+
       return false;
     } finally {
       setLoading(false);
@@ -224,26 +299,36 @@ class UserViewModel extends ChangeNotifier {
   // Check if the Google user already has a profile.
   Future<bool> googleLogin() async {
     if (loading) return false;
+
     setLoading(true);
     setError(null);
+
     try {
       await forgetLogin();
+
       final uid = await _userRepo.googleLogin();
       final user = await _userRepo.findUserByID(uid);
-      // Google Sign-In is only for customers.
+
       if (user != null && user.role != 'customer') {
         throw Exception('wrong-role-${user.role}');
       }
+
       _users = user;
       setUserId(uid);
-      if (user != null) await rememberLogin(uid, 'customer');
+
+      if (user != null) {
+        await rememberLogin(uid, 'customer');
+      }
+
       return true;
     } catch (e) {
       try {
         await _userRepo.signOut();
       } catch (_) {}
+
       await forgetLogin();
       setError(e.toString());
+
       return false;
     } finally {
       setLoading(false);
@@ -253,14 +338,20 @@ class UserViewModel extends ChangeNotifier {
   // Save details for a new Google user.
   Future<bool> completeGoogleProfile(UserModel model) async {
     if (loading || !needsGoogleProfile) return false;
+
     setLoading(true);
     setError(null);
+
     try {
       final uid = _userId!;
-      // Keep an existing profile.
       final existing = await _userRepo.findUserByID(uid);
-      if (existing == null) await _userRepo.addUser(uid, model);
+
+      if (existing == null) {
+        await _userRepo.addUser(uid, model);
+      }
+
       _users = existing ?? model;
+
       await rememberLogin(uid, 'customer');
       return true;
     } catch (e) {
@@ -272,10 +363,15 @@ class UserViewModel extends ChangeNotifier {
   }
 
   // Request another verification email.
-  Future<bool> resendVerification(String email, String password) async {
+  Future<bool> resendVerification(
+      String email,
+      String password,
+      ) async {
     if (loading) return false;
+
     setLoading(true);
     setError(null);
+
     try {
       await _userRepo.resendVerification(email, password);
       return true;
@@ -291,11 +387,12 @@ class UserViewModel extends ChangeNotifier {
   // Send the password reset link.
   Future<bool> forgetPassword(String email) async {
     if (loading) return false;
+
     setLoading(true);
     setError(null);
+
     try {
       await _userRepo.forgetPassword(email);
-
       return true;
     } catch (e) {
       setError(e.toString());
@@ -308,11 +405,14 @@ class UserViewModel extends ChangeNotifier {
   // Sign out and clear the saved user state.
   Future<bool> signOut() async {
     if (loading) return false;
+
     setLoading(true);
     setError(null);
+
     try {
       await _userRepo.signOut();
       await forgetLogin();
+
       return true;
     } catch (e) {
       setError(e.toString());
@@ -323,14 +423,21 @@ class UserViewModel extends ChangeNotifier {
   }
 
   // Save a customer profile.
-  Future<bool> addUser(String id, UserModel model) async {
+  Future<bool> addUser(
+      String id,
+      UserModel model,
+      ) async {
     if (loading) return false;
+
     setLoading(true);
     setError(null);
+
     try {
       await _userRepo.addUser(id, model);
+
       setUserId(id);
       _users = model;
+
       return true;
     } catch (e) {
       setError(e.toString());
@@ -341,13 +448,19 @@ class UserViewModel extends ChangeNotifier {
   }
 
   // Save the updated profile.
-  Future<bool> editProfile(String id, UserModel model) async {
+  Future<bool> editProfile(
+      String id,
+      UserModel model,
+      ) async {
     if (loading) return false;
+
     setLoading(true);
     setError(null);
+
     try {
       await _userRepo.editProfile(id, model);
       _users = model;
+
       return true;
     } catch (e) {
       setError(e.toString());
@@ -360,11 +473,17 @@ class UserViewModel extends ChangeNotifier {
   // Remove the user document.
   Future<bool> deleteUser(String id) async {
     if (loading) return false;
+
     setLoading(true);
     setError(null);
+
     try {
       await _userRepo.deleteUser(id);
-      if (_userId == id) _users = null;
+
+      if (_userId == id) {
+        _users = null;
+      }
+
       return true;
     } catch (e) {
       setError(e.toString());
@@ -375,12 +494,22 @@ class UserViewModel extends ChangeNotifier {
   }
 
   // Update the password through the repository.
-  Future<bool> changePassword(String id, String currentPassword, String newPassword) async {
+  Future<bool> changePassword(
+      String id,
+      String currentPassword,
+      String newPassword,
+      ) async {
     if (loading) return false;
+
     setLoading(true);
     setError(null);
+
     try {
-      await _userRepo.changePassword(id, currentPassword, newPassword);
+      await _userRepo.changePassword(
+        id,
+        currentPassword,
+        newPassword,
+      );
 
       return true;
     } catch (e) {
@@ -392,12 +521,22 @@ class UserViewModel extends ChangeNotifier {
   }
 
   // Request verification for the new email.
-  Future<bool> requestEmailChange(String id, String newEmail, String currentPassword) async {
+  Future<bool> requestEmailChange(
+      String id,
+      String newEmail,
+      String currentPassword,
+      ) async {
     if (loading) return false;
+
     setLoading(true);
     setError(null);
+
     try {
-      await _userRepo.requestEmailChange(id, newEmail, currentPassword);
+      await _userRepo.requestEmailChange(
+        id,
+        newEmail,
+        currentPassword,
+      );
 
       return true;
     } catch (e) {
@@ -409,16 +548,23 @@ class UserViewModel extends ChangeNotifier {
   }
 
   // Delete the account and clear local data.
-  Future<bool> deleteAccount(String id, String password) async {
+  Future<bool> deleteAccount(
+      String id,
+      String password,
+      ) async {
     if (loading) return false;
+
     setLoading(true);
     setError(null);
+
     try {
       await _userRepo.deleteAccount(id, password);
       await forgetLogin();
+
       try {
         await AppPreferences.clearFavourites(id);
       } catch (_) {}
+
       return true;
     } catch (e) {
       setError(e.toString());
@@ -431,8 +577,10 @@ class UserViewModel extends ChangeNotifier {
   // Load a single user.
   Future<void> getUserByID(String id) async {
     if (loading) return;
+
     setLoading(true);
     setError(null);
+
     try {
       _users = await _userRepo.getUserByID(id);
       setUserId(id);
@@ -447,8 +595,10 @@ class UserViewModel extends ChangeNotifier {
   // Load the user list.
   Future<void> getAllUser() async {
     if (loading) return;
+
     setLoading(true);
     setError(null);
+
     try {
       _allUsers = await _userRepo.getAllUser();
     } catch (e) {
