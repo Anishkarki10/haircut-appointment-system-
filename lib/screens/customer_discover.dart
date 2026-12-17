@@ -20,6 +20,8 @@ import '../constants/app_colors.dart';
 import '../utils/app_validators.dart';
 import '../widgets/app_message.dart';
 import '../utils/customer_location.dart';
+import '../utils/customer_place_search.dart';
+import '../repo/workspace_check.dart';
 import '../utils/app_preferences.dart';
 
 import '../widgets/custom_appbar.dart';
@@ -226,6 +228,32 @@ class _CustomerDiscoverScreenState
     )));
   }
 
+  Future<void> showRecentShops(List<ShopModel> shops) async {
+    final uid = favouriteAccountId;
+    final shop = await showModalBottomSheet<ShopModel>(
+      context: context, useSafeArea: true, showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (sheet) => SafeArea(child: ListView(
+        shrinkWrap: true,
+        children: [
+          const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('Recently viewed', style: TextStyle(
+                  fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.text))),
+          for (final item in shops)
+            ListTile(
+              leading: ClipRRect(borderRadius: BorderRadius.circular(12),
+                  child: SizedBox.square(dimension: 42, child: ShopPhoto(shop: item))),
+              title: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text(item.priceLabel),
+              trailing: const Icon(Icons.chevron_right, color: AppColors.primary),
+              onTap: () => Navigator.pop(sheet, item),
+            ),
+        ],
+      )),
+    );
+    if (mounted && uid == favouriteAccountId && shop != null) openShopDetails(shop);
+  }
+
   Widget personalSections() {
     final history = _history;
     final past = history == null || history.isCached ? <CustomerAppointment>[] :
@@ -234,29 +262,48 @@ class _CustomerDiscoverScreenState
     final upcoming = history == null || history.isCached ? <CustomerAppointment>[] :
     appointmentsForTab(history.appointments, past: false, now: DateTime.now());
     final byId = {for (final shop in publishedShops) shop.placeId: shop};
-    final recent = _recentIds.map((id) => byId[id]).whereType<ShopModel>().take(3).toList();
+    final recent = _recentIds.map((id) => byId[id]).whereType<ShopModel>().take(10).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (upcoming.isNotEmpty)
-        Card(elevation: 0, color: AppColors.selected, child: ListTile(
-          leading: const Icon(Icons.event_available, color: AppColors.primary),
-          title: const Text('Your next appointment', style: TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text('${upcoming.first.shopName} · ${upcoming.first.dateLabel} · ${upcoming.first.timeLabel}'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerAppointmentDetailsScreen(appointment: upcoming.first))),
-        )),
+        Card(
+          elevation: 0, margin: const EdgeInsets.only(top: 4, bottom: 2),
+          color: AppColors.selected,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: AppColors.avatar)),
+          child: ListTile(
+            dense: true, visualDensity: VisualDensity.compact,
+            minLeadingWidth: 20, horizontalTitleGap: 10,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            leading: const Icon(Icons.event_available, size: 19, color: AppColors.primary),
+            title: Text('Next visit · ${upcoming.first.shopName}',
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
+                    color: AppColors.primary)),
+            subtitle: Text('${upcoming.first.dateLabel} · ${upcoming.first.timeLabel}',
+                style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+            trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.primary),
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => CustomerAppointmentDetailsScreen(appointment: upcoming.first))),
+          ),
+        ),
       if (past.isNotEmpty) bookAgainRow(past.first),
       if (recent.isNotEmpty) ...[
-        const Padding(
-          padding: EdgeInsets.only(top: 12, bottom: 7),
-          child: Text('Recently viewed', style: TextStyle(
-            color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w700,
-            letterSpacing: -0.2,
+        Row(children: [
+          const Expanded(child: Padding(
+            padding: EdgeInsets.only(top: 12, bottom: 7),
+            child: Text('Recently viewed', style: TextStyle(
+              color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+            )),
           )),
-        ),
+          if (recent.length > 3)
+            TextButton(onPressed: () => showRecentShops(recent),
+                child: const Text('See all', style: TextStyle(color: AppColors.primary))),
+        ]),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
-            for (final shop in recent) recentShopTile(shop),
+            for (final shop in recent.take(3)) recentShopTile(shop),
           ]),
         ),
       ],
@@ -441,6 +488,11 @@ class _CustomerDiscoverScreenState
     return results;
   }
 
+  bool get onlySorting => filters.serviceIds.isEmpty && filters.maxPrice == null &&
+      !filters.favouritesOnly && filters.minimumRating == null;
+
+  List<ShopModel> get searchableShops => filters.apply(publishedShops, '', ratings: _ratings);
+
   List<ShopModel> get filteredShops => filters.apply(shops, searchController.text, ratings: _ratings);
 
   @override
@@ -588,6 +640,7 @@ class _CustomerDiscoverScreenState
     setState(() {
       locating = true;
       locationMessage = null;
+      areaLabel = null;
       currentLocation = null;
       usingLastKnownLocation = false;
     });
@@ -651,7 +704,7 @@ class _CustomerDiscoverScreenState
     if (discoverLoading) return;
     final uid = favouriteAccountId;
     final result = await openCustomerSearch(context,
-        shops: publishedShops, initialQuery: searchController.text);
+        shops: searchableShops, initialQuery: searchController.text);
     if (!mounted || uid != favouriteAccountId || result == null) return;
     if (result.place != null) {
       setState(() {
@@ -739,6 +792,16 @@ class _CustomerDiscoverScreenState
 
         // Complete pending favourite writes before leaving the old account.
         if (!signedOut) {
+          try {
+            await WorkspaceCheck.verify(email, password, role.toLowerCase());
+          } catch (error) {
+            if (error.toString().contains('email-not-verified')) {
+              return 'Verify the new email before switching. Your current account is still active.';
+            }
+            return AppMessage.friendlyError(error.toString(),
+                fallback: 'Could not verify this workspace. Your current account is still active.');
+          }
+          if (!mounted) return 'Please reopen the workspace switcher.';
           await favouriteWrites;
           if (!mounted || vm.loading) return 'Please try again shortly.';
           if (shops.loading || shops.saving || reviews.loading) {
@@ -764,10 +827,10 @@ class _CustomerDiscoverScreenState
             : await vm.login(email, password, role: targetRole);
         if (!success) {
           if ((vm.error ?? '').contains('email-not-verified')) {
-            return 'Verify your email first, or close this sheet to resend '
-                'the verification email from Login.';
+            return 'Verify your email, then retry or return to Login.';
           }
-          return AppMessage.friendlyError(vm.error);
+          return 'The previous session ended. Retry or close to log in. '
+              '${AppMessage.friendlyError(vm.error)}';
         }
 
         signedInRole = targetRole;
@@ -968,7 +1031,7 @@ class _CustomerDiscoverScreenState
   }
 
   // Update both lists immediately and save the selected shop IDs.
-  void toggleFavourite(ShopModel shop) {
+  void toggleFavourite(ShopModel shop, {VoidCallback? onUndo}) {
     final userId = favouriteAccountId;
     if (userId == null || favouritesLoading) return;
 
@@ -983,14 +1046,29 @@ class _CustomerDiscoverScreenState
 
     // Give feedback using the app's existing message style.
     final added = favouriteIds.contains(shop.placeId);
-    showMessage(
-      favouritesReady
-          ? (added ? '${shop.name} is now in your favourites.'
-          : '${shop.name} was removed from your favourites.')
-          : 'Your favourites changed for this session only.',
-      title: added ? 'Added to favourites' : 'Removed from favourites',
-      type: added ? MessageType.success : MessageType.error,
-    );
+    if (added) {
+      showMessage(favouritesReady ? '${shop.name} is now in your favourites.'
+          : 'Saved for this session only.',
+          title: 'Added to favourites', type: MessageType.success);
+    } else {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.surface,
+          content: Text('Removed ${shop.name} from favourites',
+              style: const TextStyle(color: AppColors.danger)),
+          action: SnackBarAction(
+            label: 'Undo', textColor: AppColors.primary,
+            onPressed: () {
+              if (!mounted || favouriteAccountId != userId ||
+                  favouriteIds.contains(shop.placeId)) return;
+              toggleFavourite(shop);
+              onUndo?.call();
+            },
+          ),
+        ));
+    }
 
     if (!favouritesReady) return;
     final saved = favouriteIds.toList();
@@ -1033,11 +1111,13 @@ class _CustomerDiscoverScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => BarberDetailsScreen(
-          shop: shop,
-          onFavouriteTap: () {
-            toggleFavourite(shop);
-          },
+        builder: (_) => StatefulBuilder(
+          builder: (details, redraw) => BarberDetailsScreen(
+            shop: shop,
+            onFavouriteTap: () => toggleFavourite(shop, onUndo: () {
+              if (details.mounted) redraw(() {});
+            }),
+          ),
         ),
       ),
     );
@@ -1148,8 +1228,7 @@ class _CustomerDiscoverScreenState
       CustomerMapScreen(
         key: ValueKey(mapSearchVersion),
         // Keep all published locations on the map for panning and searching.
-        shops: filters.apply(publishedShops, '', ratings: _ratings),
-        allShops: publishedShops,
+        shops: searchableShops,
         initialSearch: initialMapSearch,
         isDemo: false,
         currentLocation: currentLocation,
@@ -1359,7 +1438,7 @@ class _CustomerDiscoverScreenState
             if (!loading && !error) ...[
               const SizedBox(height: 3),
               quickFilters(),
-              if (searchController.text.trim().isEmpty && filters.activeCount == 0) personalSections(),
+              if (searchController.text.trim().isEmpty && onlySorting) personalSections(),
               if (waiting)
                 const Text('Checking ratings…'),
               if (cached)
@@ -1390,7 +1469,12 @@ class _CustomerDiscoverScreenState
                   ),
                 ),
                 TextButton.icon(
-                  onPressed: () => changeTab(1),
+                  onPressed: () {
+                    final text = searchController.text.trim();
+                    initialMapSearch = text.isEmpty ? null : MapSearchResult(query: text);
+                    mapSearchVersion++;
+                    changeTab(1);
+                  },
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.primary,
                     backgroundColor: AppColors.selected,
@@ -1459,6 +1543,50 @@ class _CustomerDiscoverScreenState
   }
 
   // Keep location controls compact without hiding GPS errors or settings.
+  String? areaLabel;
+  bool lookingUpArea = false;
+
+  Future<void> showAreaName() async {
+    final point = currentLocation;
+    if (point == null || lookingUpArea) return;
+    final lookup = CustomerPlaceSearch();
+    if (!lookup.usesGeoapify) {
+      lookup.dispose();
+      showMessage('An area lookup key is required. Nearby shops still work.');
+      return;
+    }
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Show your area?'),
+        content: const Text('Send your approximate coordinates to Geoapify once to find the area name.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Show area')),
+        ],
+      ),
+    );
+    if (!mounted || accepted != true || point != currentLocation) {
+      lookup.dispose();
+      return;
+    }
+    setState(() => lookingUpArea = true);
+    try {
+      final label = await lookup.areaName(point);
+      if (!mounted || point != currentLocation) return;
+      if (label == null) {
+        showMessage('Area name unavailable. Try again later.');
+      } else {
+        setState(() => areaLabel = label);
+      }
+    } catch (_) {
+      if (mounted) showMessage('Could not look up your area. Check your connection.');
+    } finally {
+      lookup.dispose();
+      if (mounted) setState(() => lookingUpArea = false);
+    }
+  }
+
   Widget locationPanel() {
     final hasLocation = currentLocation != null;
     final findingLocation = !hasLocation && (locating ||
@@ -1485,7 +1613,8 @@ class _CustomerDiscoverScreenState
                     Text(
                       findingLocation ? 'Finding location…'
                           : usingLastKnownLocation ? 'Last known location'
-                          : hasLocation ? 'Current location' : 'Location unavailable',
+                          : hasLocation ? (areaLabel ?? 'Current location') : 'Location unavailable',
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppColors.text,
                         fontSize: 13,
@@ -1504,15 +1633,11 @@ class _CustomerDiscoverScreenState
                   ],
                 ),
               ),
-              if (searchController.text.trim().isEmpty)
+              if (hasLocation && !locating && !usingLastKnownLocation && areaLabel == null)
                 TextButton(
-                  onPressed: () => setState(() => browseAll = !browseAll),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                  child: Text(browseAll ? 'Nearby only' : 'Show all'),
+                  onPressed: lookingUpArea ? null : showAreaName,
+                  child: Text(lookingUpArea ? 'Finding…' : 'Show area',
+                      style: const TextStyle(fontSize: 12, color: AppColors.primary)),
                 ),
               if (locating || findingLocation)
                 const Padding(
@@ -1529,6 +1654,27 @@ class _CustomerDiscoverScreenState
                 ),
             ],
           ),
+          if (searchController.text.trim().isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(right: 8, bottom: 6),
+              child: Row(children: [
+                for (final all in [false, true])
+                  Expanded(child: Semantics(
+                    selected: browseAll == all,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        backgroundColor: browseAll == all ? AppColors.selected : AppColors.surface,
+                        foregroundColor: browseAll == all ? AppColors.primary : AppColors.secondary,
+                        minimumSize: const Size(0, 36),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: () => setState(() => browseAll = all),
+                      child: Text(all ? 'All shops' : 'Nearby · 10 km',
+                          textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
+                    ),
+                  )),
+              ]),
+            ),
           if (!locating && !findingLocation && locationMessage != null) ...[
             Padding(
               padding: const EdgeInsets.only(left: 4, right: 8),
@@ -1702,8 +1848,8 @@ class _CustomerDiscoverScreenState
         child: Center(
           child: Column(
             children: [
-              const Icon(Icons.location_off_outlined,
-                  size: 34, color: AppColors.secondary),
+              const CircleAvatar(radius: 24, backgroundColor: AppColors.selected,
+                  child: Icon(Icons.location_off_outlined, size: 24, color: AppColors.primary)),
               const SizedBox(height: 12),
               const Text('Location needed for nearby shops',
                   textAlign: TextAlign.center,
@@ -1728,7 +1874,8 @@ class _CustomerDiscoverScreenState
         child: Center(
           child: Column(
             children: [
-              const Icon(Icons.search_off, size: 34, color: AppColors.secondary),
+              const CircleAvatar(radius: 24, backgroundColor: AppColors.selected,
+                  child: Icon(Icons.search_off, size: 24, color: AppColors.primary)),
               const SizedBox(height: 12),
               const Text(
                 'No shops found',
