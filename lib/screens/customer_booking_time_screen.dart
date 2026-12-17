@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -26,7 +27,7 @@ class CustomerBookingTimeScreen extends StatefulWidget {
   State<CustomerBookingTimeScreen> createState() => _CustomerBookingTimeScreenState();
 }
 
-class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
+class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> with WidgetsBindingObserver {
   final repo = CustomerAvailabilityRepo();
   DateTime date = nepalToday();
   List<CustomerBookingSlot> slots = [];
@@ -34,10 +35,74 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> {
   bool loading = true;
   String? error;
   int loadId = 0;
+  Timer? refreshTimer;
+  bool refreshing = false;
+  bool foreground = true;
+
+  @override
+  void dispose() {
+    refreshTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    foreground = state == AppLifecycleState.resumed;
+    if (foreground) unawaited(refreshSlots());
+  }
+
+  Future<void> refreshSlots() async {
+    if (!mounted || !foreground || loading || refreshing ||
+        ModalRoute.of(context)?.isCurrent != true) return;
+    if (date.isBefore(nepalToday())) {
+      await loadSlots(newDate: nepalToday());
+      return;
+    }
+    refreshing = true;
+    final id = loadId;
+    try {
+      final fresh = await repo.getSlots(barbers: widget.barbers,
+          serviceIds: widget.serviceIds, serviceMinutes: widget.totalMinutes,
+          date: date, editing: widget.editing);
+      if (!mounted || id != loadId) return;
+      final previous = selected;
+      final now = DateTime.now();
+      setState(() {
+        error = null;
+        slots = fresh.where((slot) => slot.startTime.isAfter(now)).toList();
+        selected = null;
+        for (final slot in slots) {
+          if (previous != null && slot.barber.placeId == previous.barber.placeId &&
+              slot.startMinute == previous.startMinute) {
+            selected = slot;
+            break;
+          }
+        }
+      });
+      if (previous != null && selected == null && ModalRoute.of(context)?.isCurrent == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('That time is unavailable. Select another time.')),
+        );
+      }
+    } catch (_) {
+      if (mounted && id == loadId) {
+        setState(() {
+          selected = null;
+          slots = [];
+          error = 'Could not refresh available times. Please retry.';
+        });
+      }
+    } finally {
+      refreshing = false;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    refreshTimer = Timer.periodic(const Duration(minutes: 1), (_) => refreshSlots());
     loadSlots();
   }
 
