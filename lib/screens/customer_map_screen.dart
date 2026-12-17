@@ -92,11 +92,9 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
 
   LatLng position(ShopModel shop) => LatLng(shop.latitude, shop.longitude);
 
-  // Explicit searches include every published shop, not only filtered ones.
-  List<ShopModel> get searchableShops =>
-      (widget.allShops ?? widget.shops).where(hasLocation).toList();
-  List<ShopModel> get locatedShops => searching
-      ? searchableShops : widget.shops.where(hasLocation).toList();
+  // Discover already applied service, price, favourite and rating filters.
+  List<ShopModel> get searchableShops => widget.shops.where(hasLocation).toList();
+  List<ShopModel> get locatedShops => searchableShops;
 
   List<ShopModel> get matchingShops {
     return locatedShops.where((shop) => matchesCustomerSearch(shop, query)).toList();
@@ -203,6 +201,11 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   @override
   void didUpdateWidget(covariant CustomerMapScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (query.isNotEmpty && oldWidget.shops.isEmpty && widget.shops.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && query.isNotEmpty && !showList) centerMap();
+      });
+    }
     if (oldWidget.currentLocation == null && widget.currentLocation != null && !searching) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !showList) centerMap();
@@ -648,6 +651,11 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
                 // Update the area automatically after panning, zooming or resizing.
                 onMapReady: () {
                   mapReady = true;
+                  if (query.isNotEmpty) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted && mapReady && query.isNotEmpty) centerMap();
+                    });
+                  }
                   updateArea();
                 },
                 onPositionChanged: (_, hasGesture) => updateArea(),
