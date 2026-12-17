@@ -37,10 +37,10 @@ class _AdminReviewRegistrationsScreenState
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text(approve ? 'Approve barber?' : 'Reject barber?'),
+        title: Text(approve ? 'Approve salon?' : 'Reject salon?'),
         content: Text(approve
             ? '${barber.name} will be able to log in and publish ${barber.shopName}.'
-            : '${barber.name} won\'t be able to log in as a barber.'),
+            : '${barber.name} won\'t be able to log in as a salon owner.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -63,7 +63,7 @@ class _AdminReviewRegistrationsScreenState
     if (!mounted) return;
     AppMessage.show(context,
       title: success
-          ? (approve ? 'Barber approved' : 'Barber rejected')
+          ? (approve ? 'Salon approved' : 'Salon rejected')
           : 'Unable to save',
       message: success
           ? '${barber.shopName} has been ${approve ? 'approved' : 'rejected'}.'
@@ -126,8 +126,8 @@ class _AdminReviewRegistrationsScreenState
         children: [
           Text(
             vm.pending.isEmpty
-                ? 'No barbers waiting'
-                : '${vm.pending.length} barber${vm.pending.length == 1 ? '' : 's'} waiting for review',
+                ? 'No salons waiting'
+                : '${vm.pending.length} salon${vm.pending.length == 1 ? '' : 's'} waiting for review',
             style: const TextStyle(fontSize: 13, color: AppColors.secondary),
           ),
           const SizedBox(height: 12),
@@ -135,7 +135,7 @@ class _AdminReviewRegistrationsScreenState
             messageState(
               icon: Icons.verified_outlined,
               title: 'All caught up',
-              message: 'New barber sign ups will show up here.',
+              message: 'New salon sign ups will show up here.',
             )
           else
             for (final barber in vm.pending)
