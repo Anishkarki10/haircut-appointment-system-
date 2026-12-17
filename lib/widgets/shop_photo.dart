@@ -2,12 +2,32 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_images.dart';
+import '../screens/full_screen_shop_photo.dart';
 import 'shop_model.dart';
 
 class ShopPhoto extends StatelessWidget {
-  const ShopPhoto({super.key, required this.shop});
+  const ShopPhoto({
+    super.key,
+    required this.shop,
+    this.enableFullScreen = false,
+  });
 
   final ShopModel shop;
+  final bool enableFullScreen;
+
+  // Open the shop photo in full-screen mode.
+  void openFullScreen(
+      BuildContext context,
+      ImageProvider provider,
+      ) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => FullScreenShopPhoto(
+          imageProvider: provider,
+        ),
+      ),
+    );
+  }
 
   // Display when the shop has no valid photo.
   Widget placeholder() {
@@ -37,7 +57,7 @@ class ShopPhoto extends StatelessWidget {
     );
   }
 
-  // Fade in newly loaded images without delaying cached images.
+  // Fade in newly loaded images.
   Widget photoFrame(
       BuildContext context,
       Widget child,
@@ -92,7 +112,38 @@ class ShopPhoto extends StatelessWidget {
     return Image(
       image: provider,
       fit: BoxFit.cover,
-      frameBuilder: photoFrame,
+      frameBuilder: (
+          context,
+          child,
+          frame,
+          wasSynchronouslyLoaded,
+          ) {
+        final photo = photoFrame(
+          context,
+          child,
+          frame,
+          wasSynchronouslyLoaded,
+        );
+
+        // US50: Only allow full-screen viewing of loaded photos.
+        if (!enableFullScreen ||
+            (frame == null && !wasSynchronouslyLoaded)) {
+          return photo;
+        }
+
+        return Semantics(
+          button: true,
+          label: 'View full-screen shop photo',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => openFullScreen(
+              context,
+              provider,
+            ),
+            child: photo,
+          ),
+        );
+      },
       errorBuilder: (context, error, stackTrace) {
         return placeholder();
       },
