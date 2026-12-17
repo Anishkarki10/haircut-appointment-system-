@@ -1,72 +1,54 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:haircut_appointment_booking_system/repo/customer_review_repo.dart';
+import 'package:haircut_appointment_booking_system/widgets/shop_filter_sheet.dart';
+import 'package:haircut_appointment_booking_system/widgets/shop_model.dart';
 
-import 'package:haircut_appointment_booking_system/screens/login_screen.dart';
-import 'package:haircut_appointment_booking_system/search_barber_shops_screen.dart';
+ShopModel shop(String id, {int price = 400, bool saved = true}) => ShopModel(
+  placeId: id, name: 'Green $id', address: 'Sukedhara',
+  latitude: 27.7, longitude: 85.3, services: const ['haircut'],
+  prices: {'haircut': price}, isFavourite: saved,
+);
 
 void main() {
-  testWidgets('shows barber shops and filters by search query', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: SearchBarberShopsScreen(),
-      ),
-    );
-
-    expect(find.text('Search barber shops'), findsOneWidget);
-    expect(find.text('North & Co.'), findsOneWidget);
-    expect(find.text('The Good Chair'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField), 'North');
-    await tester.pump();
-
-    expect(find.text('1 barber shop found'), findsOneWidget);
-    expect(find.text('North & Co.'), findsOneWidget);
-    expect(find.text('The Good Chair'), findsNothing);
+  test('Search matches middle text and location regardless of case', () {
+    final shops = [shop('North'), shop('West')];
+    expect(const ShopFilters().apply(shops, 'OrT'), [shops.first]);
+    expect(const ShopFilters().apply(shops, 'SUKEDHARA'), shops);
   });
 
-  testWidgets('shows empty-results state and clears search', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: SearchBarberShopsScreen(),
-      ),
-    );
-
-    await tester.enterText(find.byType(TextField), 'NonExistentBarberShop');
-    await tester.pump();
-
-    expect(find.text('No barber shops found'), findsOneWidget);
-    expect(find.text('Clear search'), findsOneWidget);
-
-    await tester.tap(find.text('Clear search'));
-    await tester.pump();
-
-    expect(find.text('No barber shops found'), findsNothing);
-    expect(find.text('North & Co.'), findsOneWidget);
-    expect(find.text('The Good Chair'), findsOneWidget);
+  test('All sort modes respect filters and preserve ties with saved ratings', () {
+    final shops = [shop('Z'), shop('A'), shop('B', saved: false),
+      shop('C', price: 650), shop('D')];
+    final ratings = {
+      for (final s in shops)
+        s.placeId: ShopReviewFeed([
+          CustomerReview(id: s.placeId, rating: s.placeId == 'D' ? 2 : 5,
+              comment: '', createdAt: null),
+        ], isCached: true),
+    };
+    for (final sort in ShopSort.values) {
+      final filters = ShopFilters(sort: sort, serviceIds: const ['haircut'],
+          favouritesOnly: true, maxPrice: 500, minimumRating: 4);
+      expect(filters.apply(shops, '', ratings: ratings), shops.take(2).toList());
+    }
   });
 
-  testWidgets('logging in as Barber opens SearchBarberShopsScreen', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: LoginScreen(),
-      ),
-    );
+  test('Lowest price sorts by the shop price and keeps equal prices in order', () {
+    final shops = [shop('Z', price: 500), shop('B'), shop('A')];
+    const filters = ShopFilters(sort: ShopSort.lowestPrice, serviceIds: ['haircut']);
+    expect(filters.apply(shops, ''), [shops[1], shops[2], shops[0]]);
+  });
 
-    await tester.tap(find.text('Salon owner'));
-    await tester.pump();
-
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'barber@kapaltime.com');
-    await tester.enterText(fields.at(1), 'secret123');
-    await tester.pump();
-
-    await tester.ensureVisible(find.text('Log in').last);
-    await tester.tap(find.text('Log in').last);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(SearchBarberShopsScreen), findsOneWidget);
-    expect(find.text('Search barber shops'), findsOneWidget);
+  test('Rating and review count can produce different orders', () {
+    final shops = [shop('First'), shop('Second')];
+    ShopReviewFeed feed(List<int> stars) => ShopReviewFeed([
+      for (var i = 0; i < stars.length; i++)
+        CustomerReview(id: 'r$i', rating: stars[i], comment: '', createdAt: null),
+    ], isCached: true);
+    final ratings = {'First': feed([4, 4]), 'Second': feed([5])};
+    const best = ShopFilters(sort: ShopSort.highestRated);
+    const popular = ShopFilters(sort: ShopSort.mostReviewed);
+    expect(best.apply(shops, '', ratings: ratings), [shops[1], shops[0]]);
+    expect(popular.apply(shops, '', ratings: ratings), [shops[0], shops[1]]);
   });
 }
