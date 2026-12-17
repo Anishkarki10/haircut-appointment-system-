@@ -25,6 +25,7 @@ import '../utils/app_preferences.dart';
 import '../widgets/custom_appbar.dart';
 import '../widgets/custom_bottom_navbar.dart';
 import '../widgets/shop_card.dart';
+import '../widgets/shop_photo.dart';
 import '../widgets/loading_shimmer.dart';
 import '../widgets/shop_model.dart';
 import '../widgets/shop_filter_sheet.dart';
@@ -242,24 +243,107 @@ class _CustomerDiscoverScreenState
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerAppointmentDetailsScreen(appointment: upcoming.first))),
         )),
-      if (past.isNotEmpty)
-        Card(elevation: 0, color: AppColors.surface, child: ListTile(
-          leading: const Icon(Icons.replay_rounded, color: AppColors.primary),
-          title: const Text('Book again', style: TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text('${past.first.shopName} · ${past.first.serviceLabel}'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
-              previousBarberId: past.first.barberId, previousServiceIds: past.first.serviceIds))),
-        )),
+      if (past.isNotEmpty) bookAgainRow(past.first),
       if (recent.isNotEmpty) ...[
-        const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Recently viewed', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
-        for (final shop in recent)
-          Card(elevation: 0, color: AppColors.surface, child: ListTile(
-              leading: const Icon(Icons.history, color: AppColors.primary),
-              title: Text(shop.name), subtitle: Text(shop.priceLabel),
-              trailing: const Icon(Icons.chevron_right), onTap: () => openShopDetails(shop))),
+        const Padding(
+          padding: EdgeInsets.only(top: 12, bottom: 7),
+          child: Text('Recently viewed', style: TextStyle(
+            color: AppColors.text, fontSize: 14, fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+          )),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            for (final shop in recent) recentShopTile(shop),
+          ]),
+        ),
       ],
     ]);
+  }
+
+  Widget bookAgainRow(CustomerAppointment visit) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Material(
+        color: AppColors.selected,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppColors.avatar),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.push(context, MaterialPageRoute(
+            builder: (_) => CustomerBookingScreen(
+              previousBarberId: visit.barberId,
+              previousServiceIds: visit.serviceIds,
+            ),
+          )),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            child: Row(children: [
+              const Icon(Icons.replay_rounded, size: 19, color: AppColors.primary),
+              const SizedBox(width: 10),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Book again', style: TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary,
+                  )),
+                  const SizedBox(height: 2),
+                  Text('${visit.shopName} · ${visit.serviceLabel}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                ],
+              )),
+              const SizedBox(width: 6),
+              const Icon(Icons.arrow_forward_rounded, size: 17, color: AppColors.primary),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget recentShopTile(ShopModel shop) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15),
+          side: const BorderSide(color: AppColors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => openShopDetails(shop),
+          child: SizedBox(
+            width: 172,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: SizedBox.square(dimension: 36, child: ShopPhoto(shop: shop)),
+                ),
+                const SizedBox(width: 9),
+                Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(shop.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
+                            color: AppColors.text)),
+                    const SizedBox(height: 2),
+                    Text(shop.priceLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11, color: AppColors.primary)),
+                  ],
+                )),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void changeShopSort(ShopSort sort) {
@@ -277,26 +361,40 @@ class _CustomerDiscoverScreenState
   }
 
   Widget sortChip(String label, ShopSort sort) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: filters.sort == sort,
-      onSelected: (_) => changeShopSort(sort),
+    final active = filters.sort == sort;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: active,
+        onSelected: (_) => changeShopSort(sort),
+        showCheckmark: false,
+        shape: const StadiumBorder(),
+        backgroundColor: AppColors.surface,
+        selectedColor: AppColors.primary,
+        side: BorderSide(color: active ? AppColors.primary : AppColors.border),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: EdgeInsets.zero,
+        labelStyle: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: active ? AppColors.surface : AppColors.primary,
+        ),
+      ),
     );
   }
 
   Widget quickFilters() {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
-      children: [
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
         sortChip('Recommended', ShopSort.recommended),
         sortChip('Top rated', ShopSort.highestRated),
         sortChip('Most reviewed', ShopSort.mostReviewed),
         sortChip('Lowest price', ShopSort.lowestPrice),
-      ],
+      ]),
     );
   }
-
 
   bool get shopDataLoading =>
       initialLoading || context.read<ShopViewModel>().loading;
@@ -1214,10 +1312,8 @@ class _CustomerDiscoverScreenState
             searchRow(),
             const SizedBox(height: 10),
             locationPanel(),
-            const SizedBox(height: 10),
-            // Hide the unfinished face-scan prototype from the production flow.
             if (!loading && !error) ...[
-              const Text('Quick filters (replace current filters)', style: TextStyle(color: AppColors.secondary, fontSize: 11)),
+              const SizedBox(height: 3),
               quickFilters(),
               if (searchController.text.trim().isEmpty && filters.activeCount == 0) personalSections(),
               if (waiting)
@@ -1231,7 +1327,7 @@ class _CustomerDiscoverScreenState
                   child: Text(failed ? 'Some ratings unavailable. Retry' : 'Refresh ratings'),
                 ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
             // Nearby shops heading
             Row(
               mainAxisAlignment:
@@ -1486,7 +1582,7 @@ class _CustomerDiscoverScreenState
             child: IconButton(
               tooltip: 'Filters',
               onPressed: discoverLoading || shopDataError ? null : openFilters,
-              icon: const Icon(Icons.tune_rounded, size: 22),
+              icon: const Icon(Icons.tune_rounded, size: 19),
               color: AppColors.primary,
               disabledColor: AppColors.disabled,
             ),
