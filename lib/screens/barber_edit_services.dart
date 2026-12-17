@@ -214,7 +214,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
       if (!loaded) {
         showBarberToast(context, AppMessage.friendlyError(shops.error));
       } else if (shops.myShop == null) {
-        showBarberToast(context, 'Publish your shop location first.');
+        showBarberToast(context, 'Publish your salon location first.');
       } else {
         showBarberToast(context, 'Your menu is live for customers');
       }
@@ -230,7 +230,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => BarberShopLocationScreen(barber: user)),
     );
-    if (saved == true && mounted) showBarberToast(context, 'Shop details saved');
+    if (saved == true && mounted) showBarberToast(context, 'Salon details saved');
   }
 
   _ListingState _listingState(UserModel? user, ShopModel? shop, ShopViewModel shops) {
@@ -574,7 +574,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                         const SizedBox(width: 3),
                         Expanded(
                           child: Text(
-                            address.isEmpty ? 'Add your shop address' : address,
+                            address.isEmpty ? 'Add your salon address' : address,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: barberText(12, color: BarberColors.muted, height: 1.3),
@@ -603,7 +603,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     final offered = user == null ? const <String>[] : _known(user);
     final prices = user?.prices ?? const <String, int>{};
     final cheapest = startingPriceFor(offered, prices);
-    final shopName = (user?.shopName ?? '').isEmpty ? 'Your shop' : user!.shopName;
+    final shopName = (user?.shopName ?? '').isEmpty ? 'Your salon' : user!.shopName;
     final address = shop?.address ?? user?.address ?? '';
 
     return Scaffold(
@@ -649,7 +649,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
             ],
 
             // Shop profile (mini-shop)
-            const BarberSectionRow('Shop profile'),
+            const BarberSectionRow('Salon profile'),
             _shopCard(shop, shopName, address),
           ],
         ),
