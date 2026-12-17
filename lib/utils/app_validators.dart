@@ -92,17 +92,17 @@ class AppValidators {
     return null;
   }
 
-  // Shop details are required for barber accounts.
+  // Salon details are required for salon owner accounts.
   static String? shopName(String? value) {
     final text = (value ?? '').trim();
-    if (text.isEmpty) return 'Enter your shop name';
+    if (text.isEmpty) return 'Enter your salon name';
     if (text.length > 100) return 'Use at most 100 characters';
     return null;
   }
 
   static String? shopAddress(String? value) {
     final text = (value ?? '').trim();
-    if (text.isEmpty) return 'Enter your shop address';
+    if (text.isEmpty) return 'Enter your salon address';
     if (text.length > 500) return 'Use at most 500 characters';
     return null;
   }
