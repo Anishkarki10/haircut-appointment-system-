@@ -36,11 +36,17 @@ class _EditShopNameDialogState
   }
 
   String? _validateName(String? value) {
-    if (value == null || value.trim().isEmpty) {
+    final name = value?.trim() ?? '';
+
+    if (name.isEmpty) {
       return 'Please enter a shop name';
     }
 
-    if (value.trim() == widget.currentName.trim()) {
+    if (name.runes.length > 100) {
+      return 'Shop name cannot exceed 100 characters';
+    }
+
+    if (name == widget.currentName.trim()) {
       return 'Please enter a different name';
     }
 
@@ -101,6 +107,7 @@ class _EditShopNameDialogState
         child: TextFormField(
           controller: _nameController,
           autofocus: true,
+          maxLength: 100,
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.done,
           autovalidateMode: AutovalidateMode.onUserInteraction,
