@@ -39,7 +39,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       .where((t) => t.isNotEmpty)
       .toList();
 
-  String get _title => profile.title.isEmpty ? 'Barber' : profile.title;
+  String get _title => profile.title.isEmpty ? 'Salon owner' : profile.title;
 
   bool get _onMap => context.watch<ShopViewModel>().myShop != null;
 
@@ -73,7 +73,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => BarberShopLocationScreen(barber: profile)),
     );
-    if (saved == true && mounted) showBarberToast(context, 'Shop location saved');
+    if (saved == true && mounted) showBarberToast(context, 'Salon location saved');
   }
 
   // Open the Shop photo page, then reload the listing so the health score
@@ -231,7 +231,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('BARBER PROFILE',
+                    Text('SALON PROFILE',
                         style: barberText(10.5, weight: FontWeight.w800, color: Colors.white70, spacing: 1.4)),
                     const SizedBox(height: 4),
                     Text(profile.name,
@@ -433,7 +433,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             icon: Icons.photo_camera_outlined,
             iconColor: BarberColors.amber,
             iconBackground: const Color(0xFFF6E7CF),
-            title: 'Shop photo',
+            title: 'Salon photo',
             subtitle: 'Add the photo customers see on Discover and Map.',
             // Keep the photo upload on its own page.
             onTap: _openShopPhoto,
@@ -492,7 +492,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                       icon: Icons.location_on_outlined,
                       iconColor: BarberColors.green,
                       iconBackground: BarberColors.mint,
-                      title: _onMap ? 'Shop location' : 'Add your shop to the map',
+                      title: _onMap ? 'Salon location' : 'Add your salon to the map',
                       subtitle: _onMap
                           ? context.watch<ShopViewModel>().myShop!.address
                           : 'Customers can only find you once your pin is set.',
@@ -517,7 +517,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                       iconColor: BarberColors.red,
                       iconBackground: const Color(0xFFF9E5E3),
                       title: 'Log out',
-                      subtitle: 'Sign out of your barber account.',
+                      subtitle: 'Sign out of your salon owner account.',
                       onTap: _logout,
                     ),
                   ),

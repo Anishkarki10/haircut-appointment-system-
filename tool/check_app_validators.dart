@@ -19,5 +19,9 @@ void main() {
   check(AppValidators.password('123456') == null, 'legacy password login');
   check(AppValidators.confirmPassword('different', 'Test1234') != null, 'mismatch');
   check(AppValidators.confirmPassword('Test1234', 'Test1234') == null, 'matching');
+  check(AppValidators.shopName('  ') == 'Enter your salon name', 'empty salon name');
+  check(AppValidators.shopName('Kapal Salon') == null, 'salon name');
+  check(AppValidators.shopAddress('') == 'Enter your salon address', 'empty salon address');
+  check(AppValidators.shopAddress('Itahari-4, Sunsari') == null, 'salon address');
   print('All validation checks passed.');
 }

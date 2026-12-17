@@ -220,7 +220,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               style: const TextStyle(color: AppColors.secondary, height: 1.5)),
           if (isBarber) ...[
             const SizedBox(height: 8),
-            const Text('An admin must also approve your shop before you can log in.',
+            const Text('The admin must also approve your salon before you can log in.',
                 style: TextStyle(color: AppColors.secondary, fontSize: 12)),
           ],
           if (verificationError != null && !alreadyVerified) ...[
@@ -510,23 +510,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const SizedBox(height: 16),
             EmailField(controller: emailController),
             const SizedBox(height: 16),
-            // Only barbers need to enter shop details.
+            // Only salon owners need to enter salon details.
             if (isBarber) ...[
               CustomTextField(
-                label: 'Shop name',
+                label: 'Salon name',
                 controller: shopNameController,
                 icon: Icons.storefront_outlined,
-                hintText: 'Enter your shop name',
+                hintText: 'Enter your salon name',
                 textCapitalization: TextCapitalization.words,
                 validator: AppValidators.shopName,
               ),
               const SizedBox(height: 16),
               CustomTextField(
                 key: const ValueKey('shopAddress'),
-                label: 'Shop address',
+                label: 'Salon address',
                 controller: addressController,
                 icon: Icons.location_on_outlined,
-                hintText: 'Enter your shop address',
+                hintText: 'Enter your salon address',
                 keyboardType: TextInputType.streetAddress,
                 textCapitalization: TextCapitalization.words,
                 validator: AppValidators.shopAddress,

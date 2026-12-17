@@ -14,10 +14,10 @@ class AppMessage {
     bool has(String value) => code.contains(value);
 
     // Tell users which role to select.
-    if (has('wrong-role-barber')) return 'This is a barber account. Select Barber to log in.';
+    if (has('wrong-role-barber')) return 'This is a salon owner account. Select Salon owner to log in.';
     if (has('wrong-role-customer')) return 'This is a customer account. Select Customer to log in.';
-    if (has('barber-pending')) return 'Your barber registration is still being reviewed. You can log in once an admin approves it.';
-    if (has('barber-rejected')) return 'Your barber registration was not approved. Contact support if you think this is a mistake.';
+    if (has('barber-pending')) return 'Your salon is still being reviewed. You can log in once the admin approves it.';
+    if (has('barber-rejected')) return 'Your salon was not approved. Contact support if you think this is a mistake.';
     if (has('not-admin')) return 'This account doesn\'t have admin access.';
     if (has('email-not-verified')) return 'Verify your email before logging in. You can resend the verification email below.';
     if (has('email-already-verified')) return 'Your email is already verified. Log in to continue.';
@@ -49,10 +49,10 @@ class AppMessage {
     if (has('requires-recent-login') || has('user-token-expired') ||
         has('invalid-user-token')) return 'Please sign in again to continue.';
     if (has('invalid-shop-location')) {
-      return 'Place the pin on your shop before saving.';
+      return 'Place the pin on your salon before saving.';
     }
     if (has('invalid-shop-address')) {
-      return 'Enter your shop address before saving.';
+      return 'Enter your salon address before saving.';
     }
     if (has('permission-denied') || has('operation-not-allowed')) {
       return 'This action is not permitted. Please contact support if it continues.';

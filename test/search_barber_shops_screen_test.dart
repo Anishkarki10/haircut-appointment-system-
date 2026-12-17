@@ -54,7 +54,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Barber'));
+    await tester.tap(find.text('Salon owner'));
     await tester.pump();
 
     final fields = find.byType(TextFormField);

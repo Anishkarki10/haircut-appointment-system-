@@ -18,7 +18,7 @@ class AuthLayout extends StatelessWidget {
 
   static const roles = [
     'Customer',
-    'Barber',
+    'Salon owner',
     'Admin',
   ];
 
@@ -133,19 +133,18 @@ class AuthLayout extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                // Role selection
+                // Role selection. Admin is only for logging in:
+                // the super admin account is made by the team.
                 Row(
                   children: [
-                    for (int i = 0; i < roles.length; i++) ...[
+                    for (int i = 0; i < (isRegister ? 2 : roles.length); i++) ...[
                       if (i > 0)
                         const SizedBox(width: 10),
                       RoleCard(
                         label: roles[i],
                         icon: roleIcons[i],
                         selected: selectedRole == i,
-                        onTap: isRegister && i == 2
-                            ? null
-                            : () => onRoleChanged(i),
+                        onTap: () => onRoleChanged(i),
                       ),
                     ],
                   ],

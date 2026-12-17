@@ -41,7 +41,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
       if (!mounted) return;
       setState(() { shop = result; chosenPhoto = null; });
     } catch (e) {
-      if (mounted) setState(() => error = 'Could not load your shop. Please retry.');
+      if (mounted) setState(() => error = 'Could not load your salon. Please retry.');
       debugPrint('Shop photo load: $e');
     } finally {
       if (mounted) setState(() => loading = false);
@@ -125,7 +125,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
       if (!mounted) return;
       setState(() { shop!.shopPhoto = bytes; chosenPhoto = null; });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(bytes == null ? 'Shop photo removed' : 'Shop photo saved'),
+        content: Text(bytes == null ? 'Salon photo removed' : 'Salon photo saved'),
       ));
     } catch (e) {
       if (mounted) setState(() => error = 'Could not save the photo. Check your connection and updated Firestore rules.');
@@ -141,7 +141,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
     final chosen = chosenPhoto;
     return Scaffold(
       backgroundColor: BarberColors.paper,
-      appBar: AppBar(title: const Text('Shop photo'), backgroundColor: BarberColors.paper),
+      appBar: AppBar(title: const Text('Salon photo'), backgroundColor: BarberColors.paper),
       body: SafeArea(
         child: loading
             ? const Center(child: CircularProgressIndicator())
@@ -153,13 +153,13 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
               const SizedBox(height: 12),
             ],
             if (currentShop == null) ...[
-              Text('Publish your shop location first, then add a photo.', style: barberText(15)),
+              Text('Publish your salon location first, then add a photo.', style: barberText(15)),
               const SizedBox(height: 14),
               BarberButton(label: 'Retry', onPressed: loadShop, expand: true),
             ] else ...[
               Text(currentShop.name, style: barberText(22, weight: FontWeight.w800)),
               const SizedBox(height: 6),
-              Text('Add a real photo of your shop. Customers will see it on Discover and Map.',
+              Text('Add a real photo of your salon. Customers will see it on Discover and Map.',
                   style: barberText(13, color: BarberColors.muted)),
               const SizedBox(height: 18),
               ClipRRect(
@@ -178,7 +178,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
                   variant: BarberButtonVariant.secondary, expand: true,
                   onPressed: saving ? null : pickPhoto),
               const SizedBox(height: 10),
-              BarberButton(label: saving ? 'Please wait...' : 'Save shop photo', expand: true,
+              BarberButton(label: saving ? 'Please wait...' : 'Save salon photo', expand: true,
                   onPressed: saving || chosen == null ? null : () => savePhoto(chosen)),
               if (chosen != null)
                 TextButton(onPressed: saving ? null : () => setState(() => chosenPhoto = null),
