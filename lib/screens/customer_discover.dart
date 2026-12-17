@@ -247,16 +247,40 @@ class _CustomerDiscoverScreenState
     ]);
   }
 
-  Widget quickFilters() => Wrap(spacing: 8, runSpacing: 4, children: [
-    ChoiceChip(label: const Text('Recommended'), selected: filters.sort == ShopSort.recommended && filters.minimumRating == null,
-        onSelected: (_) => setState(() => filters = const ShopFilters())),
-    ChoiceChip(label: const Text('Top rated'), selected: filters.sort == ShopSort.highestRated,
-        onSelected: (_) => setState(() => filters = const ShopFilters(sort: ShopSort.highestRated))),
-    ChoiceChip(label: const Text('Most reviewed'), selected: filters.sort == ShopSort.mostReviewed,
-        onSelected: (_) => setState(() => filters = const ShopFilters(sort: ShopSort.mostReviewed))),
-    ChoiceChip(label: const Text('Lowest price'), selected: filters.sort == ShopSort.lowestPrice,
-        onSelected: (_) => setState(() => filters = const ShopFilters(sort: ShopSort.lowestPrice))),
-  ]);
+  void changeShopSort(ShopSort sort) {
+    if (filters.sort == sort) return;
+
+    setState(() {
+      filters = ShopFilters(
+        sort: sort,
+        serviceIds: filters.serviceIds,
+        maxPrice: filters.maxPrice,
+        favouritesOnly: filters.favouritesOnly,
+        minimumRating: filters.minimumRating,
+      );
+    });
+  }
+
+  Widget sortChip(String label, ShopSort sort) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: filters.sort == sort,
+      onSelected: (_) => changeShopSort(sort),
+    );
+  }
+
+  Widget quickFilters() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        sortChip('Recommended', ShopSort.recommended),
+        sortChip('Top rated', ShopSort.highestRated),
+        sortChip('Most reviewed', ShopSort.mostReviewed),
+        sortChip('Lowest price', ShopSort.lowestPrice),
+      ],
+    );
+  }
 
 
   bool get shopDataLoading =>
