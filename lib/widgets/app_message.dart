@@ -49,10 +49,10 @@ class AppMessage {
     if (has('requires-recent-login') || has('user-token-expired') ||
         has('invalid-user-token')) return 'Please sign in again to continue.';
     if (has('invalid-shop-location')) {
-      return 'Place the pin on your shop before saving.';
+      return 'Place the pin on your salon before saving.';
     }
     if (has('invalid-shop-address')) {
-      return 'Enter your shop address before saving.';
+      return 'Enter your salon address before saving.';
     }
     if (has('permission-denied') || has('operation-not-allowed')) {
       return 'This action is not permitted. Please contact support if it continues.';
