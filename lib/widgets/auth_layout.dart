@@ -18,7 +18,7 @@ class AuthLayout extends StatelessWidget {
 
   static const roles = [
     'Customer',
-    'Barber',
+    'Salon owner',
     'Admin',
   ];
 
