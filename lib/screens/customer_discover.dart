@@ -54,6 +54,7 @@ class CustomerDiscoverScreen extends StatefulWidget {
 class _CustomerDiscoverScreenState
     extends State<CustomerDiscoverScreen> with WidgetsBindingObserver {
 
+  final discoverRefreshKey = GlobalKey<RefreshIndicatorState>();
   final searchController = TextEditingController();
   final editProfileKey = GlobalKey<EditProfileScreenState>();
 
@@ -396,19 +397,19 @@ class _CustomerDiscoverScreenState
     );
   }
 
-  bool get shopDataLoading =>
-      initialLoading || context.read<ShopViewModel>().loading;
-
-  bool get shopDataError {
+  // Keep the last successful shop list visible during a refresh.
+  bool get shopDataLoading {
     final vm = context.read<ShopViewModel>();
-    return vm.error != null || !vm.loaded;
+    return initialLoading || (vm.loading && !vm.loaded);
   }
+
+  bool get shopDataError => !context.read<ShopViewModel>().loaded;
 
   bool get discoverLoading => shopDataLoading || favouritesLoading ||
       (locating && currentLocation == null && !browseAll &&
           searchController.text.trim().isEmpty);
 
-  // Do not expose old shop data before the new request finishes.
+  // Use the saved list only after the first successful request.
   List<ShopModel> get publishedShops {
     final vm = context.read<ShopViewModel>();
     if (shopDataLoading || shopDataError) return [];
@@ -465,6 +466,27 @@ class _CustomerDiscoverScreenState
     } finally {
       if (mounted) setState(() => initialLoading = false);
     }
+  }
+
+  // Pulling down and tapping Discover share this server request.
+  Future<void> refreshDiscover() async {
+    final vm = context.read<ShopViewModel>();
+    if (initialLoading || vm.loading || switchingWorkspace) return;
+    await vm.loadShops();
+  }
+
+  void onCustomerTabTap(int index) {
+    if (context.read<UserViewModel>().loading || switchingWorkspace) return;
+    changeTab(index);
+    if (index != 0 || initialLoading || context.read<ShopViewModel>().loading) return;
+
+    // Let the Discover tab become visible before showing its refresh spinner.
+    final uid = favouriteAccountId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || selectedIndex != 0 || showFavourites ||
+          switchingWorkspace || favouriteAccountId != uid) return;
+      discoverRefreshKey.currentState?.show();
+    });
   }
 
   // Returning from Android location settings should retry automatically.
@@ -1208,7 +1230,7 @@ class _CustomerDiscoverScreenState
             ? null
             : CustomBottomNav(
           currentIndex: selectedIndex,
-          onTap: changeTab,
+          onTap: onCustomerTabTap,
         ),
         body: KeyedSubtree(
           // Never reuse a customer's tab state for a different account.
@@ -1237,6 +1259,17 @@ class _CustomerDiscoverScreenState
 
   // Discover Page
   Widget discoverPage(BuildContext context) {
+    return RefreshIndicator(
+      key: discoverRefreshKey,
+      color: AppColors.primary,
+      backgroundColor: AppColors.surface,
+      onRefresh: refreshDiscover,
+      child: discoverContent(context),
+    );
+  }
+
+  Widget discoverContent(BuildContext context) {
+    final vm = context.read<ShopViewModel>();
     final loading = discoverLoading;
     final error = shopDataError;
     final results = loading || error ? <ShopModel>[] : filteredShops;
@@ -1261,6 +1294,7 @@ class _CustomerDiscoverScreenState
         ),
       ),
       child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
           18,
           12,
@@ -1310,6 +1344,16 @@ class _CustomerDiscoverScreenState
             const SizedBox(height: 16),
             // Search and filters are now closer to the heading.
             searchRow(),
+            if (vm.loaded && !vm.loading && vm.error != null)
+              Row(children: [
+                const Expanded(
+                  child: Text(
+                    'Could not refresh. Showing the last available shops.',
+                    style: TextStyle(fontSize: 12, color: AppColors.secondary),
+                  ),
+                ),
+                TextButton(onPressed: refreshDiscover, child: const Text('Retry')),
+              ]),
             const SizedBox(height: 10),
             locationPanel(),
             if (!loading && !error) ...[
