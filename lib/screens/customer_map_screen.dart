@@ -71,6 +71,13 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   bool get searching => searchLabel.isNotEmpty;
   bool showList = false;
   bool mapReady = false;
+  bool movedByCustomer = false;
+  int cameraAction = 0;
+
+  void keepCamera() {
+    movedByCustomer = true;
+    cameraAction++;
+  }
   bool tileError = false;
   LatLngBounds? visibleArea;
   Timer? areaTimer;
@@ -137,13 +144,15 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
 
   // Keep the chosen shop highlighted until the preview is closed.
   void selectShop(ShopModel shop, {double? zoom}) {
+    keepCamera();
+    final action = cameraAction;
     setState(() {
       selectedId = shop.placeId;
       showList = false;
     });
     // The card takes up some map space, so keep the chosen pin in view.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && mapReady && selectedId == shop.placeId) {
+      if (mounted && mapReady && action == cameraAction && selectedId == shop.placeId) {
         mapController.move(position(shop), zoom ?? mapController.camera.zoom);
         updateArea();
       }
@@ -201,19 +210,20 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   @override
   void didUpdateWidget(covariant CustomerMapScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (movedByCustomer || selectedId != null) return;
     if (query.isNotEmpty && oldWidget.shops.isEmpty && widget.shops.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && query.isNotEmpty && !showList) centerMap();
+        if (mounted && !movedByCustomer && query.isNotEmpty && !showList) centerMap();
       });
     }
     if (oldWidget.currentLocation == null && widget.currentLocation != null && !searching) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !showList) centerMap();
+        if (mounted && !movedByCustomer && !showList && !searching) centerMap();
       });
     } else if (widget.currentLocation == null &&
         !oldWidget.shops.any(hasLocation) && widget.shops.any(hasLocation)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !showList && !searching) centerMap();
+        if (mounted && !movedByCustomer && !showList && !searching) centerMap();
       });
     }
   }
@@ -221,14 +231,16 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   // Refresh the device location when the customer taps the location button.
   Future<void> locateMe() async {
     if (widget.locating) return;
+    final action = ++cameraAction;
     final locate = widget.onLocate;
     final location = locate == null ? widget.currentLocation : await locate();
-    if (!mounted) return;
+    if (!mounted || action != cameraAction) return;
     if (location == null) {
       showMessage('Location unavailable. Check permission and GPS, then try again.');
       return;
     }
     if (mapReady) {
+      movedByCustomer = false;
       setState(() {
         selectedId = null;
         selectedPlace = null;
@@ -390,6 +402,8 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
 
   // Clear the search and return to the customer's current area.
   void resetSearch() {
+    cameraAction++;
+    movedByCustomer = false;
     setState(() {
       query = '';
       selectedId = null;
@@ -407,6 +421,8 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     final result = await openCustomerSearch(context,
         shops: searchableShops, initialQuery: searchLabel, isDemo: widget.isDemo);
     if (!mounted || result == null) return;
+    cameraAction++;
+    movedByCustomer = false;
     final shop = result.shop;
     setState(() {
       selectedPlace = result.place;
@@ -653,12 +669,15 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
                   mapReady = true;
                   if (query.isNotEmpty) {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted && mapReady && query.isNotEmpty) centerMap();
+                      if (mounted && mapReady && !movedByCustomer && query.isNotEmpty) centerMap();
                     });
                   }
                   updateArea();
                 },
-                onPositionChanged: (_, hasGesture) => updateArea(),
+                onPositionChanged: (_, hasGesture) {
+                  if (hasGesture) keepCamera();
+                  updateArea();
+                },
                 onMapEvent: (event) {
                   if (event is MapEventNonRotatedSizeChange) updateArea();
                 },
