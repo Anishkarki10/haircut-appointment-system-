@@ -2,7 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../model/barber_booking_model.dart';
+import '../model/barber_schedule_model.dart';
+import '../model/customer_booking_slot.dart';
+import '../widgets/shop_model.dart';
 import 'barber_booking_repo.dart';
+import 'customer_availability_repo.dart';
 
 class BarberBookingRepoImpl implements BarberBookingRepo {
   final db = FirebaseFirestore.instance;
@@ -80,5 +84,110 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
       }
       transaction.update(ref, {'status': status});
     });
+  }
+
+  // Save the walk-in and its chair lock together, like a customer booking
+  // (see CustomerAvailabilityRepo.reserve). firestore.rules checks it again.
+  @override
+  Future<BarberBookingModel> addWalkIn({
+    required String barberId,
+    required DateTime date,
+    required int startMinute,
+    required List<String> serviceIds,
+    String name = '',
+    String phone = '',
+  }) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid != barberId) {
+      throw StateError('Sign in to your salon account.');
+    }
+    final customerName = name.trim().isEmpty ? 'Walk-in' : name.trim();
+    final customerPhone = phone.trim();
+    if (customerName.length > 60 || customerPhone.length > 20 || serviceIds.isEmpty) {
+      throw StateError('Check the walk-in details.');
+    }
+    // Same helpers the customer booking uses: chair documents and schedule.
+    final days = CustomerAvailabilityRepo(firestore: db);
+    final ref = collection.doc();
+    late BarberBookingModel saved;
+
+    await db.runTransaction((tx) async {
+      final shopData = (await tx.get(db.collection('shops').doc(barberId))).data();
+      final schedule = days.readSchedule(barberId,
+          (await tx.get(db.collection('schedules').doc(barberId))).data());
+      if (shopData == null || schedule == null) {
+        throw StateError('Publish your salon and save your hours first.');
+      }
+      final shop = ShopModel.fromFirestore(barberId, shopData);
+      if (!shop.acceptingClients) {
+        throw StateError('Turn on "Accepting clients" in your profile to add walk-ins.');
+      }
+      if (!serviceIds.every(shop.services.contains)) {
+        throw StateError('Pick services your salon offers.');
+      }
+      final minutes = CustomerSlotDraft(
+        slot: CustomerBookingSlot(barber: shop, date: date, startMinute: startMinute, serviceMinutes: 0),
+        serviceIds: serviceIds,
+      ).minutes;
+      // Read every chair, then take the first one free at this time.
+      // A walk-in may start in the half hour already running.
+      final occupiedByChair = <Set<int>>[];
+      for (int chair = 0; chair < days.chairsOn(schedule, date); chair++) {
+        occupiedByChair.add(days.readOccupied((await tx.get(days.dayRef(barberId, date, chair))).data()));
+      }
+      final free = availableChairSlots(barber: shop, schedule: schedule, date: date,
+          serviceMinutes: minutes, occupiedByChair: occupiedByChair,
+          now: DateTime.now().subtract(const Duration(minutes: 30)))
+          .where((s) => s.startMinute == startMinute)
+          .firstOrNull;
+      if (free == null) {
+        throw StateError('That time is no longer free. Pick another time.');
+      }
+      final draft = CustomerSlotDraft(slot: free, serviceIds: serviceIds);
+      final dateKey = BarberScheduleModel.dateKey(date);
+
+      // No reads after this point. Firestore retries if the day changes.
+      final occupied = occupiedByChair[free.chair]..addAll(free.blocks);
+      tx.set(days.dayRef(barberId, date, free.chair),
+          {'occupied': occupied.toList()..sort(), 'lastBookingId': ref.id});
+      tx.set(ref, {
+        // The salon owns its walk-ins.
+        'customerId': uid,
+        'customerName': customerName,
+        'customerPhone': customerPhone,
+        'barberId': barberId,
+        'barberName': shopData['barberName'],
+        'shopName': shopData['shopName'],
+        'serviceIds': draft.serviceIds,
+        'service': draft.services.map((s) => s.name).join(', '),
+        'price': draft.price,
+        'durationMinutes': draft.minutes,
+        'date': dateKey,
+        'day': Timestamp.fromDate(bookingDay(date)),
+        'startMinute': startMinute,
+        'startTime': free.startTime.millisecondsSinceEpoch,
+        'endTime': free.endTime.millisecondsSinceEpoch,
+        'reservedUntil': free.reservedUntil.millisecondsSinceEpoch,
+        'blocks': free.blocks,
+        'status': 'confirmed',
+        'notes': '',
+        'createdAt': FieldValue.serverTimestamp(),
+        'chair': free.chair,
+        'walkIn': true,
+      });
+      saved = BarberBookingModel(
+        id: ref.id,
+        barberId: barberId,
+        customerName: customerName,
+        service: draft.services.map((s) => s.name).join(', '),
+        price: draft.price,
+        date: dateKey,
+        startMinute: startMinute,
+        durationMinutes: draft.minutes,
+        status: 'confirmed',
+        walkIn: true,
+      );
+    });
+    return saved;
   }
 }
