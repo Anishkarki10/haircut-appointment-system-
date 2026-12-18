@@ -54,9 +54,29 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
     }
   }
 
+  bool confirmingExit = false;
+
   Future<void> cancel() async {
     final vm = context.read<UserViewModel>();
-    if (vm.loading) return;
+    if (vm.loading || confirmingExit) return;
+    confirmingExit = true;
+    FocusScope.of(context).unfocus();
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: const Text('Leave profile setup?'),
+        content: const Text('You will be signed out and any unsaved details will be lost.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Keep editing')),
+          TextButton(onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Sign out')),
+        ],
+      ),
+    );
+    confirmingExit = false;
+    if (!mounted || leave != true || vm.loading) return;
     final success = await vm.signOut();
     if (!mounted) return;
     if (success) Navigator.pop(context);
@@ -67,38 +87,43 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<UserViewModel>();
-    return PopScope(canPop: false, child: Scaffold(
-      backgroundColor: AppColors.background,
-      resizeToAvoidBottomInset: true,
-      body: SafeArea(child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        child: Form(key: formKey, child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const AppLogo(),
-            const SizedBox(height: 36),
-            const Text('Complete your profile', style: TextStyle(fontSize: 32,
-                fontWeight: FontWeight.w700, color: AppColors.text, letterSpacing: -0.8)),
-            const SizedBox(height: 12),
-            Text('Signed in with ${vm.currentEmail}', style: const TextStyle(color: AppColors.secondary)),
-            const SizedBox(height: 28),
-            // Same name and phone checks as the register screen.
-            NameField(label: 'First name', controller: firstName),
-            const SizedBox(height: 16),
-            NameField(label: 'Last name', controller: lastName),
-            const SizedBox(height: 16),
-            NepalPhoneField(controller: contact, enabled: !vm.loading),
-            const SizedBox(height: 16),
-            AddressField(controller: address, hintText: null,
-                textCapitalization: TextCapitalization.none),
-            const SizedBox(height: 24),
-            PrimaryButton(label: vm.loading ? 'Saving...' : 'Continue', onPressed: vm.loading ? null : save),
-            Center(child: TextButton(onPressed: vm.loading ? null : cancel,
-                child: const Text('Cancel and sign out', style: TextStyle(color: AppColors.primary)))),
-          ],
-        )),
-      )),
-    ));
+    return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop && !vm.loading) cancel();
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          resizeToAvoidBottomInset: true,
+          body: SafeArea(child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Form(key: formKey, child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const AppLogo(),
+                const SizedBox(height: 36),
+                const Text('Complete your profile', style: TextStyle(fontSize: 32,
+                    fontWeight: FontWeight.w700, color: AppColors.text, letterSpacing: -0.8)),
+                const SizedBox(height: 12),
+                Text('Signed in with ${vm.currentEmail}', style: const TextStyle(color: AppColors.secondary)),
+                const SizedBox(height: 28),
+                // Same name and phone checks as the register screen.
+                NameField(label: 'First name', controller: firstName),
+                const SizedBox(height: 16),
+                NameField(label: 'Last name', controller: lastName),
+                const SizedBox(height: 16),
+                NepalPhoneField(controller: contact, enabled: !vm.loading),
+                const SizedBox(height: 16),
+                AddressField(controller: address, hintText: null,
+                    textCapitalization: TextCapitalization.none),
+                const SizedBox(height: 24),
+                PrimaryButton(label: vm.loading ? 'Saving...' : 'Continue', onPressed: vm.loading ? null : save),
+                Center(child: TextButton(onPressed: vm.loading ? null : cancel,
+                    child: const Text('Cancel and sign out', style: TextStyle(color: AppColors.primary)))),
+              ],
+            )),
+          )),
+        ));
   }
 }
