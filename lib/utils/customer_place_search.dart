@@ -54,6 +54,7 @@ class CustomerPlaceSearch {
   final http.Client _client;
   final String _apiKey;
   final Map<String, List<CustomerPlace>> _cache = {};
+  final Map<String, Future<List<CustomerPlace>>> _pending = {};
 
   bool get usesGeoapify => _apiKey.isNotEmpty;
   String get providerName => usesGeoapify ? 'Geoapify' : 'Photon';
@@ -62,7 +63,8 @@ class CustomerPlaceSearch {
   Future<List<CustomerPlace>> search(String text) async {
     final query = normaliseSearch(text);
     if (query.length < 3) return [];
-    if (_cache.containsKey(query)) return _cache[query]!;
+    final key = 'suggest:$query';
+    if (_cache.containsKey(key)) return _cache[key]!;
     final suggestions = await _request(query);
     var results = suggestions;
     if (usesGeoapify && suggestions.length < 5) {
@@ -78,7 +80,7 @@ class CustomerPlaceSearch {
         // Keep valid autocomplete results even if the extra lookup fails.
       }
     }
-    _remember(query, results);
+    _remember(key, results);
     return results;
   }
 
@@ -94,11 +96,22 @@ class CustomerPlaceSearch {
   }
 
   void _remember(String key, List<CustomerPlace> result) {
+    if (result.isEmpty) return;
     if (_cache.length >= 60) _cache.remove(_cache.keys.first);
     _cache[key] = result;
   }
 
-  Future<List<CustomerPlace>> _request(String query, {bool submitted = false}) async {
+  Future<List<CustomerPlace>> _request(String query, {bool submitted = false}) {
+    // Photon uses one endpoint. Geoapify separates autocomplete and submission.
+    final key = usesGeoapify && submitted ? 'full:$query' : 'suggest:$query';
+    return _pending.putIfAbsent(key, () {
+      return _fetch(query, submitted: submitted).whenComplete(() {
+        _pending.remove(key);
+      });
+    });
+  }
+
+  Future<List<CustomerPlace>> _fetch(String query, {required bool submitted}) async {
     // Prefer Nepal locations and Kathmandu without sending personal GPS data.
     final url = usesGeoapify
         ? Uri.https('api.geoapify.com', submitted ? '/v1/geocode/search' : '/v1/geocode/autocomplete', {
