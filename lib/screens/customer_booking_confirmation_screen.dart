@@ -301,6 +301,29 @@ class _CustomerBookingConfirmationScreenState
     ],
   ));
 
+  Future<void> leaveReview() async {
+    if (saving || openingCalendar) return;
+    if (savedId != null) {
+      Navigator.pop(context, true);
+      return;
+    }
+    if (notesController.text.trim() != (widget.editing?.notes ?? '').trim()) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Discard your notes?'),
+          content: const Text('Returning to available times will discard your unsaved notes.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Stay')),
+            TextButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Discard')),
+          ],
+        ),
+      );
+      if (!mounted || discard != true) return;
+    }
+    Navigator.pop(context);
+  }
+
   Widget notesPanel() => panel(Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -311,6 +334,7 @@ class _CustomerBookingConfirmationScreenState
       const SizedBox(height: 12),
       TextField(
         controller: notesController,
+        onChanged: (_) => setState(() {}),
         enabled: !saving && submittedNotes == null,
         maxLines: 3,
         maxLength: 500,
@@ -424,9 +448,10 @@ class _CustomerBookingConfirmationScreenState
         media.size.width < 340 || media.textScaler.scale(14) > 20;
     final actions = bookingActions(confirmed);
     return PopScope<bool>(
-      canPop: !saving && !confirmed,
+      canPop: !saving && !confirmed &&
+          notesController.text.trim() == (widget.editing?.notes ?? '').trim(),
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && confirmed && !openingCalendar) Navigator.pop(context, true);
+        if (!didPop) leaveReview();
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
@@ -439,7 +464,7 @@ class _CustomerBookingConfirmationScreenState
           leading: saving || openingCalendar ? null : IconButton(
             tooltip: confirmed ? 'Done' : 'Back',
             icon: const Icon(Icons.arrow_back),
-            onPressed: () => Navigator.pop(context, confirmed ? true : null),
+            onPressed: leaveReview,
           ),
           title: const AppLogo(size: 34, showText: false),
         ),

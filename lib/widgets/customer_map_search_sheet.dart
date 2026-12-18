@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../constants/app_colors.dart';
@@ -58,10 +61,51 @@ class _MapSearchSheetState extends State<MapSearchSheet> {
   bool closing = false;
   bool submitting = false;
   bool submittedNoResults = false;
+  String? historyKey;
+  List<String> recent = [];
+  static Future<void> historyWrites = Future<void>.value();
+
+  Future<void> loadRecent() async {
+    try {
+      await historyWrites;
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted || closing) return;
+      setState(() => recent = prefs.getStringList(historyKey!) ?? []);
+    } catch (_) {
+      // Search still works if device storage is unavailable.
+    }
+  }
+
+  void saveRecent(String value) {
+    final key = historyKey;
+    if (key == null) return;
+    historyWrites = historyWrites.then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (value.isEmpty) {
+          await prefs.remove(key);
+          return;
+        }
+        final previous = prefs.getStringList(key) ?? [];
+        final values = [value, ...previous.where((item) =>
+        normaliseSearch(item) != normaliseSearch(value))];
+        await prefs.setStringList(key, values.take(5).toList());
+      } catch (_) {
+        // The local history is optional.
+      }
+    });
+  }
 
   @override
   void initState() {
     super.initState();
+    if (!widget.isDemo && Firebase.apps.isNotEmpty) {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        historyKey = 'shop_search_history_$uid';
+        unawaited(loadRecent());
+      }
+    }
     query = widget.initialQuery;
     searchController = TextEditingController(text: query);
     // Keep the initial query selected so it is easy to replace.
@@ -107,6 +151,8 @@ class _MapSearchSheetState extends State<MapSearchSheet> {
   void finish({ShopModel? shop, CustomerPlace? place}) {
     if (closing) return;
     closing = true;
+    final term = query.trim();
+    if (term.isNotEmpty && term.length <= 120) saveRecent(term);
     debounce?.cancel();
     FocusScope.of(context).unfocus();
     Navigator.pop(context, MapSearchResult(query: query.trim(), shop: shop, place: place));
@@ -130,6 +176,14 @@ class _MapSearchSheetState extends State<MapSearchSheet> {
     if (exactShops.length > 1) {
       // Let users distinguish shops with the same name by address.
       finish();
+      return;
+    }
+
+    // Address-only matches still allow an area search, e.g. Sukedhara.
+    final names = local.where((shop) =>
+        term.split(' ').every(normaliseSearch(shop.name).contains)).toList();
+    if (names.isNotEmpty) {
+      finish(shop: names.length == 1 ? names.first : null);
       return;
     }
 
@@ -267,6 +321,27 @@ class _MapSearchSheetState extends State<MapSearchSheet> {
                   ]),
                 ),
                 const Divider(height: 1, color: AppColors.border),
+                if (!hasQuery && recent.isNotEmpty) ...[
+                  Row(children: [
+                    Expanded(child: section('Recent searches')),
+                    TextButton(onPressed: () {
+                      setState(() => recent = []);
+                      saveRecent('');
+                    }, child: const Text('Clear history')),
+                  ]),
+                  for (final text in recent)
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.history, color: AppColors.primary),
+                      title: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      onTap: () {
+                        searchController.value = TextEditingValue(text: text,
+                            selection: TextSelection.collapsed(offset: text.length));
+                        scheduleLookup(text);
+                        unawaited(submit());
+                      },
+                    ),
+                ],
                 if (hasQuery)
                   suggestion(icon: Icons.search_rounded,
                       title: 'Search for "${query.trim()}"',

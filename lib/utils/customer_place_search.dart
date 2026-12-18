@@ -217,5 +217,32 @@ class CustomerPlaceSearch {
     return places;
   }
 
+  // Only called after the customer requests the area name.
+  Future<String?> areaName(LatLng point) async {
+    if (!usesGeoapify) return null;
+    final url = Uri.https('api.geoapify.com', '/v1/geocode/reverse', {
+      'lat': point.latitude.toStringAsFixed(3),
+      'lon': point.longitude.toStringAsFixed(3),
+      'apiKey': _apiKey, 'format': 'json', 'lang': 'en',
+    });
+    final response = await _client.get(url).timeout(const Duration(seconds: 6));
+    if (response.statusCode != 200) return null;
+    final results = jsonDecode(utf8.decode(response.bodyBytes))['results'];
+    if (results is! List || results.isEmpty || results.first is! Map) return null;
+    final place = results.first as Map;
+    String first(List<String> keys) {
+      for (final key in keys) {
+        final value = place[key];
+        if (value is String && value.trim().isNotEmpty) return value.trim();
+      }
+      return '';
+    }
+    final labels = {
+      first(['neighbourhood', 'suburb', 'district']),
+      first(['city', 'town', 'village', 'county']),
+    }..remove('');
+    return labels.isEmpty ? null : labels.join(', ');
+  }
+
   void dispose() => _client.close();
 }

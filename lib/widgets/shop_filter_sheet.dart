@@ -75,7 +75,11 @@ class ShopFilters {
         Map<String, ShopReviewFeed> ratings = const {},
       }) {
     final results = <ShopModel>[];
+<<<<<<< HEAD
 
+=======
+    final prices = <ShopModel, int?>{};
+>>>>>>> a2c6c2d9c99482acbc55b550912cab2467b1494d
     for (final shop in shops) {
       if (!matchesCustomerSearch(shop, search)) continue;
       if (!shop.acceptingClients) continue;
@@ -92,6 +96,7 @@ class ShopFilters {
       if (favouritesOnly && !shop.isFavourite) continue;
 
       final feed = ratings[shop.placeId];
+<<<<<<< HEAD
 
       if (minimumRating != null &&
           (feed == null ||
@@ -110,6 +115,43 @@ class ShopFilters {
       priceFor: priceFor,
       ratings: ratings,
     );
+=======
+      if (minimumRating != null && (feed == null || feed.count == 0 ||
+          feed.average < minimumRating!)) continue;
+      if (sort == ShopSort.lowestPrice) prices[shop] = price;
+      results.add(shop);
+    }
+
+    // The original Discover order is nearest first when GPS is available.
+    if (sort == ShopSort.recommended) return results;
+    final position = <ShopModel, int>{
+      for (int i = 0; i < results.length; i++) results[i]: i,
+    };
+    if (sort == ShopSort.lowestPrice) {
+      results.sort((a, b) {
+        final aPrice = prices[a];
+        final bPrice = prices[b];
+        final originalOrder = position[a]!.compareTo(position[b]!);
+        if (aPrice == null && bPrice == null) return originalOrder;
+        if (aPrice == null) return 1;
+        if (bPrice == null) return -1;
+        final order = aPrice.compareTo(bPrice);
+        return order == 0 ? originalOrder : order;
+      });
+    }
+    if (sort == ShopSort.highestRated || sort == ShopSort.mostReviewed) {
+      results.sort((a, b) {
+        final x = ratings[a.placeId];
+        final y = ratings[b.placeId];
+        final byCount = (y?.count ?? 0).compareTo(x?.count ?? 0);
+        final byRating = (y?.average ?? 0).compareTo(x?.average ?? 0);
+        final first = sort == ShopSort.highestRated ? byRating : byCount;
+        final second = sort == ShopSort.highestRated ? byCount : byRating;
+        return first != 0 ? first : second != 0 ? second : position[a]!.compareTo(position[b]!);
+      });
+    }
+    return results;
+>>>>>>> a2c6c2d9c99482acbc55b550912cab2467b1494d
   }
 }
 
