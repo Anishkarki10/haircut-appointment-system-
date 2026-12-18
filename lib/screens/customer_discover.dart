@@ -524,6 +524,9 @@ class _CustomerDiscoverScreenState
   Future<void> refreshDiscover() async {
     final vm = context.read<ShopViewModel>();
     if (initialLoading || vm.loading || switchingWorkspace) return;
+    if (!browseAll && !locating && searchController.text.trim().isEmpty) {
+      unawaited(locateCustomer());
+    }
     await vm.loadShops();
   }
 
@@ -536,7 +539,9 @@ class _CustomerDiscoverScreenState
     final uid = favouriteAccountId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || selectedIndex != 0 || showFavourites ||
-          switchingWorkspace || favouriteAccountId != uid) return;
+          switchingWorkspace || favouriteAccountId != uid) {
+        return;
+      }
       discoverRefreshKey.currentState?.show();
     });
   }
@@ -640,15 +645,16 @@ class _CustomerDiscoverScreenState
     setState(() {
       locating = true;
       locationMessage = null;
-      areaLabel = null;
-      currentLocation = null;
-      usingLastKnownLocation = false;
+      // Keep the last list on screen until this request resolves.
+      usingLastKnownLocation = currentLocation != null;
     });
+    LatLng? recent;
     try {
-      final recent = await recentDeviceLocation();
+      recent = await recentDeviceLocation();
       if (!mounted) return null;
-      if (recent != null) {
+      if (recent != null && currentLocation == null) {
         setState(() {
+          areaLabel = null;
           currentLocation = recent;
           usingLastKnownLocation = true;
         });
@@ -666,6 +672,7 @@ class _CustomerDiscoverScreenState
       }
       if (!mounted) return null;
       setState(() {
+        if (currentLocation != location) areaLabel = null;
         currentLocation = location;
         usingLastKnownLocation = false;
       });
@@ -674,7 +681,12 @@ class _CustomerDiscoverScreenState
       if (!mounted) return null;
       setState(() {
         // Retain the recent reading only for a GPS timeout, not denied access.
-        if (error is! TimeoutException || !usingLastKnownLocation) {
+        if (error is TimeoutException && recent != null) {
+          if (currentLocation != recent) areaLabel = null;
+          currentLocation = recent;
+          usingLastKnownLocation = true;
+        } else {
+          areaLabel = null;
           currentLocation = null;
           usingLastKnownLocation = false;
         }
@@ -1018,8 +1030,10 @@ class _CustomerDiscoverScreenState
     );
     final success = await userViewModel.editProfile(user.id, model);
     if (!mounted) return;
-    if (!success) showMessage(AppMessage.friendlyError(userViewModel.error),
-        title: 'Unable to save preferences', type: MessageType.error);
+    if (!success) {
+      showMessage(AppMessage.friendlyError(userViewModel.error),
+          title: 'Unable to save preferences', type: MessageType.error);
+    }
   }
 
   void updateAppointmentReminders(bool value) {
@@ -1062,7 +1076,9 @@ class _CustomerDiscoverScreenState
             label: 'Undo', textColor: AppColors.primary,
             onPressed: () {
               if (!mounted || favouriteAccountId != userId ||
-                  favouriteIds.contains(shop.placeId)) return;
+                  favouriteIds.contains(shop.placeId)) {
+                return;
+              }
               toggleFavourite(shop);
               onUndo?.call();
             },
@@ -1612,6 +1628,7 @@ class _CustomerDiscoverScreenState
                   children: [
                     Text(
                       findingLocation ? 'Finding location…'
+                          : usingLastKnownLocation && locating ? 'Updating location…'
                           : usingLastKnownLocation ? 'Last known location'
                           : hasLocation ? (areaLabel ?? 'Current location') : 'Location unavailable',
                       maxLines: 1, overflow: TextOverflow.ellipsis,

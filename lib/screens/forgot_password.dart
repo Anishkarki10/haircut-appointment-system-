@@ -85,7 +85,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         error.contains('user-disabled');
     setState(() {
       sending = false;
-      startCooldown();
+      final connectionFailed = error.contains('network-request-failed') ||
+          error.contains('TimeoutException') || error.contains('SocketException');
+      if (accepted || !connectionFailed) startCooldown();
       if (accepted) requestedEmail = email;
     });
     AppMessage.show(

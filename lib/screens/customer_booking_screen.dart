@@ -34,6 +34,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
   );
   bool loading = true;
   bool _prefilled = false;
+  bool choosingTime = false;
   String? error;
   String? notice;
 
@@ -45,6 +46,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
 
   // Read the latest public listings, including their current service IDs.
   Future<void> loadBarbers() async {
+    if (choosingTime) return;
     setState(() {
       loading = true;
       error = null;
@@ -371,18 +373,32 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
 
   // Move to step two without saving an appointment or blocking a slot.
   Future<void> chooseTime() async {
-    final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CustomerBookingTimeScreen(
-      barbers: List.of(selection.candidateBarbers),
-      serviceIds: List.of(selection.serviceIds),
-      totalMinutes: selection.totalMinutes,
-      totalPrice: selection.totalPrice, editing: widget.editing,
-    )));
-    if (!mounted) return;
-    if (confirmed == true) Navigator.pop(context, true);
+    if (choosingTime || loading || widget.isDemo || error != null ||
+        !selection.canContinue) return;
+    setState(() => choosingTime = true);
+    try {
+      final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(
+        builder: (_) => CustomerBookingTimeScreen(
+          barbers: List.of(selection.candidateBarbers),
+          serviceIds: List.of(selection.serviceIds),
+          totalMinutes: selection.totalMinutes,
+          totalPrice: selection.totalPrice,
+          editing: widget.editing,
+        ),
+      ));
+      if (!mounted) return;
+      if (confirmed == true) {
+        Navigator.pop(context, true);
+        return;
+      }
+    } finally {
+      if (mounted) setState(() => choosingTime = false);
+    }
+    if (mounted) await loadBarbers();
   }
 
   Widget bookingSummary() {
-    final ready = !widget.isDemo && !loading && error == null && selection.canContinue;
+    final ready = !widget.isDemo && !choosingTime && !loading && error == null && selection.canContinue;
     return SafeArea(
       top: false,
       child: Container(

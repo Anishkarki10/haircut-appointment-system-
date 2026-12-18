@@ -54,7 +54,12 @@ class _AppointmentHistory extends StatefulWidget {
   State<_AppointmentHistory> createState() => _AppointmentHistoryState();
 }
 
-class _AppointmentHistoryState extends State<_AppointmentHistory> {
+class _AppointmentHistoryState extends State<_AppointmentHistory> with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (mounted && state == AppLifecycleState.resumed) setState(() {});
+  }
+
   final _repo = CustomerAppointmentsRepo();
   late Stream<CustomerAppointmentsResult> _bookings;
   late final Timer _clock;
@@ -66,6 +71,7 @@ class _AppointmentHistoryState extends State<_AppointmentHistory> {
   void initState() {
     super.initState();
     _bookings = _repo.watchMyAppointments(widget.uid);
+    WidgetsBinding.instance.addObserver(this);
     _clock = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -73,6 +79,7 @@ class _AppointmentHistoryState extends State<_AppointmentHistory> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _clock.cancel();
     final refresh = _refresh;
     if (refresh != null && !refresh.isCompleted) {
@@ -161,6 +168,7 @@ class _AppointmentHistoryState extends State<_AppointmentHistory> {
               backgroundColor: AppColors.surface,
               onRefresh: retry,
               child: ListView(
+                key: PageStorageKey<String>('appointments-${widget.uid}-$showPast'),
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(18, 12, 18, 88 + bottomPadding),
                 children: [

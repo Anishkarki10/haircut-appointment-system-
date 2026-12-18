@@ -180,13 +180,37 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
     final b = _appointment;
     if (_busy || !_canEdit || b == null) return;
     var value = b.notes;
-    final notes = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
-      scrollable: true,
-      title: const Text('Edit notes'),
-      content: TextFormField(initialValue: value, onChanged: (text) => value = text, maxLength: 500, maxLines: 4),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back')),
-        TextButton(onPressed: () => Navigator.pop(ctx, value.trim()), child: const Text('Save'))],
-    ));
+    final notes = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(builder: (context, update) {
+        final trimmed = value.trim();
+        final tooLong = trimmed.length > 500;
+        final changed = trimmed != b.notes.trim();
+        return AlertDialog(
+          scrollable: true,
+          title: const Text('Edit notes'),
+          content: TextFormField(
+            initialValue: b.notes,
+            onChanged: (text) => update(() => value = text),
+            maxLines: 4,
+            maxLength: 500,
+            decoration: InputDecoration(
+              counterText: '${trimmed.length} / 500',
+              errorText: tooLong ? 'Shorten your notes. Some symbols count more than once.' : null,
+              errorMaxLines: 3,
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back')),
+            TextButton(
+              onPressed: !changed || tooLong ? null : () => Navigator.pop(ctx, trimmed),
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      }),
+    );
     if (!mounted || notes == null || _busy) return;
     if (!_canEdit || !sameAppointment(b)) {
       changedMessage();

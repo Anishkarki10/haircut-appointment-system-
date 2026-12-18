@@ -23,6 +23,27 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
   late Future<ReviewTarget> _target;
   int rating = 0;
   bool submitting = false;
+  bool saved = false;
+  bool get hasDraft => !saved && (rating != 0 || _comment.text.trim().isNotEmpty);
+
+  Future<void> askToDiscard() async {
+    if (submitting || !hasDraft || ModalRoute.of(context)?.isCurrent != true) return;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: const Text('Discard your review?'),
+        content: const Text('Your rating and comment have not been submitted.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Keep editing')),
+          TextButton(onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Discard')),
+        ],
+      ),
+    );
+    if (mounted && discard == true && !submitting && !saved) Navigator.pop(context);
+  }
   String? error;
 
   @override
@@ -41,7 +62,11 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
   AppMessage.friendlyError(e.toString(), fallback: 'Could not load or save the review. Please try again.');
 
   Future<void> submit(ReviewTarget target) async {
-    if (submitting || target.review != null) return;
+    if (saved || submitting || target.review != null) return;
+    if (_comment.text.trim().length > 500) {
+      setState(() => error = 'Shorten your comment. Some symbols count more than once.');
+      return;
+    }
     if (rating == 0) {
       setState(() => error = 'Please choose a star rating.');
       return;
@@ -58,7 +83,10 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
         // The review was already saved, even if local reminder cleanup failed.
       }
       if (!mounted) return;
-      setState(() => submitting = false);
+      setState(() {
+        saved = true;
+        submitting = false;
+      });
       AppMessage.show(context, title: created ? 'Thank you for your review!' : 'Already reviewed',
           message: created ? 'Your rating and feedback are now visible to the shop.' :
           'This appointment already has a review. Only one review is allowed per visit.',
@@ -122,7 +150,7 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
           const Text('Review submitted · Verified visit', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
         ] else ...[
           TextField(controller: _comment, enabled: !submitting, maxLines: 5, maxLength: 500,
-              onChanged: (_) { if (error != null) setState(() => error = null); },
+              onChanged: (_) => setState(() => error = null),
               decoration: InputDecoration(labelText: 'Your feedback (optional)',
                   hintText: 'Tell others about your experience', filled: true, fillColor: AppColors.surface,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)))),
@@ -142,7 +170,10 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: !submitting,
+    canPop: !submitting && !hasDraft,
+    onPopInvokedWithResult: (didPop, result) {
+      if (!didPop) askToDiscard();
+    },
     child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('Review appointment'), backgroundColor: AppColors.background,
@@ -152,7 +183,7 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
           return const Center(child: CircularProgressIndicator(color: AppColors.primary));
         }
         if (snapshot.hasError || !snapshot.hasData) {
-          return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(
+          return Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(
             mainAxisSize: MainAxisSize.min, children: [
             Text(friendly(snapshot.error ?? const ReviewException('Appointment unavailable.')),
                 textAlign: TextAlign.center),

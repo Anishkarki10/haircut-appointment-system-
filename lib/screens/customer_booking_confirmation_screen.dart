@@ -54,7 +54,12 @@ class _CustomerBookingConfirmationScreenState
   Future<void> confirmBooking() async {
     if (saving || savedId != null || !draft.valid) return;
     FocusScope.of(context).unfocus();
-    submittedNotes ??= notesController.text.trim();
+    final notes = notesController.text.trim();
+    if (submittedNotes == null && notes.length > 500) {
+      setState(() => error = 'Shorten your notes. Some symbols count more than once.');
+      return;
+    }
+    submittedNotes ??= notes;
     setState(() {
       saving = true;
       error = null;
@@ -311,6 +316,7 @@ class _CustomerBookingConfirmationScreenState
       final discard = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
+          scrollable: true,
           title: const Text('Discard your notes?'),
           content: const Text('Returning to available times will discard your unsaved notes.'),
           actions: [
@@ -334,7 +340,13 @@ class _CustomerBookingConfirmationScreenState
       const SizedBox(height: 12),
       TextField(
         controller: notesController,
-        onChanged: (_) => setState(() {}),
+        onChanged: (_) => setState(() => error = null),
+        buildCounter: (context, {required currentLength, required isFocused, required maxLength}) {
+          final used = notesController.text.trim().length;
+          return Text('$used / 500', style: TextStyle(
+            color: used > 500 ? AppColors.danger : AppColors.secondary,
+          ));
+        },
         enabled: !saving && submittedNotes == null,
         maxLines: 3,
         maxLength: 500,

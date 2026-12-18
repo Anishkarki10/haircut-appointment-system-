@@ -61,6 +61,7 @@ class _MapSearchSheetState extends State<MapSearchSheet> {
   bool closing = false;
   bool submitting = false;
   bool submittedNoResults = false;
+  bool retrySubmission = false;
   String? historyKey;
   List<String> recent = [];
   static Future<void> historyWrites = Future<void>.value();
@@ -121,6 +122,7 @@ class _MapSearchSheetState extends State<MapSearchSheet> {
     final number = ++requestNumber;
     setState(() {
       query = value;
+      retrySubmission = false;
       submitting = false;
       submittedNoResults = false;
       places = [];
@@ -231,9 +233,14 @@ class _MapSearchSheetState extends State<MapSearchSheet> {
         finish(place: previousPlaces.first);
         return;
       }
+      if (local.isNotEmpty) {
+        finish(shop: local.length == 1 ? local.first : null);
+        return;
+      }
       setState(() {
         loading = false;
         submitting = false;
+        retrySubmission = true;
         failed = true;
         errorMessage = error is StateError
             ? error.message.toString() : 'Place search failed. Try again.';
@@ -372,7 +379,13 @@ class _MapSearchSheetState extends State<MapSearchSheet> {
                   if (failed)
                     ListTile(title: const Text('Place search unavailable'),
                         subtitle: Text('$errorMessage\nRegistered shop search still works.'),
-                        trailing: TextButton(onPressed: () => scheduleLookup(query),
+                        trailing: TextButton(onPressed: () {
+                          if (retrySubmission) {
+                            unawaited(submit());
+                          } else {
+                            scheduleLookup(query);
+                          }
+                        },
                             child: const Text('Retry'))),
                   if (!loading && !failed && places.isEmpty && (submittedNoResults || normaliseSearch(query).length >= 3))
                     section('No places found. Try a longer or different name.'),

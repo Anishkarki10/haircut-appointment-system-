@@ -72,6 +72,10 @@ class CustomTextField extends StatelessWidget {
         TextFormField(
           controller: controller,
           keyboardType: keyboardType,
+          autocorrect: keyboardType != TextInputType.visiblePassword &&
+              keyboardType != TextInputType.emailAddress && !obscureText,
+          enableSuggestions: keyboardType != TextInputType.visiblePassword &&
+              keyboardType != TextInputType.emailAddress && !obscureText,
           textInputAction: textInputAction,
           textCapitalization: textCapitalization,
           obscureText: obscureText,
@@ -132,6 +136,7 @@ class CustomTextField extends StatelessWidget {
             focusedErrorBorder: fieldBorder(
               AppColors.danger,
             ),
+            errorMaxLines: 3,
             errorStyle: const TextStyle(
               fontFamily: 'Inter',
               fontSize: 11,
@@ -178,6 +183,7 @@ class _PasswordFieldState extends State<PasswordField> {
       controller: widget.controller,
       icon: LucideIcons.lock,
       hintText: 'Enter your password',
+      keyboardType: TextInputType.visiblePassword,
       textInputAction: TextInputAction.done,
       obscureText: hidden,
       validator:
