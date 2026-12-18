@@ -455,7 +455,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
       passwordController.clear();
       confirmPasswordController.clear();
-      startResendCooldown();
+      final reason = userViewModel.verificationError ?? '';
+      if (verificationSent || reason.contains('too-many-requests') ||
+          reason.contains('quota-exceeded')) {
+        startResendCooldown();
+      }
       await finishRegistration(userViewModel);
       if (mounted && !needsSignOut) showVerificationAlert();
     } finally {

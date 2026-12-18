@@ -17,65 +17,147 @@ import 'widgets/shop_photo.dart';
 import 'widgets/customer_review_widgets.dart';
 
 class BarberDetailsScreen extends StatefulWidget {
-  const BarberDetailsScreen({super.key, required this.shop, this.onFavouriteTap});
+  const BarberDetailsScreen({
+    super.key,
+    required this.shop,
+    this.onFavouriteTap,
+  });
 
   final ShopModel shop;
   final VoidCallback? onFavouriteTap;
 
   @override
-  State<BarberDetailsScreen> createState() => _BarberDetailsScreenState();
+  State<BarberDetailsScreen> createState() =>
+      _BarberDetailsScreenState();
 }
 
-class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
+class _BarberDetailsScreenState
+    extends State<BarberDetailsScreen> {
   ShopModel get shop => widget.shop;
-  late final _schedule = FirebaseFirestore.instance.collection('schedules')
-      .doc(shop.placeId).snapshots(includeMetadataChanges: true);
+
+  late final _schedule = FirebaseFirestore.instance
+      .collection('schedules')
+      .doc(shop.placeId)
+      .snapshots(includeMetadataChanges: true);
+
   final _services = <String>{};
 
   String clock(int minutes) {
     if (minutes == 1440) return 'Midnight';
+
     final hour = minutes ~/ 60;
+
     return '${hour % 12 == 0 ? 12 : hour % 12}:${(minutes % 60).toString().padLeft(2, '0')} ${hour < 12 ? 'AM' : 'PM'}';
   }
 
-  Widget openingHours() => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: _schedule,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) return const Text('Opening hours unavailable.');
-        if (!snapshot.hasData) return const LinearProgressIndicator();
-        final doc = snapshot.data!;
-        final data = doc.data();
-        if (data == null || data['weeklyHours'] is! Map) {
-          return Text(doc.metadata.isFromCache ? 'Connect to confirm opening hours.' : 'Opening hours not published.');
-        }
-        final schedule = BarberScheduleModel.fromMap(shop.placeId, data);
-        final today = DateTime.now().toUtc().add(nepalOffset);
-        final todayKey = BarberScheduleModel.keyForDate(today);
-        return Container(padding: const EdgeInsets.all(14), decoration: surfaceDecoration(),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(doc.metadata.isFromCache ? 'Saved weekly hours · Nepal time' : 'Weekly hours · Nepal time',
-                  style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
-              const SizedBox(height: 8),
-              for (final day in BarberScheduleModel.weekdayKeys)
-                Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(children: [
-                  Expanded(child: Text('${BarberScheduleModel.weekdayNames[day]}${day == todayKey ? ' (today)' : ''}',
-                      style: TextStyle(fontWeight: day == todayKey ? FontWeight.w700 : FontWeight.w400))),
-                  Text(day == todayKey && (schedule.isDayOff(today) || schedule.barbersOn(today) == 0)
-                      ? 'Closed today' : schedule.weeklyHours[day] == null ? 'Closed' :
-                  '${clock(schedule.weeklyHours[day]!.open)} – ${clock(schedule.weeklyHours[day]!.close)}',
-                      style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
-                ])),
-              const SizedBox(height: 6),
-              const Text('Breaks, days off and reserved chairs can affect availability. Choose a booking time to confirm.',
-                  style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-            ]));
-      });
+  Widget openingHours() =>
+      StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: _schedule,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Text('Opening hours unavailable.');
+          }
+
+          if (!snapshot.hasData) {
+            return const LinearProgressIndicator();
+          }
+
+          final doc = snapshot.data!;
+          final data = doc.data();
+
+          if (data == null || data['weeklyHours'] is! Map) {
+            return Text(
+              doc.metadata.isFromCache
+                  ? 'Connect to confirm opening hours.'
+                  : 'Opening hours not published.',
+            );
+          }
+
+          final schedule =
+          BarberScheduleModel.fromMap(shop.placeId, data);
+
+          final today = DateTime.now().toUtc().add(nepalOffset);
+          final todayKey = BarberScheduleModel.keyForDate(today);
+
+          return Container(
+            padding: const EdgeInsets.all(14),
+            decoration: surfaceDecoration(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  doc.metadata.isFromCache
+                      ? 'Saved weekly hours · Nepal time'
+                      : 'Weekly hours · Nepal time',
+                  style: const TextStyle(
+                    color: AppColors.secondary,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (final day in BarberScheduleModel.weekdayKeys)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 5,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${BarberScheduleModel.weekdayNames[day]}${day == todayKey ? ' (today)' : ''}',
+                            style: TextStyle(
+                              fontWeight: day == todayKey
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          day == todayKey &&
+                              (schedule.isDayOff(today) ||
+                                  schedule.barbersOn(today) == 0)
+                              ? 'Closed today'
+                              : schedule.weeklyHours[day] == null
+                              ? 'Closed'
+                              : '${clock(schedule.weeklyHours[day]!.open)} – ${clock(schedule.weeklyHours[day]!.close)}',
+                          style: const TextStyle(
+                            color: AppColors.secondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Breaks, days off and reserved chairs can affect availability. Choose a booking time to confirm.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.secondary,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
 
   Future<void> copyShop() async {
-    await Clipboard.setData(ClipboardData(text: '${shop.name}\n${shop.address}\nhttps://www.google.com/maps/search/?api=1&query=${shop.latitude},${shop.longitude}'));
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Shop details copied')));
-  }
+    await Clipboard.setData(
+      ClipboardData(
+        text:
+        '${shop.name}\n${shop.address}\nhttps://www.google.com/maps/search/?api=1&query=${shop.latitude},${shop.longitude}',
+      ),
+    );
 
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Shop details copied'),
+        ),
+      );
+    }
+  }
 
   // Keep the saved heart in sync with the Discover screen.
   void toggleFavourite() {
@@ -84,32 +166,64 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
     } else {
       shop.isFavourite = !shop.isFavourite;
     }
+
     setState(() {});
   }
 
   Future<void> openDirections() async {
     final lat = shop.latitude;
     final lng = shop.longitude;
-    if (!lat.isFinite || !lng.isFinite || lat.abs() > 90 || lng.abs() > 180 || (lat == 0 && lng == 0)) {
-      AppMessage.show(context, title: 'Location unavailable', message: 'This shop has not published a valid location.');
+
+    if (!lat.isFinite ||
+        !lng.isFinite ||
+        lat.abs() > 90 ||
+        lng.abs() > 180 ||
+        (lat == 0 && lng == 0)) {
+      AppMessage.show(
+        context,
+        title: 'Location unavailable',
+        message: 'This shop has not published a valid location.',
+      );
       return;
     }
-    final uri = Uri.https('www.google.com', '/maps/dir/', {
-      'api': '1', 'destination': '$lat,$lng',
-    });
+
+    final uri = Uri.https(
+      'www.google.com',
+      '/maps/dir/',
+      {
+        'api': '1',
+        'destination': '$lat,$lng',
+      },
+    );
+
     try {
-      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
-    } catch (_) { /* Show a friendly recovery message below. */ }
-    if (mounted) AppMessage.show(context, title: 'Unable to open directions', message: 'Open your maps app and search for the shop address.');
+      if (await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      )) {
+        return;
+      }
+    } catch (_) {
+      // Show a friendly recovery message.
+    }
+
+    if (mounted) {
+      AppMessage.show(
+        context,
+        title: 'Unable to open directions',
+        message: 'Open your maps app and search for the shop address.',
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final shortScreen = MediaQuery.sizeOf(context).height < 520 ||
-        MediaQuery.textScalerOf(context).scale(14) > 20;
+    final shortScreen =
+        MediaQuery.sizeOf(context).height < 520 ||
+            MediaQuery.textScalerOf(context).scale(14) > 20;
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      // Use the same logo as the other customer screens, not a text title.
       appBar: AppBar(
         backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
@@ -118,13 +232,20 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
         leading: IconButton(
           tooltip: 'Back',
           onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.text),
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.text,
+          ),
         ),
-        title: const AppLogo(size: 34, showText: false),
+        title: const AppLogo(
+          size: 34,
+          showText: false,
+        ),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        keyboardDismissBehavior:
+        ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,17 +264,18 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
             const SizedBox(height: 24),
             sectionTitle('Reviews'),
             const SizedBox(height: 8),
-            ShopReviewsSection(barberId: shop.placeId),
+            ShopReviewsSection(
+              barberId: shop.placeId,
+            ),
             if (shortScreen) bookingBar(),
           ],
         ),
       ),
-      // Only the booking action, not the four-tab customer navigation bar.
       bottomNavigationBar: shortScreen ? null : bookingBar(),
     );
   }
 
-  // The photo is real shop data. A small frosted heart sits over the image.
+  // US50: Allow customers to open the shop photo in full-screen mode.
   Widget photoSection() {
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
@@ -163,22 +285,35 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ShopPhoto(shop: shop),
+            ShopPhoto(
+              shop: shop,
+              enableFullScreen: true,
+            ),
             Positioned(
               top: 12,
               right: 12,
               child: ClipOval(
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                  filter: ImageFilter.blur(
+                    sigmaX: 12,
+                    sigmaY: 12,
+                  ),
                   child: Material(
                     color: Colors.white.withValues(alpha: 0.85),
                     shape: const CircleBorder(),
                     child: IconButton(
-                      tooltip: shop.isFavourite ? 'Remove favourite' : 'Add favourite',
+                      tooltip: shop.isFavourite
+                          ? 'Remove favourite'
+                          : 'Add favourite',
                       onPressed: toggleFavourite,
-                      icon: Icon(shop.isFavourite ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                          color: shop.isFavourite ? AppColors.danger : AppColors.primary),
+                      icon: Icon(
+                        shop.isFavourite
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: shop.isFavourite
+                            ? AppColors.danger
+                            : AppColors.primary,
+                      ),
                     ),
                   ),
                 ),
@@ -194,85 +329,199 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('SHOP DETAILS', style: TextStyle(color: AppColors.primary,
-            fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 1.5)),
-        const SizedBox(height: 6),
-        Text(shop.name, style: const TextStyle(color: AppColors.text,
-            fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -1,
-            height: 1.18)),
-        const SizedBox(height: 9),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.location_on_outlined, size: 17, color: AppColors.primary),
-          const SizedBox(width: 5),
-          Expanded(child: Text(shop.address.trim().isEmpty ? 'Address not listed' : shop.address,
-              style: const TextStyle(color: AppColors.secondary, fontSize: 13))),
-        ]),
-        const SizedBox(height: 14),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(color: AppColors.selected,
-                border: Border.all(color: AppColors.border),
-                borderRadius: BorderRadius.circular(12)),
-            child: ShopRatingRow(barberId: shop.placeId),
+        const Text(
+          'SHOP DETAILS',
+          style: TextStyle(
+            color: AppColors.primary,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.5,
           ),
-          infoChip(Icons.content_cut_rounded, shop.priceLabel),
-          infoChip(shop.acceptingClients ? Icons.check_circle_outline : Icons.pause_circle_outline,
-              shop.acceptingClients ? 'Accepting bookings' : 'Not accepting bookings'),
-        ]),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          shop.name,
+          style: const TextStyle(
+            color: AppColors.text,
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -1,
+            height: 1.18,
+          ),
+        ),
+        const SizedBox(height: 9),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.location_on_outlined,
+              size: 17,
+              color: AppColors.primary,
+            ),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                shop.address.trim().isEmpty
+                    ? 'Address not listed'
+                    : shop.address,
+                style: const TextStyle(
+                  color: AppColors.secondary,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.selected,
+                border: Border.all(
+                  color: AppColors.border,
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ShopRatingRow(
+                barberId: shop.placeId,
+              ),
+            ),
+            infoChip(
+              Icons.content_cut_rounded,
+              shop.priceLabel,
+            ),
+            infoChip(
+              shop.acceptingClients
+                  ? Icons.check_circle_outline
+                  : Icons.pause_circle_outline,
+              shop.acceptingClients
+                  ? 'Accepting bookings'
+                  : 'Not accepting bookings',
+            ),
+          ],
+        ),
         const SizedBox(height: 10),
-        Wrap(spacing: 8, children: [
-          OutlinedButton.icon(onPressed: openDirections, icon: const Icon(Icons.directions_outlined), label: const Text('Directions')),
-          OutlinedButton.icon(onPressed: copyShop, icon: const Icon(Icons.copy_outlined), label: const Text('Copy details')),
-        ]),
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: openDirections,
+              icon: const Icon(Icons.directions_outlined),
+              label: const Text('Directions'),
+            ),
+            OutlinedButton.icon(
+              onPressed: copyShop,
+              icon: const Icon(Icons.copy_outlined),
+              label: const Text('Copy details'),
+            ),
+          ],
+        ),
       ],
     );
   }
 
-  // Small matching information pills.
   Widget infoChip(IconData icon, String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(color: AppColors.selected,
-          border: Border.all(color: AppColors.border),
-          borderRadius: BorderRadius.circular(12)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 15, color: AppColors.primary),
-        const SizedBox(width: 5),
-        Flexible(child: Text(label, style: const TextStyle(color: AppColors.primary,
-            fontSize: 12, fontWeight: FontWeight.w600))),
-      ]),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 8,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.selected,
+        border: Border.all(
+          color: AppColors.border,
+        ),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 15,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  // Services are read from the shared catalog, not a hardcoded menu.
   Widget servicesSection() {
     final services = shop.offeredServices;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(children: [
-          Expanded(child: sectionTitle('Services')),
-          Text('${services.length} offered', style: const TextStyle(
-              color: AppColors.secondary, fontSize: 12)),
-        ]),
+        Row(
+          children: [
+            Expanded(
+              child: sectionTitle('Services'),
+            ),
+            Text(
+              '${services.length} offered',
+              style: const TextStyle(
+                color: AppColors.secondary,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 6),
-        const Text('Select services to start your booking, or choose them on the next screen.', style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+        const Text(
+          'Select services to start your booking, or choose them on the next screen.',
+          style: TextStyle(
+            color: AppColors.secondary,
+            fontSize: 12,
+          ),
+        ),
         const SizedBox(height: 10),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 4,
+          ),
           decoration: surfaceDecoration(),
           child: services.isEmpty
-              ? const Padding(padding: EdgeInsets.symmetric(vertical: 14),
-              child: Text('This shop has not published any services yet.',
-                  style: TextStyle(color: AppColors.secondary, fontSize: 13)))
-              : Column(children: [
-            for (int i = 0; i < services.length; i++) ...[
-              serviceTile(services[i]),
-              if (i < services.length - 1)
-                const Divider(color: AppColors.border, height: 1),
+              ? const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14),
+            child: Text(
+              'This shop has not published any services yet.',
+              style: TextStyle(
+                color: AppColors.secondary,
+                fontSize: 13,
+              ),
+            ),
+          )
+              : Column(
+            children: [
+              for (int i = 0; i < services.length; i++) ...[
+                serviceTile(services[i]),
+                if (i < services.length - 1)
+                  const Divider(
+                    color: AppColors.border,
+                    height: 1,
+                  ),
+              ],
             ],
-          ]),
+          ),
         ),
       ],
     );
@@ -281,66 +530,134 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
   Widget serviceTile(CatalogService service) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 13),
-      child: Row(children: [
-        Container(
-          width: 36, height: 36,
-          decoration: BoxDecoration(color: AppColors.selected,
-              borderRadius: BorderRadius.circular(12)),
-          child: const Icon(Icons.content_cut_rounded, color: AppColors.primary, size: 17),
-        ),
-        const SizedBox(width: 10),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(service.name, style: const TextStyle(color: AppColors.text,
-              fontSize: 14, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 4),
-          Text('${service.minutes} min', style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
-        ])),
-        const SizedBox(width: 8),
-        // This salon's own price (catalog price where it has none).
-        Text(formatRupees(shop.priceOf(service)), style: const TextStyle(color: AppColors.primary,
-            fontSize: 14, fontWeight: FontWeight.w700)),
-        Checkbox(value: _services.contains(service.id), activeColor: AppColors.primary,
-            onChanged: shop.acceptingClients ? (value) => setState(() {
-              if (value == true) { _services.add(service.id); } else { _services.remove(service.id); }
-            }) : null),
-      ]),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.selected,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.content_cut_rounded,
+              color: AppColors.primary,
+              size: 17,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  service.name,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${service.minutes} min',
+                  style: const TextStyle(
+                    color: AppColors.secondary,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            formatRupees(shop.priceOf(service)),
+            style: const TextStyle(
+              color: AppColors.primary,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Checkbox(
+            value: _services.contains(service.id),
+            activeColor: AppColors.primary,
+            onChanged: shop.acceptingClients
+                ? (value) => setState(() {
+              if (value == true) {
+                _services.add(service.id);
+              } else {
+                _services.remove(service.id);
+              }
+            })
+                : null,
+          ),
+        ],
+      ),
     );
   }
 
   Widget locationSection() {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      sectionTitle('Location'),
-      const SizedBox(height: 10),
-      Container(
-        padding: const EdgeInsets.all(12),
-        decoration: surfaceDecoration(),
-        child: Row(children: [
-          const CircleAvatar(backgroundColor: AppColors.selected,
-              child: Icon(Icons.location_on_outlined, color: AppColors.primary)),
-          const SizedBox(width: 10),
-          Expanded(child: Text(shop.address.trim().isEmpty ? 'Address not listed' : shop.address,
-              style: const TextStyle(color: AppColors.text, fontSize: 13))),
-          TextButton(
-            onPressed: openDirections,
-            style: TextButton.styleFrom(foregroundColor: AppColors.primary),
-            child: const Text('Directions'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        sectionTitle('Location'),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: surfaceDecoration(),
+          child: Row(
+            children: [
+              const CircleAvatar(
+                backgroundColor: AppColors.selected,
+                child: Icon(
+                  Icons.location_on_outlined,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  shop.address.trim().isEmpty
+                      ? 'Address not listed'
+                      : shop.address,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: openDirections,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                ),
+                child: const Text('Directions'),
+              ),
+            ],
           ),
-        ]),
-      ),
-    ]);
+        ),
+      ],
+    );
   }
 
   BoxDecoration surfaceDecoration() => BoxDecoration(
     color: AppColors.surface,
-    border: Border.all(color: AppColors.border),
+    border: Border.all(
+      color: AppColors.border,
+    ),
     borderRadius: BorderRadius.circular(20),
   );
 
-  Widget sectionTitle(String title) => Text(title, style: const TextStyle(
-      color: AppColors.text, fontSize: 20, fontWeight: FontWeight.w700,
-      letterSpacing: -0.5));
+  Widget sectionTitle(String title) => Text(
+    title,
+    style: const TextStyle(
+      color: AppColors.text,
+      fontSize: 20,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.5,
+    ),
+  );
 
-  // Keep the existing booking flow and a simple fixed bottom action.
   Widget bookingBar() {
     return SafeArea(
       top: false,
@@ -350,32 +667,80 @@ class _BarberDetailsScreenState extends State<BarberDetailsScreen> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            border: Border.all(color: AppColors.border),
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: const [BoxShadow(color: Color(0x0C000000),
-                blurRadius: 18, offset: Offset(0, 4))],
-          ),
-          child: Row(children: [
-            Expanded(child: Column(mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Your next appointment', style: TextStyle(
-                      color: AppColors.secondary, fontSize: 11)),
-                  const SizedBox(height: 4),
-                  Text(_services.isEmpty ? shop.priceLabel : '${_services.length} selected · ${formatRupees(shop.offeredServices.where((s) => _services.contains(s.id)).fold<int>(0, (sum, s) => sum + shop.priceOf(s)))}', style: const TextStyle(color: AppColors.primary,
-                      fontSize: 14, fontWeight: FontWeight.w700)),
-                ])),
-            const SizedBox(width: 8),
-            FilledButton(
-              onPressed: !shop.acceptingClients || shop.offeredServices.isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(
-                builder: (_) => CustomerBookingScreen(shop: shop, previousServiceIds: _services.toList()),
-              )),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
-              child: const Text('Book now', style: TextStyle(fontWeight: FontWeight.w600)),
+            border: Border.all(
+              color: AppColors.border,
             ),
-          ]),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0C000000),
+                blurRadius: 18,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Your next appointment',
+                      style: TextStyle(
+                        color: AppColors.secondary,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _services.isEmpty
+                          ? shop.priceLabel
+                          : '${_services.length} selected · ${formatRupees(shop.offeredServices.where((s) => _services.contains(s.id)).fold<int>(0, (sum, s) => sum + shop.priceOf(s)))}',
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: !shop.acceptingClients ||
+                    shop.offeredServices.isEmpty
+                    ? null
+                    : () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CustomerBookingScreen(
+                      shop: shop,
+                      previousServiceIds: _services.toList(),
+                    ),
+                  ),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 15,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+                child: const Text(
+                  'Book now',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

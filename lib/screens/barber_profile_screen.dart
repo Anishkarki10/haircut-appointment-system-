@@ -11,6 +11,7 @@ import '../widgets/app_message.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
+import '../widgets/edit_shop_name_dialog.dart';
 import 'barber_edit_profile_screen.dart';
 import '../widgets/barber_sync_banner.dart';
 import '../widgets/customer_review_widgets.dart';
@@ -23,14 +24,13 @@ class BarberProfileScreen extends StatefulWidget {
   final VoidCallback? onLogout;
 
   @override
-  State<BarberProfileScreen> createState() => _BarberProfileScreenState();
+  State<BarberProfileScreen> createState() =>
+      _BarberProfileScreenState();
 }
 
 class _BarberProfileScreenState extends State<BarberProfileScreen> {
-  // The logged-in barber, loaded from Firestore at login.
   late UserModel profile;
 
-  // Lifetime completed cuts are not calculated by the review feature.
   static const _cuts = '–';
 
   List<String> get _tags => profile.specialties
@@ -39,15 +39,15 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       .where((t) => t.isNotEmpty)
       .toList();
 
-  String get _title => profile.title.isEmpty ? 'Salon owner' : profile.title;
+  String get _title =>
+      profile.title.isEmpty ? 'Salon owner' : profile.title;
 
-  bool get _onMap => context.watch<ShopViewModel>().myShop != null;
+  bool get _onMap =>
+      context.watch<ShopViewModel>().myShop != null;
 
-  // How complete the public profile is: name, title, about, specialties,
-  // shop photo and shop location. The shop photo is the one customers see on
-  // Discover and Map (set on the Shop photo page below), so it counts here.
   double get _healthScore {
     final shop = context.watch<ShopViewModel>().myShop;
+
     final done = [
       profile.name.isNotEmpty,
       profile.title.isNotEmpty,
@@ -56,88 +56,222 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       shop?.shopPhoto != null,
       shop != null,
     ].where((v) => v).length;
+
     return done / 6;
   }
 
   @override
   void initState() {
     super.initState();
-    // Find out whether this barber is already on the customer map.
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
       final id = context.read<UserViewModel>().users?.id;
-      if (id != null && mounted) context.read<ShopViewModel>().loadMyShop(id);
+
+      if (id != null) {
+        context.read<ShopViewModel>().loadMyShop(id);
+      }
     });
+  }
+
+  // US75: Open the edit shop name dialog.
+  Future<void> _editShopName() async {
+    final shopVM = context.read<ShopViewModel>();
+    final userVM = context.read<UserViewModel>();
+
+    if (shopVM.saving || userVM.loading) return;
+
+    final barberId = profile.id;
+
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (_) => EditShopNameDialog(
+        currentName: profile.shopName,
+      ),
+    );
+
+    if (!mounted || newName == null) return;
+
+    if (shopVM.saving ||
+        userVM.loading ||
+        userVM.users?.id != barberId) {
+      return;
+    }
+
+    final success = await shopVM.updateShopName(
+      barberId,
+      newName,
+    );
+
+    if (!mounted || userVM.users?.id != barberId) return;
+
+    if (success) {
+      final updated = userVM.applySavedShopName(
+        barberId,
+        newName,
+      );
+
+      if (!updated) {
+        showBarberToast(
+          context,
+          'Shop name saved. Please refresh your profile.',
+        );
+        return;
+      }
+
+      if (shopVM.error != null) {
+        showBarberToast(
+          context,
+          'Shop name saved, but shop details could not refresh.',
+        );
+        return;
+      }
+
+      showBarberToast(
+        context,
+        'Shop name updated successfully',
+      );
+    } else {
+      showBarberToast(
+        context,
+        AppMessage.friendlyError(shopVM.error),
+      );
+    }
   }
 
   Future<void> _openLocation() async {
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => BarberShopLocationScreen(barber: profile)),
+      MaterialPageRoute(
+        builder: (_) => BarberShopLocationScreen(
+          barber: profile,
+        ),
+      ),
     );
-    if (saved == true && mounted) showBarberToast(context, 'Salon location saved');
+
+    if (saved == true && mounted) {
+      showBarberToast(context, 'Salon location saved');
+    }
   }
 
-  // Open the Shop photo page, then reload the listing so the health score
-  // sees a newly added or removed photo.
   Future<void> _openShopPhoto() async {
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const BarberShopPhotoScreen()),
+      MaterialPageRoute(
+        builder: (_) => const BarberShopPhotoScreen(),
+      ),
     );
+
     if (!mounted) return;
+
     final id = context.read<UserViewModel>().users?.id;
-    if (id != null) await context.read<ShopViewModel>().loadMyShop(id);
+
+    if (id != null) {
+      await context.read<ShopViewModel>().loadMyShop(id);
+    }
   }
 
-  // Copy a saved profile change to the public map listing, and say so if it
-  // failed (the banner then offers a retry).
   Future<void> _syncListing(UserModel updated) async {
-    final ok = await context.read<ShopViewModel>().syncProfile(updated);
-    if (!ok && mounted) showBarberToast(context, 'Profile saved, but your map listing did not update');
+    final ok = await context
+        .read<ShopViewModel>()
+        .syncProfile(updated);
+
+    if (!ok && mounted) {
+      showBarberToast(
+        context,
+        'Profile saved, but your map listing did not update',
+      );
+    }
   }
 
   String get _initials {
-    final parts = profile.name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final parts = profile.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+
     if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
+
+    if (parts.length == 1) {
+      return parts.first[0].toUpperCase();
+    }
+
     return (parts.first[0] + parts.last[0]).toUpperCase();
   }
 
   Future<void> _edit() async {
+    if (context.read<ShopViewModel>().saving) return;
+
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => BarberEditProfileScreen(profile: profile)),
+      MaterialPageRoute(
+        builder: (_) => BarberEditProfileScreen(
+          profile: profile,
+        ),
+      ),
     );
+
     if (saved == true && mounted) {
       showBarberToast(context, 'Profile updated');
-      // Keep the public map listing in step with the profile.
+
       final updated = context.read<UserViewModel>().users;
-      if (updated != null) await _syncListing(updated);
+
+      if (updated != null) {
+        await _syncListing(updated);
+      }
     }
   }
 
   Future<void> _toggleAccepting() async {
     final vm = context.read<UserViewModel>();
-    if (vm.loading) return;
-    final ok = await vm.editProfile(
-      profile.id,
-      profile.copyWith(acceptingClients: !profile.acceptingClients),
-    );
-    if (!mounted) return;
-    if (!ok) {
-      showBarberToast(context, AppMessage.friendlyError(vm.error));
+
+    if (vm.loading ||
+        context.read<ShopViewModel>().saving) {
       return;
     }
-    // Not accepting clients hides the shop from the customer map.
+
+    final ok = await vm.editProfile(
+      profile.id,
+      profile.copyWith(
+        acceptingClients: !profile.acceptingClients,
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (!ok) {
+      showBarberToast(
+        context,
+        AppMessage.friendlyError(vm.error),
+      );
+      return;
+    }
+
     final updated = vm.users;
-    if (updated != null) await _syncListing(updated);
+
+    if (updated != null) {
+      await _syncListing(updated);
+    }
   }
 
   Future<void> _logout() async {
+    if (context.read<ShopViewModel>().saving) {
+      showBarberToast(
+        context,
+        'Please wait for your shop update to finish',
+      );
+      return;
+    }
+
     final yes = await showModalBottomSheet<bool>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         margin: const EdgeInsets.all(20),
         padding: const EdgeInsets.fromLTRB(21, 25, 21, 18),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(23)),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(23),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,12 +280,23 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
               child: Container(
                 width: 48,
                 height: 48,
-                decoration: const BoxDecoration(color: Color(0xFFF9E5E3), shape: BoxShape.circle),
-                child: const Icon(Icons.logout, color: BarberColors.red, size: 22),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF9E5E3),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.logout,
+                  color: BarberColors.red,
+                  size: 22,
+                ),
               ),
             ),
             const SizedBox(height: 8),
-            const BarberHeading(center: true, title: 'Log out?', copy: 'You can sign back in with your account ID.'),
+            const BarberHeading(
+              center: true,
+              title: 'Log out?',
+              copy: 'You can sign back in with your account ID.',
+            ),
             BarberButton(
               label: 'Log out',
               variant: BarberButtonVariant.danger,
@@ -159,38 +304,53 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
               onPressed: () => Navigator.pop(ctx, true),
             ),
             const SizedBox(height: 5),
-            BarberButton(label: 'Stay signed in', variant: BarberButtonVariant.quiet, onPressed: () => Navigator.pop(ctx, false)),
+            BarberButton(
+              label: 'Stay signed in',
+              variant: BarberButtonVariant.quiet,
+              onPressed: () => Navigator.pop(ctx, false),
+            ),
           ],
         ),
       ),
     );
+
     if (yes != true || !mounted) return;
-    // Forget this barber's listing, schedule and bookings so the next account
-    // on this phone never sees someone else's pin, hours, team or customers.
+    if (context.read<ShopViewModel>().saving) return;
+
     context.read<ShopViewModel>().clear();
     context.read<ScheduleViewModel>().clear();
     context.read<BarberBookingViewModel>().clear();
+
     widget.onLogout?.call();
   }
 
   // ---------------- Hero header ----------------
 
   Widget _hero() {
+    final busy =
+        context.watch<ShopViewModel>().saving ||
+            context.watch<UserViewModel>().loading;
+
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 22),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [BarberColors.greenDark, BarberColors.green],
+          colors: [
+            BarberColors.greenDark,
+            BarberColors.green,
+          ],
         ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(28),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GestureDetector(
-            onTap: _toggleAccepting,
+            onTap: busy ? null : _toggleAccepting,
             child: Container(
               padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
               decoration: BoxDecoration(
@@ -204,18 +364,25 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                     width: 9,
                     height: 9,
                     decoration: BoxDecoration(
-                      color: profile.acceptingClients ? const Color(0xFF6FD08C) : BarberColors.muted,
+                      color: profile.acceptingClients
+                          ? const Color(0xFF6FD08C)
+                          : BarberColors.muted,
                       shape: BoxShape.circle,
                     ),
                   ),
                   const SizedBox(width: 7),
-                  // Flexible so large phone text sizes shorten it instead of overflowing.
                   Flexible(
                     child: Text(
-                      profile.acceptingClients ? 'Accepting new clients' : 'Not accepting new clients',
+                      profile.acceptingClients
+                          ? 'Accepting new clients'
+                          : 'Not accepting new clients',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: barberText(12, weight: FontWeight.w700, color: Colors.white),
+                      style: barberText(
+                        12,
+                        weight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ],
@@ -231,18 +398,56 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('SALON PROFILE',
-                        style: barberText(10.5, weight: FontWeight.w800, color: Colors.white70, spacing: 1.4)),
-                    const SizedBox(height: 4),
-                    Text(profile.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: barberText(24, weight: FontWeight.w600, color: Colors.white, spacing: -0.6)),
-                    const SizedBox(height: 3),
                     Text(
-                        profile.shopName.isEmpty ? _title : '$_title · ${profile.shopName}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis, style: barberText(12.5, color: Colors.white70)),
+                      'SALON PROFILE',
+                      style: barberText(
+                        10.5,
+                        weight: FontWeight.w800,
+                        color: Colors.white70,
+                        spacing: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      profile.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: barberText(
+                        24,
+                        weight: FontWeight.w600,
+                        color: Colors.white,
+                        spacing: -0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+
+                    // US75: Display the editable shop name.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            profile.shopName.isEmpty
+                                ? '$_title · Set shop name'
+                                : '$_title · ${profile.shopName}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: barberText(
+                              12.5,
+                              color: Colors.white70,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Edit shop name',
+                          onPressed: busy ? null : _editShopName,
+                          icon: const Icon(
+                            Icons.edit_outlined,
+                            color: Colors.white70,
+                            size: 19,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -253,14 +458,22 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             width: double.infinity,
             height: 48,
             child: FilledButton(
-              onPressed: _edit,
+              onPressed: busy ? null : _edit,
               style: FilledButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: BarberColors.greenDark,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
-              child: Text('Edit public profile',
-                  style: barberText(14.5, weight: FontWeight.w800, color: BarberColors.greenDark)),
+              child: Text(
+                'Edit public profile',
+                style: barberText(
+                  14.5,
+                  weight: FontWeight.w800,
+                  color: BarberColors.greenDark,
+                ),
+              ),
             ),
           ),
         ],
@@ -275,19 +488,37 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       decoration: BoxDecoration(
         color: BarberColors.mint,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 1.5),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.6),
+          width: 1.5,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
       child: profile.profilePhoto != null
-          ? Image.memory(profile.profilePhoto!, width: 52, height: 52, fit: BoxFit.cover)
-          : Text(_initials, style: barberText(16, weight: FontWeight.w800, color: BarberColors.greenDark)),
+          ? Image.memory(
+        profile.profilePhoto!,
+        width: 52,
+        height: 52,
+        fit: BoxFit.cover,
+      )
+          : Text(
+        _initials,
+        style: barberText(
+          16,
+          weight: FontWeight.w800,
+          color: BarberColors.greenDark,
+        ),
+      ),
     );
   }
 
   // ---------------- Cards ----------------
 
-  Widget _card({required Widget child, EdgeInsets padding = const EdgeInsets.all(16)}) {
+  Widget _card({
+    required Widget child,
+    EdgeInsets padding = const EdgeInsets.all(16),
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: padding,
@@ -304,42 +535,105 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     Widget stat(String value, String label) => Expanded(
       child: Column(
         children: [
-          Text(value, style: barberText(17, weight: FontWeight.w800)),
+          Text(
+            value,
+            style: barberText(
+              17,
+              weight: FontWeight.w800,
+            ),
+          ),
           const SizedBox(height: 2),
-          Text(label, style: barberText(11.5, color: BarberColors.muted)),
+          Text(
+            label,
+            style: barberText(
+              11.5,
+              color: BarberColors.muted,
+            ),
+          ),
         ],
       ),
     );
-    const divider = SizedBox(height: 34, child: VerticalDivider(width: 1, color: BarberColors.line));
-    return ShopReviewBuilder(barberId: profile.id,
+
+    const divider = SizedBox(
+      height: 34,
+      child: VerticalDivider(
+        width: 1,
+        color: BarberColors.line,
+      ),
+    );
+
+    return ShopReviewBuilder(
+      barberId: profile.id,
       builder: (context, snapshot, retry) {
         final feed = snapshot.hasError ? null : snapshot.data;
-        final ready = feed != null && (!feed.isCached || feed.count > 0);
+
+        final ready =
+            feed != null && (!feed.isCached || feed.count > 0);
+
         return _card(
           padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Column(children: [
-            Row(children: [
-              stat(feed != null && ready && feed.count > 0 ? feed.average.toStringAsFixed(1) : '–', 'rating'),
-              divider,
-              stat(feed != null && ready ? '${feed.count}' : '–', 'reviews'),
-              divider,
-              stat(_cuts, 'cuts'),
-            ]),
-            if (snapshot.hasError)
-              TextButton(onPressed: retry, child: const Text('Retry ratings'))
-            else if (feed?.isCached == true)
-              Text('Showing saved ratings', style: barberText(11, color: BarberColors.muted)),
-          ]),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  stat(
+                    feed != null && ready && feed.count > 0
+                        ? feed.average.toStringAsFixed(1)
+                        : '–',
+                    'rating',
+                  ),
+                  divider,
+                  stat(
+                    feed != null && ready
+                        ? '${feed.count}'
+                        : '–',
+                    'reviews',
+                  ),
+                  divider,
+                  stat(_cuts, 'cuts'),
+                ],
+              ),
+              if (snapshot.hasError)
+                TextButton(
+                  onPressed: retry,
+                  child: const Text('Retry ratings'),
+                )
+              else if (feed?.isCached == true)
+                Text(
+                  'Showing saved ratings',
+                  style: barberText(
+                    11,
+                    color: BarberColors.muted,
+                  ),
+                ),
+            ],
+          ),
         );
       },
     );
   }
 
-  Widget _pill(String label, {double size = 11.5}) {
+  Widget _pill(
+      String label, {
+        double size = 11.5,
+      }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: BarberColors.mint, borderRadius: BorderRadius.circular(20)),
-      child: Text(label, style: barberText(size, weight: FontWeight.w700, color: BarberColors.greenDark)),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 6,
+      ),
+      decoration: BoxDecoration(
+        color: BarberColors.mint,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: barberText(
+          size,
+          weight: FontWeight.w700,
+          color: BarberColors.greenDark,
+        ),
+      ),
     );
   }
 
@@ -350,7 +644,15 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
         children: [
           Row(
             children: [
-              Expanded(child: Text('About your work', style: barberText(16, weight: FontWeight.w800))),
+              Expanded(
+                child: Text(
+                  'About your work',
+                  style: barberText(
+                    16,
+                    weight: FontWeight.w800,
+                  ),
+                ),
+              ),
               _pill('Public', size: 11),
             ],
           ),
@@ -359,11 +661,21 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             profile.about.isNotEmpty
                 ? profile.about
                 : 'Tell customers about your style. Tap Edit public profile to add it.',
-            style: barberText(13, color: BarberColors.muted, height: 1.5),
+            style: barberText(
+              13,
+              color: BarberColors.muted,
+              height: 1.5,
+            ),
           ),
           if (_tags.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Wrap(spacing: 6, runSpacing: 6, children: [for (final t in _tags) _pill(t)]),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final t in _tags) _pill(t),
+              ],
+            ),
           ],
         ],
       ),
@@ -386,21 +698,43 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: iconBackground, borderRadius: BorderRadius.circular(11)),
-            child: Icon(icon, size: 20, color: iconColor),
+            decoration: BoxDecoration(
+              color: iconBackground,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(
+              icon,
+              size: 20,
+              color: iconColor,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: barberText(14, weight: FontWeight.w700)),
+                Text(
+                  title,
+                  style: barberText(
+                    14,
+                    weight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(subtitle, style: barberText(11.5, color: BarberColors.muted)),
+                Text(
+                  subtitle,
+                  style: barberText(
+                    11.5,
+                    color: BarberColors.muted,
+                  ),
+                ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: BarberColors.ink),
+          const Icon(
+            Icons.chevron_right,
+            color: BarberColors.ink,
+          ),
         ],
       ),
     );
@@ -413,9 +747,23 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Profile health', style: barberText(16, weight: FontWeight.w800))),
-              Text('${(_healthScore * 100).round()}%',
-                  style: barberText(12.5, weight: FontWeight.w800, color: BarberColors.green)),
+              Expanded(
+                child: Text(
+                  'Profile health',
+                  style: barberText(
+                    16,
+                    weight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                '${(_healthScore * 100).round()}%',
+                style: barberText(
+                  12.5,
+                  weight: FontWeight.w800,
+                  color: BarberColors.green,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -425,7 +773,9 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
               value: _healthScore,
               minHeight: 5,
               backgroundColor: BarberColors.soft,
-              valueColor: const AlwaysStoppedAnimation(BarberColors.green),
+              valueColor: const AlwaysStoppedAnimation(
+                BarberColors.green,
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -435,7 +785,6 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             iconBackground: const Color(0xFFF6E7CF),
             title: 'Salon photo',
             subtitle: 'Add the photo customers see on Discover and Map.',
-            // Keep the photo upload on its own page.
             onTap: _openShopPhoto,
           ),
         ],
@@ -446,8 +795,8 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<UserViewModel>().users;
+
     if (user == null) {
-      // Should not happen after login; offer a way back to sign in.
       return Scaffold(
         backgroundColor: BarberColors.paper,
         body: Center(
@@ -456,16 +805,28 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Your profile could not be loaded.', style: barberText(15, weight: FontWeight.w700)),
+                Text(
+                  'Your profile could not be loaded.',
+                  style: barberText(
+                    15,
+                    weight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 12),
-                BarberButton(label: 'Log out', variant: BarberButtonVariant.quiet, onPressed: _logout),
+                BarberButton(
+                  label: 'Log out',
+                  variant: BarberButtonVariant.quiet,
+                  onPressed: _logout,
+                ),
               ],
             ),
           ),
         ),
       );
     }
+
     profile = user;
+
     return Scaffold(
       backgroundColor: BarberColors.paper,
       body: SafeArea(
@@ -474,16 +835,35 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
           children: [
             _hero(),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              padding: const EdgeInsets.fromLTRB(
+                16,
+                14,
+                16,
+                0,
+              ),
               child: Column(
                 children: [
                   const BarberSyncBanner(),
                   _stats(),
-                  _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Customer reviews', style: barberText(16, weight: FontWeight.w800)),
-                    const SizedBox(height: 12),
-                    ShopReviewsSection(barberId: profile.id),
-                  ])),
+                  _card(
+                    child: Column(
+                      crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Customer reviews',
+                          style: barberText(
+                            16,
+                            weight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        ShopReviewsSection(
+                          barberId: profile.id,
+                        ),
+                      ],
+                    ),
+                  ),
                   _about(),
                   _profileHealth(),
                   _card(
@@ -492,9 +872,14 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                       icon: Icons.location_on_outlined,
                       iconColor: BarberColors.green,
                       iconBackground: BarberColors.mint,
-                      title: _onMap ? 'Salon location' : 'Add your salon to the map',
+                      title: _onMap
+                          ? 'Salon location'
+                          : 'Add your salon to the map',
                       subtitle: _onMap
-                          ? context.watch<ShopViewModel>().myShop!.address
+                          ? context
+                          .watch<ShopViewModel>()
+                          .myShop!
+                          .address
                           : 'Customers can only find you once your pin is set.',
                       onTap: _openLocation,
                     ),
@@ -506,8 +891,12 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                       iconColor: BarberColors.green,
                       iconBackground: BarberColors.mint,
                       title: 'Preview as customer',
-                      subtitle: 'See how your profile appears in search.',
-                      onTap: () => showBarberToast(context, 'Customer preview coming soon'),
+                      subtitle:
+                      'See how your profile appears in search.',
+                      onTap: () => showBarberToast(
+                        context,
+                        'Customer preview coming soon',
+                      ),
                     ),
                   ),
                   _card(
@@ -517,7 +906,8 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                       iconColor: BarberColors.red,
                       iconBackground: const Color(0xFFF9E5E3),
                       title: 'Log out',
-                      subtitle: 'Sign out of your salon owner account.',
+                      subtitle:
+                      'Sign out of your salon owner account.',
                       onTap: _logout,
                     ),
                   ),
