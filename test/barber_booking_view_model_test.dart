@@ -50,6 +50,21 @@ class FakeBookingRepo implements BarberBookingRepo {
   }
 }
 
+// The time was taken by someone else just before saving.
+class FailingWalkInRepo extends FakeBookingRepo {
+  @override
+  Future<BarberBookingModel> addWalkIn({
+    required String barberId,
+    required DateTime date,
+    required int startMinute,
+    required List<String> serviceIds,
+    String name = '',
+    String phone = '',
+  }) async {
+    throw StateError('That time is no longer free. Pick another time.');
+  }
+}
+
 void main() {
   const dates = ['2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22'];
 
@@ -102,6 +117,49 @@ void main() {
     repo.saved = [booking('a', '2026-12-19', 540), booking('b', '2026-12-21', 600, status: 'cancelled')];
     await vm.loadUpcoming('s1', dates);
     expect(vm.selectedDate, '2026-12-19');
+  });
+
+  test('a walk-in is added to the chosen day straight away', () async {
+    final repo = FakeBookingRepo()..saved = [booking('a', '2026-12-19', 600)];
+    final vm = BarberBookingViewModel(bookingRepo: repo);
+    await vm.loadUpcoming('s1', dates);
+
+    final ok = await vm.addWalkIn(barberId: 's1', date: DateTime(2026, 12, 19),
+        startMinute: 540, serviceIds: ['haircut']);
+
+    expect(ok, isTrue);
+    expect(vm.addingWalkIn, isFalse);
+    // Sorted by time: the 09:00 walk-in comes before the 10:00 booking.
+    expect(vm.bookings.map((b) => b.customerName), ['Walk-in', 'Customer a']);
+    expect(vm.bookings.first.walkIn, isTrue);
+    expect(vm.bookedDates, {'2026-12-19': 2});
+  });
+
+  test('a walk-in on a new day adds that day to the booked dates', () async {
+    final repo = FakeBookingRepo()..saved = [booking('a', '2026-12-19', 600)];
+    final vm = BarberBookingViewModel(bookingRepo: repo);
+    await vm.loadUpcoming('s1', dates);
+
+    await vm.addWalkIn(barberId: 's1', date: DateTime(2026, 12, 22),
+        startMinute: 600, serviceIds: ['haircut'], name: '  Hari  ');
+
+    expect(vm.bookedDates.keys, ['2026-12-19', '2026-12-22']);
+    vm.selectDate('2026-12-22');
+    expect(vm.bookings.single.customerName, 'Hari');
+  });
+
+  test('a failed walk-in keeps the list and stores the error', () async {
+    final repo = FailingWalkInRepo()..saved = [booking('a', '2026-12-19', 600)];
+    final vm = BarberBookingViewModel(bookingRepo: repo);
+    await vm.loadUpcoming('s1', dates);
+
+    final ok = await vm.addWalkIn(barberId: 's1', date: DateTime(2026, 12, 19),
+        startMinute: 600, serviceIds: ['haircut']);
+
+    expect(ok, isFalse);
+    expect(vm.walkInError, contains('no longer free'));
+    expect(vm.bookings.length, 1);
+    expect(vm.addingWalkIn, isFalse);
   });
 
   test('clear forgets bookings and the chosen day', () async {
