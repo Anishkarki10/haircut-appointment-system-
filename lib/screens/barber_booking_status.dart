@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
+import '../constants/service_catalog.dart';
 import '../model/barber_booking_model.dart';
 import '../model/barber_schedule_model.dart';
 import '../utils/barber_date_format.dart';
@@ -14,6 +15,7 @@ import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
+import '../widgets/barber_walk_in_sheet.dart';
 
 import 'barber_view_appointment.dart';
 
@@ -383,7 +385,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                 else if (freeSlots.isEmpty)
                   _noFreeTimes(isToday)
                 else
-                  _freeTimes(freeSlots, barbers)
+                  _freeTimes(freeSlots, barbers, selectedDay, isToday)
               else if (booked.isEmpty && closed)
                 _closedCard(change?.reason ?? '', dayWord)
               else if (booked.isEmpty && !bookingVm.loading && bookingVm.error == null)
@@ -577,6 +579,9 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                 if (b.status != 'confirmed') ...[
                   const SizedBox(width: 6),
                   BarberBadge(statusLabel(b.status), tone: statusTone(b.status)),
+                ] else if (b.walkIn) ...[
+                  const SizedBox(width: 6),
+                  const BarberBadge('Walk-in', tone: BarberTone.grey),
                 ],
                 TextButton(
                   onPressed: busy ? null : (isCurrent ? () => _setStatus(b, 'completed') : () => _openAppointment(b)),
@@ -657,39 +662,130 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
   }
 
   // Free times as a grid of chips: "10:30" and how many barbers are free.
-  Widget _freeTimes(List<(int, int)> slots, int barbers) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+  // Tapping one adds a walk-in at that time.
+  Widget _freeTimes(List<(int, int)> slots, int barbers, DateTime day, bool isToday) {
+    final busy = context.watch<BarberBookingViewModel>().addingWalkIn;
+    final freeStarts = {for (final (start, _) in slots) start};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final (start, free) in slots)
-          Semantics(
-            container: true,
-            label: '${_hhmm(start)}, $free of $barbers free',
-            excludeSemantics: true,
-            child: Container(
-              width: 96,
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: BarberColors.line),
-                borderRadius: BorderRadius.circular(13),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            children: [
+              const Icon(Icons.touch_app_outlined, size: 16, color: BarberColors.muted),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text('Tap a time to add a walk-in.',
+                    style: barberText(12.5, color: BarberColors.muted)),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_hhmm(start), style: barberText(15, weight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text(barbers == 1 ? 'Free' : '$free of $barbers free',
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: barberText(11.5, weight: FontWeight.w700,
-                          color: free == barbers ? BarberColors.green : BarberColors.amber)),
-                ],
-              ),
-            ),
+            ],
           ),
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (start, free) in slots)
+              Semantics(
+                container: true,
+                button: true,
+                label: '${_hhmm(start)}, $free of $barbers free. Add walk-in',
+                excludeSemantics: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(13),
+                  onTap: busy ? null : () {
+                    // Free minutes in a row from this time (for longer services).
+                    var freeMinutes = 0;
+                    while (freeStarts.contains(start + freeMinutes)) {
+                      freeMinutes += 30;
+                    }
+                    _openWalkIn(start, free, barbers, freeMinutes, day, isToday);
+                  },
+                  child: Container(
+                    width: 96,
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: BarberColors.line),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: Text(_hhmm(start), style: barberText(15, weight: FontWeight.w800))),
+                            const Icon(Icons.add, size: 16, color: BarberColors.green),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(barbers == 1 ? 'Free' : '$free of $barbers free',
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: barberText(11.5, weight: FontWeight.w700,
+                                color: free == barbers ? BarberColors.green : BarberColors.amber)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ],
     );
+  }
+
+  // Open the walk-in form for a free time, then save what the owner entered.
+  Future<void> _openWalkIn(int start, int free, int barbers, int freeMinutes, DateTime day, bool isToday) async {
+    final user = context.read<UserViewModel>().users;
+    if (user == null) return;
+    final services = serviceCatalog.where((s) => user.services.contains(s.id)).toList();
+    if (services.isEmpty) {
+      showBarberToast(context, 'Add your services on the Services tab first');
+      return;
+    }
+    final request = await showModalBottomSheet<WalkInRequest>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BarberWalkInSheet(
+        timeLabel: _hhmm(start),
+        dayLabel: isToday ? 'Today' : formatLongDate(day),
+        freeChairs: free,
+        totalChairs: barbers,
+        freeMinutes: freeMinutes,
+        services: services,
+        prices: user.prices,
+      ),
+    );
+    if (!mounted || request == null) return;
+
+    final vm = context.read<BarberBookingViewModel>();
+    final saved = await vm.addWalkIn(
+      barberId: user.id,
+      date: day,
+      startMinute: start,
+      serviceIds: request.serviceIds,
+      name: request.name,
+      phone: request.phone,
+    );
+    if (!mounted) return;
+    if (!saved) {
+      // Our own messages ("That time is no longer free…") read well as they are.
+      final error = vm.walkInError ?? '';
+      AppMessage.show(context,
+        title: 'Walk-in not added',
+        message: error.startsWith('Bad state: ')
+            ? error.substring('Bad state: '.length)
+            : AppMessage.friendlyError(error, fallback: 'Refresh and try again.'),
+        type: MessageType.error,
+      );
+      await _loadBookings();
+      return;
+    }
+    setState(() => _showFree = false);
+    final who = request.name.isEmpty ? 'Walk-in' : request.name;
+    showBarberToast(context, '$who added at ${_hhmm(start)}');
   }
 
   // Shown when every time on the chosen day is booked or already past.
