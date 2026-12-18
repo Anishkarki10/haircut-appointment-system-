@@ -524,6 +524,9 @@ class _CustomerDiscoverScreenState
   Future<void> refreshDiscover() async {
     final vm = context.read<ShopViewModel>();
     if (initialLoading || vm.loading || switchingWorkspace) return;
+    if (!browseAll && !locating && searchController.text.trim().isEmpty) {
+      unawaited(locateCustomer());
+    }
     await vm.loadShops();
   }
 
@@ -640,15 +643,15 @@ class _CustomerDiscoverScreenState
     setState(() {
       locating = true;
       locationMessage = null;
-      areaLabel = null;
-      currentLocation = null;
-      usingLastKnownLocation = false;
+      // Keep the last list on screen until this request resolves.
+      usingLastKnownLocation = currentLocation != null;
     });
     try {
       final recent = await recentDeviceLocation();
       if (!mounted) return null;
-      if (recent != null) {
+      if (recent != null && currentLocation == null) {
         setState(() {
+          areaLabel = null;
           currentLocation = recent;
           usingLastKnownLocation = true;
         });
@@ -666,6 +669,7 @@ class _CustomerDiscoverScreenState
       }
       if (!mounted) return null;
       setState(() {
+        if (currentLocation != location) areaLabel = null;
         currentLocation = location;
         usingLastKnownLocation = false;
       });
@@ -674,7 +678,12 @@ class _CustomerDiscoverScreenState
       if (!mounted) return null;
       setState(() {
         // Retain the recent reading only for a GPS timeout, not denied access.
-        if (error is! TimeoutException || !usingLastKnownLocation) {
+        if (error is TimeoutException && recent != null) {
+          if (currentLocation != recent) areaLabel = null;
+          currentLocation = recent;
+          usingLastKnownLocation = true;
+        } else {
+          areaLabel = null;
           currentLocation = null;
           usingLastKnownLocation = false;
         }
@@ -1612,6 +1621,7 @@ class _CustomerDiscoverScreenState
                   children: [
                     Text(
                       findingLocation ? 'Finding location…'
+                          : usingLastKnownLocation && locating ? 'Updating location…'
                           : usingLastKnownLocation ? 'Last known location'
                           : hasLocation ? (areaLabel ?? 'Current location') : 'Location unavailable',
                       maxLines: 1, overflow: TextOverflow.ellipsis,
