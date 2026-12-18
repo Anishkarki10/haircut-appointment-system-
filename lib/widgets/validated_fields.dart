@@ -80,6 +80,32 @@ class ConfirmPasswordField extends StatefulWidget {
 
 class _ConfirmPasswordFieldState extends State<ConfirmPasswordField> {
   bool hidden = true;
+  final fieldKey = GlobalKey<FormFieldState<String>>();
+
+  void recheck() {
+    if (widget.controller.text.isNotEmpty) fieldKey.currentState?.validate();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.passwordController.addListener(recheck);
+  }
+
+  @override
+  void didUpdateWidget(covariant ConfirmPasswordField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.passwordController != widget.passwordController) {
+      oldWidget.passwordController.removeListener(recheck);
+      widget.passwordController.addListener(recheck);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.passwordController.removeListener(recheck);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Column(
@@ -89,6 +115,7 @@ class _ConfirmPasswordFieldState extends State<ConfirmPasswordField> {
           fontWeight: FontWeight.w600, color: AppColors.text)),
       const SizedBox(height: 8),
       TextFormField(
+        key: fieldKey,
         controller: widget.controller,
         readOnly: !widget.enabled,
         obscureText: hidden,
