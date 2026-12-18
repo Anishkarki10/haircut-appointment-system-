@@ -5,4 +5,14 @@ abstract class BarberBookingRepo {
   // Bookings on any of these dates ('yyyy-MM-dd'), at most 30 dates.
   Future<List<BarberBookingModel>> getBookingsForDates(String barberId, List<String> dates);
   Future<void> updateStatus(BarberBookingModel booking, String status);
+  // Book a free chair for someone who walked in. [date] is the Nepal date.
+  // A blank name is saved as "Walk-in".
+  Future<BarberBookingModel> addWalkIn({
+    required String barberId,
+    required DateTime date,
+    required int startMinute,
+    required List<String> serviceIds,
+    String name = '',
+    String phone = '',
+  });
 }

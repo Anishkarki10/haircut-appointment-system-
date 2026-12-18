@@ -9,9 +9,10 @@ import 'package:haircut_appointment_booking_system/screens/barber_booking_status
 import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/schedule_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/user_view_model.dart';
+import 'package:haircut_appointment_booking_system/widgets/barber_button.dart';
 import 'package:provider/provider.dart';
 
-import 'barber_booking_view_model_test.dart' show FakeBookingRepo;
+import 'barber_booking_view_model_test.dart' show FakeBookingRepo, FailingWalkInRepo;
 
 // In-memory repos so the Today tab runs without Firebase.
 class FakeUserRepo implements UserRepo {
@@ -19,6 +20,7 @@ class FakeUserRepo implements UserRepo {
   Future<UserModel> getUserByID(String id) async => UserModel(
         id: 's1', firstName: 'Ram', lastName: 'Shrestha', contact: '', email: 's1@test.com',
         role: 'barber', shopName: 'Kapal Salon', approvalStatus: UserModel.approvedStatus,
+        services: ['haircut', 'beard'], prices: {'haircut': 600},
       );
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -50,12 +52,12 @@ BarberBookingModel booking(String name, int day, int start, {String status = 'co
 }
 
 Future<FakeBookingRepo> pumpToday(WidgetTester tester, List<BarberBookingModel> bookings,
-    {double width = 360}) async {
+    {double width = 360, FakeBookingRepo? fake}) async {
   tester.view.physicalSize = Size(width, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  final repo = FakeBookingRepo()..saved = bookings;
+  final repo = (fake ?? FakeBookingRepo())..saved = bookings;
   final userVm = UserViewModel(userRepo: FakeUserRepo());
   await userVm.getUserByID('s1');
 
@@ -106,6 +108,89 @@ void main() {
     expect(find.text('UP NEXT'), findsOneWidget);
   });
 
+  testWidgets('Free shows only the open times of the chosen day', (tester) async {
+    await pumpToday(tester, [booking('Sita', 2, 600), booking('Hari', 2, 660)]);
+    await tester.tap(find.bySemanticsLabel(RegExp(r', 2 booked$')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Free'));
+    await tester.pumpAndSettle();
+
+    // Default hours 09:00–18:00 with one barber: 18 slots, 2 booked, 16 free.
+    expect(find.text('16'), findsOneWidget);
+    for (final time in ['09:00', '09:30', '10:30', '11:30', '17:30']) {
+      expect(find.text(time), findsOneWidget);
+    }
+    expect(find.text('10:00'), findsNothing);
+    expect(find.text('11:00'), findsNothing);
+    expect(find.text('Free'), findsNWidgets(17)); // 16 chips + the switch
+    // Booked customers are hidden while Free is showing.
+    expect(find.text('Sita'), findsNothing);
+
+    await tester.tap(find.text('Booked'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sita'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  // Open Free on the day two days from now (it has bookings at 10:00 and 11:00).
+  Future<void> openFreeOnDayTwo(WidgetTester tester) async {
+    await tester.tap(find.bySemanticsLabel(RegExp(r', 2 booked$')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Free'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('tapping a free time adds a walk-in and shows it as booked', (tester) async {
+    final repo = await pumpToday(tester, [booking('Sita', 2, 600), booking('Hari', 2, 660)]);
+    await openFreeOnDayTwo(tester);
+
+    await tester.tap(find.text('09:00'));
+    await tester.pumpAndSettle();
+    expect(find.text('ADD WALK-IN'), findsOneWidget);
+    // Haircut is ticked first, at the salon's own price.
+    expect(find.text('Rs. 600'), findsNWidgets(2)); // the service row and the total
+    await tester.enterText(find.byType(TextField).first, 'Ram');
+    await tester.tap(find.text('Add walk-in'));
+    await tester.pumpAndSettle();
+
+    expect(repo.saved.last.customerName, 'Ram');
+    expect(repo.saved.last.startMinute, 540);
+    expect(repo.saved.last.date, dayKey(2));
+    // Back on Booked, with the new card first.
+    expect(find.text('Ram'), findsOneWidget);
+    expect(find.text('Walk-in'), findsOneWidget);
+    expect(find.text('Ram added at 09:00'), findsOneWidget);
+  });
+
+  testWidgets('services that do not fit before the next booking are refused', (tester) async {
+    await pumpToday(tester, [booking('Sita', 2, 600), booking('Hari', 2, 660)]);
+    await openFreeOnDayTwo(tester);
+
+    // 09:30 is free for only 30 minutes: Sita is at 10:00.
+    await tester.tap(find.text('09:30'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Beard cut and trimming'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('only 30 min are free'), findsOneWidget);
+    final button = tester.widget<BarberButton>(find.widgetWithText(BarberButton, 'Add walk-in'));
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('a walk-in that cannot be saved explains why', (tester) async {
+    await pumpToday(tester, [booking('Sita', 2, 600), booking('Hari', 2, 660)], fake: FailingWalkInRepo());
+    await openFreeOnDayTwo(tester);
+
+    await tester.tap(find.text('09:00'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add walk-in'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Walk-in not added'), findsOneWidget);
+    expect(find.text('That time is no longer free. Pick another time.'), findsOneWidget);
+  });
+
   testWidgets('a day without bookings shows a friendly message', (tester) async {
     await pumpToday(tester, []);
 
@@ -117,7 +202,16 @@ void main() {
     await pumpToday(tester, [
       for (var d = 0; d < 12; d++) booking('Customer with a very long name $d', d, 600 + d * 30),
     ], width: 320);
+    expect(tester.takeException(), isNull);
 
+    await tester.tap(find.text('Free'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // The walk-in form fits too.
+    await tester.tap(find.byIcon(Icons.add).first);
+    await tester.pumpAndSettle();
+    expect(find.text('ADD WALK-IN'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

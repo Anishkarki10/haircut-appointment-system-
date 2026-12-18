@@ -124,6 +124,54 @@ class BarberBookingViewModel extends ChangeNotifier {
     }
   }
 
+  bool _addingWalkIn = false;
+  bool get addingWalkIn => _addingWalkIn;
+  String? _walkInError;
+  String? get walkInError => _walkInError;
+
+  // Book a free chair for someone at the door. On success the walk-in is
+  // added to the list straight away, so counts and the date strip update.
+  Future<bool> addWalkIn({
+    required String barberId,
+    required DateTime date,
+    required int startMinute,
+    required List<String> serviceIds,
+    String name = '',
+    String phone = '',
+  }) async {
+    if (_addingWalkIn || _savingStatus || _loading) return false;
+    final session = _session;
+    _addingWalkIn = true;
+    _walkInError = null;
+    notifyListeners();
+    try {
+      final booking = await _bookingRepo.addWalkIn(
+        barberId: barberId,
+        date: date,
+        startMinute: startMinute,
+        serviceIds: serviceIds,
+        name: name,
+        phone: phone,
+      );
+      if (session != _session) return false;
+      _bookings = [..._bookings, booking];
+      // Earliest day first, then earliest time.
+      _bookings.sort((a, b) {
+        final byDate = a.date.compareTo(b.date);
+        return byDate != 0 ? byDate : a.startMinute.compareTo(b.startMinute);
+      });
+      return true;
+    } catch (e) {
+      if (session == _session) _walkInError = e.toString();
+      return false;
+    } finally {
+      if (session == _session) {
+        _addingWalkIn = false;
+        notifyListeners();
+      }
+    }
+  }
+
   // Forget the bookings on logout.
   void clear() {
     _session++;
@@ -132,6 +180,8 @@ class BarberBookingViewModel extends ChangeNotifier {
     _loading = false;
     _savingStatus = false;
     _statusError = null;
+    _addingWalkIn = false;
+    _walkInError = null;
     _error = null;
     notifyListeners();
   }

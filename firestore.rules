@@ -311,15 +311,23 @@ service cloud.firestore {
         && blocked[weekday] is list && !blocked[weekday].hasAny(b.blocks)
         && chairFits(b, schedule, weekday);
     }
-    function validBookingDates(b) {
+    // [earliest]: the booking must start after this time (ms).
+    function validBookingDates(b, earliest) {
       let today = (request.time + duration.time(5, 45, 0, 0)).date();
       return b.day is timestamp && b.day == b.day.date()
         && b.day >= today && b.day <= today + duration.value(60, 'd')
         && b.date == bookingDateKey(b.day)
         && b.startTime is int && b.startTime == b.day.toMillis() - 20700000 + b.startMinute * 60000
-        && b.startTime > request.time.toMillis()
+        && b.startTime > earliest
         && b.endTime == b.startTime + b.durationMinutes * 60000
         && b.reservedUntil == b.startTime + blockCount(b.durationMinutes) * 1800000;
+    }
+    // A walk-in: the salon books its own chair for someone at the door.
+    // The salon is the booking's owner; name and phone are optional text.
+    function validWalkIn(b) {
+      return b.customerId == b.barberId
+        && b.customerName is string && b.customerName.size() > 0 && b.customerName.size() <= 60
+        && b.customerPhone is string && b.customerPhone.size() <= 20;
     }
     function validNewBooking(b, bookingId) {
       let customer = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
@@ -330,10 +338,14 @@ service cloud.firestore {
         'serviceIds','service','price','durationMinutes','date','day','startMinute','startTime',
         'endTime','reservedUntil','blocks','status','notes','createdAt'];
       // 'chair' is optional: older app versions always book chair 0.
-      return b.keys().hasOnly(keys.concat(['chair'])) && b.keys().hasAll(keys)
-        && customer.get('role', 'customer') == 'customer'
-        && customer.get('approvalStatus', 'approved') == 'approved'
-        && b.customerId == request.auth.uid && b.customerName == customer.name && b.customerPhone == customer.contact
+      // 'walkIn' is only set (true) on a salon's walk-in booking.
+      return b.keys().hasOnly(keys.concat(['chair', 'walkIn'])) && b.keys().hasAll(keys)
+        && b.customerId == request.auth.uid
+        && (b.get('walkIn', false) == true ? validWalkIn(b)
+          : (b.get('walkIn', false) == false
+            && customer.get('role', 'customer') == 'customer'
+            && customer.get('approvalStatus', 'approved') == 'approved'
+            && b.customerName == customer.name && b.customerPhone == customer.contact))
         && barber.get('role', 'customer') == 'barber' && barber.get('approvalStatus', 'approved') == 'approved'
         && b.barberId == shop.barberId && b.barberName == shop.barberName && b.shopName == shop.shopName
         && shop.acceptingClients == true
@@ -341,7 +353,9 @@ service cloud.firestore {
         && b['service'] is string && b['service'].size() > 0 && b['service'].size() <= 500
         && b.price is int && b.price == bookingPrice(b.serviceIds, shop.get('prices', {}))
         && b.durationMinutes is int && b.durationMinutes == bookingMinutes(b.serviceIds)
-        && validBookingBlocks(b) && validBookingDates(b)
+        // A salon's walk-in may start in the half hour already running.
+        && validBookingBlocks(b) && validBookingDates(b, request.time.toMillis()
+          - (b.get('walkIn', false) == true ? 1800000 : 0))
         && b.status == 'confirmed' && b.notes is string && b.notes.size() <= 500
         && b.createdAt == request.time
         && day.lastBookingId == bookingId && day.occupied.hasAll(b.blocks)
@@ -429,7 +443,7 @@ service cloud.firestore {
       return (b.status == 'confirmed' || (b.barberId == a.barberId && sameBookedServices(b, a)) || validPendingServices(a))
         && a['service'] is string && a['service'].size() > 0 && a['service'].size() <= 500
         && a.notes is string && a.notes.size() <= 500
-        && validBookingBlocks(a) && validBookingDates(a);
+        && validBookingBlocks(a) && validBookingDates(a, request.time.toMillis());
     }
     // Validate the destination's eligibility only once. Normally this runs
     // on the destination day write, rather than on the already busy booking rule.
@@ -563,7 +577,8 @@ service cloud.firestore {
     function validCompletedBookingReview(bookingId) {
       let booking = get(/databases/$(database)/documents/bookings/$(bookingId)).data;
       let review = request.resource.data;
-      return booking.customerId == request.auth.uid
+      // A salon can't review itself through its own walk-ins.
+      return booking.customerId == request.auth.uid && booking.barberId != request.auth.uid
         && booking.status == 'completed'
         && review.keys().hasAll(['barberId', 'rating', 'comment', 'createdAt'])
         && review.keys().hasOnly(['barberId', 'rating', 'comment', 'createdAt'])
