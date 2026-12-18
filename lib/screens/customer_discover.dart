@@ -539,7 +539,9 @@ class _CustomerDiscoverScreenState
     final uid = favouriteAccountId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || selectedIndex != 0 || showFavourites ||
-          switchingWorkspace || favouriteAccountId != uid) return;
+          switchingWorkspace || favouriteAccountId != uid) {
+        return;
+      }
       discoverRefreshKey.currentState?.show();
     });
   }
@@ -646,8 +648,9 @@ class _CustomerDiscoverScreenState
       // Keep the last list on screen until this request resolves.
       usingLastKnownLocation = currentLocation != null;
     });
+    LatLng? recent;
     try {
-      final recent = await recentDeviceLocation();
+      recent = await recentDeviceLocation();
       if (!mounted) return null;
       if (recent != null && currentLocation == null) {
         setState(() {
@@ -1027,8 +1030,10 @@ class _CustomerDiscoverScreenState
     );
     final success = await userViewModel.editProfile(user.id, model);
     if (!mounted) return;
-    if (!success) showMessage(AppMessage.friendlyError(userViewModel.error),
-        title: 'Unable to save preferences', type: MessageType.error);
+    if (!success) {
+      showMessage(AppMessage.friendlyError(userViewModel.error),
+          title: 'Unable to save preferences', type: MessageType.error);
+    }
   }
 
   void updateAppointmentReminders(bool value) {
@@ -1071,7 +1076,9 @@ class _CustomerDiscoverScreenState
             label: 'Undo', textColor: AppColors.primary,
             onPressed: () {
               if (!mounted || favouriteAccountId != userId ||
-                  favouriteIds.contains(shop.placeId)) return;
+                  favouriteIds.contains(shop.placeId)) {
+                return;
+              }
               toggleFavourite(shop);
               onUndo?.call();
             },
