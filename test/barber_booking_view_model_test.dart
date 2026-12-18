@@ -1,0 +1,96 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:haircut_appointment_booking_system/model/barber_booking_model.dart';
+import 'package:haircut_appointment_booking_system/repo/barber_booking_repo.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
+
+BarberBookingModel booking(String id, String date, int start, {String status = 'confirmed'}) {
+  return BarberBookingModel(
+    id: id, barberId: 's1', customerName: 'Customer $id', service: 'Haircut',
+    price: 500, date: date, startMinute: start, durationMinutes: 30, status: status,
+  );
+}
+
+class FakeBookingRepo implements BarberBookingRepo {
+  List<BarberBookingModel> saved = [];
+  List<String> askedDates = [];
+
+  @override
+  Future<List<BarberBookingModel>> getBookingsByDate(String barberId, String date) async {
+    return saved.where((b) => b.date == date).toList();
+  }
+
+  @override
+  Future<List<BarberBookingModel>> getBookingsForDates(String barberId, List<String> dates) async {
+    askedDates = dates;
+    return saved.where((b) => dates.contains(b.date)).toList();
+  }
+
+  @override
+  Future<void> updateStatus(BarberBookingModel booking, String status) async {}
+}
+
+void main() {
+  const dates = ['2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22'];
+
+  test('lists only dates with bookings, with counts, cancelled left out', () async {
+    final repo = FakeBookingRepo()
+      ..saved = [
+        booking('a', '2026-12-21', 600),
+        booking('b', '2026-12-19', 540),
+        booking('c', '2026-12-21', 660),
+        booking('d', '2026-12-20', 600, status: 'cancelled'),
+      ];
+    final vm = BarberBookingViewModel(bookingRepo: repo);
+    await vm.loadUpcoming('s1', dates);
+
+    expect(repo.askedDates, dates);
+    expect(vm.bookedDates, {'2026-12-19': 1, '2026-12-21': 2});
+    expect(vm.bookedDates.keys.toList(), ['2026-12-19', '2026-12-21']);
+  });
+
+  test('starts on today and shows only that day', () async {
+    final repo = FakeBookingRepo()
+      ..saved = [booking('a', '2026-12-19', 540), booking('b', '2026-12-21', 600)];
+    final vm = BarberBookingViewModel(bookingRepo: repo);
+    await vm.loadUpcoming('s1', dates);
+
+    expect(vm.selectedDate, '2026-12-19');
+    expect(vm.bookings.map((b) => b.id), ['a']);
+  });
+
+  test('picking a date shows that day and survives a refresh', () async {
+    final repo = FakeBookingRepo()
+      ..saved = [booking('a', '2026-12-19', 540), booking('b', '2026-12-21', 600)];
+    final vm = BarberBookingViewModel(bookingRepo: repo);
+    await vm.loadUpcoming('s1', dates);
+
+    vm.selectDate('2026-12-21');
+    expect(vm.bookings.map((b) => b.id), ['b']);
+
+    await vm.loadUpcoming('s1', dates);
+    expect(vm.selectedDate, '2026-12-21');
+  });
+
+  test('goes back to today when the chosen day has no bookings left', () async {
+    final repo = FakeBookingRepo()
+      ..saved = [booking('a', '2026-12-19', 540), booking('b', '2026-12-21', 600)];
+    final vm = BarberBookingViewModel(bookingRepo: repo);
+    await vm.loadUpcoming('s1', dates);
+    vm.selectDate('2026-12-21');
+
+    repo.saved = [booking('a', '2026-12-19', 540), booking('b', '2026-12-21', 600, status: 'cancelled')];
+    await vm.loadUpcoming('s1', dates);
+    expect(vm.selectedDate, '2026-12-19');
+  });
+
+  test('clear forgets bookings and the chosen day', () async {
+    final repo = FakeBookingRepo()..saved = [booking('a', '2026-12-19', 540)];
+    final vm = BarberBookingViewModel(bookingRepo: repo);
+    await vm.loadUpcoming('s1', dates);
+    vm.clear();
+
+    expect(vm.selectedDate, '');
+    expect(vm.bookings, isEmpty);
+    expect(vm.bookedDates, isEmpty);
+  });
+}

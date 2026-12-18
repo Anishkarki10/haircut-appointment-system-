@@ -8,8 +8,34 @@ class BarberBookingViewModel extends ChangeNotifier {
 
   BarberBookingViewModel({required BarberBookingRepo bookingRepo}) : _bookingRepo = bookingRepo;
 
+  // Every loaded booking (one day, or the next 30 days).
   List<BarberBookingModel> _bookings = [];
-  List<BarberBookingModel> get bookings => _bookings;
+
+  // The day the salon is looking at ('yyyy-MM-dd').
+  String _selectedDate = '';
+  String get selectedDate => _selectedDate;
+
+  // Bookings on the selected day, earliest first.
+  List<BarberBookingModel> get bookings =>
+      _bookings.where((b) => b.date == _selectedDate).toList();
+
+  // Dates that have bookings, with how many, in date order.
+  // Cancelled bookings don't count.
+  Map<String, int> get bookedDates {
+    final Map<String, int> counts = {};
+    for (final b in _bookings) {
+      if (b.status == 'cancelled') continue;
+      counts[b.date] = (counts[b.date] ?? 0) + 1;
+    }
+    final dates = counts.keys.toList()..sort();
+    return {for (final d in dates) d: counts[d]!};
+  }
+
+  void selectDate(String date) {
+    if (date == _selectedDate) return;
+    _selectedDate = date;
+    notifyListeners();
+  }
 
   bool _loading = false;
   bool get loading => _loading;
@@ -41,7 +67,31 @@ class BarberBookingViewModel extends ChangeNotifier {
     setError(null);
     try {
       final res = await _bookingRepo.getBookingsByDate(barberId, date);
-      if (session == _session) _bookings = res;
+      if (session == _session) {
+        _bookings = res;
+        _selectedDate = date;
+      }
+    } catch (e) {
+      if (session == _session) setError(e.toString());
+    } finally {
+      if (session == _session) setLoading(false);
+    }
+  }
+
+  // Load the salon's bookings for the next days (today first).
+  // Keeps the chosen day if it still has bookings, otherwise goes to today.
+  Future<void> loadUpcoming(String barberId, List<String> dates) async {
+    if (_savingStatus || _loading || dates.isEmpty) return;
+    final session = _session;
+    setLoading(true);
+    setError(null);
+    try {
+      final res = await _bookingRepo.getBookingsForDates(barberId, dates);
+      if (session == _session) {
+        _bookings = res;
+        final stillBooked = res.any((b) => b.date == _selectedDate && b.status != 'cancelled');
+        if (!stillBooked) _selectedDate = dates.first;
+      }
     } catch (e) {
       if (session == _session) setError(e.toString());
     } finally {
@@ -78,6 +128,7 @@ class BarberBookingViewModel extends ChangeNotifier {
   void clear() {
     _session++;
     _bookings = [];
+    _selectedDate = '';
     _loading = false;
     _savingStatus = false;
     _statusError = null;
