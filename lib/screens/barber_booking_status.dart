@@ -49,14 +49,6 @@ String bookingTime(BarberBookingModel b) {
   return '$hour:$minute';
 }
 
-// True when the booking needs a barber in this 30-minute slot.
-// A 45-minute booking from 13:00 also holds a barber at 13:30.
-bool coversSlot(BarberBookingModel b, int slotStart) {
-  final blocks = (b.durationMinutes + 29) ~/ 30;
-  final end = b.startMinute + blocks * 30;
-  return b.startMinute < slotStart + 30 && end > slotStart;
-}
-
 class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
   @override
   void initState() {
@@ -71,13 +63,20 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
     });
   }
 
-  // Load today's bookings (Nepal date) from Firestore.
+  // How many days ahead the date strip looks (Firestore whereIn allows 30).
+  static const _daysAhead = 30;
+
+  // Load bookings from today (Nepal date) for the next 30 days.
   Future<void> _loadBookings() async {
     final id = context.read<UserViewModel>().users?.id;
     if (id == null) return;
     final now = _nowNpt;
-    final date = BarberScheduleModel.dateKey(DateTime(now.year, now.month, now.day));
-    await context.read<BarberBookingViewModel>().getBookingsByDate(id, date);
+    final today = DateTime(now.year, now.month, now.day);
+    final dates = [
+      for (var i = 0; i < _daysAhead; i++)
+        BarberScheduleModel.dateKey(DateTime(today.year, today.month, today.day + i)),
+    ];
+    await context.read<BarberBookingViewModel>().loadUpcoming(id, dates);
   }
 
   bool _canUpdate(BarberBookingModel b) {
@@ -144,7 +143,6 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
 
   // Used until the saved schedule has loaded.
   static const _fallbackHours = DayHours(9 * 60, 18 * 60);
-  static const _slotMinutes = 30;
 
   static const _shortDays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
   static const _shortMonths = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -159,6 +157,15 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
   @override
   Widget build(BuildContext context) {
     final bookingVm = context.watch<BarberBookingViewModel>();
+
+    final now = _nowNpt;
+    final nowMinutes = now.hour * 60 + now.minute;
+    final today = DateTime(now.year, now.month, now.day);
+    final todayKey = BarberScheduleModel.dateKey(today);
+    final selectedKey = bookingVm.selectedDate.isEmpty ? todayKey : bookingVm.selectedDate;
+    final selectedDay = DateTime.tryParse(selectedKey) ?? today;
+    final isToday = selectedKey == todayKey;
+
     // Terminal outcomes retain their original chair reservation.
     final booked = bookingVm.bookings.where((b) =>
         ['confirmed', 'completed', 'noShow'].contains(b.status)).toList();
@@ -167,29 +174,34 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
     for (final b in booked) {
       if (b.status != 'noShow') value = value + b.price;
     }
-    final first = booked.isEmpty ? '–' : bookingTime(booked.first);
-    // The next booking still to do gets "Complete"; the rest get "View".
+    // The started booking still to finish gets "Complete"; the rest get "View".
     final current = booked.where(_canUpdate).firstOrNull;
+    // Highlight the booking in progress, or else the next one to come.
+    final next = current ??
+        booked.where((b) => b.status == 'confirmed' &&
+            (!isToday || b.startMinute + b.durationMinutes > nowMinutes)).firstOrNull;
 
-    final now = _nowNpt;
-    final nowMinutes = now.hour * 60 + now.minute;
+    // Today is always in the strip; other days only when they have bookings.
+    final counts = bookingVm.bookedDates;
+    final stripDates = {todayKey, ...counts.keys}.toList()..sort();
+
     final user = context.watch<UserViewModel>().users;
     final firstName = (user?.firstName ?? '').trim();
     final greeting = firstName.isEmpty ? '${greetingFor(now)}.' : '${greetingFor(now)}, $firstName.';
     final dateLabel = '${_shortDays[now.weekday - 1]}, ${now.day} ${_shortMonths[now.month - 1]}';
 
-    // Salon capacity for today (Nepal date): opening hours, barbers working,
+    // Salon capacity for the selected day: opening hours, barbers working,
     // and any staff change saved on the Hours tab.
     final schedule = context.watch<ScheduleViewModel>().schedule;
-    final today = DateTime(now.year, now.month, now.day);
-    final weekday = BarberScheduleModel.keyForDate(today);
-    final hours = schedule == null ? _fallbackHours : schedule.hoursOn(today);
+    final weekday = BarberScheduleModel.keyForDate(selectedDay);
+    final hours = schedule == null ? _fallbackHours : schedule.hoursOn(selectedDay);
     final normal = schedule?.barbersOnWeekday(weekday) ?? 1;
-    final barbers = schedule?.barbersOn(today) ?? 1;
+    final barbers = schedule?.barbersOn(selectedDay) ?? 1;
     final change = schedule?.staffChanges
-        .where((c) => c.date == BarberScheduleModel.dateKey(today))
+        .where((c) => c.date == selectedKey)
         .firstOrNull;
-    final breaks = schedule?.breaksOn(weekday) ?? const <ScheduleBreak>[];
+    final closed = hours == null || barbers == 0;
+    final dayWord = isToday ? 'today' : 'that day';
 
     return Scaffold(
       backgroundColor: BarberColors.paper,
@@ -222,31 +234,54 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 18),
 
-              // Day summary (green card)
+              // Booked dates: today plus every day with bookings.
+              SizedBox(
+                height: 100,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: stripDates.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) => _dateChip(
+                    stripDates[i],
+                    today: today,
+                    count: counts[stripDates[i]] ?? 0,
+                    selected: stripDates[i] == selectedKey,
+                  ),
+                ),
+              ),
+              if (stripDates.length == 1 && !bookingVm.loading)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text('No bookings in the next $_daysAhead days yet.',
+                      style: barberText(12, color: BarberColors.muted)),
+                ),
+              const SizedBox(height: 16),
+
+              // Day summary (green card) for the selected day
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 8),
                 decoration: BoxDecoration(color: BarberColors.green, borderRadius: BorderRadius.circular(17)),
                 child: IntrinsicHeight(
                   child: Row(
                     children: [
-                      _summary('${booked.length}', 'appointments'),
+                      _summary('${booked.length}', 'appointment${booked.length == 1 ? '' : 's'}'),
                       const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
                       _summary('Rs. $value', 'booked value'),
                       const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
-                      if (hours == null || barbers == 0)
-                        _summary('Closed', 'today')
+                      if (closed)
+                        _summary('Closed', dayWord)
                       else if (barbers < normal)
-                        _summary('$barbers of $normal', 'barbers today')
+                        _summary('$barbers of $normal', 'barbers $dayWord')
                       else
-                        _summary('$barbers', 'barber${barbers == 1 ? '' : 's'} today'),
+                        _summary('$barbers', 'barber${barbers == 1 ? '' : 's'} $dayWord'),
                     ],
                   ),
                 ),
               ),
 
-              // Needs your reply (only when there are pending requests)
+              // Older pending requests (new bookings are accepted automatically)
               if (requests.isNotEmpty) ...[
                 BarberSectionRow('Pending requests', trailing: BarberBadge('${requests.length}', tone: BarberTone.amber)),
                 for (final b in requests)
@@ -279,14 +314,20 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
               ],
 
               // Reduced-staff day (Hours → Staff changes).
-              if (change != null && hours != null && barbers > 0 && barbers < normal)
+              if (change != null && !closed && barbers < normal)
                 _staffBanner(
-                  '${normal - barbers} barber${normal - barbers == 1 ? '' : 's'} off today'
+                  '${normal - barbers} barber${normal - barbers == 1 ? '' : 's'} off $dayWord'
                       '${change.reason.isEmpty ? '' : ' (${change.reason})'} · $barbers of $normal working',
                 ),
 
-              // Today: every 30-minute slot of the working day, with capacity.
-              BarberSectionRow('Today', trailing: Text('First: $first · NPT', style: barberText(12, color: BarberColors.muted))),
+              // Booked appointments on the selected day, in time order.
+              BarberSectionRow(
+                isToday ? 'Today' : formatLongDate(selectedDay),
+                trailing: Text(
+                  closed ? 'NPT' : '${_hhmm(hours.open)} – ${_hhmm(hours.close)} · NPT',
+                  style: barberText(12, color: BarberColors.muted),
+                ),
+              ),
               if (bookingVm.loading || bookingVm.savingStatus)
                 const Padding(
                   padding: EdgeInsets.only(bottom: 10),
@@ -300,7 +341,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text("Couldn't load today's bookings. ${AppMessage.friendlyError(bookingVm.error)}",
+                        child: Text("Couldn't load your bookings. ${AppMessage.friendlyError(bookingVm.error)}",
                             style: barberText(12.5, color: BarberColors.red, height: 1.3)),
                       ),
                       TextButton(
@@ -310,24 +351,102 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                     ],
                   ),
                 ),
-              if (hours == null || barbers == 0)
-                _closedCard(change?.reason ?? '')
+              if (booked.isEmpty && closed)
+                _closedCard(change?.reason ?? '', dayWord)
+              else if (booked.isEmpty && !bookingVm.loading && bookingVm.error == null)
+                _emptyDay(isToday)
               else
-                for (var start = hours.open; start + _slotMinutes <= hours.close; start += _slotMinutes)
-                  _slotRow(
-                    start: start,
-                    nowMinutes: nowMinutes,
-                    capacity: barbers,
-                    onBreak: breaks.any((b) => b.start < start + _slotMinutes && b.end > start),
-                    // Count every booking holding a chair in this slot, but list
-                    // each customer only in the slot where they start.
-                    booked: booked.where((b) => coversSlot(b, start)).length,
-                    slotBookings: booked.where((b) => b.startMinute >= start && b.startMinute < start + _slotMinutes).toList(),
-                    current: current,
+                for (final b in booked)
+                  _bookingCard(
+                    b,
+                    isCurrent: identical(b, current),
+                    isNext: identical(b, next),
+                    isPast: isToday && b.startMinute + b.durationMinutes <= nowMinutes && b.status != 'confirmed',
                   ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  static const _monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  // One date in the strip: day name, date, month and how many are booked.
+  Widget _dateChip(String key, {required DateTime today, required int count, required bool selected}) {
+    final day = DateTime.tryParse(key) ?? today;
+    final diff = DateTime(day.year, day.month, day.day).difference(today).inDays;
+    final top = diff == 0 ? 'TODAY' : diff == 1 ? 'TMRW' : _shortDays[day.weekday - 1];
+    final ink = selected ? Colors.white : BarberColors.ink;
+    final muted = selected ? const Color(0xFFC6D9CE) : BarberColors.muted;
+    final booked = count == 0 ? 'None' : '$count booked';
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${formatLongDate(day)}, $booked',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => context.read<BarberBookingViewModel>().selectDate(key),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: 68,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? BarberColors.green : Colors.white,
+            border: Border.all(color: selected ? BarberColors.green : BarberColors.line),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          // Scale down instead of overflowing with large phone text sizes.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(top, style: barberText(10, weight: FontWeight.w800, color: muted, spacing: 1)),
+                const SizedBox(height: 3),
+                Text('${day.day}', style: barberText(20, weight: FontWeight.w800, color: ink, height: 1.1)),
+                Text(_monthNames[day.month - 1], style: barberText(11, color: muted)),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: count == 0
+                        ? Colors.transparent
+                        : selected ? const Color(0x33FFFFFF) : BarberColors.mint,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(count == 0 ? '–' : '$count',
+                      style: barberText(10.5, weight: FontWeight.w800, color: selected ? Colors.white : BarberColors.greenDark)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Shown when the chosen day has no bookings.
+  Widget _emptyDay(bool isToday) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: BarberColors.line),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Column(
+        children: [
+          const Icon(Icons.event_available_outlined, color: BarberColors.muted, size: 28),
+          const SizedBox(height: 8),
+          Text(isToday ? 'No bookings today yet' : 'No bookings this day',
+              style: barberText(15, weight: FontWeight.w800)),
+          const SizedBox(height: 3),
+          Text('New bookings show up here. Pull down to refresh.',
+              textAlign: TextAlign.center, style: barberText(12, color: BarberColors.muted)),
+        ],
       ),
     );
   }
@@ -347,7 +466,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
     );
   }
 
-  Widget _closedCard(String reason) {
+  Widget _closedCard(String reason, String dayWord) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -359,7 +478,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
         children: [
           const Icon(Icons.storefront_outlined, color: BarberColors.muted),
           const SizedBox(height: 6),
-          Text('Closed today${reason.isEmpty ? '' : ' · $reason'}', style: barberText(15, weight: FontWeight.w800)),
+          Text('Closed $dayWord${reason.isEmpty ? '' : ' · $reason'}', style: barberText(15, weight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text('Change this on the Hours tab.', style: barberText(12, color: BarberColors.muted)),
         ],
@@ -367,115 +486,75 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
     );
   }
 
-  /// One 30-minute slot: "2 of 4 booked" with a bar, then the customers
-  /// booked in it. Up to [capacity] customers can share the slot.
-  Widget _slotRow({
-    required int start,
-    required int nowMinutes,
-    required int capacity,
-    required bool onBreak,
-    required int booked,
-    required List<BarberBookingModel> slotBookings,
-    BarberBookingModel? current,
-  }) {
-    final end = start + _slotMinutes;
-    final isPast = end <= nowMinutes;
-    final count = booked;
-    final full = count >= capacity;
-    final free = (capacity - count).clamp(0, capacity);
-    final status = onBreak
-        ? 'Break'
-        : isPast
-        ? (count == 0 ? 'Past' : '$count of $capacity booked')
-        : full
-        ? '$count of $capacity booked'
-        : count == 0
-        ? '$free free'
-        : '$count of $capacity booked · $free free';
+  // One booked appointment: time on the left, customer and service in the
+  // middle, then Complete (in progress) or View. The next one is highlighted.
+  Widget _bookingCard(BarberBookingModel b, {required bool isCurrent, required bool isNext, required bool isPast}) {
+    final busy = context.watch<BarberBookingViewModel>().savingStatus;
+    final end = b.startMinute + b.durationMinutes;
 
     return Opacity(
-      opacity: isPast || onBreak ? 0.55 : 1,
+      opacity: isPast ? 0.6 : 1,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          color: isNext ? const Color(0xFFF1F8F4) : Colors.white,
+          border: Border.all(color: isNext ? BarberColors.green : BarberColors.line, width: isNext ? 1.5 : 1),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: busy ? null : () => _openAppointment(b),
+          onLongPress: busy || !_canUpdate(b) ? null : () => _openStatusSheet(b),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 13, 6, 13),
+            child: Row(
               children: [
+                // Time column
                 SizedBox(
-                  width: 60,
-                  child: Text(_hhmm(start), style: barberText(13, weight: FontWeight.w800)),
+                  width: 54,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(bookingTime(b), style: barberText(15, weight: FontWeight.w800)),
+                      Text(_hhmm(end), style: barberText(11.5, color: BarberColors.muted)),
+                    ],
+                  ),
                 ),
+                Container(width: 1, height: 38, color: BarberColors.line),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${_hhmm(start)} – ${_hhmm(end)}', style: barberText(14, weight: FontWeight.w800)),
+                      if (isNext) ...[
+                        Text(isCurrent ? 'IN PROGRESS' : 'UP NEXT',
+                            style: barberText(10, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.2)),
+                        const SizedBox(height: 2),
+                      ],
+                      Text(b.customerName,
+                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: barberText(14.5, weight: FontWeight.w800)),
                       const SizedBox(height: 2),
-                      Text(status, style: barberText(12, color: BarberColors.muted)),
+                      Text('${b.service} · ${b.durationMinutes} min · Rs. ${b.price}',
+                          maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: barberText(12, color: BarberColors.muted, height: 1.3)),
                     ],
                   ),
                 ),
-                if (full && !onBreak) const BarberBadge('Full', tone: BarberTone.grey),
-              ],
-            ),
-            if (!onBreak && capacity > 1) ...[
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.only(left: 60),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: (count / capacity).clamp(0.0, 1.0),
-                    minHeight: 5,
-                    backgroundColor: BarberColors.soft,
-                    color: full ? BarberColors.ink : BarberColors.green,
-                    semanticsLabel: '$count of $capacity booked',
+                if (b.status != 'confirmed') ...[
+                  const SizedBox(width: 6),
+                  BarberBadge(statusLabel(b.status), tone: statusTone(b.status)),
+                ],
+                TextButton(
+                  onPressed: busy ? null : (isCurrent ? () => _setStatus(b, 'completed') : () => _openAppointment(b)),
+                  child: Text(
+                    isCurrent ? 'Complete' : 'View',
+                    style: barberText(13, weight: FontWeight.w800, color: BarberColors.green),
                   ),
                 ),
-              ),
-            ],
-            for (final b in slotBookings) _bookingLine(b, current),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // A customer booked in a slot, with Complete (next to do) or View.
-  Widget _bookingLine(BarberBookingModel b, BarberBookingModel? current) {
-    final isCurrent = identical(b, current);
-    final busy = context.watch<BarberBookingViewModel>().savingStatus;
-    return InkWell(
-      onTap: busy ? null : () => _openAppointment(b),
-      child: Padding(
-        padding: const EdgeInsets.only(left: 60, top: 6),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(b.customerName, style: barberText(14, weight: FontWeight.w800)),
-                  Text(b.service, style: barberText(12, color: BarberColors.muted)),
-                ],
-              ),
+              ],
             ),
-            if (b.status != 'confirmed') ...[
-              BarberBadge(statusLabel(b.status), tone: statusTone(b.status)),
-              const SizedBox(width: 4),
-            ],
-            // Long-press keeps the full status options.
-            TextButton(
-              onLongPress: busy || !_canUpdate(b) ? null : () => _openStatusSheet(b),
-              onPressed: busy ? null : (isCurrent ? () => _setStatus(b, 'completed') : () => _openAppointment(b)),
-              child: Text(
-                isCurrent ? 'Complete' : 'View',
-                style: barberText(13, weight: FontWeight.w800, color: BarberColors.green),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

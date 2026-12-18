@@ -27,7 +27,31 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
     allBookings.sort((a, b) => a.startMinute.compareTo(b.startMinute));
     return allBookings;
   }
+
+  // One query for the next days. Firestore allows up to 30 values in
+  // whereIn, and barberId + date equality needs no extra index.
+  @override
+  Future<List<BarberBookingModel>> getBookingsForDates(String barberId, List<String> dates) async {
+    if (dates.isEmpty) return [];
+    final res = await collection
+        .where('barberId', isEqualTo: barberId)
+        .where('date', whereIn: dates.take(30).toList())
+        .get();
+    final List<BarberBookingModel> allBookings = [];
+
+    for (int i = 0; i < res.docs.length; i++) {
+      allBookings.add(BarberBookingModel.fromMap(res.docs[i].id, res.docs[i].data()));
+    }
+
+    // Earliest day first, then earliest time.
+    allBookings.sort((a, b) {
+      final byDate = a.date.compareTo(b.date);
+      return byDate != 0 ? byDate : a.startMinute.compareTo(b.startMinute);
+    });
+    return allBookings;
+  }
   // Check the latest booking in a transaction before changing its status.
+  @override
   Future<void> updateStatus(BarberBookingModel booking, String status) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null || uid != booking.barberId) {
