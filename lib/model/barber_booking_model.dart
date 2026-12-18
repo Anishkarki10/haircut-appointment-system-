@@ -10,6 +10,7 @@ class BarberBookingModel {
   int startMinute; // minutes after midnight, e.g. 13:00 = 780
   int durationMinutes;
   String status; // pending, confirmed, completed, noShow, cancelled
+  bool walkIn; // added by the salon for someone at the door
 
   BarberBookingModel({
     required this.id,
@@ -21,6 +22,7 @@ class BarberBookingModel {
     required this.startMinute,
     required this.durationMinutes,
     required this.status,
+    this.walkIn = false,
   });
 
   Map<String, dynamic> toMap() {
@@ -34,6 +36,7 @@ class BarberBookingModel {
       'startMinute': startMinute,
       'durationMinutes': durationMinutes,
       'status': status,
+      'walkIn': walkIn,
     };
   }
 
@@ -48,6 +51,7 @@ class BarberBookingModel {
       startMinute: map['startMinute'] as int? ?? 0,
       durationMinutes: map['durationMinutes'] as int? ?? 30,
       status: map['status'] as String? ?? 'confirmed',
+      walkIn: map['walkIn'] == true,
     );
   }
 }
