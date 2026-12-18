@@ -63,18 +63,27 @@ class AdminHeader extends StatelessWidget {
             ),
           ),
 
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              border: Border.all(color: AdminColors.border),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: [
-                buildRole('Customer', false),
-                buildRole('Salon', false),
-                buildRole('Admin', true),
-              ],
+          const SizedBox(width: 12),
+
+          // Shrink the role switch on narrow phones instead of overflowing.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  border: Border.all(color: AdminColors.border),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    buildRole('Customer', false),
+                    buildRole('Salon', false),
+                    buildRole('Admin', true),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
