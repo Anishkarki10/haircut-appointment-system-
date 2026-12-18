@@ -106,6 +106,31 @@ void main() {
     expect(find.text('UP NEXT'), findsOneWidget);
   });
 
+  testWidgets('Free shows only the open times of the chosen day', (tester) async {
+    await pumpToday(tester, [booking('Sita', 2, 600), booking('Hari', 2, 660)]);
+    await tester.tap(find.bySemanticsLabel(RegExp(r', 2 booked$')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Free'));
+    await tester.pumpAndSettle();
+
+    // Default hours 09:00–18:00 with one barber: 18 slots, 2 booked, 16 free.
+    expect(find.text('16'), findsOneWidget);
+    for (final time in ['09:00', '09:30', '10:30', '11:30', '17:30']) {
+      expect(find.text(time), findsOneWidget);
+    }
+    expect(find.text('10:00'), findsNothing);
+    expect(find.text('11:00'), findsNothing);
+    expect(find.text('Free'), findsNWidgets(17)); // 16 chips + the switch
+    // Booked customers are hidden while Free is showing.
+    expect(find.text('Sita'), findsNothing);
+
+    await tester.tap(find.text('Booked'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sita'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a day without bookings shows a friendly message', (tester) async {
     await pumpToday(tester, []);
 
@@ -117,7 +142,10 @@ void main() {
     await pumpToday(tester, [
       for (var d = 0; d < 12; d++) booking('Customer with a very long name $d', d, 600 + d * 30),
     ], width: 320);
+    expect(tester.takeException(), isNull);
 
+    await tester.tap(find.text('Free'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 }
