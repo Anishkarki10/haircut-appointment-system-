@@ -13,16 +13,16 @@ class FakeShopRepo implements ShopRepo {
   bool failSync = false;
 
   Map<String, dynamic> _profile(UserModel b) => {
-        'barberId': b.id, 'barberName': b.name, 'shopName': b.shopName, 'title': b.title,
-        'specialties': b.specialties, 'acceptingClients': b.acceptingClients,
-        'services': b.services, 'startingPrice': startingPriceFor(b.services),
-      };
+    'barberId': b.id, 'barberName': b.name, 'shopName': b.shopName, 'title': b.title,
+    'specialties': b.specialties, 'acceptingClients': b.acceptingClients,
+    'services': b.services, 'startingPrice': startingPriceFor(b.services),
+  };
 
   @override
   Future<List<ShopModel>> getShops() async => [
-        for (final e in docs.entries)
-          if (e.value['acceptingClients'] == true) ShopModel.fromFirestore(e.key, e.value),
-      ];
+    for (final e in docs.entries)
+      if (e.value['acceptingClients'] == true) ShopModel.fromFirestore(e.key, e.value),
+  ];
 
   @override
   Future<ShopModel?> getMyShop(String id) async =>
@@ -32,6 +32,17 @@ class FakeShopRepo implements ShopRepo {
   Future<void> saveMyShop(UserModel b, {required String address, required double latitude, required double longitude}) async {
     if (!isValidShopPoint(latitude, longitude)) throw Exception('invalid-shop-location');
     docs[b.id] = {..._profile(b), 'address': address, 'latitude': latitude, 'longitude': longitude};
+  }
+
+  @override
+  Future<void> updateShopName(String barberId, String newName) async {
+    final shopName = newName.trim();
+    if (shopName.isEmpty) throw Exception('invalid-shop-name');
+
+    final shop = docs[barberId];
+    if (shop != null) {
+      shop['shopName'] = shopName;
+    }
   }
 
   @override
@@ -45,10 +56,10 @@ class FakeShopRepo implements ShopRepo {
 }
 
 UserModel barber({List<String> services = const ['haircut', 'beard'], bool accepting = true}) => UserModel(
-      id: 'b1', firstName: 'Test', lastName: 'Barber', contact: '', email: 'b1@test.com',
-      role: 'barber', shopName: 'KapalTime Test Shop', services: services, acceptingClients: accepting,
-      approvalStatus: UserModel.approvedStatus,
-    );
+  id: 'b1', firstName: 'Test', lastName: 'Barber', contact: '', email: 'b1@test.com',
+  role: 'barber', shopName: 'KapalTime Test Shop', services: services, acceptingClients: accepting,
+  approvalStatus: UserModel.approvedStatus,
+);
 
 void main() {
   group('isValidShopPoint', () {

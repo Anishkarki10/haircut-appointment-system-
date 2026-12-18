@@ -310,111 +310,6 @@ class _CustomerDiscoverScreenState
     ]);
   }
 
-<<<<<<< HEAD
-  // US49: Change only the sort order; keep other filters and search.
-  void changeShopSort(ShopSort sort) {
-    if (!mounted || filters.sort == sort) return;
-
-    setState(() {
-      filters = ShopFilters(
-        sort: sort,
-        serviceIds: List.of(filters.serviceIds),
-        maxPrice: filters.maxPrice,
-        favouritesOnly: filters.favouritesOnly,
-        minimumRating: filters.minimumRating,
-      );
-    });
-  }
-
-  String shopSortLabel(ShopSort sort) {
-    switch (sort) {
-      case ShopSort.recommended:
-        return 'Recommended';
-      case ShopSort.lowestPrice:
-        return 'Price: low to high';
-      case ShopSort.highestPrice:
-        return 'Price: high to low';
-      case ShopSort.highestRated:
-        return 'Highest rated';
-      case ShopSort.mostReviewed:
-        return 'Most reviewed';
-      case ShopSort.nameAZ:
-        return 'Name: A–Z';
-      case ShopSort.nameZA:
-        return 'Name: Z–A';
-    }
-  }
-
-  Widget quickSortControl() {
-    return PopupMenuButton<ShopSort>(
-      initialValue: filters.sort,
-      tooltip: 'Sort barber shops',
-      onSelected: changeShopSort,
-      itemBuilder: (context) => [
-        for (final sort in [
-          ShopSort.recommended,
-          ShopSort.lowestPrice,
-          ShopSort.highestPrice,
-          ShopSort.highestRated,
-          ShopSort.mostReviewed,
-          ShopSort.nameAZ,
-          ShopSort.nameZA,
-        ])
-          CheckedPopupMenuItem<ShopSort>(
-            value: sort,
-            checked: filters.sort == sort,
-            child: Text(shopSortLabel(sort)),
-          ),
-      ],
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 12,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.88),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.sort_rounded,
-              size: 20,
-              color: AppColors.primary,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Sort by: ${shopSortLabel(filters.sort)}',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.text,
-                ),
-              ),
-            ),
-            const Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: AppColors.primary,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-
-  bool get shopDataLoading =>
-      initialLoading || context.read<ShopViewModel>().loading;
-
-  bool get shopDataError {
-    final vm = context.read<ShopViewModel>();
-    return vm.error != null || !vm.loaded;
-=======
   Widget bookAgainRow(CustomerAppointment visit) {
     return Padding(
       padding: const EdgeInsets.only(top: 4),
@@ -456,7 +351,6 @@ class _CustomerDiscoverScreenState
         ),
       ),
     );
->>>>>>> a2c6c2d9c99482acbc55b550912cab2467b1494d
   }
 
   Widget recentShopTile(ShopModel shop) {
@@ -1542,14 +1436,6 @@ class _CustomerDiscoverScreenState
             const SizedBox(height: 10),
             locationPanel(),
             if (!loading && !error) ...[
-<<<<<<< HEAD
-              quickSortControl(),
-              if (searchController.text.trim().isEmpty && filters.activeCount == 0) personalSections(),
-              if (filters.needsRatings && shops.any((s) => s.acceptingClients && !_ratings.containsKey(s.placeId) && !_ratingErrors.contains(s.placeId)))
-                const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Checking verified ratings… Connect to confirm results.', style: TextStyle(color: AppColors.secondary, fontSize: 12))),
-              if (filters.needsRatings && _ratingErrors.isNotEmpty)
-                TextButton(onPressed: () => setState(clearRatingListeners), child: const Text('Some ratings unavailable. Retry')),
-=======
               const SizedBox(height: 3),
               quickFilters(),
               if (searchController.text.trim().isEmpty && onlySorting) personalSections(),
@@ -1563,7 +1449,6 @@ class _CustomerDiscoverScreenState
                   onPressed: () => setState(clearRatingListeners),
                   child: Text(failed ? 'Some ratings unavailable. Retry' : 'Refresh ratings'),
                 ),
->>>>>>> a2c6c2d9c99482acbc55b550912cab2467b1494d
             ],
             const SizedBox(height: 10),
             // Nearby shops heading
