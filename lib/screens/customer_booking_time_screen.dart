@@ -52,15 +52,16 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     if (foreground) unawaited(refreshSlots());
   }
 
-  Future<void> refreshSlots() async {
-    if (!mounted || !foreground || loading || refreshing ||
+  Future<void> refreshSlots({bool returning = false}) async {
+    if (!mounted || !foreground || loading || (refreshing && !returning) ||
         ModalRoute.of(context)?.isCurrent != true) return;
     if (date.isBefore(nepalToday())) {
       await loadSlots(newDate: nepalToday());
       return;
     }
     refreshing = true;
-    final id = loadId;
+    if (returning) setState(() => loading = true);
+    final id = ++loadId;
     try {
       final fresh = await repo.getSlots(barbers: widget.barbers,
           serviceIds: widget.serviceIds, serviceMinutes: widget.totalMinutes,
@@ -95,6 +96,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
       }
     } finally {
       refreshing = false;
+      if (mounted && returning && id == loadId) setState(() => loading = false);
     }
   }
 
@@ -120,7 +122,8 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
       final results = await repo.getSlots(barbers: widget.barbers,
           serviceIds: widget.serviceIds, serviceMinutes: widget.totalMinutes, date: date, editing: widget.editing);
       if (!mounted || id != loadId) return;
-      setState(() => slots = results);
+      final now = DateTime.now();
+      setState(() => slots = results.where((slot) => slot.startTime.isAfter(now)).toList());
     } catch (e) {
       debugPrint('Booking availability: $e');
       if (mounted && id == loadId) {
@@ -382,7 +385,14 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
   // Recheck the selected time before opening the final confirmation screen.
   Future<void> reviewSlot() async {
     final chosen = selected;
-    if (chosen == null) return;
+    if (chosen == null || loading) return;
+    if (!chosen.startTime.isAfter(DateTime.now())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('That time has passed. Select another time.')),
+      );
+      await loadSlots(newDate: date.isBefore(nepalToday()) ? nepalToday() : date);
+      return;
+    }
     final draft = CustomerSlotDraft(slot: chosen, serviceIds: widget.serviceIds);
     final id = ++loadId;
     setState(() => loading = true);
@@ -392,7 +402,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
       if (!mounted || id != loadId) return;
       CustomerBookingSlot? match;
       for (final slot in fresh) {
-        if (slot.startMinute == chosen.startMinute) {
+        if (slot.startMinute == chosen.startMinute && slot.startTime.isAfter(DateTime.now())) {
           match = slot;
           break;
         }
@@ -418,8 +428,8 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
         Navigator.pop(context, true);
         return;
       }
-      // A different customer may have booked the slot while we reviewed it.
-      await loadSlots();
+      // Reconcile with the latest list before enabling Continue again.
+      await refreshSlots(returning: true);
     } catch (e) {
       if (mounted && id == loadId) {
         setState(() { error = 'Could not recheck the selected time. Please retry.'; selected = null; });
