@@ -333,65 +333,71 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final userViewModel = context.watch<UserViewModel>();
-    final loading = userViewModel.loading;
+    final loading = userViewModel.loading || resendingVerification;
 
     return PopScope(
       canPop: !loading,
-      child: AuthLayout(
-        isRegister: false,
-        selectedRole: selectedRole,
-        onRoleChanged: (index) {
-          if (!loading && index != selectedRole) {
-            setState(() {
-              selectedRole = index;
-              verificationEmail = null;
-            });
-          }
-        },
-        onSwitch: goToRegister,
-        formKey: formKey,
-        children: [
-          // Shared email field from validated_fields.dart.
-          EmailField(controller: emailController),
-          const SizedBox(height: 16),
-          PasswordField(
-            controller: passwordController,
-            validator: AppValidators.password,
-            onSubmitted: (_) { if (!loading) login(); },
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: loading ? null : goToForgotPassword,
-              child: const Text('Forgot password?',
-                  style: TextStyle(color: AppColors.primary)),
+      child: AbsorbPointer(
+        absorbing: loading,
+        child: AuthLayout(
+          isRegister: false,
+          selectedRole: selectedRole,
+          onRoleChanged: (index) {
+            if (!loading && index != selectedRole) {
+              FocusScope.of(context).unfocus();
+              passwordController.clear();
+              setState(() {
+                selectedRole = index;
+                verificationEmail = null;
+              });
+            }
+          },
+          onSwitch: goToRegister,
+          formKey: formKey,
+          children: [
+            // Shared email field from validated_fields.dart.
+            EmailField(controller: emailController),
+            const SizedBox(height: 16),
+            PasswordField(
+              key: ValueKey(selectedRole),
+              controller: passwordController,
+              validator: AppValidators.password,
+              onSubmitted: (_) { if (!loading) login(); },
             ),
-          ),
-          const SizedBox(height: 12),
-          PrimaryButton(
-            label: loading && !resendingVerification ? 'Signing in...' : 'Log in',
-            icon: Icons.login,
-            onPressed: loading ? null : login,
-          ),
-          if (showResend) ...[
             const SizedBox(height: 8),
-            verificationPanel(loading),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: loading ? null : goToForgotPassword,
+                child: const Text('Forgot password?',
+                    style: TextStyle(color: AppColors.primary)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            PrimaryButton(
+              label: loading && !resendingVerification ? 'Signing in...' : 'Log in',
+              icon: Icons.login,
+              onPressed: loading ? null : login,
+            ),
+            if (showResend) ...[
+              const SizedBox(height: 8),
+              verificationPanel(loading),
+            ],
+            const SizedBox(height: 16),
+            const Row(children: [
+              Expanded(child: Divider(color: AppColors.border)),
+              Padding(padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Text('or', style: TextStyle(color: AppColors.secondary))),
+              Expanded(child: Divider(color: AppColors.border)),
+            ]),
+            const SizedBox(height: 16),
+            SocialMediaCard(
+              image: AppImages.google,
+              label: 'Continue with Google',
+              onTap: loading ? null : loginWithGoogle,
+            ),
           ],
-          const SizedBox(height: 16),
-          const Row(children: [
-            Expanded(child: Divider(color: AppColors.border)),
-            Padding(padding: EdgeInsets.symmetric(horizontal: 12),
-                child: Text('or', style: TextStyle(color: AppColors.secondary))),
-            Expanded(child: Divider(color: AppColors.border)),
-          ]),
-          const SizedBox(height: 16),
-          SocialMediaCard(
-            image: AppImages.google,
-            label: 'Continue with Google',
-            onTap: loading ? null : loginWithGoogle,
-          ),
-        ],
+        ),
       ),
     );
   }
