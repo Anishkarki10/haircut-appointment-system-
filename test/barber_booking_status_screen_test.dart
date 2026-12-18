@@ -1,0 +1,123 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:haircut_appointment_booking_system/model/barber_booking_model.dart';
+import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
+import 'package:haircut_appointment_booking_system/model/user_model.dart';
+import 'package:haircut_appointment_booking_system/repo/schedule_repo.dart';
+import 'package:haircut_appointment_booking_system/repo/user_repo.dart';
+import 'package:haircut_appointment_booking_system/screens/barber_booking_status.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/schedule_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/user_view_model.dart';
+import 'package:provider/provider.dart';
+
+import 'barber_booking_view_model_test.dart' show FakeBookingRepo;
+
+// In-memory repos so the Today tab runs without Firebase.
+class FakeUserRepo implements UserRepo {
+  @override
+  Future<UserModel> getUserByID(String id) async => UserModel(
+        id: 's1', firstName: 'Ram', lastName: 'Shrestha', contact: '', email: 's1@test.com',
+        role: 'barber', shopName: 'Kapal Salon', approvalStatus: UserModel.approvedStatus,
+      );
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeScheduleRepo implements ScheduleRepo {
+  @override
+  Future<BarberScheduleModel?> getSchedule(String barberId) async => null;
+  @override
+  Future<void> saveSchedule(BarberScheduleModel schedule) async {}
+}
+
+// Dates in Nepal time, the same way the screen works them out.
+DateTime get todayNpt {
+  final now = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 45));
+  return DateTime(now.year, now.month, now.day);
+}
+
+String dayKey(int daysFromToday) {
+  final t = todayNpt;
+  return BarberScheduleModel.dateKey(DateTime(t.year, t.month, t.day + daysFromToday));
+}
+
+BarberBookingModel booking(String name, int day, int start, {String status = 'confirmed'}) {
+  return BarberBookingModel(
+    id: name, barberId: 's1', customerName: name, service: 'Haircut', price: 500,
+    date: dayKey(day), startMinute: start, durationMinutes: 30, status: status,
+  );
+}
+
+Future<FakeBookingRepo> pumpToday(WidgetTester tester, List<BarberBookingModel> bookings,
+    {double width = 360}) async {
+  tester.view.physicalSize = Size(width, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  final repo = FakeBookingRepo()..saved = bookings;
+  final userVm = UserViewModel(userRepo: FakeUserRepo());
+  await userVm.getUserByID('s1');
+
+  await tester.pumpWidget(MultiProvider(
+    providers: [
+      ChangeNotifierProvider.value(value: userVm),
+      ChangeNotifierProvider(create: (_) => ScheduleViewModel(scheduleRepo: FakeScheduleRepo())),
+      ChangeNotifierProvider(create: (_) => BarberBookingViewModel(bookingRepo: repo)),
+    ],
+    child: const MaterialApp(home: BarberBookingStatusScreen()),
+  ));
+  await tester.pumpAndSettle();
+  return repo;
+}
+
+void main() {
+  testWidgets('asks for the next 30 days and shows only booked dates', (tester) async {
+    final repo = await pumpToday(tester, [
+      booking('Sita', 2, 600),
+      booking('Hari', 2, 660),
+      booking('Gita', 5, 600, status: 'cancelled'),
+    ]);
+
+    expect(repo.askedDates.length, 30);
+    expect(repo.askedDates.first, dayKey(0));
+    // Today is always there; day 2 has bookings; day 5 only has a cancelled one.
+    expect(find.text('TODAY'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r', 2 booked$')), findsOneWidget);
+    expect(find.text('${DateTime.parse(dayKey(5)).day}'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping a booked date lists only its appointments, no empty slots', (tester) async {
+    await pumpToday(tester, [booking('Sita', 2, 600), booking('Hari', 2, 660), booking('Ram', 3, 600)]);
+
+    await tester.tap(find.bySemanticsLabel(RegExp(r', 2 booked$')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sita'), findsOneWidget);
+    expect(find.text('Hari'), findsOneWidget);
+    expect(find.text('Ram'), findsNothing);
+    expect(find.text('10:00'), findsOneWidget);
+    expect(find.text('11:00'), findsOneWidget);
+    // The old screen listed every empty slot as "1 free".
+    expect(find.textContaining(' free'), findsNothing);
+    expect(find.text('09:00 – 18:00 · NPT'), findsOneWidget);
+    // The first one that day is highlighted.
+    expect(find.text('UP NEXT'), findsOneWidget);
+  });
+
+  testWidgets('a day without bookings shows a friendly message', (tester) async {
+    await pumpToday(tester, []);
+
+    expect(find.text('No bookings today yet'), findsOneWidget);
+    expect(find.text('No bookings in the next 30 days yet.'), findsOneWidget);
+  });
+
+  testWidgets('fits on a small phone with many booked days', (tester) async {
+    await pumpToday(tester, [
+      for (var d = 0; d < 12; d++) booking('Customer with a very long name $d', d, 600 + d * 30),
+    ], width: 320);
+
+    expect(tester.takeException(), isNull);
+  });
+}
