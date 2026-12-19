@@ -22,6 +22,32 @@ service cloud.firestore {
         && services.hasOnly(catalogIds())
         && services.toSet().size() == services.size();
     }
+    // Services a salon adds itself, at most 20:
+    // {names: {id: text}, minutes: {id: 5-180}, prices: {id: rupees}}.
+    // Rules can't loop, so each map is joined into one text and checked with
+    // one pattern. That costs the same for 1 or 20 services.
+    function noOwnServices() {
+      return {'names': {}, 'minutes': {}, 'prices': {}};
+    }
+    function validOwnServices(own) {
+      return own.keys().hasOnly(['names', 'minutes', 'prices'])
+        && own.names.size() <= 20
+        && own.minutes.keys().toSet() == own.names.keys().toSet()
+        && own.prices.keys().toSet() == own.names.keys().toSet()
+        && (own.names.size() == 0 || (
+          own.names.keys().join('|').matches('^custom_[a-z0-9]{1,20}([|]custom_[a-z0-9]{1,20})*$')
+          // A name containing '|' would look like two names.
+          && own.names.values().join('|').split('[|]').size() == own.names.size()
+          && own.names.values().join('|').matches('^[^|]{1,40}([|][^|]{1,40})*$')
+          && own.minutes.values().join('|').matches('^([5-9]|[1-9][0-9]|1[0-7][0-9]|180)([|]([5-9]|[1-9][0-9]|1[0-7][0-9]|180))*$')
+          && own.prices.values().join('|').matches('^([5-9][0-9]|[1-9][0-9]{2,3}|1[0-9]{4}|20000)([|]([5-9][0-9]|[1-9][0-9]{2,3}|1[0-9]{4}|20000))*$')));
+    }
+    // Offered services: shared menu ids plus this salon's own services.
+    function validOffered(services, own) {
+      return services is list && services.size() <= 29
+        && services.hasOnly(catalogIds().concat(own.names.keys()))
+        && services.toSet().size() == services.size();
+    }
     // A barber's own price for one service: whole rupees, Rs. 50 to Rs. 20,000.
     // Services without a saved price use the catalog price.
     function validPrice(prices, id) {
@@ -42,15 +68,16 @@ service cloud.firestore {
       return id in services ? prices.get(id, catalogPrice) : -1;
     }
     // startingPrice is the cheapest chosen service, or null when none are chosen.
-    // Mirrors startingPriceFor() in service_catalog.dart.
-    function validStartingPrice(price, services, prices) {
+    // Mirrors startingPriceFor() in service_catalog.dart. It may also be the
+    // price of one of the salon's own offered services ([ownPrices]).
+    function validStartingPrice(price, services, prices, ownPrices) {
       let all = [chosenPrice(services, prices, 'haircut', 500), chosenPrice(services, prices, 'beard', 250),
         chosenPrice(services, prices, 'hair_wash', 200), chosenPrice(services, prices, 'facial_wash', 350),
         chosenPrice(services, prices, 'facial_treatment', 1000), chosenPrice(services, prices, 'colouring', 1500),
         chosenPrice(services, prices, 'styling', 400), chosenPrice(services, prices, 'other_grooming', 350),
         chosenPrice(services, prices, 'shaving', 300)];
       return services.size() == 0 ? price == null
-        : price is int && price in all
+        : price is int && (price in all || price in ownPrices)
           && (all[0] < 0 || price <= all[0]) && (all[1] < 0 || price <= all[1])
           && (all[2] < 0 || price <= all[2]) && (all[3] < 0 || price <= all[3])
           && (all[4] < 0 || price <= all[4]) && (all[5] < 0 || price <= all[5])
@@ -68,7 +95,7 @@ service cloud.firestore {
         'id', 'firstName', 'lastName', 'name', 'contact', 'email',
         'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
         'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients',
-        'services', 'approvalStatus', 'prices'
+        'services', 'approvalStatus', 'prices', 'ownServices'
       ])
       && data.id == userId
       && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 80
@@ -85,7 +112,8 @@ service cloud.firestore {
       && data.about is string && data.about.size() <= 180
       && data.specialties is string && data.specialties.size() <= 200
       && data.acceptingClients is bool
-      && validServices(data.services)
+      && validOwnServices(data.get('ownServices', noOwnServices()))
+      && validOffered(data.services, data.get('ownServices', noOwnServices()))
       && validPrices(data.get('prices', {}))
       && (data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 524288));
     }
@@ -117,7 +145,8 @@ service cloud.firestore {
       let keys = ['barberId', 'barberName', 'shopName', 'title', 'specialties',
                   'acceptingClients', 'address', 'latitude', 'longitude',
                   'services', 'startingPrice'];
-      return data.keys().hasAll(keys) && data.keys().hasOnly(keys.concat(['shopPhoto', 'prices']))
+      let own = data.get('ownServices', noOwnServices());
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys.concat(['shopPhoto', 'prices', 'ownServices']))
       && (data.get('shopPhoto', null) == null
         || (data.shopPhoto is string && data.shopPhoto.size() > 0 && data.shopPhoto.size() <= 218456))
       && data.barberId == barberId
@@ -131,9 +160,11 @@ service cloud.firestore {
       && data.latitude is number && data.latitude >= -85.05112878 && data.latitude <= 85.05112878
       && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
       && !(data.latitude == 0 && data.longitude == 0)
-      && validServices(data.services)
+      && validOwnServices(own) && validOffered(data.services, own)
+      // Only offered services are listed, so every price here is a real one.
+      && data.services.hasAll(own.names.keys())
       && validPrices(data.get('prices', {}))
-      && validStartingPrice(data.startingPrice, data.services, data.get('prices', {}));
+      && validStartingPrice(data.startingPrice, data.services, data.get('prices', {}), own.prices.values());
     }
     // Public barber shop listings for the customer map. Each barber owns one.
     match /shops/{barberId} {
@@ -250,6 +281,13 @@ service cloud.firestore {
         + ('other_grooming' in ids ? 30 : 0)
         + ('shaving' in ids ? 20 : 0);
     }
+    // Adds up the prices or minutes of the salon's own services in a booking,
+    // at most 3 (more could pass the 1000-expression limit). An id the salon
+    // does not list makes this fail, so the booking is refused.
+    function ownTotal(ids, values) {
+      return ids.size() == 0 ? 0
+        : values[ids[0]] + (ids.size() < 2 ? 0 : values[ids[1]] + (ids.size() < 3 ? 0 : values[ids[2]]));
+    }
     function twoDigits(n) {
       return (n < 10 ? '0' : '') + string(n);
     }
@@ -337,6 +375,8 @@ service cloud.firestore {
       let keys = ['customerId','customerName','customerPhone','barberId','barberName','shopName',
         'serviceIds','service','price','durationMinutes','date','day','startMinute','startTime',
         'endTime','reservedUntil','blocks','status','notes','createdAt'];
+      let ownIds = b.serviceIds.removeAll(catalogIds());
+      let own = shop.get('ownServices', noOwnServices());
       // 'chair' is optional: older app versions always book chair 0.
       // 'walkIn' is only set (true) on a salon's walk-in booking.
       return b.keys().hasOnly(keys.concat(['chair', 'walkIn'])) && b.keys().hasAll(keys)
@@ -349,10 +389,11 @@ service cloud.firestore {
         && barber.get('role', 'customer') == 'barber' && barber.get('approvalStatus', 'approved') == 'approved'
         && b.barberId == shop.barberId && b.barberName == shop.barberName && b.shopName == shop.shopName
         && shop.acceptingClients == true
-        && validServices(b.serviceIds) && b.serviceIds.size() > 0 && shop.services.hasAll(b.serviceIds)
+        && b.serviceIds.size() > 0 && b.serviceIds.toSet().size() == b.serviceIds.size()
+        && ownIds.size() <= 3 && shop.services.hasAll(b.serviceIds)
         && b['service'] is string && b['service'].size() > 0 && b['service'].size() <= 500
-        && b.price is int && b.price == bookingPrice(b.serviceIds, shop.get('prices', {}))
-        && b.durationMinutes is int && b.durationMinutes == bookingMinutes(b.serviceIds)
+        && b.price is int && b.price == bookingPrice(b.serviceIds, shop.get('prices', {})) + ownTotal(ownIds, own.prices)
+        && b.durationMinutes is int && b.durationMinutes == bookingMinutes(b.serviceIds) + ownTotal(ownIds, own.minutes)
         // A salon's walk-in may start in the half hour already running.
         && validBookingBlocks(b) && validBookingDates(b, request.time.toMillis()
           - (b.get('walkIn', false) == true ? 1800000 : 0))
