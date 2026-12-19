@@ -9,7 +9,9 @@ import '../viewmodel/shop_view_model.dart';
 import '../viewmodel/user_view_model.dart';
 import '../widgets/app_message.dart';
 import '../widgets/barber_brand_header.dart';
+import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
+import '../widgets/barber_own_service_sheet.dart';
 import '../widgets/barber_sync_banner.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/shop_model.dart';
@@ -18,7 +20,8 @@ import 'barber_shop_location_screen.dart';
 
 /// Services tab: the barber ticks which services from the shared menu they
 /// offer and can set their own price for each one. A service without its own
-/// price uses the standard price from [serviceCatalog].
+/// price uses the standard price from [serviceCatalog]. The salon can also add
+/// services of its own.
 class BarberEditServicesScreen extends StatefulWidget {
   const BarberEditServicesScreen({super.key});
 
@@ -42,6 +45,9 @@ const _groups = [
   _ServiceGroup('Face care', Icons.spa_outlined, ['facial_wash', 'facial_treatment']),
   _ServiceGroup('More', Icons.more_horiz, ['other_grooming']),
 ];
+
+// Services the salon added itself, shown above the shared menu.
+const _ownGroup = _ServiceGroup('Your services', Icons.star_outline, []);
 
 const _serviceIcons = <String, IconData>{
   'haircut': Icons.content_cut,
@@ -99,10 +105,10 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     return grouped;
   }
 
-  // Only ids from the shared catalog are kept, so an old or unknown id
-  // can't block the save (the rules reject ids outside the catalog).
+  // Only shared services and the salon's own are kept, so an old or unknown id
+  // can't block the save (the rules reject other ids).
   List<String> _known(UserModel user) {
-    final known = {for (final s in serviceCatalog) s.id};
+    final known = {for (final s in [...serviceCatalog, ...user.ownServices]) s.id};
     return [for (final id in user.services) if (known.contains(id)) id];
   }
 
@@ -181,6 +187,50 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     }
   }
 
+  // Open the form to add a service, or to edit or delete [service].
+  Future<void> _openOwnService([CatalogService? service]) async {
+    final user = context.read<UserViewModel>().users;
+    if (user == null || _busy) return;
+    final result = await showModalBottomSheet<OwnServiceResult>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BarberOwnServiceSheet(
+        service: service,
+        takenNames: [
+          for (final s in [...serviceCatalog, ...user.ownServices])
+            if (s.id != service?.id) s.name,
+        ],
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    final saved = result.service;
+    final others = [for (final s in user.ownServices) if (s.id != saved.id) s];
+    final offered = _known(user);
+    final UserModel updated;
+    final String message;
+    if (result.delete) {
+      updated = user.copyWith(
+        ownServices: others,
+        services: [for (final id in offered) if (id != saved.id) id],
+      );
+      message = '${saved.name} deleted';
+    } else if (service == null) {
+      // A new service is offered straight away.
+      updated = user.copyWith(ownServices: [...others, saved], services: [...offered, saved.id]);
+      message = '${saved.name} added';
+    } else {
+      updated = user.copyWith(ownServices: [
+        for (final s in user.ownServices) s.id == saved.id ? saved : s,
+      ]);
+      message = '${saved.name} updated';
+    }
+    final ok = await _saveProfile(updated, {saved.id});
+    if (ok && mounted && !context.read<ShopViewModel>().needsSync) showBarberToast(context, message);
+  }
+
   // Tick every service in a group, or clear them all if all are ticked.
   void _toggleGroup(List<CatalogService> items) {
     final user = context.read<UserViewModel>().users;
@@ -248,8 +298,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
   // ---- Pieces of the screen -------------------------------------------
 
   // Green card: how many services, starting price and listing status.
-  Widget _summary(List<String> offered, Map<String, int> prices, _ListingState state) {
-    final from = startingPriceFor(offered, prices);
+  Widget _summary(List<String> offered, Map<String, int> prices, List<CatalogService> own, _ListingState state) {
+    final from = startingPriceFor(offered, prices, own);
     final (label, icon) = switch (state) {
       _ListingState.live => ('Live for customers', Icons.check_circle),
       _ListingState.outdated => ('Customers see an older menu', Icons.sync_problem),
@@ -284,7 +334,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
         children: [
           Row(
             children: [
-              stat('${offered.length}/${serviceCatalog.length}', 'services offered'),
+              stat('${offered.length}/${serviceCatalog.length + own.length}', 'services offered'),
               Container(width: 1, height: 36, color: const Color(0x2EFFFFFF)),
               const SizedBox(width: 16),
               stat(from == null ? '—' : formatRupees(from), 'starting price'),
@@ -346,7 +396,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                   text: group.title.toUpperCase(),
                   style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.3),
                 ),
-                TextSpan(text: '   $on of ${items.length}', style: barberText(11.5, color: BarberColors.muted)),
+                if (items.isNotEmpty)
+                  TextSpan(text: '   $on of ${items.length}', style: barberText(11.5, color: BarberColors.muted)),
               ]),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -405,7 +456,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                       children: [
                         _checkbox(on, busy),
                         const SizedBox(width: 11),
-                        Icon(_serviceIcons[s.id] ?? Icons.content_cut, size: 19,
+                        Icon(_serviceIcons[s.id] ?? Icons.star_outline, size: 19,
                             color: on ? BarberColors.green : BarberColors.muted),
                         const SizedBox(width: 9),
                         Expanded(
@@ -458,13 +509,15 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
   Widget _priceButton(CatalogService s, int price, {required bool custom, required bool on}) {
     return Semantics(
       button: true,
-      label: 'Change price for ${s.name}, now ${formatRupees(price)}',
+      label: isOwnService(s.id)
+          ? 'Edit ${s.name}, ${formatRupees(price)}'
+          : 'Change price for ${s.name}, now ${formatRupees(price)}',
       excludeSemantics: true,
       child: Material(
         color: custom ? BarberColors.mint : Colors.white,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
-          onTap: _busy ? null : () => _editPrice(s),
+          onTap: _busy ? null : () => isOwnService(s.id) ? _openOwnService(s) : _editPrice(s),
           borderRadius: BorderRadius.circular(10),
           child: Container(
             constraints: const BoxConstraints(minHeight: 40),
@@ -508,6 +561,35 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
           : checked
               ? const Icon(Icons.check, size: 18, color: Colors.white)
               : null,
+    );
+  }
+
+  // Below the salon's own services: a short note and the Add button.
+  Widget _addOwnService(int count) {
+    final full = count >= maxOwnServices;
+    final note = full
+        ? 'You have added $maxOwnServices services, the most allowed. Delete one to add another.'
+        : count == 0
+            ? 'Offer something not on the list below? Add it with your own name, time and price.'
+            : count > maxOwnServicesPerBooking
+                ? 'Customers can pick up to $maxOwnServicesPerBooking of these in one booking.'
+                : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (note != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(note, style: barberText(12.5, color: BarberColors.muted, height: 1.35)),
+          ),
+        BarberButton(
+          label: 'Add service',
+          icon: Icons.add,
+          expand: true,
+          variant: BarberButtonVariant.secondary,
+          onPressed: full || _busy ? null : () => _openOwnService(),
+        ),
+      ],
     );
   }
 
@@ -602,7 +684,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     final shop = shops.myShop;
     final offered = user == null ? const <String>[] : _known(user);
     final prices = user?.prices ?? const <String, int>{};
-    final cheapest = startingPriceFor(offered, prices);
+    final own = user?.ownServices ?? const <CatalogService>[];
+    final cheapest = startingPriceFor(offered, prices, own);
     final shopName = (user?.shopName ?? '').isEmpty ? 'Your salon' : user!.shopName;
     final address = shop?.address ?? user?.address ?? '';
 
@@ -619,7 +702,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
               title: 'Services',
               copy: 'Tick the services you offer and set your own prices. Customers see them when they book you.',
             ),
-            _summary(offered, prices, _listingState(user, shop, shops)),
+            _summary(offered, prices, own, _listingState(user, shop, shops)),
             const SizedBox(height: 10),
             Row(
               children: [
@@ -633,8 +716,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
             ),
             if (offered.isEmpty) _emptyNote(),
 
-            // The menu, grouped, with a tick box per service.
-            for (final (group, items) in _menu) ...[
+            // The salon's own services, then the shared menu, with a tick box each.
+            for (final (group, items) in [(_ownGroup, own), ..._menu]) ...[
               _groupHeader(group, items, offered),
               for (final s in items)
                 _serviceTile(
@@ -646,6 +729,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                   // when the barber offers more than one).
                   setsPrice: offered.length > 1 && offered.contains(s.id) && priceFor(s, prices) == cheapest,
                 ),
+              if (group == _ownGroup) _addOwnService(own.length),
             ],
 
             // Shop profile (mini-shop)
