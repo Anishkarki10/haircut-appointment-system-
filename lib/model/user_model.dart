@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../constants/service_catalog.dart';
+
 class UserModel {
   // User details saved in Firestore.
   String id;
@@ -22,10 +24,12 @@ class UserModel {
   String about;
   String specialties; // comma-separated
   bool acceptingClients;
-  List<String> services; // ids from serviceCatalog the barber offers
+  List<String> services; // ids the salon offers, shared or its own
   // The barber's own price per service in rupees, e.g. {'haircut': 800}.
   // A service missing here uses its standard catalog price.
   Map<String, int> prices;
+  // Services the salon added itself, offered or not.
+  List<CatalogService> ownServices;
 
   // New barbers wait as 'pending' until an admin approves or rejects them.
   // Customers are always 'approved'.
@@ -53,6 +57,7 @@ class UserModel {
     this.acceptingClients = true,
     this.services = const [],
     this.prices = const {},
+    this.ownServices = const [],
     String? approvalStatus,
   }) : approvalStatus = approvalStatus ??
             (role == 'barber' ? pendingStatus : approvedStatus);
@@ -73,6 +78,7 @@ class UserModel {
     bool? acceptingClients,
     List<String>? services,
     Map<String, int>? prices,
+    List<CatalogService>? ownServices,
     String? approvalStatus,
   }) {
     return UserModel(
@@ -93,6 +99,7 @@ class UserModel {
       acceptingClients: acceptingClients ?? this.acceptingClients,
       services: services ?? this.services,
       prices: prices ?? this.prices,
+      ownServices: ownServices ?? this.ownServices,
       approvalStatus: approvalStatus ?? this.approvalStatus,
     );
   }
@@ -122,6 +129,7 @@ class UserModel {
       'acceptingClients': acceptingClients,
       'services': services,
       'prices': prices,
+      'ownServices': ownServicesToMap(ownServices),
       'approvalStatus': approvalStatus,
     };
   }
@@ -159,6 +167,7 @@ class UserModel {
       acceptingClients: map['acceptingClients'] as bool? ?? true,
       services: [for (final s in (map['services'] as List? ?? const [])) s.toString()],
       prices: readPrices(map['prices']),
+      ownServices: readOwnServices(map['ownServices']),
       // Accounts saved before approvals existed count as approved.
       approvalStatus: map['approvalStatus'] as String? ?? approvedStatus,
     );

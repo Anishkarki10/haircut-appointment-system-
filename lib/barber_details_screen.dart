@@ -527,6 +527,21 @@ class _BarberDetailsScreenState
     );
   }
 
+  // Tick a service, unless it would make the booking too big.
+  void selectService(CatalogService service, bool selected) {
+    if (selected) {
+      final limit = serviceLimitMessage([
+        for (final s in shop.offeredServices)
+          if (_services.contains(s.id) || s.id == service.id) s,
+      ]);
+      if (limit != null) {
+        AppMessage.show(context, title: 'Too many services', message: '$limit.');
+        return;
+      }
+    }
+    setState(() => selected ? _services.add(service.id) : _services.remove(service.id));
+  }
+
   Widget serviceTile(CatalogService service) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 13),
@@ -582,13 +597,7 @@ class _BarberDetailsScreenState
             value: _services.contains(service.id),
             activeColor: AppColors.primary,
             onChanged: shop.acceptingClients
-                ? (value) => setState(() {
-              if (value == true) {
-                _services.add(service.id);
-              } else {
-                _services.remove(service.id);
-              }
-            })
+                ? (value) => selectService(service, value == true)
                 : null,
           ),
         ],

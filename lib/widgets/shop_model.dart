@@ -28,6 +28,8 @@ class ShopModel {
   List<String> services;
   // The barber's own prices, e.g. {'haircut': 800}. Others use the catalog price.
   Map<String, int> prices;
+  // Services the salon added itself and offers now.
+  List<CatalogService> ownServices;
   bool acceptingClients;
 
   bool isFavourite;
@@ -49,6 +51,7 @@ class ShopModel {
     this.isFavourite = false,
     this.services = const [],
     this.prices = const {},
+    this.ownServices = const [],
     this.acceptingClients = true,
   });
 
@@ -65,6 +68,7 @@ class ShopModel {
       shopPhoto: readShopPhoto(map['shopPhoto']),
       services: readServices(map['services']),
       prices: readPrices(map['prices']),
+      ownServices: readOwnServices(map['ownServices']),
       acceptingClients: map['acceptingClients'] == true,
     );
   }
@@ -82,14 +86,28 @@ class ShopModel {
     }
   }
 
-  // Only show services that exist in the shared catalog and were published.
+  // Published services: the shared ones first, then the salon's own.
   List<CatalogService> get offeredServices => [
-    for (final service in serviceCatalog)
+    for (final service in [...serviceCatalog, ...ownServices])
       if (services.contains(service.id)) service,
   ];
 
   // What this barber charges for a service: their own price or the catalog price.
-  int priceOf(CatalogService service) => priceFor(service, prices);
+  // For the salon's own services, use this listing's details: [service] may be
+  // an older copy from before the salon changed it.
+  int priceOf(CatalogService service) {
+    for (final own in ownServices) {
+      if (own.id == service.id) return own.price;
+    }
+    return priceFor(service, prices);
+  }
+
+  int minutesOf(CatalogService service) {
+    for (final own in ownServices) {
+      if (own.id == service.id) return own.minutes;
+    }
+    return service.minutes;
+  }
 
   // Show this barber's haircut price only if this shop offers haircuts.
   int? get haircutPrice {
@@ -102,7 +120,7 @@ class ShopModel {
 
   // The backend still stores the cheapest price. Display a haircut first,
   // otherwise use the cheapest offered service, never an obsolete price.
-  int? get displayPrice => haircutPrice ?? startingPriceFor(services, prices);
+  int? get displayPrice => haircutPrice ?? startingPriceFor(services, prices, ownServices);
 
   String get priceLabel {
     final price = displayPrice;
