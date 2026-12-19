@@ -86,14 +86,28 @@ class ShopModel {
     }
   }
 
-  // Only show services that exist in the shared catalog and were published.
+  // Published services: the shared ones first, then the salon's own.
   List<CatalogService> get offeredServices => [
-    for (final service in serviceCatalog)
+    for (final service in [...serviceCatalog, ...ownServices])
       if (services.contains(service.id)) service,
   ];
 
   // What this barber charges for a service: their own price or the catalog price.
-  int priceOf(CatalogService service) => priceFor(service, prices);
+  // For the salon's own services, use this listing's details: [service] may be
+  // an older copy from before the salon changed it.
+  int priceOf(CatalogService service) {
+    for (final own in ownServices) {
+      if (own.id == service.id) return own.price;
+    }
+    return priceFor(service, prices);
+  }
+
+  int minutesOf(CatalogService service) {
+    for (final own in ownServices) {
+      if (own.id == service.id) return own.minutes;
+    }
+    return service.minutes;
+  }
 
   // Show this barber's haircut price only if this shop offers haircuts.
   int? get haircutPrice {

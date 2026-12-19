@@ -32,9 +32,21 @@ const maxOwnServiceName = 40;
 const minServiceMinutes = 5;
 const maxServiceMinutes = 180;
 const maxOwnServicesPerBooking = 3;
+// The longest booking the rules accept: nine half-hour blocks.
+const maxBookingMinutes = 270;
 
 /// True for a service the salon added itself, not one from [serviceCatalog].
 bool isOwnService(String id) => id.startsWith('custom_');
+
+/// Why these services can't go in one booking, or null when they can.
+String? serviceLimitMessage(List<CatalogService> services) {
+  if (services.where((s) => isOwnService(s.id)).length > maxOwnServicesPerBooking) {
+    return 'Choose up to $maxOwnServicesPerBooking of the salon\'s own services per booking';
+  }
+  final minutes = services.fold(0, (int sum, s) => sum + s.minutes);
+  if (minutes > maxBookingMinutes) return 'One booking can be up to 4 hr 30 min long';
+  return null;
+}
 
 /// A new id for a salon's own service. It comes from the time, so a deleted
 /// service's id is never used again.
