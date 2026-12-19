@@ -315,7 +315,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       // Show the cheapest offered service at the salon's own prices.
       final price = widget.isDemo
           ? shop.startingPrice
-          : startingPriceFor(shop.services, shop.prices);
+          : startingPriceFor(shop.services, shop.prices, shop.ownServices);
       final label = price == null
           ? 'Price not listed'
           : widget.isDemo

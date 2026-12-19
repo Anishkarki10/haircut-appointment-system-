@@ -126,6 +126,9 @@ class CustomerAvailabilityRepo {
         if (draft.services.any((service) => shop.priceOf(service) != slot.barber.priceOf(service))) {
           throw StateError('Service prices changed. Return to Discover, refresh shops and review the new prices before booking.');
         }
+        if (draft.services.any((service) => shop.minutesOf(service) != service.minutes)) {
+          throw StateError('A service now takes a different time. Go back and choose your time again.');
+        }
         // Read every chair, then take the first one free at this time.
         final occupiedByChair = <Set<int>>[];
         for (int chair = 0; chair < chairsOn(schedule, slot.date); chair++) {
