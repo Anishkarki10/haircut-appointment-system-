@@ -28,6 +28,8 @@ class ShopModel {
   List<String> services;
   // The barber's own prices, e.g. {'haircut': 800}. Others use the catalog price.
   Map<String, int> prices;
+  // Services the salon added itself and offers now.
+  List<CatalogService> ownServices;
   bool acceptingClients;
 
   bool isFavourite;
@@ -49,6 +51,7 @@ class ShopModel {
     this.isFavourite = false,
     this.services = const [],
     this.prices = const {},
+    this.ownServices = const [],
     this.acceptingClients = true,
   });
 
@@ -65,6 +68,7 @@ class ShopModel {
       shopPhoto: readShopPhoto(map['shopPhoto']),
       services: readServices(map['services']),
       prices: readPrices(map['prices']),
+      ownServices: readOwnServices(map['ownServices']),
       acceptingClients: map['acceptingClients'] == true,
     );
   }
@@ -102,7 +106,7 @@ class ShopModel {
 
   // The backend still stores the cheapest price. Display a haircut first,
   // otherwise use the cheapest offered service, never an obsolete price.
-  int? get displayPrice => haircutPrice ?? startingPriceFor(services, prices);
+  int? get displayPrice => haircutPrice ?? startingPriceFor(services, prices, ownServices);
 
   String get priceLabel {
     final price = displayPrice;
