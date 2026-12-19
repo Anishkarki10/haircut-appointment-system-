@@ -28,7 +28,14 @@ class FakeUserRepo implements UserRepo {
 
 class FakeScheduleRepo implements ScheduleRepo {
   @override
-  Future<BarberScheduleModel?> getSchedule(String barberId) async => null;
+  // Open 09:00-18:00 every day, so the tests pass on any weekday.
+  Future<BarberScheduleModel?> getSchedule(String barberId) async => BarberScheduleModel(
+        barberId: barberId,
+        weeklyHours: {
+          for (final day in ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])
+            day: const DayHours(9 * 60, 18 * 60),
+        },
+      );
   @override
   Future<void> saveSchedule(BarberScheduleModel schedule) async {}
 }
@@ -116,7 +123,7 @@ void main() {
     await tester.tap(find.text('Free'));
     await tester.pumpAndSettle();
 
-    // Default hours 09:00–18:00 with one barber: 18 slots, 2 booked, 16 free.
+    // Hours 09:00–18:00 with one barber: 18 slots, 2 booked, 16 free.
     expect(find.text('16'), findsOneWidget);
     for (final time in ['09:00', '09:30', '10:30', '11:30', '17:30']) {
       expect(find.text(time), findsOneWidget);
@@ -204,6 +211,9 @@ void main() {
     ], width: 320);
     expect(tester.takeException(), isNull);
 
+    // Use tomorrow: today has no free times left after closing.
+    await tester.tap(find.text('TMRW'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Free'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

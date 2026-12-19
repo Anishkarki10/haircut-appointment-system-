@@ -22,9 +22,15 @@ class ShopRepoImpl implements ShopRepo {
     'services': barber.services,
     // The barber's own prices, so customers see and pay the right amount.
     'prices': barber.prices,
+    // Only the salon's own services it offers now; the rules require this.
+    'ownServices': ownServicesToMap([
+      for (final s in barber.ownServices)
+        if (barber.services.contains(s.id)) s,
+    ]),
     'startingPrice': startingPriceFor(
       barber.services,
       barber.prices,
+      barber.ownServices,
     ),
   };
 

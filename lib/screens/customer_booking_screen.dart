@@ -31,6 +31,7 @@ class CustomerBookingScreen extends StatefulWidget {
 class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
   late final selection = CustomerBookingSelection(
     preferredBarberId: widget.previousBarberId ?? widget.shop?.placeId,
+    sharedOnly: widget.editing != null,
   );
   bool loading = true;
   bool _prefilled = false;
@@ -225,7 +226,8 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
   // Only allow combinations that can be performed by a single barber.
   Widget serviceCard(CatalogService service) {
     final selected = selection.serviceIds.contains(service.id);
-    final enabled = selection.canToggleService(service.id);
+    final blocked = selection.blockedReason(service.id);
+    final enabled = blocked == null;
     final radius = BorderRadius.circular(18);
     final iconColor = enabled ? AppColors.primary : AppColors.secondary;
 
@@ -305,8 +307,8 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
                 ),
                 if (!enabled) ...[
                   const SizedBox(height: 4),
-                  const Text('No barber offers this combination',
-                      style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+                  Text(blocked,
+                      style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
                 ],
               ],
             ),
@@ -523,7 +525,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
                     TextButton(onPressed: () => setState(selection.clearServices), child: const Text('Clear')),
                 ]),
                 const SizedBox(height: 6),
-                const Text('Select one or more. Prices come from the shared catalog.',
+                const Text('Select one or more. Prices are set by each salon.',
                     style: TextStyle(fontSize: 13, color: AppColors.secondary)),
                 const SizedBox(height: 12),
                 if (selection.availableServices.isEmpty)

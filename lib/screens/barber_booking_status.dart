@@ -739,7 +739,9 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
   Future<void> _openWalkIn(int start, int free, int barbers, int freeMinutes, DateTime day, bool isToday) async {
     final user = context.read<UserViewModel>().users;
     if (user == null) return;
-    final services = serviceCatalog.where((s) => user.services.contains(s.id)).toList();
+    final services = [...serviceCatalog, ...user.ownServices]
+        .where((s) => user.services.contains(s.id))
+        .toList();
     if (services.isEmpty) {
       showBarberToast(context, 'Add your services on the Services tab first');
       return;

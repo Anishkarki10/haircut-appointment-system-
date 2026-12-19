@@ -159,6 +159,12 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
 
   String barberLabel(ShopModel b) => b.barberName.trim().isEmpty ? b.name : b.barberName;
 
+  // Moving a confirmed booking keeps the length it was booked at.
+  int? get bookedMinutes {
+    final editing = widget.editing;
+    return editing == null || editing.status == 'pending' ? null : editing.durationMinutes;
+  }
+
   // What the customer pays for this time: the salon's own prices. Moving a
   // confirmed booking keeps the price it was booked at.
   int slotPrice(CustomerBookingSlot slot) {
@@ -393,7 +399,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
       await loadSlots(newDate: date.isBefore(nepalToday()) ? nepalToday() : date);
       return;
     }
-    final draft = CustomerSlotDraft(slot: chosen, serviceIds: widget.serviceIds);
+    final draft = CustomerSlotDraft(slot: chosen, serviceIds: widget.serviceIds, bookedMinutes: bookedMinutes);
     final id = ++loadId;
     setState(() => loading = true);
     try {
@@ -420,7 +426,8 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
       setState(() => loading = false);
       final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(
         builder: (_) => CustomerBookingConfirmationScreen(
-          draft: CustomerSlotDraft(slot: checked, serviceIds: draft.serviceIds), editing: widget.editing,
+          draft: CustomerSlotDraft(slot: checked, serviceIds: draft.serviceIds, bookedMinutes: bookedMinutes),
+          editing: widget.editing,
         ),
       ));
       if (!mounted) return;

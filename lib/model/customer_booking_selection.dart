@@ -4,10 +4,12 @@ import '../widgets/shop_model.dart';
 // A booking selection is kept in memory until a real time slot is chosen.
 // A null barber ID means the customer is happy with any suitable barber.
 class CustomerBookingSelection {
-  CustomerBookingSelection({this.preferredBarberId})
+  CustomerBookingSelection({this.preferredBarberId, this.sharedOnly = false})
       : _barberId = preferredBarberId;
 
   final String? preferredBarberId;
+  // Older pending bookings can only be changed to shared services.
+  final bool sharedOnly;
   String? _barberId;
   final List<String> _serviceIds = [];
   List<ShopModel> _barbers = [];
@@ -22,6 +24,12 @@ class CustomerBookingSelection {
     }
     return null;
   }
+
+  // The shared menu plus every listed salon's own services.
+  List<CatalogService> get _allServices => [
+    ...serviceCatalog,
+    for (final barber in _barbers) ...barber.ownServices,
+  ];
 
   // One barber must offer every selected service, not just one of them.
   bool offersSelection(ShopModel barber) {
@@ -61,6 +69,12 @@ class CustomerBookingSelection {
       _serviceIds.clear();
       message = 'The offered services changed. Please select your services again.';
     }
+    // A salon may have made its own service longer since it was selected.
+    final limit = serviceLimitMessage(selectedServices);
+    if (limit != null) {
+      _serviceIds.clear();
+      message = '$limit. Please select your services again.';
+    }
     return message;
   }
 
@@ -70,13 +84,18 @@ class CustomerBookingSelection {
     clearServices();
     final unique = ids.toSet();
     if (unique.isEmpty || unique.length != ids.length ||
-        !unique.every((id) => serviceCatalog.any((s) => s.id == id))) {
+        !unique.every((id) => _allServices.any((s) => s.id == id))) {
       return 'Some previous services are no longer listed. Choose your services again.';
     }
     final compatible = _barbers.where((b) => unique.every(b.services.contains));
     if (compatible.isEmpty) {
       return 'No barber currently offers all your previous services. Choose your services again.';
     }
+    final limit = serviceLimitMessage([
+      for (final service in _allServices)
+        if (unique.contains(service.id)) service,
+    ]);
+    if (limit != null) return '$limit. Choose your services again.';
     String? message;
     if (_barberId != null && !compatible.any((b) => b.placeId == _barberId)) {
       _barberId = null;
@@ -87,24 +106,37 @@ class CustomerBookingSelection {
   }
 
   // The menu comes from one barber, or from all currently published barbers.
+  // A salon's own services show once that salon is chosen. A selected one
+  // always stays in the list, so it can be removed again.
   List<CatalogService> get availableServices => [
     for (final service in serviceCatalog)
       if (_barbers.any((barber) =>
       (_barberId == null || barber.placeId == _barberId) &&
           barber.services.contains(service.id)))
         service,
+    for (final barber in _barbers)
+      for (final service in barber.ownServices)
+        if (_serviceIds.contains(service.id) ||
+            (!sharedOnly && barber.placeId == _barberId && barber.services.contains(service.id)))
+          service,
   ];
 
   List<CatalogService> get selectedServices => [
-    for (final service in serviceCatalog)
+    for (final service in _allServices)
       if (_serviceIds.contains(service.id)) service,
   ];
 
-  bool canToggleService(String id) {
-    if (_serviceIds.contains(id)) return true;
-    if (!availableServices.any((service) => service.id == id)) return false;
-    return candidateBarbers.any((barber) => barber.services.contains(id));
+  // Why a service can't be added now, or null when it can be ticked.
+  String? blockedReason(String id) {
+    if (_serviceIds.contains(id)) return null;
+    final matches = availableServices.where((service) => service.id == id);
+    if (matches.isEmpty || !candidateBarbers.any((barber) => barber.services.contains(id))) {
+      return 'No barber offers this combination';
+    }
+    return serviceLimitMessage([...selectedServices, matches.first]);
   }
+
+  bool canToggleService(String id) => blockedReason(id) == null;
 
   bool toggleService(String id) {
     if (_serviceIds.remove(id)) return true;

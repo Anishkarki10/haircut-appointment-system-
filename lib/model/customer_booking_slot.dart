@@ -59,19 +59,22 @@ class CustomerBookingSlot {
 
 // A selection is not a booking. US24 will pass this to the reservation method.
 class CustomerSlotDraft {
-  CustomerSlotDraft({required this.slot, required List<String> serviceIds})
+  CustomerSlotDraft({required this.slot, required List<String> serviceIds, this.bookedMinutes})
       : serviceIds = List.unmodifiable(serviceIds);
   final CustomerBookingSlot slot;
   final List<String> serviceIds;
+  // Set when moving a confirmed booking: it keeps the length it was booked at,
+  // even if the salon has changed the service since.
+  final int? bookedMinutes;
 
   List<CatalogService> get services => [
-    for (final service in serviceCatalog)
+    for (final service in [...serviceCatalog, ...slot.barber.ownServices])
       if (serviceIds.contains(service.id)) service,
   ];
   // The salon's own prices (catalog price where it has none). The rules
   // check this total against the salon's published prices.
   int get price => services.fold(0, (int sum, s) => sum + slot.barber.priceOf(s));
-  int get minutes => services.fold(0, (int sum, s) => sum + s.minutes);
+  int get minutes => bookedMinutes ?? services.fold(0, (int sum, s) => sum + s.minutes);
   bool get valid => serviceIds.isNotEmpty && services.length == serviceIds.length
       && serviceIds.toSet().length == serviceIds.length
       && minutes == slot.serviceMinutes;
@@ -90,7 +93,7 @@ List<CustomerBookingSlot> availableBookingSlots({
   final current = (now ?? DateTime.now()).toUtc();
   final today = nepalToday(current);
   if (schedule.barberId != barber.placeId || !barber.acceptingClients ||
-      serviceMinutes <= 0 || serviceMinutes > 255 || day.isBefore(today) ||
+      serviceMinutes <= 0 || serviceMinutes > maxBookingMinutes || day.isBefore(today) ||
       day.isAfter(today.add(const Duration(days: bookingHorizonDays)))) return [];
   final hours = schedule.hoursOn(day);
   if (hours == null || !hours.isValid) return [];

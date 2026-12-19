@@ -7,6 +7,7 @@ import 'package:haircut_appointment_booking_system/repo/user_repo.dart';
 import 'package:haircut_appointment_booking_system/screens/barber_edit_services.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/shop_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/user_view_model.dart';
+import 'package:haircut_appointment_booking_system/widgets/barber_button.dart';
 import 'package:haircut_appointment_booking_system/widgets/shop_model.dart';
 import 'package:provider/provider.dart';
 
@@ -25,31 +26,34 @@ class FakeShopRepo implements ShopRepo {
   ShopModel? shop;
   List<String> published = [];
   Map<String, int> publishedPrices = {};
+  List<CatalogService> publishedOwn = [];
   @override
   Future<ShopModel?> getMyShop(String id) async => shop;
   @override
   Future<void> syncProfile(UserModel b) async {
     published = b.services;
     publishedPrices = b.prices;
+    publishedOwn = b.ownServices;
     shop?.services = b.services;
   }
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-UserModel barber(List<String> services, {Map<String, int> prices = const {}}) => UserModel(
+UserModel barber(List<String> services,
+        {Map<String, int> prices = const {}, List<CatalogService> own = const []}) => UserModel(
       id: 'b1', firstName: 'Ram', lastName: 'Shrestha', contact: '', email: 'b1@test.com',
-      role: 'barber', shopName: 'KapalTime Test Shop', services: services, prices: prices,
+      role: 'barber', shopName: 'KapalTime Test Shop', services: services, prices: prices, ownServices: own,
       approvalStatus: UserModel.approvedStatus,
     );
 
 Future<(FakeUserRepo, FakeShopRepo)> pumpScreen(WidgetTester tester, List<String> services,
-    {bool published = true, Map<String, int> prices = const {}}) async {
+    {bool published = true, Map<String, int> prices = const {}, List<CatalogService> own = const []}) async {
   tester.view.physicalSize = const Size(360, 3200); // a small phone's width; tall so the whole list is built
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  final users = FakeUserRepo()..users['b1'] = barber(services, prices: prices);
+  final users = FakeUserRepo()..users['b1'] = barber(services, prices: prices, own: own);
   final shops = FakeShopRepo()
     ..shop = published
         ? ShopModel(placeId: 'b1', name: 'KapalTime Test Shop', address: 'Boudha, Kathmandu',
@@ -223,5 +227,136 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
     }
+  });
+
+  // ---- Services the salon adds itself ----
+  const keratin = CatalogService('custom_a1', 'Keratin treatment', 90, 3500);
+
+  Future<void> fill(WidgetTester tester, {String? name, String? minutes, String? price}) async {
+    if (name != null) await tester.enterText(find.byKey(const Key('service-name')), name);
+    if (minutes != null) await tester.enterText(find.byKey(const Key('service-minutes')), minutes);
+    if (price != null) await tester.enterText(find.byKey(const Key('service-price')), price);
+    await tester.pump();
+  }
+
+  // The form's button, not the one on the tab behind it.
+  Finder formButton(String label) => find.widgetWithText(BarberButton, label).last;
+  bool canSave(WidgetTester tester, String label) =>
+      tester.widget<BarberButton>(formButton(label)).onPressed != null;
+
+  Future<void> openEdit(WidgetTester tester, String name) async {
+    await tester.tap(find.bySemanticsLabel(RegExp('^Edit $name,')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('salon adds its own service and offers it straight away', (tester) async {
+    final (users, shops) = await pumpScreen(tester, ['haircut']);
+    await tester.tap(find.text('Add service'));
+    await tester.pumpAndSettle();
+    expect(canSave(tester, 'Add service'), isFalse);
+    await fill(tester, name: '  Skin fade ', price: '450');
+    await tester.tap(find.widgetWithText(ChoiceChip, '45'));
+    await tester.pump();
+    await tester.tap(formButton('Add service'));
+    await tester.pumpAndSettle();
+
+    final saved = users.users['b1']!;
+    final own = saved.ownServices.single;
+    expect([own.name, own.minutes, own.price], ['Skin fade', 45, 450]);
+    expect(saved.services, ['haircut', own.id]);
+    expect(shops.publishedOwn.single.id, own.id);
+    expect(find.text('Skin fade added'), findsOneWidget);
+    expect(find.text('2/${serviceCatalog.length + 1}'), findsOneWidget);
+    expect(find.text('Rs. 450'), findsNWidgets(2)); // starting price + its button
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the form refuses bad values and names already used', (tester) async {
+    await pumpScreen(tester, ['haircut'], own: [keratin]);
+    await tester.tap(find.text('Add service'));
+    await tester.pumpAndSettle();
+    await fill(tester, name: 'Skin fade', minutes: '45', price: '450');
+    expect(canSave(tester, 'Add service'), isTrue);
+    for (final bad in ['', '4', '181']) {
+      await fill(tester, minutes: bad);
+      expect(canSave(tester, 'Add service'), isFalse, reason: 'minutes $bad');
+    }
+    await fill(tester, minutes: '45');
+    for (final bad in ['', '49', '20001']) {
+      await fill(tester, price: bad);
+      expect(canSave(tester, 'Add service'), isFalse, reason: 'price $bad');
+    }
+    await fill(tester, price: '450');
+    for (final bad in ['   ', 'haircut', 'KERATIN treatment']) {
+      await fill(tester, name: bad);
+      expect(canSave(tester, 'Add service'), isFalse, reason: 'name $bad');
+    }
+    await fill(tester, name: 'Cut|shave');
+    expect(find.text('Cutshave'), findsOneWidget);
+    await fill(tester, name: 'x' * 41);
+    expect(find.text('Cutshave'), findsOneWidget); // too long, so not accepted
+  });
+
+  testWidgets('editing keeps the id and whether it is offered', (tester) async {
+    final (users, _) = await pumpScreen(tester, ['haircut'], own: [keratin]);
+    await openEdit(tester, 'Keratin treatment');
+    expect(canSave(tester, 'Save changes'), isFalse); // nothing changed yet
+    await fill(tester, price: '4000');
+    await tester.tap(formButton('Save changes'));
+    await tester.pumpAndSettle();
+    final saved = users.users['b1']!;
+    expect([saved.ownServices.single.id, saved.ownServices.single.price], ['custom_a1', 4000]);
+    expect(saved.services, ['haircut']);
+    expect(saved.prices, isEmpty);
+  });
+
+  testWidgets('deleting asks first, then removes it from the menu', (tester) async {
+    final (users, shops) = await pumpScreen(tester, ['haircut', 'custom_a1'], own: [keratin]);
+    await openEdit(tester, 'Keratin treatment');
+    await tester.tap(find.text('Delete service'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep it'));
+    await tester.pumpAndSettle();
+    expect(users.users['b1']!.ownServices, hasLength(1));
+    await tester.tap(find.text('Delete service'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(users.users['b1']!.ownServices, isEmpty);
+    expect(users.users['b1']!.services, ['haircut']);
+    expect(shops.published, ['haircut']);
+    expect(find.text('Keratin treatment'), findsNothing);
+  });
+
+  testWidgets('own services can be ticked on and off', (tester) async {
+    final (users, _) = await pumpScreen(tester, ['haircut'], own: [keratin]);
+    await tester.tap(find.text('Keratin treatment'));
+    await tester.pumpAndSettle();
+    expect(users.users['b1']!.services, ['haircut', 'custom_a1']);
+    await tester.tap(find.text('Keratin treatment'));
+    await tester.pumpAndSettle();
+    expect(users.users['b1']!.services, ['haircut']);
+    expect(users.users['b1']!.ownServices, hasLength(1));
+  });
+
+  testWidgets('twenty is the most; a long list and the form fit a small phone', (tester) async {
+    final own = [for (var i = 10; i < 30; i++) CatalogService('custom_$i', '$i ${'Long name ' * 3}', 180, 20000)];
+    await pumpScreen(tester, [for (final s in own) s.id], own: own);
+    final list = find.byType(Scrollable).first;
+    final add = find.widgetWithText(BarberButton, 'Add service');
+    await tester.scrollUntilVisible(add, 500, scrollable: list);
+    expect(tester.widget<BarberButton>(add).onPressed, isNull);
+    tester.view.physicalSize = const Size(320, 568);
+    await tester.pumpAndSettle();
+    final row = find.bySemanticsLabel(RegExp('^Edit 10 Long'));
+    await tester.scrollUntilVisible(row, -150, scrollable: list, maxScrolls: 200);
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 250); // keyboard opens
+    await tester.pumpAndSettle();
+    expect(find.text('Edit service'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
