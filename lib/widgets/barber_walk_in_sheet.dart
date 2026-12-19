@@ -64,7 +64,9 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
   int get _minutes => _chosen.fold(0, (int sum, s) => sum + s.minutes);
   int get _total => _chosen.fold(0, (int sum, s) => sum + priceFor(s, widget.prices));
   bool get _fits => reservedMinutesFor(_minutes) <= widget.freeMinutes;
-  bool get _canSave => picked.isNotEmpty && _fits;
+  // Too many own services, or too long for one booking.
+  String? get _limit => serviceLimitMessage(_chosen);
+  bool get _canSave => picked.isNotEmpty && _fits && _limit == null;
 
   void _save() {
     if (!_canSave) return;
@@ -177,7 +179,13 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (picked.isNotEmpty && !_fits)
+                      if (_limit != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text('$_limit.',
+                              style: barberText(12.5, weight: FontWeight.w600, color: BarberColors.red, height: 1.35)),
+                        )
+                      else if (picked.isNotEmpty && !_fits)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: Text(
