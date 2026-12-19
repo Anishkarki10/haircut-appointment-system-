@@ -95,6 +95,13 @@ async function main() {
     const saveShop = (mine, services, startingPrice) =>
       setDoc(doc(s1, 'shops', 's1'), { ...listing, services, startingPrice, ownServices: own(mine) });
     await assertSucceeds(setDoc(doc(s1, 'shops', 's1'), listing));
+    // The app sends empty maps for anyone without own services.
+    await assertSucceeds(saveShop({}, ['haircut'], 500));
+    await assertSucceeds(saveProfile({}));
+    const customer = { ...profile, id: 'c3', email: 'c3@example.test', role: 'customer', shopName: '', services: [], ownServices: own({}) };
+    await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'users', 'c3'), customer));
+    await assertSucceeds(setDoc(doc(user('c3'), 'users', 'c3'), { ...customer, firstName: 'Sita', name: `Sita ${customer.lastName}` }));
+    console.log('PASS: salons and customers without own services still save');
     await assertSucceeds(saveShop({ custom_1: keratin }, ['haircut', 'custom_1'], 500));
     await assertSucceeds(saveShop({ custom_1: fade }, ['haircut', 'custom_1'], 450));
     await assertSucceeds(saveShop({ custom_1: keratin }, ['custom_1'], 3500));
