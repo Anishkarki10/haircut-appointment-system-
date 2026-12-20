@@ -9,6 +9,9 @@ abstract class AdminRepo {
   // Number of bookings on each date ('yyyy-MM-dd'), in the same order.
   Future<List<int>> bookingsPerDay(List<String> dates);
 
+  // Paused salons and today's cancelled or missed bookings.
+  Future<AdminAttention> getAttention(String today);
+
   // Every salon's bookings on one date, earliest first.
   Future<List<AdminBooking>> bookingsOn(String date);
 }

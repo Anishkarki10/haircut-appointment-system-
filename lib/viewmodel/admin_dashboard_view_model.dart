@@ -23,6 +23,9 @@ class AdminDashboardViewModel extends ChangeNotifier {
   AdminStats _stats = AdminStats.empty;
   AdminStats get stats => _stats;
 
+  AdminAttention _attention = AdminAttention.none;
+  AdminAttention get attention => _attention;
+
   // The last 7 days in Nepal, oldest first, ending today.
   List<AdminDayCount> _week = [];
   List<AdminDayCount> get week => _week;
@@ -47,9 +50,11 @@ class AdminDashboardViewModel extends ChangeNotifier {
       final results = await Future.wait([
         _adminRepo.getStats(),
         _adminRepo.bookingsPerDay([for (final d in days) BarberScheduleModel.dateKey(d)]),
+        _adminRepo.getAttention(BarberScheduleModel.dateKey(today)),
       ]);
       _stats = results[0] as AdminStats;
       final counts = results[1] as List<int>;
+      _attention = results[2] as AdminAttention;
       _week = [
         for (int i = 0; i < days.length; i++) AdminDayCount(date: days[i], count: counts[i]),
       ];
@@ -66,6 +71,7 @@ class AdminDashboardViewModel extends ChangeNotifier {
   void clear() {
     _stats = AdminStats.empty;
     _week = [];
+    _attention = AdminAttention.none;
     _loaded = false;
     _error = null;
   }

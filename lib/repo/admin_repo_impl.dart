@@ -37,6 +37,18 @@ class AdminRepoImpl implements AdminRepo {
   }
 
   @override
+  Future<AdminAttention> getAttention(String today) async {
+    final results = await Future.wait([
+      count(db.collection('shops').where('acceptingClients', isEqualTo: false)),
+      count(db
+          .collection('bookings')
+          .where('date', isEqualTo: today)
+          .where('status', whereIn: ['cancelled', 'noShow'])),
+    ]);
+    return AdminAttention(pausedShops: results[0], cancelledToday: results[1]);
+  }
+
+  @override
   Future<List<AdminBooking>> bookingsOn(String date) async {
     final res = await db
         .collection('bookings')

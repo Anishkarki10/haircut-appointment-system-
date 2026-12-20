@@ -15,6 +15,22 @@ class AdminStats {
   static const empty = AdminStats(totalBookings: 0, registeredShops: 0, registeredUsers: 0);
 }
 
+// Things on the platform an admin may need to act on (US #79).
+// Pending salon registrations come from the review list itself.
+class AdminAttention {
+  const AdminAttention({
+    required this.pausedShops,
+    required this.cancelledToday,
+  });
+
+  // Published salons that stopped taking new bookings.
+  final int pausedShops;
+  // Bookings cancelled or missed today, across every salon.
+  final int cancelledToday;
+
+  static const none = AdminAttention(pausedShops: 0, cancelledToday: 0);
+}
+
 // Bookings on one day, for the weekly chart.
 class AdminDayCount {
   const AdminDayCount({required this.date, required this.count});
