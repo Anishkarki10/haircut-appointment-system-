@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../constants/admin_colors.dart';
 import '../viewmodel/admin_dashboard_view_model.dart';
+import '../viewmodel/registration_review_view_model.dart';
+import '../widgets/app_message.dart';
 import '../widgets/admin_bookings_chart.dart';
 import '../widgets/admin_header.dart';
 import '../widgets/admin_stat_card.dart';
@@ -21,6 +23,45 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<AdminDashboardViewModel>().load();
     });
+  }
+
+  // Reload the figures and the pending list behind the approvals badge.
+  Future<void> refresh() async {
+    final reviews = context.read<RegistrationReviewViewModel>();
+    await Future.wait([
+      context.read<AdminDashboardViewModel>().load(),
+      reviews.loadPending(),
+    ]);
+  }
+
+  // Shown instead of the figures when the first load fails.
+  Widget buildError(AdminDashboardViewModel vm) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AdminColors.dangerBackground,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.cloud_off_outlined, color: AdminColors.danger),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Couldn\'t load the figures. ${AppMessage.friendlyError(vm.error)}',
+              style: const TextStyle(fontSize: 13, color: AdminColors.text),
+            ),
+          ),
+          TextButton(
+            onPressed: vm.loading ? null : refresh,
+            child: const Text(
+              'Retry',
+              style: TextStyle(color: AdminColors.danger),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   // 12500 -> 12,500
@@ -85,15 +126,21 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   String getFormattedDate() {
     final now = DateTime.now();
 
-    const days = [
-      'Mon', 'Tue', 'Wed', 'Thu',
-      'Fri', 'Sat', 'Sun',
-    ];
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr',
-      'May', 'Jun', 'Jul', 'Aug',
-      'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
 
     return '${days[now.weekday - 1]} '
@@ -102,11 +149,9 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
 
   // Temporary action until navigation is connected.
   void showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature coming soon'),
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$feature coming soon')));
   }
 
   @override
@@ -125,57 +170,67 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
             ),
 
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(18),
-                children: [
-                  const SizedBox(height: 8),
+              child: RefreshIndicator(
+                color: AdminColors.primary,
+                onRefresh: refresh,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(18),
+                  children: [
+                    const SizedBox(height: 8),
 
-                  const Text(
-                    'ADMIN CONSOLE',
-                    style: TextStyle(
-                      color: AdminColors.primary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
+                    const Text(
+                      'ADMIN CONSOLE',
+                      style: TextStyle(
+                        color: AdminColors.primary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.5,
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: 8),
+                    const SizedBox(height: 8),
 
-                  const Text(
-                    'Overview',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -1.2,
-                      color: AdminColors.text,
+                    const Text(
+                      'Overview',
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -1.2,
+                        color: AdminColors.text,
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: 8),
+                    const SizedBox(height: 8),
 
-                  Text(
-                    getFormattedDate(),
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: AdminColors.secondary,
+                    Text(
+                      getFormattedDate(),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AdminColors.secondary,
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: 24),
+                    const SizedBox(height: 24),
 
-                  buildStats(vm),
+                    if (!vm.loaded && vm.error != null) ...[
+                      buildError(vm),
+                      const SizedBox(height: 16),
+                    ],
 
-                  const SizedBox(height: 24),
+                    buildStats(vm),
 
-                  sectionTitle('Bookings this week'),
+                    const SizedBox(height: 24),
 
-                  const SizedBox(height: 10),
+                    sectionTitle('Bookings this week'),
 
-                  AdminBookingsChart(days: vm.week),
+                    const SizedBox(height: 10),
 
-                  const SizedBox(height: 24),
-                ],
+                    AdminBookingsChart(days: vm.week),
+
+                    const SizedBox(height: 24),
+                  ],
+                ),
               ),
             ),
           ],
