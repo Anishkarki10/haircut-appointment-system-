@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/admin_colors.dart';
+import '../viewmodel/admin_bookings_view_model.dart';
+import '../viewmodel/admin_dashboard_view_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/admin_bottom_navbar.dart';
 import 'admin_bookings_screen.dart';
@@ -26,6 +28,23 @@ class AdminHomeScreen extends StatefulWidget {
 
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
   late int currentTab = widget.initialTab;
+  late final AdminDashboardViewModel dashboard;
+  late final AdminBookingsViewModel bookings;
+
+  @override
+  void initState() {
+    super.initState();
+    dashboard = context.read<AdminDashboardViewModel>();
+    bookings = context.read<AdminBookingsViewModel>();
+  }
+
+  // The panel closes on log out, so the next admin never sees old figures.
+  @override
+  void dispose() {
+    dashboard.clear();
+    bookings.clear();
+    super.dispose();
+  }
 
   void openTab(int tab) {
     if (tab == currentTab) return;
