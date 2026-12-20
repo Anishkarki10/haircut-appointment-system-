@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../constants/app_colors.dart';
+import '../constants/admin_colors.dart';
 import '../model/user_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/app_message.dart';
@@ -36,7 +36,7 @@ class _AdminReviewRegistrationsScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AdminColors.surface,
         title: Text(approve ? 'Approve salon?' : 'Reject salon?'),
         content: Text(approve
             ? '${barber.name} will be able to log in and publish ${barber.shopName}.'
@@ -44,13 +44,13 @@ class _AdminReviewRegistrationsScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.secondary)),
+            child: const Text('Cancel', style: TextStyle(color: AdminColors.secondary)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             child: Text(approve ? 'Approve' : 'Reject',
                 style: TextStyle(
-                  color: approve ? AppColors.primary : AppColors.danger,
+                  color: approve ? AdminColors.primary : AdminColors.danger,
                   fontWeight: FontWeight.w700,
                 )),
           ),
@@ -77,21 +77,22 @@ class _AdminReviewRegistrationsScreenState
     final vm = context.watch<RegistrationReviewViewModel>();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AdminColors.background,
       appBar: AppBar(
-        title: const Text('New registrations',
-            style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.text)),
+        backgroundColor: AdminColors.background,
+        title: const Text('Pending approvals',
+            style: TextStyle(fontWeight: FontWeight.w700, color: AdminColors.text)),
         actions: [
           IconButton(
             tooltip: 'Refresh',
             onPressed: vm.loading ? null : refresh,
-            icon: const Icon(Icons.refresh, color: AppColors.primary),
+            icon: const Icon(Icons.refresh, color: AdminColors.primary),
           ),
           if (widget.onLogout != null)
             IconButton(
               tooltip: 'Log out',
               onPressed: widget.onLogout,
-              icon: const Icon(Icons.logout, color: AppColors.secondary),
+              icon: const Icon(Icons.logout, color: AdminColors.secondary),
             ),
         ],
       ),
@@ -102,7 +103,7 @@ class _AdminReviewRegistrationsScreenState
   Widget body(RegistrationReviewViewModel vm) {
     if (vm.loading && !vm.loaded) {
       return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+        child: CircularProgressIndicator(color: AdminColors.primary),
       );
     }
     if (!vm.loaded && vm.error != null) {
@@ -112,13 +113,13 @@ class _AdminReviewRegistrationsScreenState
         message: AppMessage.friendlyError(vm.error),
         action: TextButton(
           onPressed: refresh,
-          child: const Text('Try again', style: TextStyle(color: AppColors.primary)),
+          child: const Text('Try again', style: TextStyle(color: AdminColors.primary)),
         ),
       );
     }
 
     return RefreshIndicator(
-      color: AppColors.primary,
+      color: AdminColors.primary,
       onRefresh: refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -128,7 +129,7 @@ class _AdminReviewRegistrationsScreenState
             vm.pending.isEmpty
                 ? 'No salons waiting'
                 : '${vm.pending.length} salon${vm.pending.length == 1 ? '' : 's'} waiting for review',
-            style: const TextStyle(fontSize: 13, color: AppColors.secondary),
+            style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
           ),
           const SizedBox(height: 12),
           if (vm.pending.isEmpty)
@@ -161,16 +162,16 @@ class _AdminReviewRegistrationsScreenState
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 48, color: AppColors.disabled),
+          Icon(icon, size: 48, color: AdminColors.secondary),
           const SizedBox(height: 12),
           Text(title,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                  fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
+                  fontSize: 16, fontWeight: FontWeight.w700, color: AdminColors.text)),
           const SizedBox(height: 6),
           Text(message,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.secondary)),
+              style: const TextStyle(fontSize: 13, color: AdminColors.secondary)),
           ?action,
         ],
       ),
@@ -205,11 +206,11 @@ class RegistrationCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: AppColors.secondary),
+          Icon(icon, size: 16, color: AdminColors.secondary),
           const SizedBox(width: 8),
           Expanded(
             child: Text(text.trim().isEmpty ? 'Not provided' : text,
-                style: const TextStyle(fontSize: 13, color: AppColors.text)),
+                style: const TextStyle(fontSize: 13, color: AdminColors.text)),
           ),
         ],
       ),
@@ -222,9 +223,9 @@ class RegistrationCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AdminColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AdminColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,14 +234,14 @@ class RegistrationCard extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 22,
-                backgroundColor: AppColors.avatar,
+                backgroundColor: AdminColors.chartBackground,
                 backgroundImage: barber.profilePhoto == null
                     ? null
                     : MemoryImage(barber.profilePhoto!),
                 child: barber.profilePhoto == null
                     ? Text(initials,
                         style: const TextStyle(
-                            color: AppColors.primary, fontWeight: FontWeight.w700))
+                            color: AdminColors.primary, fontWeight: FontWeight.w700))
                     : null,
               ),
               const SizedBox(width: 12),
@@ -250,21 +251,21 @@ class RegistrationCard extends StatelessWidget {
                   children: [
                     Text(barber.shopName,
                         style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text)),
+                            fontSize: 15, fontWeight: FontWeight.w700, color: AdminColors.text)),
                     const SizedBox(height: 2),
                     Text(barber.name,
-                        style: const TextStyle(fontSize: 13, color: AppColors.secondary)),
+                        style: const TextStyle(fontSize: 13, color: AdminColors.secondary)),
                   ],
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.banner,
+                  color: AdminColors.warningBackground,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Text('Pending',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.text)),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AdminColors.warning)),
               ),
             ],
           ),
@@ -278,7 +279,7 @@ class RegistrationCard extends StatelessWidget {
               child: SizedBox(
                 width: 22,
                 height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                child: CircularProgressIndicator(strokeWidth: 2, color: AdminColors.primary),
               ),
             )
           else
@@ -290,8 +291,8 @@ class RegistrationCard extends StatelessWidget {
                     icon: const Icon(Icons.close, size: 18),
                     label: const Text('Reject'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.danger,
-                      side: const BorderSide(color: AppColors.dangerLight, width: 1.5),
+                      foregroundColor: AdminColors.danger,
+                      side: const BorderSide(color: AdminColors.dangerBackground, width: 1.5),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       minimumSize: const Size.fromHeight(44),
                     ),
@@ -304,7 +305,7 @@ class RegistrationCard extends StatelessWidget {
                     icon: const Icon(Icons.check, size: 18),
                     label: const Text('Approve'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: AdminColors.primary,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       minimumSize: const Size.fromHeight(44),
                     ),
