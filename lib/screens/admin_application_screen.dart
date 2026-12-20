@@ -1,5 +1,6 @@
 // Admin screen for US #82: the full salon registration, so the admin can
-// check everything before approving or rejecting it.
+// check everything before approving or rejecting it. Pops true to approve,
+// false to reject, or nothing to decide later.
 import 'package:flutter/material.dart';
 
 import '../constants/admin_colors.dart';
@@ -148,6 +149,45 @@ class AdminApplicationScreen extends StatelessWidget {
         backgroundColor: AdminColors.background,
         title: const Text('Application',
             style: TextStyle(fontWeight: FontWeight.w700, color: AdminColors.text)),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: const BoxDecoration(
+            color: AdminColors.background,
+            border: Border(top: BorderSide(color: AdminColors.border)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.pop(context, false),
+                  icon: const Icon(Icons.close, size: 18),
+                  label: const Text('Reject'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AdminColors.danger,
+                    side: const BorderSide(color: AdminColors.dangerBackground, width: 1.5),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    minimumSize: const Size.fromHeight(46),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.pop(context, true),
+                  icon: const Icon(Icons.check, size: 18),
+                  label: const Text('Approve'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AdminColors.primary,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    minimumSize: const Size.fromHeight(46),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
       body: SafeArea(
         child: ListView(

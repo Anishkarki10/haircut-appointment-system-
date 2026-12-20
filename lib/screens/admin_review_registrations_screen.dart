@@ -73,12 +73,15 @@ class _AdminReviewRegistrationsScreenState
     );
   }
 
-  // US #82: the full application before deciding.
+  // US #82: the full application before deciding. The decision made there
+  // goes through the same confirm step as the card buttons.
   Future<void> openApplication(UserModel barber) async {
-    await Navigator.push(
+    final approve = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (_) => AdminApplicationScreen(barber: barber)),
     );
+    if (approve == null || !mounted) return;
+    await review(barber, approve: approve);
   }
 
   @override
