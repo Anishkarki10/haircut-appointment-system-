@@ -1,10 +1,73 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../constants/admin_colors.dart';
+import '../viewmodel/admin_dashboard_view_model.dart';
 import '../widgets/admin_header.dart';
+import '../widgets/admin_stat_card.dart';
 
-class AdminOverviewScreen extends StatelessWidget {
+class AdminOverviewScreen extends StatefulWidget {
   const AdminOverviewScreen({super.key});
+
+  @override
+  State<AdminOverviewScreen> createState() => _AdminOverviewScreenState();
+}
+
+class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<AdminDashboardViewModel>().load();
+    });
+  }
+
+  // 12500 -> 12,500
+  String formatCount(int value) {
+    final digits = value.toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
+      buffer.write(digits[i]);
+    }
+    return buffer.toString();
+  }
+
+  // Total bookings, registered shops and users side by side.
+  Widget buildStats(AdminDashboardViewModel vm) {
+    final stats = vm.stats;
+    String value(int count) => vm.loaded ? formatCount(count) : '–';
+    return SizedBox(
+      height: 112,
+      child: Row(
+        children: [
+          Expanded(
+            child: AdminStatCard(
+              icon: Icons.calendar_month_outlined,
+              value: value(stats.totalBookings),
+              label: 'Bookings',
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: AdminStatCard(
+              icon: Icons.storefront_outlined,
+              value: value(stats.registeredShops),
+              label: 'Shops',
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: AdminStatCard(
+              icon: Icons.people_outline,
+              value: value(stats.registeredUsers),
+              label: 'Users',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   // Display today's date.
   String getFormattedDate() {
@@ -36,6 +99,8 @@ class AdminOverviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final vm = context.watch<AdminDashboardViewModel>();
+
     return Scaffold(
       backgroundColor: AdminColors.background,
       body: SafeArea(
@@ -84,6 +149,10 @@ class AdminOverviewScreen extends StatelessWidget {
                       color: AdminColors.secondary,
                     ),
                   ),
+
+                  const SizedBox(height: 24),
+
+                  buildStats(vm),
 
                   const SizedBox(height: 24),
                 ],
