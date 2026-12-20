@@ -39,6 +39,11 @@ class UserModel {
   static const approvedStatus = 'approved';
   static const rejectedStatus = 'rejected';
 
+  // Why the admin rejected the salon, shown to the owner at login.
+  // Only an admin saves it, so toMap() leaves it out.
+  String rejectionReason;
+  static const maxRejectionReason = 300;
+
   UserModel({
     required this.id,
     required this.firstName,
@@ -59,6 +64,7 @@ class UserModel {
     this.prices = const {},
     this.ownServices = const [],
     String? approvalStatus,
+    this.rejectionReason = '',
   }) : approvalStatus = approvalStatus ??
             (role == 'barber' ? pendingStatus : approvedStatus);
 
@@ -80,6 +86,7 @@ class UserModel {
     Map<String, int>? prices,
     List<CatalogService>? ownServices,
     String? approvalStatus,
+    String? rejectionReason,
   }) {
     return UserModel(
       id: id,
@@ -101,6 +108,7 @@ class UserModel {
       prices: prices ?? this.prices,
       ownServices: ownServices ?? this.ownServices,
       approvalStatus: approvalStatus ?? this.approvalStatus,
+      rejectionReason: rejectionReason ?? this.rejectionReason,
     );
   }
 
@@ -170,6 +178,7 @@ class UserModel {
       ownServices: readOwnServices(map['ownServices']),
       // Accounts saved before approvals existed count as approved.
       approvalStatus: map['approvalStatus'] as String? ?? approvedStatus,
+      rejectionReason: map['rejectionReason'] as String? ?? '',
     );
   }
 }
