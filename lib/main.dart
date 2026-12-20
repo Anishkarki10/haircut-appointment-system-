@@ -16,6 +16,7 @@ import 'repo/shop_repo.dart';
 import 'repo/shop_repo_impl.dart';
 import 'repo/user_repo.dart';
 import 'repo/user_repo_impl.dart';
+import 'viewmodel/admin_bookings_view_model.dart';
 import 'viewmodel/admin_dashboard_view_model.dart';
 import 'viewmodel/barber_booking_view_model.dart';
 import 'viewmodel/registration_review_view_model.dart';
@@ -63,6 +64,11 @@ class MyApp extends StatelessWidget {
         Provider<AdminRepo>(create: (_) => AdminRepoImpl()),
         ChangeNotifierProvider<AdminDashboardViewModel>(
           create: (context) => AdminDashboardViewModel(
+            adminRepo: context.read<AdminRepo>(),
+          ),
+        ),
+        ChangeNotifierProvider<AdminBookingsViewModel>(
+          create: (context) => AdminBookingsViewModel(
             adminRepo: context.read<AdminRepo>(),
           ),
         ),

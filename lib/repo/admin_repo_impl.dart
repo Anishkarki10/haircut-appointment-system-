@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../model/admin_booking.dart';
 import '../model/admin_stats.dart';
 import 'admin_repo.dart';
 
@@ -33,5 +34,18 @@ class AdminRepoImpl implements AdminRepo {
     return Future.wait([
       for (final date in dates) count(bookings.where('date', isEqualTo: date)),
     ]);
+  }
+
+  @override
+  Future<List<AdminBooking>> bookingsOn(String date) async {
+    final res = await db
+        .collection('bookings')
+        .where('date', isEqualTo: date)
+        .get(const GetOptions(source: Source.server));
+    final bookings = [
+      for (final doc in res.docs) AdminBooking.fromMap(doc.id, doc.data()),
+    ];
+    bookings.sort((a, b) => a.startMinute.compareTo(b.startMinute));
+    return bookings;
   }
 }

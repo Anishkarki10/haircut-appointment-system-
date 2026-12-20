@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../constants/admin_colors.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/admin_bottom_navbar.dart';
+import 'admin_bookings_screen.dart';
 import 'admin_overview_screen.dart';
 import 'admin_review_registrations_screen.dart';
 
@@ -44,10 +45,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         children: [
           const AdminOverviewScreen(),
           AdminReviewRegistrationsScreen(onLogout: widget.onLogout),
-          const Center(
-            child: Text('Bookings',
-                style: TextStyle(color: AdminColors.secondary)),
-          ),
+          const AdminBookingsScreen(),
         ],
       ),
       bottomNavigationBar: AdminBottomNavbar(
