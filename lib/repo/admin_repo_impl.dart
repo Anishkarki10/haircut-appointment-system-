@@ -1,0 +1,29 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../model/admin_stats.dart';
+import 'admin_repo.dart';
+
+// firestore.rules lets admins list users and bookings, and any signed in
+// user read shops. Counts are aggregate queries, so no documents are downloaded.
+class AdminRepoImpl implements AdminRepo {
+  final db = FirebaseFirestore.instance;
+
+  Future<int> count(Query<Map<String, dynamic>> query) async {
+    final result = await query.count().get(source: AggregateSource.server);
+    return result.count ?? 0;
+  }
+
+  @override
+  Future<AdminStats> getStats() async {
+    final results = await Future.wait([
+      count(db.collection('bookings')),
+      count(db.collection('shops')),
+      count(db.collection('users').where('role', isEqualTo: 'customer')),
+    ]);
+    return AdminStats(
+      totalBookings: results[0],
+      registeredShops: results[1],
+      registeredUsers: results[2],
+    );
+  }
+}

@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import 'utils/notification_service.dart';
 import 'firebase_options.dart';
 import 'constants/app_colors.dart';
+import 'repo/admin_repo.dart';
+import 'repo/admin_repo_impl.dart';
 import 'repo/barber_booking_repo.dart';
 import 'repo/barber_booking_repo_impl.dart';
 import 'repo/schedule_repo.dart';
@@ -56,6 +58,8 @@ class MyApp extends StatelessWidget {
             userRepo: context.read<UserRepo>(),
           ),
         ),
+        // Admin panel figures across every salon.
+        Provider<AdminRepo>(create: (_) => AdminRepoImpl()),
         Provider<ShopRepo>(create: (_) => ShopRepoImpl()),
         ChangeNotifierProvider<ShopViewModel>(
           create: (context) => ShopViewModel(
