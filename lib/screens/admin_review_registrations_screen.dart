@@ -6,6 +6,7 @@ import '../constants/admin_colors.dart';
 import '../model/user_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/app_message.dart';
+import 'admin_application_screen.dart';
 
 class AdminReviewRegistrationsScreen extends StatefulWidget {
   const AdminReviewRegistrationsScreen({super.key, this.onLogout});
@@ -69,6 +70,14 @@ class _AdminReviewRegistrationsScreenState
           ? '${barber.shopName} has been ${approve ? 'approved' : 'rejected'}.'
           : AppMessage.friendlyError(vm.error),
       type: success ? MessageType.success : MessageType.error,
+    );
+  }
+
+  // US #82: the full application before deciding.
+  Future<void> openApplication(UserModel barber) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => AdminApplicationScreen(barber: barber)),
     );
   }
 
@@ -143,6 +152,7 @@ class _AdminReviewRegistrationsScreenState
               RegistrationCard(
                 barber: barber,
                 busy: vm.isBusy(barber.id),
+                onView: () => openApplication(barber),
                 onApprove: () => review(barber, approve: true),
                 onReject: () => review(barber, approve: false),
               ),
@@ -186,10 +196,12 @@ class RegistrationCard extends StatelessWidget {
     required this.barber,
     required this.onApprove,
     required this.onReject,
+    this.onView,
     this.busy = false,
   });
 
   final UserModel barber;
+  final VoidCallback? onView;
   final VoidCallback onApprove;
   final VoidCallback onReject;
   final bool busy;
@@ -219,7 +231,10 @@ class RegistrationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return InkWell(
+      onTap: busy ? null : onView,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -273,6 +288,19 @@ class RegistrationCard extends StatelessWidget {
           detail(Icons.mail_outline, barber.email),
           detail(Icons.phone_outlined, barber.contact),
           detail(Icons.location_on_outlined, barber.address),
+          if (onView != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: busy ? null : onView,
+                style: TextButton.styleFrom(
+                  foregroundColor: AdminColors.primary,
+                  padding: EdgeInsets.zero,
+                ),
+                icon: const Icon(Icons.description_outlined, size: 18),
+                label: const Text('View application'),
+              ),
+            ),
           const SizedBox(height: 14),
           if (busy)
             const Center(
@@ -314,6 +342,7 @@ class RegistrationCard extends StatelessWidget {
               ],
             ),
         ],
+      ),
       ),
     );
   }
