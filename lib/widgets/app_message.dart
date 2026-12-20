@@ -2,10 +2,18 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../model/user_model.dart';
 
 enum MessageType { success, error, info }
 
 class AppMessage {
+  // The admin's reason inside a 'barber-rejected' error, or ''.
+  static String rejectionReasonFrom(String error) {
+    const marker = UserModel.rejectionMarker;
+    final start = error.indexOf(marker);
+    return start < 0 ? '' : error.substring(start + marker.length).trim();
+  }
+
   // The ViewModel already returns errors as strings.
   // Convert known Firebase codes into readable messages.
   static String friendlyError(String? error, {String? fallback,
@@ -17,7 +25,12 @@ class AppMessage {
     if (has('wrong-role-barber')) return 'This is a salon owner account. Select Salon owner to log in.';
     if (has('wrong-role-customer')) return 'This is a customer account. Select Customer to log in.';
     if (has('barber-pending')) return 'Your salon is still being reviewed. You can log in once the admin approves it.';
-    if (has('barber-rejected')) return 'Your salon was not approved. Contact support if you think this is a mistake.';
+    if (has('barber-rejected')) {
+      final reason = rejectionReasonFrom(code);
+      return reason.isEmpty
+          ? 'Your salon was not approved. Contact support if you think this is a mistake.'
+          : 'Your salon was not approved. Reason: $reason';
+    }
     if (has('rejection-reason-required')) return 'Add a reason so the salon owner knows what to fix.';
     if (has('rejection-reason-too-long')) return 'Keep the rejection reason under 300 characters.';
     if (has('not-admin')) return 'This account doesn\'t have admin access.';

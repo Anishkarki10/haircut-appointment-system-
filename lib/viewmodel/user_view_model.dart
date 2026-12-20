@@ -179,8 +179,9 @@ class UserViewModel extends ChangeNotifier {
         throw Exception('barber-pending');
       }
 
+      // Pass the admin's reason on so the login screen can show it.
       if (user.isBarber && user.isRejected) {
-        throw Exception('barber-rejected');
+        throw Exception('barber-rejected${UserModel.rejectionMarker}${user.rejectionReason.trim()}');
       }
 
       _users = user;

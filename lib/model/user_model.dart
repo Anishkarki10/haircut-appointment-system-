@@ -43,6 +43,8 @@ class UserModel {
   // Only an admin saves it, so toMap() leaves it out.
   String rejectionReason;
   static const maxRejectionReason = 300;
+  // Separates the 'barber-rejected' login error from the reason.
+  static const rejectionMarker = '::reason::';
 
   UserModel({
     required this.id,
