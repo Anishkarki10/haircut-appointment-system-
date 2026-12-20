@@ -7,6 +7,7 @@ import 'package:haircut_appointment_booking_system/repo/user_repo.dart';
 import 'package:haircut_appointment_booking_system/screens/admin_review_registrations_screen.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/registration_review_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/user_view_model.dart';
+import 'package:haircut_appointment_booking_system/widgets/app_message.dart';
 
 UserModel barber(String id, String first, {String? status}) => UserModel(
       id: id,
@@ -106,6 +107,20 @@ void main() {
       expect(vm.error, contains('barber-rejected'));
     });
 
+    test('rejected barber sees the admin\'s reason', () async {
+      repo.users['r'] = barber('r', 'Gita', status: 'rejected')
+          .copyWith(rejectionReason: 'Salon address is missing.');
+      expect(await vm.login('r@test.com', 'pw', role: 'barber'), isFalse);
+      expect(AppMessage.friendlyError(vm.error),
+          'Your salon was not approved. Reason: Salon address is missing.');
+    });
+
+    test('a rejection saved before reasons existed keeps the old message', () async {
+      repo.users['r'] = barber('r', 'Gita', status: 'rejected');
+      await vm.login('r@test.com', 'pw', role: 'barber');
+      expect(AppMessage.friendlyError(vm.error), contains('Contact support'));
+    });
+
     test('approved barber can log in', () async {
       repo.users['ok'] = barber('ok', 'Bikash', status: 'approved');
       expect(await vm.login('ok@test.com', 'pw', role: 'barber'), isTrue);
@@ -147,7 +162,16 @@ void main() {
       expect(await vm.reject('b', 'Missing salon address'), isTrue);
       expect(repo.users['a']!.isApproved, isTrue);
       expect(repo.users['b']!.isRejected, isTrue);
+      expect(repo.users['b']!.rejectionReason, 'Missing salon address');
       expect(vm.pending, isEmpty);
+    });
+
+    test('rejection reason survives a load, but is never saved by the owner', () {
+      final map = barber('a', 'Ram', status: 'rejected').toMap()
+        ..['rejectionReason'] = 'No photo';
+      expect(UserModel.fromMap(map).rejectionReason, 'No photo');
+      expect(barber('a', 'Ram').copyWith(rejectionReason: 'x').toMap().containsKey('rejectionReason'),
+          isFalse);
     });
 
     test('a failed save keeps the barber in the list', () async {
@@ -191,6 +215,57 @@ void main() {
 
       expect(repo.users['a']!.isApproved, isTrue);
       expect(find.text('Anil Cuts'), findsNothing);
+      expect(find.text('All caught up'), findsOneWidget);
+    });
+
+    testWidgets('rejecting needs a reason, then saves it', (tester) async {
+      final repo = await pumpScreen(tester, [barber('a', 'Anil')]);
+      await tester.tap(find.text('Reject'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reject Anil Cuts?'), findsOneWidget);
+
+      await tester.tap(find.text('Reject salon'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tell the salon owner why it was rejected'), findsOneWidget);
+      expect(repo.users['a']!.isPending, isTrue);
+
+      await tester.enterText(find.byKey(const Key('rejection-reason')), '  Address is missing.  ');
+      await tester.tap(find.text('Reject salon'));
+      await tester.pumpAndSettle();
+      expect(repo.users['a']!.isRejected, isTrue);
+      expect(repo.users['a']!.rejectionReason, 'Address is missing.');
+      expect(find.text('Anil Cuts'), findsNothing);
+    });
+
+    testWidgets('a quick reason fills in the reason field', (tester) async {
+      final repo = await pumpScreen(tester, [barber('a', 'Anil')]);
+      await tester.tap(find.text('Reject'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Contact number could not be verified.'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reject salon'));
+      await tester.pumpAndSettle();
+      expect(repo.users['a']!.rejectionReason, 'Contact number could not be verified.');
+    });
+
+    testWidgets('view application shows the details and can approve', (tester) async {
+      final repo = await pumpScreen(tester, [
+        barber('a', 'Anil').copyWith(services: ['haircut'], prices: {'haircut': 800}),
+      ]);
+      await tester.tap(find.text('View application'));
+      await tester.pumpAndSettle();
+      expect(find.text('Application'), findsOneWidget);
+      expect(find.text('Owned by Anil Shrestha'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Haircut'), 200);
+      expect(find.text('Haircut'), findsOneWidget);
+      expect(find.text('Rs. 800'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Approve'));
+      await tester.pumpAndSettle();
+      expect(find.text('Approve salon?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Approve'));
+      await tester.pumpAndSettle();
+      expect(repo.users['a']!.isApproved, isTrue);
       expect(find.text('All caught up'), findsOneWidget);
     });
 
