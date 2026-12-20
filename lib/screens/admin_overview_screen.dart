@@ -5,12 +5,17 @@ import '../constants/admin_colors.dart';
 import '../viewmodel/admin_dashboard_view_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/app_message.dart';
+import '../widgets/admin_attention_tile.dart';
 import '../widgets/admin_bookings_chart.dart';
 import '../widgets/admin_header.dart';
 import '../widgets/admin_stat_card.dart';
 
 class AdminOverviewScreen extends StatefulWidget {
-  const AdminOverviewScreen({super.key});
+  const AdminOverviewScreen({super.key, this.onOpenApprovals, this.onOpenBookings});
+
+  // Switch the admin home to another tab.
+  final VoidCallback? onOpenApprovals;
+  final VoidCallback? onOpenBookings;
 
   @override
   State<AdminOverviewScreen> createState() => _AdminOverviewScreenState();
@@ -62,6 +67,64 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
         ],
       ),
     );
+  }
+
+  // Pending tasks and alerts, or an all clear message when there are none.
+  Widget buildAttention(AdminDashboardViewModel vm, int pending) {
+    final attention = vm.attention;
+    String plural(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
+    final tiles = [
+      if (pending > 0)
+        AdminAttentionTile(
+          icon: Icons.how_to_reg_outlined,
+          title: '${plural(pending, 'salon')} waiting for approval',
+          subtitle: 'Review new registrations',
+          iconColor: AdminColors.warning,
+          backgroundColor: AdminColors.warningBackground,
+          onTap: widget.onOpenApprovals,
+        ),
+      if (attention.cancelledToday > 0)
+        AdminAttentionTile(
+          icon: Icons.event_busy_outlined,
+          title: '${plural(attention.cancelledToday, 'booking')} cancelled or missed today',
+          subtitle: 'See today\'s bookings',
+          iconColor: AdminColors.danger,
+          backgroundColor: AdminColors.dangerBackground,
+          onTap: widget.onOpenBookings,
+        ),
+      if (attention.pausedShops > 0)
+        AdminAttentionTile(
+          icon: Icons.pause_circle_outline,
+          title: '${plural(attention.pausedShops, 'salon')} paused new bookings',
+          subtitle: 'Customers can\'t book these salons right now',
+          iconColor: AdminColors.primary,
+          backgroundColor: AdminColors.chartBackground,
+        ),
+    ];
+
+    if (tiles.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AdminColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AdminColors.border),
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.check_circle_outline, color: AdminColors.green),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'All clear, nothing needs your attention.',
+                style: TextStyle(fontSize: 13, color: AdminColors.text),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Column(children: tiles);
   }
 
   // 12500 -> 12,500
@@ -157,6 +220,9 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AdminDashboardViewModel>();
+    final pending = context.select<RegistrationReviewViewModel, int>(
+      (reviews) => reviews.pending.length,
+    );
 
     return Scaffold(
       backgroundColor: AdminColors.background,
@@ -219,6 +285,14 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                     ],
 
                     buildStats(vm),
+
+                    const SizedBox(height: 24),
+
+                    sectionTitle('Needs attention'),
+
+                    const SizedBox(height: 6),
+
+                    buildAttention(vm, pending),
 
                     const SizedBox(height: 24),
 

@@ -8,7 +8,8 @@ class AdminAttentionTile extends StatelessWidget {
   final String subtitle;
   final Color iconColor;
   final Color backgroundColor;
-  final VoidCallback onTap;
+  // Null when there is nowhere to go, the chevron is hidden then.
+  final VoidCallback? onTap;
 
   const AdminAttentionTile({
     super.key,
@@ -17,7 +18,7 @@ class AdminAttentionTile extends StatelessWidget {
     required this.subtitle,
     required this.iconColor,
     required this.backgroundColor,
-    required this.onTap,
+    this.onTap,
   });
 
   @override
@@ -80,11 +81,12 @@ class AdminAttentionTile extends StatelessWidget {
               ),
             ),
 
-            const Icon(
-              Icons.chevron_right,
-              color: AdminColors.text,
-              size: 22,
-            ),
+            if (onTap != null)
+              const Icon(
+                Icons.chevron_right,
+                color: AdminColors.text,
+                size: 22,
+              ),
           ],
         ),
       ),
