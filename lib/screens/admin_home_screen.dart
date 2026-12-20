@@ -1,0 +1,54 @@
+// Admin home for US #88: the bottom navigation bar switches between the
+// overview, salon approvals and bookings sections of the admin panel.
+import 'package:flutter/material.dart';
+
+import '../constants/admin_colors.dart';
+import '../widgets/admin_bottom_navbar.dart';
+import 'admin_overview_screen.dart';
+import 'admin_review_registrations_screen.dart';
+
+class AdminHomeScreen extends StatefulWidget {
+  const AdminHomeScreen({super.key, this.onLogout, this.initialTab = 0});
+
+  final VoidCallback? onLogout;
+  final int initialTab;
+
+  static const overviewTab = 0;
+  static const approvalsTab = 1;
+  static const bookingsTab = 2;
+
+  @override
+  State<AdminHomeScreen> createState() => _AdminHomeScreenState();
+}
+
+class _AdminHomeScreenState extends State<AdminHomeScreen> {
+  late int currentTab = widget.initialTab;
+
+  void openTab(int tab) {
+    if (tab == currentTab) return;
+    setState(() => currentTab = tab);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AdminColors.background,
+      // Keep every tab alive so switching back doesn't reload it.
+      body: IndexedStack(
+        index: currentTab,
+        children: [
+          const AdminOverviewScreen(),
+          AdminReviewRegistrationsScreen(onLogout: widget.onLogout),
+          const Center(
+            child: Text('Bookings',
+                style: TextStyle(color: AdminColors.secondary)),
+          ),
+        ],
+      ),
+      bottomNavigationBar: AdminBottomNavbar(
+        currentIndex: currentTab,
+        onTap: openTab,
+      ),
+    );
+  }
+}
