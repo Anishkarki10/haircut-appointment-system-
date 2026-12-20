@@ -43,7 +43,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       body: IndexedStack(
         index: currentTab,
         children: [
-          const AdminOverviewScreen(),
+          // US #80: the needs attention panel jumps straight to a tab.
+          AdminOverviewScreen(
+            onOpenApprovals: () => openTab(AdminHomeScreen.approvalsTab),
+            onOpenBookings: () => openTab(AdminHomeScreen.bookingsTab),
+          ),
           AdminReviewRegistrationsScreen(onLogout: widget.onLogout),
           const AdminBookingsScreen(),
         ],
