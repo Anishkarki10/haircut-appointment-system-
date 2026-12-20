@@ -5,11 +5,14 @@ import '../constants/admin_colors.dart';
 class AdminBottomNavbar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
+  // Salons waiting for review, shown on the Approvals tab.
+  final int pendingCount;
 
   const AdminBottomNavbar({
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.pendingCount = 0,
   });
 
   @override
@@ -39,22 +42,23 @@ class AdminBottomNavbar extends StatelessWidget {
         ),
         iconSize: 24,
         elevation: 0,
-        items: const [
-          BottomNavigationBarItem(
+        items: [
+          const BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
             label: 'Overview',
           ),
 
           BottomNavigationBarItem(
             icon: Badge(
+              isLabelVisible: pendingCount > 0,
               backgroundColor: AdminColors.danger,
-              label: Text('6'),
-              child: Icon(Icons.people_outline),
+              label: Text(pendingCount > 99 ? '99+' : '$pendingCount'),
+              child: const Icon(Icons.people_outline),
             ),
             label: 'Approvals',
           ),
 
-          BottomNavigationBarItem(
+          const BottomNavigationBarItem(
             icon: Icon(Icons.calendar_month_outlined),
             label: 'Bookings',
           ),
