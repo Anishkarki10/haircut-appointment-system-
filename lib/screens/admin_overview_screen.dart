@@ -11,7 +11,14 @@ import '../widgets/admin_header.dart';
 import '../widgets/admin_stat_card.dart';
 
 class AdminOverviewScreen extends StatefulWidget {
-  const AdminOverviewScreen({super.key, this.onOpenApprovals, this.onOpenBookings});
+  const AdminOverviewScreen({
+    super.key,
+    this.onOpenApprovals,
+    this.onOpenBookings,
+    this.onLogout,
+  });
+
+  final VoidCallback? onLogout;
 
   // Switch the admin home to another tab.
   final VoidCallback? onOpenApprovals;
@@ -233,6 +240,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
               onRoleTap: (role) {
                 showComingSoon(context, role);
               },
+              onLogout: widget.onLogout,
             ),
 
             Expanded(

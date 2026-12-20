@@ -4,10 +4,12 @@ import '../constants/admin_colors.dart';
 
 class AdminHeader extends StatelessWidget {
   final ValueChanged<String>? onRoleTap;
+  final VoidCallback? onLogout;
 
   const AdminHeader({
     super.key,
     this.onRoleTap,
+    this.onLogout,
   });
 
   Widget buildRole(String name, bool isSelected) {
@@ -86,6 +88,14 @@ class AdminHeader extends StatelessWidget {
               ),
             ),
           ),
+
+          if (onLogout != null)
+            IconButton(
+              tooltip: 'Log out',
+              visualDensity: VisualDensity.compact,
+              onPressed: onLogout,
+              icon: const Icon(Icons.logout, size: 20, color: AdminColors.secondary),
+            ),
         ],
       ),
     );
