@@ -53,9 +53,9 @@ class FakeUserRepo implements UserRepo {
       users.values.where((u) => u.isBarber && u.isPending).toList();
 
   @override
-  Future<void> setApprovalStatus(String id, String status) async {
+  Future<void> setApprovalStatus(String id, String status, {String reason = ''}) async {
     if (failUpdates) throw Exception('permission-denied');
-    users[id] = users[id]!.copyWith(approvalStatus: status);
+    users[id] = users[id]!.copyWith(approvalStatus: status, rejectionReason: reason);
   }
 
   @override
@@ -144,7 +144,7 @@ void main() {
     test('approve and reject save the status and leave the list', () async {
       await vm.loadPending();
       expect(await vm.approve('a'), isTrue);
-      expect(await vm.reject('b'), isTrue);
+      expect(await vm.reject('b', 'Missing salon address'), isTrue);
       expect(repo.users['a']!.isApproved, isTrue);
       expect(repo.users['b']!.isRejected, isTrue);
       expect(vm.pending, isEmpty);

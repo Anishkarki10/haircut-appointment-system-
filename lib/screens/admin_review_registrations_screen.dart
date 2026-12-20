@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../constants/admin_colors.dart';
 import '../model/user_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
+import '../widgets/admin_reject_sheet.dart';
 import '../widgets/app_message.dart';
 import 'admin_application_screen.dart';
 
@@ -32,16 +33,20 @@ class _AdminReviewRegistrationsScreenState
       context.read<RegistrationReviewViewModel>().loadPending();
 
   // Ask first, a rejected barber can't log in anymore.
+  // Rejecting asks for the reason the owner will see (US #43).
   Future<void> review(UserModel barber, {required bool approve}) async {
-    final vm = context.read<RegistrationReviewViewModel>();
+    if (!approve) {
+      final reason = await AdminRejectSheet.show(context, shopName: barber.shopName);
+      if (reason == null || !mounted) return;
+      await save(barber, approve: false, reason: reason);
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AdminColors.surface,
-        title: Text(approve ? 'Approve salon?' : 'Reject salon?'),
-        content: Text(approve
-            ? '${barber.name} will be able to log in and publish ${barber.shopName}.'
-            : '${barber.name} won\'t be able to log in as a salon owner.'),
+        title: const Text('Approve salon?'),
+        content: Text('${barber.name} will be able to log in and publish ${barber.shopName}.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -49,9 +54,9 @@ class _AdminReviewRegistrationsScreenState
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(approve ? 'Approve' : 'Reject',
+            child: const Text('Approve',
                 style: TextStyle(
-                  color: approve ? AdminColors.primary : AdminColors.danger,
+                  color: AdminColors.primary,
                   fontWeight: FontWeight.w700,
                 )),
           ),
@@ -59,8 +64,12 @@ class _AdminReviewRegistrationsScreenState
       ),
     );
     if (confirmed != true || !mounted) return;
+    await save(barber, approve: true);
+  }
 
-    final success = approve ? await vm.approve(barber.id) : await vm.reject(barber.id);
+  Future<void> save(UserModel barber, {required bool approve, String reason = ''}) async {
+    final vm = context.read<RegistrationReviewViewModel>();
+    final success = approve ? await vm.approve(barber.id) : await vm.reject(barber.id, reason);
     if (!mounted) return;
     AppMessage.show(context,
       title: success

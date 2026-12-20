@@ -18,6 +18,8 @@ class AppMessage {
     if (has('wrong-role-customer')) return 'This is a customer account. Select Customer to log in.';
     if (has('barber-pending')) return 'Your salon is still being reviewed. You can log in once the admin approves it.';
     if (has('barber-rejected')) return 'Your salon was not approved. Contact support if you think this is a mistake.';
+    if (has('rejection-reason-required')) return 'Add a reason so the salon owner knows what to fix.';
+    if (has('rejection-reason-too-long')) return 'Keep the rejection reason under 300 characters.';
     if (has('not-admin')) return 'This account doesn\'t have admin access.';
     if (has('email-not-verified')) return 'Verify your email before logging in. You can resend the verification email below.';
     if (has('email-already-verified')) return 'Your email is already verified. Log in to continue.';
