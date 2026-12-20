@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../constants/admin_colors.dart';
 import '../viewmodel/admin_dashboard_view_model.dart';
+import '../widgets/admin_bookings_chart.dart';
 import '../widgets/admin_header.dart';
 import '../widgets/admin_stat_card.dart';
 
@@ -31,6 +32,17 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
       buffer.write(digits[i]);
     }
     return buffer.toString();
+  }
+
+  Widget sectionTitle(String title) {
+    return Text(
+      title,
+      style: const TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w700,
+        color: AdminColors.text,
+      ),
+    );
   }
 
   // Total bookings, registered shops and users side by side.
@@ -153,6 +165,14 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                   const SizedBox(height: 24),
 
                   buildStats(vm),
+
+                  const SizedBox(height: 24),
+
+                  sectionTitle('Bookings this week'),
+
+                  const SizedBox(height: 10),
+
+                  AdminBookingsChart(days: vm.week),
 
                   const SizedBox(height: 24),
                 ],

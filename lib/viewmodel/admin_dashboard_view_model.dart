@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../model/admin_stats.dart';
+import '../model/barber_schedule_model.dart';
+import '../model/customer_booking_slot.dart';
 import '../repo/admin_repo.dart';
 
 // Admin overview: platform figures for the dashboard.
@@ -21,6 +23,10 @@ class AdminDashboardViewModel extends ChangeNotifier {
   AdminStats _stats = AdminStats.empty;
   AdminStats get stats => _stats;
 
+  // The last 7 days in Nepal, oldest first, ending today.
+  List<AdminDayCount> _week = [];
+  List<AdminDayCount> get week => _week;
+
   void setError(String? msg) {
     _error = msg;
     notifyListeners();
@@ -36,7 +42,17 @@ class AdminDashboardViewModel extends ChangeNotifier {
     setLoading(true);
     setError(null);
     try {
-      _stats = await _adminRepo.getStats();
+      final today = nepalToday();
+      final days = [for (int i = 6; i >= 0; i--) today.subtract(Duration(days: i))];
+      final results = await Future.wait([
+        _adminRepo.getStats(),
+        _adminRepo.bookingsPerDay([for (final d in days) BarberScheduleModel.dateKey(d)]),
+      ]);
+      _stats = results[0] as AdminStats;
+      final counts = results[1] as List<int>;
+      _week = [
+        for (int i = 0; i < days.length; i++) AdminDayCount(date: days[i], count: counts[i]),
+      ];
       _loaded = true;
       return true;
     } catch (e) {
@@ -49,6 +65,7 @@ class AdminDashboardViewModel extends ChangeNotifier {
 
   void clear() {
     _stats = AdminStats.empty;
+    _week = [];
     _loaded = false;
     _error = null;
   }

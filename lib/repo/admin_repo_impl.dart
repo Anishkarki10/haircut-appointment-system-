@@ -26,4 +26,12 @@ class AdminRepoImpl implements AdminRepo {
       registeredUsers: results[2],
     );
   }
+
+  @override
+  Future<List<int>> bookingsPerDay(List<String> dates) {
+    final bookings = db.collection('bookings');
+    return Future.wait([
+      for (final date in dates) count(bookings.where('date', isEqualTo: date)),
+    ]);
+  }
 }

@@ -14,3 +14,14 @@ class AdminStats {
 
   static const empty = AdminStats(totalBookings: 0, registeredShops: 0, registeredUsers: 0);
 }
+
+// Bookings on one day, for the weekly chart.
+class AdminDayCount {
+  const AdminDayCount({required this.date, required this.count});
+
+  final DateTime date;
+  final int count;
+
+  // M T W T F S S
+  String get label => const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][date.weekday - 1];
+}
