@@ -68,7 +68,7 @@ class UserModel {
     String? approvalStatus,
     this.rejectionReason = '',
   }) : approvalStatus = approvalStatus ??
-            (role == 'barber' ? pendingStatus : approvedStatus);
+      (role == 'barber' ? pendingStatus : approvedStatus);
 
   bool get isBarber => role == 'barber';
   bool get isPending => approvalStatus == pendingStatus;
@@ -121,18 +121,18 @@ class UserModel {
   // Convert the user to a map before saving.
   Map<String, dynamic> toMap() {
     return {
-      'id': this.id,
-      'firstName': this.firstName,
-      'lastName': this.lastName,
-      'name': this.name,
-      'contact': this.contact,
-      'email': this.email,
-      'address': this.address,
+      'id': id,
+      'firstName': firstName,
+      'lastName': lastName,
+      'name': name,
+      'contact': contact,
+      'email': email,
+      'address': address,
       'profilePhoto': profilePhoto == null ? null : base64Encode(profilePhoto!),
-      'appointmentReminders': this.appointmentReminders,
-      'bookingChanges': this.bookingChanges,
-      'role': this.role,
-      'shopName': this.shopName,
+      'appointmentReminders': appointmentReminders,
+      'bookingChanges': bookingChanges,
+      'role': role,
+      'shopName': shopName,
       'title': title,
       'about': about,
       'specialties': specialties,
