@@ -135,7 +135,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> resendVerification() async {
     final email = registeredEmail;
     if (email == null || isBusy || needsSignOut || alreadyVerified ||
-        resendSecondsLeft > 0) return;
+        resendSecondsLeft > 0) {
+      return;
+    }
     if (!(verificationFormKey.currentState?.validate() ?? false)) return;
     final password = resendPasswordController.text;
     final vm = context.read<UserViewModel>();
