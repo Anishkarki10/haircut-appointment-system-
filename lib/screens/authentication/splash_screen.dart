@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import '../../viewmodel/customer/customer_user_view_model.dart';
 import '../../viewmodel/registration_review_view_model.dart';
 import '../../viewmodel/customer/customer_shop_view_model.dart';
-import '../customer/customer_discover.dart';
+import '../customer/customer_discover_screen.dart';
 import '../barber_home_screen.dart';
 import '../admin_home_screen.dart';
 

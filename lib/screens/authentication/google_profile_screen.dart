@@ -9,7 +9,7 @@ import '../../viewmodel/customer/customer_user_view_model.dart';
 import '../../widgets/customer/customer_app_logo.dart';
 import '../../widgets/customer/customer_app_message.dart';
 import '../../widgets/customer/customer_primary_button.dart';
-import '../customer/customer_discover.dart';
+import '../customer/customer_discover_screen.dart';
 
 class GoogleProfileScreen extends StatefulWidget {
   const GoogleProfileScreen({super.key});

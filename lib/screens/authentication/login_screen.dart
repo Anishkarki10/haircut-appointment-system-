@@ -18,7 +18,7 @@ import '../../viewmodel/customer/customer_user_view_model.dart';
 import '../../viewmodel/registration_review_view_model.dart';
 import '../admin_home_screen.dart';
 import 'register_screen.dart';
-import '../customer/customer_discover.dart';
+import '../customer/customer_discover_screen.dart';
 import '../barber_home_screen.dart';
 import 'forgot_password.dart';
 
