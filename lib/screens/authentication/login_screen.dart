@@ -20,7 +20,7 @@ import '../admin_home_screen.dart';
 import 'register_screen.dart';
 import '../customer/customer_discover_screen.dart';
 import '../barber_home_screen.dart';
-import 'forgot_password.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
