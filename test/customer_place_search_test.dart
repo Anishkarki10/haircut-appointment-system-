@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import '../lib/utils/customer_place_search.dart';
-import '../lib/widgets/shop_model.dart';
+import 'package:haircut_appointment_booking_system/utils/customer_place_search.dart';
+import 'package:haircut_appointment_booking_system/widgets/shop_model.dart';
 
 void main() {
   ShopModel shop(String id, String name, String address) => ShopModel(
