@@ -52,6 +52,20 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     if (foreground) unawaited(refreshSlots());
   }
 
+  String? menuError(List<CustomerBookingSlot> times) {
+    // A confirmed move keeps its booked duration even after a menu change.
+    if (bookedMinutes != null) return null;
+    final checked = <String>{};
+    for (final time in times) {
+      if (!checked.add(time.barber.placeId)) continue;
+      final draft = CustomerSlotDraft(slot: time, serviceIds: widget.serviceIds);
+      if (!draft.valid) {
+        return 'The service menu changed. Go back and review your services.';
+      }
+    }
+    return null;
+  }
+
   Future<void> refreshSlots({bool returning = false}) async {
     if (!mounted || !foreground || loading || (refreshing && !returning) ||
         ModalRoute.of(context)?.isCurrent != true) return;
@@ -67,6 +81,11 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
           serviceIds: widget.serviceIds, serviceMinutes: widget.totalMinutes,
           date: date, editing: widget.editing);
       if (!mounted || id != loadId) return;
+      final problem = menuError(fresh);
+      if (problem != null) {
+        setState(() { error = problem; slots = []; selected = null; });
+        return;
+      }
       final previous = selected;
       final now = DateTime.now();
       setState(() {
@@ -76,14 +95,14 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
         for (final slot in slots) {
           if (previous != null && slot.barber.placeId == previous.barber.placeId &&
               slot.startMinute == previous.startMinute) {
-            selected = slot;
+            if (slotPrice(previous) == slotPrice(slot)) selected = slot;
             break;
           }
         }
       });
       if (previous != null && selected == null && ModalRoute.of(context)?.isCurrent == true) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('That time is unavailable. Select another time.')),
+          const SnackBar(content: Text('Availability or pricing changed. Check the times and select again.')),
         );
       }
     } catch (_) {
@@ -123,7 +142,13 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
           serviceIds: widget.serviceIds, serviceMinutes: widget.totalMinutes, date: date, editing: widget.editing);
       if (!mounted || id != loadId) return;
       final now = DateTime.now();
-      setState(() => slots = results.where((slot) => slot.startTime.isAfter(now)).toList());
+      final problem = menuError(results);
+      setState(() {
+        error = problem;
+        slots = problem == null
+            ? results.where((slot) => slot.startTime.isAfter(now)).toList()
+            : [];
+      });
     } catch (e) {
       debugPrint('Booking availability: $e');
       if (mounted && id == loadId) {
@@ -423,6 +448,18 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
         return;
       }
       final checked = match;
+      final problem = menuError([checked]);
+      if (problem != null) {
+        setState(() { error = problem; selected = null; slots = []; });
+        return;
+      }
+      if (slotPrice(checked) != slotPrice(chosen)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('The price changed. Check the new price and select again.')),
+        );
+        await loadSlots();
+        return;
+      }
       setState(() => loading = false);
       final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(
         builder: (_) => CustomerBookingConfirmationScreen(
