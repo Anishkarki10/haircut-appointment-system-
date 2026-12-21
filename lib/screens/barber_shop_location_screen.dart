@@ -7,11 +7,11 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
-import '../model/user_model.dart';
-import '../repo/shop_repo.dart';
-import '../viewmodel/shop_view_model.dart';
-import '../viewmodel/user_view_model.dart';
-import '../widgets/app_message.dart';
+import '../model/customer/customer_user_model.dart';
+import '../repo/customer/customer_shop_repo.dart';
+import '../viewmodel/customer/customer_shop_view_model.dart';
+import '../viewmodel/customer/customer_user_view_model.dart';
+import '../widgets/customer/customer_app_message.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/barber_top_bar.dart';
 

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
-import '../viewmodel/shop_view_model.dart';
-import 'app_message.dart';
+import '../viewmodel/customer/customer_shop_view_model.dart';
+import 'customer/customer_app_message.dart';
 import 'barber_toast.dart';
 
 /// Warns the barber when a profile change saved but their public shop

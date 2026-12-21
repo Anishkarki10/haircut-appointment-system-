@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../constants/admin_colors.dart';
 import '../viewmodel/admin_dashboard_view_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
-import '../widgets/app_message.dart';
+import '../widgets/customer/customer_app_message.dart';
 import '../widgets/admin_attention_tile.dart';
 import '../widgets/admin_bookings_chart.dart';
 import '../widgets/admin_header.dart';

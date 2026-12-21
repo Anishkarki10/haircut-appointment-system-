@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../constants/barber_theme.dart';
-import '../constants/service_catalog.dart';
+import '../constants/customer/customer_service_catalog.dart';
 import 'barber_button.dart';
 
 // What the owner chose. The screen saves it.

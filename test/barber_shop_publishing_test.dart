@@ -1,11 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/constants/service_catalog.dart';
-import 'package:haircut_appointment_booking_system/model/user_model.dart';
-import 'package:haircut_appointment_booking_system/repo/shop_repo.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/shop_view_model.dart';
-import 'package:haircut_appointment_booking_system/widgets/shop_model.dart';
+import 'package:haircut_appointment_booking_system/constants/customer/customer_service_catalog.dart';
+import 'package:haircut_appointment_booking_system/model/customer/customer_user_model.dart';
+import 'package:haircut_appointment_booking_system/repo/customer/customer_shop_repo.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/customer/customer_shop_view_model.dart';
+import 'package:haircut_appointment_booking_system/model/customer/customer_shop_model.dart';
 
 // In-memory ShopRepo that can be told to fail, to test the view model.
 class FakeShopRepo implements ShopRepo {

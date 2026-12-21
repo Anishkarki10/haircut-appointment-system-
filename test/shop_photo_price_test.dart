@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/widgets/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/customer/customer_shop_model.dart';
 
 ShopModel shop(List<String> services, {int? price, String? photo}) {
   return ShopModel.fromFirestore('barber1', {

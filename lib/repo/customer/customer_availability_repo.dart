@@ -1,0 +1,289 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../../model/barber_schedule_model.dart';
+import '../../model/customer/customer_booking_slot.dart';
+import '../../model/customer/customer_appointment.dart';
+import '../../model/customer/customer_shop_model.dart';
+
+// Customers read only public schedules and occupied blocks, not other bookings.
+class CustomerAvailabilityRepo {
+  CustomerAvailabilityRepo({FirebaseFirestore? firestore, FirebaseAuth? auth})
+      : db = firestore ?? FirebaseFirestore.instance,
+        auth = auth ?? FirebaseAuth.instance;
+  final FirebaseFirestore db;
+  final FirebaseAuth auth;
+
+  // Salon capacity: one day document per chair (see chairDayId).
+  DocumentReference<Map<String, dynamic>> dayRef(String barberId, DateTime date, [int chair = 0]) =>
+      db.collection('bookingDays').doc(barberId).collection('dates')
+          .doc(chairDayId(BarberScheduleModel.dateKey(date), chair));
+
+  // How many chairs (barbers) the salon has on this date. 0 when closed.
+  int chairsOn(BarberScheduleModel schedule, DateTime date) =>
+      schedule.barbersOn(bookingDay(date));
+
+  Set<int> readOccupied(Map<String, dynamic>? data) {
+    if (data == null) return {};
+    final blocks = data['occupied'];
+    if (blocks is! List || blocks.any((b) => b is! int || b < 0 || b >= 48) ||
+        blocks.toSet().length != blocks.length) {
+      throw StateError('Invalid booking availability data');
+    }
+    return blocks.cast<int>().toSet();
+  }
+
+  BarberScheduleModel? readSchedule(String id, Map<String, dynamic>? data) {
+    // Never guess opening hours if a barber has not saved their schedule.
+    if (data == null || data['barberId'] != id || data['weeklyHours'] is! Map ||
+        data['breaks'] is! List || data['daysOff'] is! List) {
+      return null;
+    }
+    final schedule = BarberScheduleModel.fromMap(id, data);
+    // The server uses the published slot map. Never offer a time from a
+    // legacy schedule, or when that map disagrees with saved break details.
+    return schedule.hasCurrentBookingBlocks(data) ? schedule : null;
+  }
+
+  Future<List<CustomerBookingSlot>> getSlots({required List<ShopModel> barbers,
+    required List<String> serviceIds, required int serviceMinutes,
+    required DateTime date, CustomerAppointment? editing}) async {
+    const server = GetOptions(source: Source.server);
+    final slots = <CustomerBookingSlot>[];
+    Map<String, dynamic>? original;
+    if (editing != null) {
+      original = (await db.collection('bookings').doc(editing.id).get(server)).data();
+      if (original == null || original['customerId'] != auth.currentUser?.uid ||
+          original['startTime'] != editing.startTime.millisecondsSinceEpoch ||
+          original['status'] != editing.status || !editing.canCancel(DateTime.now())) {
+        throw StateError('Appointment changed. Reopen its details.');
+      }
+    }
+    // Read fresh data for each eligible barber, not the old selection snapshot.
+    for (final barber in barbers) {
+      final shopDoc = await db.collection('shops').doc(barber.placeId).get(server);
+      final data = shopDoc.data();
+      if (data == null) continue;
+      final shop = ShopModel.fromFirestore(shopDoc.id, data);
+      if (!shop.acceptingClients || !serviceIds.every(shop.services.contains)) continue;
+      final scheduleDoc = await db.collection('schedules').doc(shop.placeId).get(server);
+      final schedule = readSchedule(shop.placeId, scheduleDoc.data());
+      if (schedule == null) continue;
+      // Future.wait keeps the order, so index zero still means chair zero.
+      final count = chairsOn(schedule, date);
+      final days = await Future.wait([
+        for (int chair = 0; chair < count; chair++)
+          dayRef(shop.placeId, date, chair).get(server),
+      ]);
+      final occupiedByChair = [for (final day in days) readOccupied(day.data())];
+      // When rescheduling, the customer's own booking does not block itself.
+      if (original != null && original['barberId'] == shop.placeId &&
+          original['date'] == BarberScheduleModel.dateKey(date)) {
+        final chair = original['chair'] is int ? original['chair'] as int : 0;
+        if (chair < 0) throw StateError('Invalid chair number.');
+        if (chair < occupiedByChair.length) {
+          occupiedByChair[chair].removeAll((original['blocks'] as List).cast<int>());
+        }
+      }
+      slots.addAll(availableChairSlots(barber: shop, schedule: schedule,
+          date: date, serviceMinutes: serviceMinutes, occupiedByChair: occupiedByChair));
+    }
+    slots.sort((a, b) {
+      final time = a.startMinute.compareTo(b.startMinute);
+      return time != 0 ? time : a.barber.name.compareTo(b.barber.name);
+    });
+    return slots;
+  }
+
+  // Generate one ID for the confirmation screen, and reuse it on retry.
+  String newBookingId() => db.collection('bookings').doc().id;
+
+  // Re-read the dependencies inside the transaction. The appointment and
+  // occupied blocks must commit together; reviewing a time never writes.
+  Future<String> reserve(CustomerSlotDraft draft, {
+    required String bookingId, String notes = '',
+  }) async {
+    final user = auth.currentUser;
+    if (user == null || !user.emailVerified) throw StateError('Sign in again');
+    if (!draft.valid || notes.trim().length > 500 ||
+        !RegExp(r'^[A-Za-z0-9]{20}$').hasMatch(bookingId)) {
+      throw StateError('Invalid booking');
+    }
+    final slot = draft.slot;
+    final barberId = slot.barber.placeId;
+    final booking = db.collection('bookings').doc(bookingId);
+    try {
+      await db.runTransaction((tx) async {
+        final profile = (await tx.get(db.collection('users').doc(user.uid))).data();
+        final shopData = (await tx.get(db.collection('shops').doc(barberId))).data();
+        final schedule = readSchedule(barberId,
+            (await tx.get(db.collection('schedules').doc(barberId))).data());
+        if (profile == null || (profile['role'] ?? 'customer') != 'customer' ||
+            (profile['approvalStatus'] ?? 'approved') != 'approved' || shopData == null || schedule == null) {
+          throw StateError('Booking is no longer available');
+        }
+        final shop = ShopModel.fromFirestore(barberId, shopData);
+        if (shop.name != slot.barber.name || shop.barberName != slot.barber.barberName ||
+            shop.address != slot.barber.address) {
+          throw StateError('Shop details changed. Go back and review the updated listing.');
+        }
+        if (!draft.serviceIds.every(shop.services.contains)) throw StateError('Services changed');
+        if (draft.services.any((service) => shop.priceOf(service) != slot.barber.priceOf(service))) {
+          throw StateError('Service prices changed. Return to Discover, refresh shops and review the new prices before booking.');
+        }
+        if (draft.services.any((service) => shop.minutesOf(service) != service.minutes)) {
+          throw StateError('A service now takes a different time. Go back and choose your time again.');
+        }
+        // Read every chair, then take the first one free at this time.
+        final occupiedByChair = <Set<int>>[];
+        for (int chair = 0; chair < chairsOn(schedule, slot.date); chair++) {
+          occupiedByChair.add(readOccupied((await tx.get(dayRef(barberId, slot.date, chair))).data()));
+        }
+        final available = availableChairSlots(barber: shop, schedule: schedule,
+            date: slot.date, serviceMinutes: draft.minutes, occupiedByChair: occupiedByChair);
+        final free = available.where((s) => s.startMinute == slot.startMinute).firstOrNull;
+        if (free == null) {
+          throw StateError('This slot is no longer available. Choose another time.');
+        }
+        // No reads after this point. Firestore retries if the day changes.
+        final occupied = occupiedByChair[free.chair]..addAll(slot.blocks);
+        tx.set(dayRef(barberId, slot.date, free.chair),
+            {'occupied': occupied.toList()..sort(), 'lastBookingId': booking.id});
+        tx.set(booking, {
+          'customerId': user.uid,
+          'customerName': profile['name'],
+          'customerPhone': profile['contact'],
+          'barberId': barberId,
+          'barberName': shopData['barberName'],
+          'shopName': shopData['shopName'],
+          'serviceIds': draft.serviceIds,
+          'service': draft.services.map((s) => s.name).join(', '),
+          'price': draft.price,
+          'durationMinutes': draft.minutes,
+          'date': BarberScheduleModel.dateKey(slot.date),
+          'day': Timestamp.fromDate(bookingDay(slot.date)),
+          'startMinute': slot.startMinute,
+          'startTime': slot.startTime.millisecondsSinceEpoch,
+          'endTime': slot.endTime.millisecondsSinceEpoch,
+          'reservedUntil': slot.reservedUntil.millisecondsSinceEpoch,
+          'blocks': slot.blocks,
+          // Auto-accept: a free chair confirms the booking straight away.
+          'status': 'confirmed',
+          'notes': notes.trim(),
+          'createdAt': FieldValue.serverTimestamp(),
+          'chair': free.chair,
+        });
+      });
+    } catch (_) {
+      // A connection can fail after a commit. Check the same ID on the server
+      // before reporting failure, so retrying cannot create a second booking.
+      try {
+        final saved = (await booking.get(const GetOptions(source: Source.server))).data();
+        if (saved != null && saved['customerId'] == user.uid &&
+            saved['barberId'] == barberId && saved['status'] == 'confirmed' &&
+            saved['startTime'] == slot.startTime.millisecondsSinceEpoch &&
+            saved['price'] == draft.price && saved['durationMinutes'] == draft.minutes &&
+            saved['notes'] == notes.trim()) {
+          final ids = saved['serviceIds'];
+          if (ids is List && ids.length == draft.serviceIds.length &&
+              draft.serviceIds.every(ids.contains)) {
+            return booking.id;
+          }
+        }
+      } catch (_) {
+        // A missing private booking or offline server is not proof of success.
+      }
+      rethrow;
+    }
+    return booking.id;
+  }
+  // Move the existing booking and its locks together, never cancel then rebook.
+  Future<String> reschedule(CustomerAppointment original, CustomerSlotDraft draft, String notes) async {
+    final user = auth.currentUser;
+    if (user == null || !user.emailVerified || !draft.valid || notes.trim().length > 500) {
+      throw StateError('Invalid appointment update.');
+    }
+    final booking = db.collection('bookings').doc(original.id);
+    final slot = draft.slot;
+    await db.runTransaction((tx) async {
+      final before = (await tx.get(booking)).data();
+      if (before == null || before['customerId'] != user.uid) throw StateError('Appointment not found.');
+      final current = CustomerAppointment.fromMap(original.id, before);
+      // A confirmed booking keeps the price it was booked at, even if the
+      // salon has changed its prices since (the rules require the same price).
+      final price = current.status == 'pending' ? draft.price : current.price;
+      // A retry after a successful move should not release the new locks again.
+      if (current.status == original.status && current.barberId == slot.barber.placeId &&
+          current.startTime == slot.startTime && current.price == price &&
+          current.durationMinutes == draft.minutes && current.notes == notes.trim() &&
+          current.serviceIds.length == draft.serviceIds.length && draft.serviceIds.every(current.serviceIds.contains) &&
+          (current.startTime != original.startTime || current.barberId != original.barberId ||
+              current.notes != original.notes || current.serviceIds.join(',') != original.serviceIds.join(','))) {
+        return;
+      }
+      if (!current.canCancel(DateTime.now()) || current.status != original.status ||
+          current.startTime != original.startTime || current.barberId != original.barberId ||
+          current.notes != original.notes || current.serviceIds.join(',') != original.serviceIds.join(',')) {
+        throw StateError('Appointment changed. Reopen its details.');
+      }
+      if (current.status != 'pending' && (slot.barber.placeId != current.barberId ||
+          draft.serviceIds.toSet().length != current.serviceIds.toSet().length ||
+          !draft.serviceIds.every(current.serviceIds.contains))) {
+        throw StateError('Confirmed bookings can only change date and time.');
+      }
+      // Salon capacity: the old booking's own chair document.
+      final oldChair = before['chair'] is int ? before['chair'] as int : 0;
+      final oldDay = db.collection('bookingDays').doc(current.barberId).collection('dates')
+          .doc(chairDayId(before['date'] as String, oldChair));
+      final oldOccupied = readOccupied((await tx.get(oldDay)).data());
+      final oldBlocks = (before['blocks'] as List).cast<int>();
+      if (oldBlocks.isEmpty || !oldBlocks.every(oldOccupied.contains)) throw StateError('Reservation data inconsistent.');
+      oldOccupied.removeAll(oldBlocks);
+      final shopData = (await tx.get(db.collection('shops').doc(slot.barber.placeId))).data();
+      final schedule = readSchedule(slot.barber.placeId,
+          (await tx.get(db.collection('schedules').doc(slot.barber.placeId))).data());
+      if (shopData == null || schedule == null) throw StateError('Barber unavailable.');
+      final shop = ShopModel.fromFirestore(slot.barber.placeId, shopData);
+      if (!draft.serviceIds.every(shop.services.contains)) {
+        throw StateError('Services changed. Reopen the shop and select services again.');
+      }
+      if (current.status == 'pending' && draft.services.any((service) =>
+      shop.priceOf(service) != slot.barber.priceOf(service))) {
+        throw StateError('Service prices changed. Reopen the shop and review the new prices.');
+      }
+      // Read every chair on the new date. The old chair is already read,
+      // without the booking's own blocks, so it is not read twice.
+      final occupiedByChair = <Set<int>>[];
+      for (int chair = 0; chair < chairsOn(schedule, slot.date); chair++) {
+        final ref = dayRef(slot.barber.placeId, slot.date, chair);
+        occupiedByChair.add(ref.path == oldDay.path ? oldOccupied : readOccupied((await tx.get(ref)).data()));
+      }
+      final free = availableChairSlots(barber: shop, schedule: schedule, date: slot.date,
+          serviceMinutes: draft.minutes, occupiedByChair: occupiedByChair)
+          .where((s) => s.startMinute == slot.startMinute).firstOrNull;
+      if (!draft.serviceIds.every(shop.services.contains) || free == null) {
+        throw StateError('Time no longer available. Choose another time.');
+      }
+      if (auth.currentUser?.uid != user.uid) throw StateError('Account changed.');
+      final target = dayRef(slot.barber.placeId, slot.date, free.chair);
+      final sameDay = oldDay.path == target.path;
+      final occupied = occupiedByChair[free.chair]..addAll(slot.blocks);
+      if (!sameDay) tx.update(oldDay, {'occupied': oldOccupied.toList()..sort(), 'lastBookingId': original.id});
+      tx.set(target, {'occupied': occupied.toList()..sort(), 'lastBookingId': original.id});
+      tx.update(booking, {
+        'barberId': shop.placeId, 'barberName': shopData['barberName'], 'shopName': shopData['shopName'],
+        'serviceIds': draft.serviceIds,
+        'service': current.status == 'confirmed' && current.savedServices.trim().isNotEmpty
+            ? current.savedServices
+            : draft.services.map((s) => s.name).join(', '),
+        'price': price, 'durationMinutes': draft.minutes,
+        'date': BarberScheduleModel.dateKey(slot.date), 'day': Timestamp.fromDate(bookingDay(slot.date)),
+        'startMinute': slot.startMinute, 'startTime': slot.startTime.millisecondsSinceEpoch,
+        'endTime': slot.endTime.millisecondsSinceEpoch, 'reservedUntil': slot.reservedUntil.millisecondsSinceEpoch,
+        'blocks': slot.blocks, 'notes': notes.trim(), 'updatedAt': FieldValue.serverTimestamp(),
+        'chair': free.chair,
+      });
+    });
+    return original.id;
+  }
+}

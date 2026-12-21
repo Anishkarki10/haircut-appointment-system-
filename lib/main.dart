@@ -3,26 +3,26 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 
-import 'utils/notification_service.dart';
+import 'utils/customer/customer_notification_service.dart';
 import 'firebase_options.dart';
-import 'constants/app_colors.dart';
+import 'constants/customer/customer_app_colors.dart';
 import 'repo/admin_repo.dart';
 import 'repo/admin_repo_impl.dart';
 import 'repo/barber_booking_repo.dart';
 import 'repo/barber_booking_repo_impl.dart';
 import 'repo/schedule_repo.dart';
 import 'repo/schedule_repo_impl.dart';
-import 'repo/shop_repo.dart';
-import 'repo/shop_repo_impl.dart';
-import 'repo/user_repo.dart';
-import 'repo/user_repo_impl.dart';
+import 'repo/customer/customer_shop_repo.dart';
+import 'repo/customer/customer_shop_repo_impl.dart';
+import 'repo/customer/customer_user_repo.dart';
+import 'repo/customer/customer_user_repo_impl.dart';
 import 'viewmodel/admin_bookings_view_model.dart';
 import 'viewmodel/admin_dashboard_view_model.dart';
 import 'viewmodel/barber_booking_view_model.dart';
 import 'viewmodel/registration_review_view_model.dart';
 import 'viewmodel/schedule_view_model.dart';
-import 'viewmodel/shop_view_model.dart';
-import 'viewmodel/user_view_model.dart';
+import 'viewmodel/customer/customer_shop_view_model.dart';
+import 'viewmodel/customer/customer_user_view_model.dart';
 import 'screens/splash_screen.dart';
 
 Future<void> main() async {

@@ -3,19 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
-import '../constants/service_catalog.dart';
-import '../model/user_model.dart';
-import '../viewmodel/shop_view_model.dart';
-import '../viewmodel/user_view_model.dart';
-import '../widgets/app_message.dart';
+import '../constants/customer/customer_service_catalog.dart';
+import '../model/customer/customer_user_model.dart';
+import '../viewmodel/customer/customer_shop_view_model.dart';
+import '../viewmodel/customer/customer_user_view_model.dart';
+import '../widgets/customer/customer_app_message.dart';
 import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_own_service_sheet.dart';
 import '../widgets/barber_sync_banner.dart';
 import '../widgets/barber_toast.dart';
-import '../widgets/shop_model.dart';
-import '../widgets/shop_photo.dart';
+import '../model/customer/customer_shop_model.dart';
+import '../widgets/customer/customer_shop_photo.dart';
 import 'barber_shop_location_screen.dart';
 
 /// Services tab: the barber ticks which services from the shared menu they

@@ -3,13 +3,13 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../lib/constants/app_colors.dart';
-import '../lib/constants/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/constants/customer/customer_app_colors.dart';
+import 'package:haircut_appointment_booking_system/constants/customer/customer_service_catalog.dart';
 import '../lib/firebase_options.dart';
-import '../lib/model/user_model.dart';
-import '../lib/repo/shop_repo.dart';
-import '../lib/repo/shop_repo_impl.dart';
-import '../lib/repo/user_repo_impl.dart';
+import 'package:haircut_appointment_booking_system/model/customer/customer_user_model.dart';
+import 'package:haircut_appointment_booking_system/repo/customer/customer_shop_repo.dart';
+import 'package:haircut_appointment_booking_system/repo/customer/customer_shop_repo_impl.dart';
+import 'package:haircut_appointment_booking_system/repo/customer/customer_user_repo_impl.dart';
 
 // Run this file separately from the normal KapalTime application.
 Future<void> main() async {

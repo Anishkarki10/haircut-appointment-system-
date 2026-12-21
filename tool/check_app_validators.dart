@@ -1,4 +1,4 @@
-import '../lib/utils/app_validators.dart';
+import 'package:haircut_appointment_booking_system/utils/customer/customer_app_validators.dart';
 
 void main() {
   void check(bool condition, String label) {

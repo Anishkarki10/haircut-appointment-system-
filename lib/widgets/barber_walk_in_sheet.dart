@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../constants/barber_theme.dart';
-import '../constants/service_catalog.dart';
-import '../model/customer_booking_slot.dart';
+import '../constants/customer/customer_service_catalog.dart';
+import '../model/customer/customer_booking_slot.dart';
 import 'barber_button.dart';
 
 // What the owner entered. The screen saves it.
