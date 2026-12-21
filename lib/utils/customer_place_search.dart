@@ -202,12 +202,16 @@ class CustomerPlaceSearch {
       if (geometry is! Map || properties is! Map) continue;
       final coordinates = geometry['coordinates'];
       if (coordinates is! List || coordinates.length < 2 ||
-          coordinates[0] is! num || coordinates[1] is! num) continue;
+          coordinates[0] is! num || coordinates[1] is! num) {
+        continue;
+      }
       // GeoJSON coordinates are longitude first, latitude second.
       final lon = (coordinates[0] as num).toDouble();
       final lat = (coordinates[1] as num).toDouble();
       if (!lat.isFinite || !lon.isFinite || lat.abs() > 85.05112878 ||
-          lon.abs() > 180) continue;
+          lon.abs() > 180) {
+        continue;
+      }
       String field(String key) => properties[key] is String
           ? (properties[key] as String).trim() : '';
       final streetAddress = [field('housenumber'), field('street')]
