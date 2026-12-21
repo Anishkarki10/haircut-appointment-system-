@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import 'utils/notification_service.dart';
 import 'firebase_options.dart';
 import 'constants/app_colors.dart';
+import 'repo/admin_repo.dart';
+import 'repo/admin_repo_impl.dart';
 import 'repo/barber_booking_repo.dart';
 import 'repo/barber_booking_repo_impl.dart';
 import 'repo/schedule_repo.dart';
@@ -14,6 +16,8 @@ import 'repo/shop_repo.dart';
 import 'repo/shop_repo_impl.dart';
 import 'repo/user_repo.dart';
 import 'repo/user_repo_impl.dart';
+import 'viewmodel/admin_bookings_view_model.dart';
+import 'viewmodel/admin_dashboard_view_model.dart';
 import 'viewmodel/barber_booking_view_model.dart';
 import 'viewmodel/registration_review_view_model.dart';
 import 'viewmodel/schedule_view_model.dart';
@@ -54,6 +58,18 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider<RegistrationReviewViewModel>(
           create: (context) => RegistrationReviewViewModel(
             userRepo: context.read<UserRepo>(),
+          ),
+        ),
+        // Admin panel figures across every salon.
+        Provider<AdminRepo>(create: (_) => AdminRepoImpl()),
+        ChangeNotifierProvider<AdminDashboardViewModel>(
+          create: (context) => AdminDashboardViewModel(
+            adminRepo: context.read<AdminRepo>(),
+          ),
+        ),
+        ChangeNotifierProvider<AdminBookingsViewModel>(
+          create: (context) => AdminBookingsViewModel(
+            adminRepo: context.read<AdminRepo>(),
           ),
         ),
         Provider<ShopRepo>(create: (_) => ShopRepoImpl()),

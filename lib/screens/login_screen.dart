@@ -16,7 +16,7 @@ import '../widgets/primary_button.dart';
 import '../widgets/social_media_card.dart';
 import '../viewmodel/user_view_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
-import 'admin_review_registrations_screen.dart';
+import 'admin_home_screen.dart';
 import 'register_screen.dart';
 import 'customer_discover.dart';
 import 'barber_home_screen.dart';
@@ -142,7 +142,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // Admins go straight to the new registrations list.
+  // Admins open the admin panel home.
   Future<void> loginAsAdmin() async {
     final vm = context.read<UserViewModel>();
     setState(() => verificationEmail = null);
@@ -167,7 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
       type: MessageType.success,
     );
     navigator.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => AdminReviewRegistrationsScreen(
+      MaterialPageRoute(builder: (_) => AdminHomeScreen(
         onLogout: () async {
           if (await vm.signOut() && navigator.mounted) {
             reviews.clear();

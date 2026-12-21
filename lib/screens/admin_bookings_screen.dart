@@ -1,0 +1,187 @@
+// Admin bookings tab: what is booked today across every salon.
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../constants/admin_colors.dart';
+import '../model/admin_booking.dart';
+import '../viewmodel/admin_bookings_view_model.dart';
+import '../widgets/app_message.dart';
+
+class AdminBookingsScreen extends StatefulWidget {
+  const AdminBookingsScreen({super.key});
+
+  @override
+  State<AdminBookingsScreen> createState() => _AdminBookingsScreenState();
+}
+
+class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<AdminBookingsViewModel>().loadToday();
+    });
+  }
+
+  Future<void> refresh() => context.read<AdminBookingsViewModel>().loadToday();
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<AdminBookingsViewModel>();
+
+    return Scaffold(
+      backgroundColor: AdminColors.background,
+      appBar: AppBar(
+        backgroundColor: AdminColors.background,
+        title: const Text('Today\'s bookings',
+            style: TextStyle(fontWeight: FontWeight.w700, color: AdminColors.text)),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: vm.loading ? null : refresh,
+            icon: const Icon(Icons.refresh, color: AdminColors.primary),
+          ),
+        ],
+      ),
+      body: SafeArea(child: body(vm)),
+    );
+  }
+
+  Widget body(AdminBookingsViewModel vm) {
+    if (vm.loading && !vm.loaded) {
+      return const Center(
+        child: CircularProgressIndicator(color: AdminColors.primary),
+      );
+    }
+    if (!vm.loaded && vm.error != null) {
+      return messageState(
+        icon: Icons.cloud_off_outlined,
+        title: 'Couldn\'t load bookings',
+        message: AppMessage.friendlyError(vm.error),
+        action: TextButton(
+          onPressed: refresh,
+          child: const Text('Try again', style: TextStyle(color: AdminColors.primary)),
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      color: AdminColors.primary,
+      onRefresh: refresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          Text(
+            vm.bookings.isEmpty
+                ? 'No bookings today'
+                : '${vm.bookings.length} booking${vm.bookings.length == 1 ? '' : 's'} today',
+            style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
+          ),
+          const SizedBox(height: 12),
+          if (vm.bookings.isEmpty)
+            messageState(
+              icon: Icons.event_available_outlined,
+              title: 'Nothing booked yet',
+              message: 'Bookings from every salon will show up here.',
+            )
+          else
+            for (final booking in vm.bookings) AdminBookingTile(booking: booking),
+        ],
+      ),
+    );
+  }
+
+  Widget messageState({
+    required IconData icon,
+    required String title,
+    required String message,
+    Widget? action,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 64, horizontal: 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 48, color: AdminColors.secondary),
+          const SizedBox(height: 12),
+          Text(title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 16, fontWeight: FontWeight.w700, color: AdminColors.text)),
+          const SizedBox(height: 6),
+          Text(message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: AdminColors.secondary)),
+          ?action,
+        ],
+      ),
+    );
+  }
+}
+
+// One booking: time, salon, customer, service and its status.
+class AdminBookingTile extends StatelessWidget {
+  const AdminBookingTile({super.key, required this.booking});
+
+  final AdminBooking booking;
+
+  Color get statusColor => switch (booking.status) {
+        'cancelled' || 'noShow' => AdminColors.danger,
+        'pending' => AdminColors.warning,
+        'completed' => AdminColors.green,
+        _ => AdminColors.primary,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AdminColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AdminColors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 72,
+            child: Text(booking.startLabel,
+                style: const TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w700, color: AdminColors.text)),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(booking.shopName,
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w600, color: AdminColors.text)),
+                const SizedBox(height: 3),
+                Text(
+                  '${booking.walkIn ? 'Walk-in' : booking.customerName} · ${booking.service}',
+                  style: const TextStyle(fontSize: 12, color: AdminColors.secondary),
+                ),
+                const SizedBox(height: 3),
+                Text('Rs. ${booking.price}',
+                    style: const TextStyle(fontSize: 12, color: AdminColors.secondary)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(booking.statusLabel,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor)),
+          ),
+        ],
+      ),
+    );
+  }
+}

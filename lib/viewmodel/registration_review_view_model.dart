@@ -54,15 +54,17 @@ class RegistrationReviewViewModel extends ChangeNotifier {
   }
 
   Future<bool> approve(String id) => _decide(id, UserModel.approvedStatus);
-  Future<bool> reject(String id) => _decide(id, UserModel.rejectedStatus);
+  // US #43: the owner sees [reason] when they try to log in.
+  Future<bool> reject(String id, String reason) =>
+      _decide(id, UserModel.rejectedStatus, reason: reason);
 
   // Save the decision, then drop the barber from the pending list.
-  Future<bool> _decide(String id, String status) async {
+  Future<bool> _decide(String id, String status, {String reason = ''}) async {
     if (_busyIds.contains(id)) return false;
     _busyIds.add(id);
     setError(null);
     try {
-      await _userRepo.setApprovalStatus(id, status);
+      await _userRepo.setApprovalStatus(id, status, reason: reason);
       _pending = _pending.where((u) => u.id != id).toList();
       return true;
     } catch (e) {

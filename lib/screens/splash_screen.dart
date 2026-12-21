@@ -7,7 +7,7 @@ import '../viewmodel/registration_review_view_model.dart';
 import '../viewmodel/shop_view_model.dart';
 import 'customer_discover.dart';
 import 'barber_home_screen.dart';
-import 'admin_review_registrations_screen.dart';
+import 'admin_home_screen.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_images.dart';
@@ -82,7 +82,7 @@ class _SplashScreenState extends State<SplashScreen> {
     } else if (role == 'barber') {
       home = BarberHomeScreen(onLogout: logout);
     } else if (role == 'admin') {
-      home = AdminReviewRegistrationsScreen(onLogout: logout);
+      home = AdminHomeScreen(onLogout: logout);
     }
 
     Navigator.pushReplacement(

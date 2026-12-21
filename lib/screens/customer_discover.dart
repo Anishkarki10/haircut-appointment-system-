@@ -42,7 +42,7 @@ import 'customer_booking_screen.dart';
 import 'customer_appointments_screen.dart';
 import 'login_screen.dart';
 import 'barber_home_screen.dart';
-import 'admin_review_registrations_screen.dart';
+import 'admin_home_screen.dart';
 import '../barber_details_screen.dart';
 
 class CustomerDiscoverScreen extends StatefulWidget {
@@ -870,7 +870,7 @@ class _CustomerDiscoverScreenState
     } else if (signedInRole == 'barber') {
       home = BarberHomeScreen(onLogout: logout);
     } else if (signedInRole == 'admin') {
-      home = AdminReviewRegistrationsScreen(onLogout: logout);
+      home = AdminHomeScreen(onLogout: logout);
     }
 
     navigator.pushAndRemoveUntil(

@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../constants/admin_colors.dart';
+import '../model/admin_stats.dart';
 
+// Bookings per day for the last week. The busiest day fills the chart.
 class AdminBookingsChart extends StatelessWidget {
-  const AdminBookingsChart({super.key});
+  final List<AdminDayCount> days;
 
-  Widget buildBar(String day, double height) {
+  const AdminBookingsChart({super.key, required this.days});
+
+  static const maxBarHeight = 96.0;
+
+  Widget buildBar(AdminDayCount day, int busiest) {
+    // Keep a thin bar on empty days so the week still reads as a chart.
+    final height = busiest == 0 ? 4.0 : (day.count / busiest * maxBarHeight).clamp(4.0, maxBarHeight);
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -14,6 +22,17 @@ class AdminBookingsChart extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
+            Text(
+              '${day.count}',
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: AdminColors.text,
+              ),
+            ),
+
+            const SizedBox(height: 4),
+
             Container(
               height: height,
               width: double.infinity,
@@ -29,7 +48,7 @@ class AdminBookingsChart extends StatelessWidget {
             const SizedBox(height: 8),
 
             Text(
-              day,
+              day.label,
               style: const TextStyle(
                 fontSize: 10,
                 color: AdminColors.secondary,
@@ -43,6 +62,7 @@ class AdminBookingsChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final busiest = days.fold<int>(0, (most, day) => day.count > most ? day.count : most);
     return Container(
       height: 165,
       padding: const EdgeInsets.fromLTRB(
@@ -55,13 +75,7 @@ class AdminBookingsChart extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          buildBar('M', 65),
-          buildBar('T', 90),
-          buildBar('W', 78),
-          buildBar('T', 112),
-          buildBar('F', 104),
-          buildBar('S', 58),
-          buildBar('S', 47),
+          for (final day in days) buildBar(day, busiest),
         ],
       ),
     );

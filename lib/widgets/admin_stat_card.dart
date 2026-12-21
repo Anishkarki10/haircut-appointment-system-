@@ -36,13 +36,19 @@ class AdminStatCard extends StatelessWidget {
 
           const Spacer(),
 
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.7,
-              color: AdminColors.text,
+          // Big figures shrink to fit narrow cards instead of wrapping.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: const TextStyle(
+                fontSize: 25,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.7,
+                color: AdminColors.text,
+              ),
             ),
           ),
 
@@ -50,6 +56,8 @@ class AdminStatCard extends StatelessWidget {
 
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 11,
               color: AdminColors.secondary,

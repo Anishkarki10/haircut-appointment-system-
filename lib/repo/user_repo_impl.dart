@@ -245,13 +245,22 @@ class UserRepoImpl implements UserRepo {
     return [for (final doc in data.docs) UserModel.fromMap(doc.data())];
   }
 
-  // Only the status changes, the rest of the barber's profile stays as it is.
+  // Only the status and reason change, the rest of the barber's profile
+  // stays as it is. firestore.rules refuses a rejection without a reason.
   @override
-  Future<void> setApprovalStatus(String id, String status) async {
+  Future<void> setApprovalStatus(String id, String status, {String reason = ''}) async {
     if (status != UserModel.approvedStatus && status != UserModel.rejectedStatus) {
       throw Exception('invalid-approval-status');
     }
-    await collection.doc(id).update({'approvalStatus': status});
+    final text = reason.trim();
+    if (status == UserModel.rejectedStatus) {
+      if (text.isEmpty) throw Exception('rejection-reason-required');
+      if (text.length > UserModel.maxRejectionReason) throw Exception('rejection-reason-too-long');
+    }
+    await collection.doc(id).update({
+      'approvalStatus': status,
+      'rejectionReason': status == UserModel.rejectedStatus ? text : FieldValue.delete(),
+    });
   }
 
   // Confirm the current password before account changes.
