@@ -706,7 +706,7 @@ class _BarberDetailsScreenState
                     Text(
                       _services.isEmpty
                           ? shop.priceLabel
-                          : '${_services.length} selected · ${formatRupees(shop.offeredServices.where((s) => _services.contains(s.id)).fold<int>(0, (sum, s) => sum + shop.priceOf(s)))}',
+                          : '${_services.length} selected · ${formatRupees(shop.offeredServices.where((s) => _services.contains(s.id)).fold<int>(0, (total, s) => total + shop.priceOf(s)))}',
                       style: const TextStyle(
                         color: AppColors.primary,
                         fontSize: 14,
