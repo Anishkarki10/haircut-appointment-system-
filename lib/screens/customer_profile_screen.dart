@@ -393,7 +393,21 @@ class _AccountPasswordDialog extends StatefulWidget {
   State<_AccountPasswordDialog> createState() => _AccountPasswordDialogState();
 }
 
-class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
+class _AccountPasswordDialogState extends State<_AccountPasswordDialog>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && visiblePasswords.isNotEmpty) {
+      setState(visiblePasswords.clear);
+    }
+  }
+
   final formKey = GlobalKey<FormState>();
   final currentController = TextEditingController();
   final newController = TextEditingController();
@@ -403,6 +417,7 @@ class _AccountPasswordDialogState extends State<_AccountPasswordDialog> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     currentController.dispose();
     newController.dispose();
     confirmController.dispose();
