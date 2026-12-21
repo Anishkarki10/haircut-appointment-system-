@@ -68,7 +68,9 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
 
   Future<void> refreshSlots({bool returning = false}) async {
     if (!mounted || !foreground || loading || (refreshing && !returning) ||
-        ModalRoute.of(context)?.isCurrent != true) return;
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     if (date.isBefore(nepalToday())) {
       await loadSlots(newDate: nepalToday());
       return;
