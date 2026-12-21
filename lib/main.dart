@@ -23,7 +23,7 @@ import 'viewmodel/registration_review_view_model.dart';
 import 'viewmodel/schedule_view_model.dart';
 import 'viewmodel/customer/customer_shop_view_model.dart';
 import 'viewmodel/customer/customer_user_view_model.dart';
-import 'screens/splash_screen.dart';
+import 'screens/authentication/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

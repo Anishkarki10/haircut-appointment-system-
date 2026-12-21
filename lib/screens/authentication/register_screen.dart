@@ -13,7 +13,7 @@ import '../../viewmodel/customer/customer_user_view_model.dart';
 import '../../widgets/customer/customer_auth_layout.dart';
 import '../../widgets/customer/customer_custom_text_field.dart';
 import '../../widgets/customer/customer_primary_button.dart';
-import 'customer_login_screen.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});

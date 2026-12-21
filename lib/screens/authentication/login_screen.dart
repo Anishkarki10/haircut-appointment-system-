@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../constants/customer/customer_app_colors.dart';
 import '../../utils/customer/customer_app_validators.dart';
-import 'customer_google_profile_screen.dart';
+import 'google_profile_screen.dart';
 import '../../widgets/customer/customer_app_message.dart';
 import '../../constants/customer/customer_app_images.dart';
 import '../../widgets/customer/customer_auth_layout.dart';
@@ -17,10 +17,10 @@ import '../../widgets/customer/customer_social_media_card.dart';
 import '../../viewmodel/customer/customer_user_view_model.dart';
 import '../../viewmodel/registration_review_view_model.dart';
 import '../admin_home_screen.dart';
-import 'customer_register_screen.dart';
-import 'customer_discover.dart';
+import 'register_screen.dart';
+import '../customer/customer_discover.dart';
 import '../barber_home_screen.dart';
-import 'customer_forgot_password.dart';
+import 'forgot_password.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});

@@ -40,7 +40,7 @@ import 'customer_favourites_screen.dart';
 import 'customer_map_screen.dart';
 import 'customer_booking_screen.dart';
 import 'customer_appointments_screen.dart';
-import 'customer_login_screen.dart';
+import '../authentication/login_screen.dart';
 import '../barber_home_screen.dart';
 import '../admin_home_screen.dart';
 import 'customer_barber_details_screen.dart';

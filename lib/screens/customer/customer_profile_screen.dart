@@ -9,7 +9,7 @@ import '../../model/customer/customer_user_model.dart';
 import '../../utils/customer/customer_app_validators.dart';
 import '../../widgets/customer/customer_app_message.dart';
 import '../../viewmodel/customer/customer_user_view_model.dart';
-import 'customer_login_screen.dart';
+import '../authentication/login_screen.dart';
 
 class CustomerProfileScreen extends StatelessWidget {
   const CustomerProfileScreen({
