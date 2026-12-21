@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/repo/customer/customer_review_repo.dart';
+import 'package:haircut_appointment_booking_system/repo/shared/review_repo.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/customer_shop_filter_sheet.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 
 ShopModel shop(String id, {int price = 400, bool saved = true}) => ShopModel(
   placeId: id, name: 'Green $id', address: 'Sukedhara',

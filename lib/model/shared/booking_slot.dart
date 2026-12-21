@@ -1,5 +1,5 @@
-import '../../constants/customer/customer_service_catalog.dart';
-import 'customer_shop_model.dart';
+import '../../constants/shared/service_catalog.dart';
+import 'shop_model.dart';
 import '../barber_schedule_model.dart';
 
 // Dates are calendar dates in Nepal, regardless of the phone's time zone.

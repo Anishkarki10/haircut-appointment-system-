@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_appointment.dart';
+import 'package:haircut_appointment_booking_system/model/shared/appointment.dart';
 import 'package:haircut_appointment_booking_system/model/customer/customer_booking_selection.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 
 CustomerAppointment booking(String id, DateTime start, String status,
     {int price = 650}) => CustomerAppointment.fromMap(id, {

@@ -2,8 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../utils/customer/customer_app_validators.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../utils/shared/app_validators.dart';
 
 class CustomTextField extends StatelessWidget {
   const CustomTextField({

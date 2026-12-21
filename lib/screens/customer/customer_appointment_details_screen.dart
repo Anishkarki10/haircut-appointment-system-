@@ -1,18 +1,18 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import '../../constants/customer/customer_app_colors.dart';
-import '../../constants/customer/customer_service_catalog.dart';
-import '../../model/customer/customer_appointment.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../constants/shared/service_catalog.dart';
+import '../../model/shared/appointment.dart';
 import '../../repo/customer/customer_appointments_repo.dart';
-import '../../widgets/customer/customer_app_logo.dart';
+import '../../widgets/shared/app_logo.dart';
 import '../../widgets/customer/customer_appointment_card.dart';
-import '../../widgets/customer/customer_review_widgets.dart';
-import '../../widgets/customer/customer_primary_button.dart';
+import '../../widgets/shared/review_widgets.dart';
+import '../../widgets/shared/primary_button.dart';
 import 'customer_booking_screen.dart';
 import 'customer_booking_time_screen.dart';
-import '../../repo/customer/customer_availability_repo.dart';
-import '../../model/customer/customer_shop_model.dart';
+import '../../repo/shared/availability_repo.dart';
+import '../../model/shared/shop_model.dart';
 
 class CustomerAppointmentDetailsScreen extends StatefulWidget {
   const CustomerAppointmentDetailsScreen({super.key, required this.appointment});

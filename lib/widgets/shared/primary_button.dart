@@ -1,6 +1,6 @@
 // Use the same button style across the customer screens.
 import 'package:flutter/material.dart';
-import '../../constants/customer/customer_app_colors.dart';
+import '../../constants/shared/app_colors.dart';
 
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({

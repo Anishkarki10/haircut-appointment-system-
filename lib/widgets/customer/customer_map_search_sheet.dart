@@ -6,9 +6,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
+import '../../constants/shared/app_colors.dart';
 import '../../utils/customer/customer_place_search.dart';
-import '../../model/customer/customer_shop_model.dart';
+import '../../model/shared/shop_model.dart';
 
 // Shared result returned to either Discover or Map.
 class MapSearchResult {

@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
-import '../../model/customer/customer_user_model.dart';
+import '../../model/shared/user_model.dart';
 
 // Verify the requested workspace without replacing the active Firebase session.
 // The normal login flow still makes the final access decision.

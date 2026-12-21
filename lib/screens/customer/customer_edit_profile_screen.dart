@@ -5,15 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import '../../viewmodel/customer/customer_user_view_model.dart';
+import '../../viewmodel/shared/user_view_model.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../model/customer/customer_user_model.dart';
-import '../../utils/customer/customer_app_validators.dart';
-import '../../widgets/customer/customer_validated_fields.dart';
-import '../../widgets/customer/customer_app_message.dart';
-import '../../widgets/customer/customer_primary_button.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../model/shared/user_model.dart';
+import '../../utils/shared/app_validators.dart';
+import '../../widgets/shared/validated_fields.dart';
+import '../../widgets/shared/app_message.dart';
+import '../../widgets/shared/primary_button.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({

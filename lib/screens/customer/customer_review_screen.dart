@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../repo/customer/customer_review_repo.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../repo/shared/review_repo.dart';
 import '../../utils/customer/customer_notification_service.dart';
-import '../../widgets/customer/customer_app_message.dart';
-import '../../widgets/customer/customer_primary_button.dart';
+import '../../widgets/shared/app_message.dart';
+import '../../widgets/shared/primary_button.dart';
 
 class CustomerReviewScreen extends StatefulWidget {
   const CustomerReviewScreen({super.key, required this.appointmentId,

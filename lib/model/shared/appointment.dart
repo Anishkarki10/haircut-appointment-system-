@@ -1,5 +1,5 @@
-import '../../constants/customer/customer_service_catalog.dart';
-import 'customer_booking_slot.dart';
+import '../../constants/shared/service_catalog.dart';
+import 'booking_slot.dart';
 
 // Customer history uses the saved booking snapshot, not today's shop price.
 class CustomerAppointment {

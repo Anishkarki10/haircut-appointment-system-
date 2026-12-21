@@ -1,7 +1,7 @@
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../model/customer/customer_shop_model.dart';
+import '../../model/shared/shop_model.dart';
 
 // Keep the nearby radius in one place so it can be changed later.
 const double nearbyRadiusKm = 10;

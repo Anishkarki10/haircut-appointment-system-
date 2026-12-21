@@ -1,8 +1,8 @@
 // Reuse the same field rules and styling across forms.
 import 'package:flutter/material.dart';
-import '../../constants/customer/customer_app_colors.dart';
-import '../../utils/customer/customer_app_validators.dart';
-import 'customer_custom_text_field.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../utils/shared/app_validators.dart';
+import 'custom_text_field.dart';
 
 OutlineInputBorder _fieldBorder(Color color) => OutlineInputBorder(
   borderRadius: BorderRadius.circular(14),

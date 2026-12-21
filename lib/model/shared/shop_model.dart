@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import '../../constants/customer/customer_service_catalog.dart';
+import '../../constants/shared/service_catalog.dart';
 
 // Shop data passed between discover, filters and shop details.
 // One shop. Every card on the screen is made from this class.

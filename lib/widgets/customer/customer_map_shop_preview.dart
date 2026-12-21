@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import 'customer_shop_photo.dart';
-import '../../model/customer/customer_shop_model.dart';
-import 'customer_review_widgets.dart';
+import '../../constants/shared/app_colors.dart';
+import '../shared/shop_photo.dart';
+import '../../model/shared/shop_model.dart';
+import '../shared/review_widgets.dart';
 
 // The map and list both use this card to show a shop.
 class MapShopPreview extends StatelessWidget {

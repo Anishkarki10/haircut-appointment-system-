@@ -4,7 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
+import '../../constants/shared/app_colors.dart';
 
 class CustomBottomNav extends StatelessWidget {
   const CustomBottomNav({

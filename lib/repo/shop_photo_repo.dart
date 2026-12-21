@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-import '../model/customer/customer_shop_model.dart';
+import '../model/shared/shop_model.dart';
 
 // Keep photo changes separate from the existing shop repository interface.
 class ShopPhotoRepo {

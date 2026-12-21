@@ -2,11 +2,11 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
-import '../../constants/customer/customer_app_colors.dart';
-import '../../model/customer/customer_appointment.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../model/shared/appointment.dart';
 import '../../repo/customer/customer_appointments_repo.dart';
 import '../../widgets/customer/customer_appointment_card.dart';
-import '../../widgets/customer/customer_primary_button.dart';
+import '../../widgets/shared/primary_button.dart';
 import 'customer_appointment_details_screen.dart';
 import 'customer_booking_screen.dart';
 

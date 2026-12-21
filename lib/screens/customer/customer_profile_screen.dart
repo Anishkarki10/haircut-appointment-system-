@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../constants/customer/customer_app_images.dart';
-import '../../model/customer/customer_user_model.dart';
-import '../../utils/customer/customer_app_validators.dart';
-import '../../widgets/customer/customer_app_message.dart';
-import '../../viewmodel/customer/customer_user_view_model.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../constants/shared/app_images.dart';
+import '../../model/shared/user_model.dart';
+import '../../utils/shared/app_validators.dart';
+import '../../widgets/shared/app_message.dart';
+import '../../viewmodel/shared/user_view_model.dart';
 import '../authentication/login_screen.dart';
 
 class CustomerProfileScreen extends StatelessWidget {

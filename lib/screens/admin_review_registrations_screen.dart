@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/admin_colors.dart';
-import '../model/customer/customer_user_model.dart';
+import '../model/shared/user_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/admin_reject_sheet.dart';
-import '../widgets/customer/customer_app_message.dart';
+import '../widgets/shared/app_message.dart';
 import 'admin_application_screen.dart';
 
 class AdminReviewRegistrationsScreen extends StatefulWidget {

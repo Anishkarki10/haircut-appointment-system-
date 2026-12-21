@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/constants/customer/customer_service_catalog.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_user_model.dart';
-import 'package:haircut_appointment_booking_system/repo/customer/customer_shop_repo.dart';
-import 'package:haircut_appointment_booking_system/repo/customer/customer_user_repo.dart';
+import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
+import 'package:haircut_appointment_booking_system/repo/shared/shop_repo.dart';
+import 'package:haircut_appointment_booking_system/repo/shared/user_repo.dart';
 import 'package:haircut_appointment_booking_system/screens/barber_edit_services.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/customer/customer_shop_view_model.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/customer/customer_user_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/shared/shop_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
 import 'package:haircut_appointment_booking_system/widgets/barber_button.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 import 'package:provider/provider.dart';
 
 // In-memory repos so the screen runs without Firebase.

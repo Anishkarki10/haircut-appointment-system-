@@ -6,14 +6,14 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../constants/customer/customer_service_catalog.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../constants/shared/service_catalog.dart';
 import '../../utils/customer/customer_location.dart';
 import '../../utils/customer/customer_place_search.dart';
 import '../../widgets/customer/customer_map_shop_preview.dart';
 import '../../widgets/customer/customer_map_search_sheet.dart';
 import '../../widgets/customer/customer_map_directions_sheet.dart';
-import '../../model/customer/customer_shop_model.dart';
+import '../../model/shared/shop_model.dart';
 
 class CustomerMapScreen extends StatefulWidget {
   const CustomerMapScreen({

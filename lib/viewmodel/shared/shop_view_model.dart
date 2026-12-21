@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../model/customer/customer_user_model.dart';
-import '../../repo/customer/customer_shop_repo.dart';
-import '../../model/customer/customer_shop_model.dart';
+import '../../model/shared/user_model.dart';
+import '../../repo/shared/shop_repo.dart';
+import '../../model/shared/shop_model.dart';
 
 class ShopViewModel extends ChangeNotifier {
   final ShopRepo _shopRepo;

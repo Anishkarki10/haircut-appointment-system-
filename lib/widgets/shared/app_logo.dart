@@ -1,7 +1,7 @@
 // Reuse the same logo on the login and customer screens.
 import 'package:flutter/material.dart';
-import '../../constants/customer/customer_app_images.dart';
-import '../../constants/customer/customer_app_colors.dart';
+import '../../constants/shared/app_images.dart';
+import '../../constants/shared/app_colors.dart';
 
 class AppLogo extends StatelessWidget {
   const AppLogo({

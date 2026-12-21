@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/constants/customer/customer_service_catalog.dart';
+import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
 import 'package:haircut_appointment_booking_system/model/customer/customer_booking_selection.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 
 // Only these in-memory fixtures are used in tests, never in the real app.
 ShopModel shop(String id, List<String> services, {bool accepting = true}) {

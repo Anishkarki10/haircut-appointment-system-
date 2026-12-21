@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import '../../constants/customer/customer_app_colors.dart';
-import '../../model/customer/customer_appointment.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../model/shared/appointment.dart';
 import '../../repo/customer/customer_appointments_repo.dart';
-import '../../widgets/customer/customer_review_widgets.dart';
+import '../../widgets/shared/review_widgets.dart';
 import 'customer_appointment_details_screen.dart';
 
 class CustomerNotice {

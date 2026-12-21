@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_booking_slot.dart';
+import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
 import 'package:haircut_appointment_booking_system/utils/customer/customer_booking_calendar.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 
 void main() {
   test('rescheduling keeps the booked description, price and duration', () {

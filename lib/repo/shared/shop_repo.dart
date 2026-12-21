@@ -1,5 +1,5 @@
-import '../../model/customer/customer_user_model.dart';
-import '../../model/customer/customer_shop_model.dart';
+import '../../model/shared/user_model.dart';
+import '../../model/shared/shop_model.dart';
 
 /// Public barber shop listings shown to customers on Discover and the Map.
 abstract class ShopRepo {

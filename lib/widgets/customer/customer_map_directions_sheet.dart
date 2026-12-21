@@ -2,8 +2,8 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../model/customer/customer_shop_model.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../model/shared/shop_model.dart';
 
 // A small sheet shared by directions from both the map and list.
 class CustomerMapDirectionsSheet extends StatelessWidget {

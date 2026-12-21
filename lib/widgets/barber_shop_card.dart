@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../constants/customer/customer_app_images.dart';
+import '../constants/shared/app_images.dart';
 
 // Card UI for showing a single barber shop in search results
 class BarberShopCard extends StatelessWidget {

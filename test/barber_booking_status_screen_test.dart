@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/model/barber_booking_model.dart';
 import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_user_model.dart';
+import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
 import 'package:haircut_appointment_booking_system/repo/schedule_repo.dart';
-import 'package:haircut_appointment_booking_system/repo/customer/customer_user_repo.dart';
+import 'package:haircut_appointment_booking_system/repo/shared/user_repo.dart';
 import 'package:haircut_appointment_booking_system/screens/barber_booking_status.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/schedule_view_model.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/customer/customer_user_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
 import 'package:haircut_appointment_booking_system/widgets/barber_button.dart';
 import 'package:provider/provider.dart';
 

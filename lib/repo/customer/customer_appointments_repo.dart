@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../../model/customer/customer_appointment.dart';
-import '../../model/customer/customer_booking_slot.dart';
+import '../../model/shared/appointment.dart';
+import '../../model/shared/booking_slot.dart';
 
 class CustomerAppointmentsResult {
   const CustomerAppointmentsResult(this.appointments, {

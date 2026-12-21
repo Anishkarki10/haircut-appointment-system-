@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/constants/customer/customer_service_catalog.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_user_model.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_shop_model.dart';
+import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
+import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 
 const keratin = CatalogService('custom_a1', 'Keratin treatment', 90, 3500);
 const fade = CatalogService('custom_b2', 'Skin fade', 40, 450);

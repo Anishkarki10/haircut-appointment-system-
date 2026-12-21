@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-import '../../model/customer/customer_appointment.dart';
+import '../../model/shared/appointment.dart';
 
 // Public review data intentionally excludes customer names, UIDs and contacts.
 class CustomerReview {

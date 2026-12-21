@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
+import '../../constants/shared/app_colors.dart';
 
 // Match the size and shape of the real Discover shop cards.
 class LoadingShimmer extends StatelessWidget {

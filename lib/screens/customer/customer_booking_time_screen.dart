@@ -2,15 +2,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../constants/customer/customer_service_catalog.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../constants/shared/service_catalog.dart';
 import '../../model/barber_schedule_model.dart';
-import '../../model/customer/customer_booking_slot.dart';
-import '../../model/customer/customer_appointment.dart';
-import '../../repo/customer/customer_availability_repo.dart';
-import '../../widgets/customer/customer_app_logo.dart';
-import '../../widgets/customer/customer_primary_button.dart';
-import '../../model/customer/customer_shop_model.dart';
+import '../../model/shared/booking_slot.dart';
+import '../../model/shared/appointment.dart';
+import '../../repo/shared/availability_repo.dart';
+import '../../widgets/shared/app_logo.dart';
+import '../../widgets/shared/primary_button.dart';
+import '../../model/shared/shop_model.dart';
 import 'customer_booking_confirmation_screen.dart';
 
 class CustomerBookingTimeScreen extends StatefulWidget {

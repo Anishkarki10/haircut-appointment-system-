@@ -4,9 +4,9 @@ import 'package:provider/provider.dart';
 
 import 'package:haircut_appointment_booking_system/model/admin_booking.dart';
 import 'package:haircut_appointment_booking_system/model/admin_stats.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_user_model.dart';
+import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
 import 'package:haircut_appointment_booking_system/repo/admin_repo.dart';
-import 'package:haircut_appointment_booking_system/repo/customer/customer_user_repo.dart';
+import 'package:haircut_appointment_booking_system/repo/shared/user_repo.dart';
 import 'package:haircut_appointment_booking_system/screens/admin_home_screen.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/admin_bookings_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/admin_dashboard_view_model.dart';

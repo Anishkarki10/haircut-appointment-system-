@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../widgets/customer/customer_app_message.dart';
-import '../../viewmodel/customer/customer_user_view_model.dart';
-import '../../widgets/customer/customer_app_logo.dart';
-import '../../widgets/customer/customer_validated_fields.dart';
-import '../../widgets/customer/customer_primary_button.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../widgets/shared/app_message.dart';
+import '../../viewmodel/shared/user_view_model.dart';
+import '../../widgets/shared/app_logo.dart';
+import '../../widgets/shared/validated_fields.dart';
+import '../../widgets/shared/primary_button.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key, this.initialEmail = ''});

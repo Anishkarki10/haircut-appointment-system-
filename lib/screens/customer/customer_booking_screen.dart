@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../constants/customer/customer_service_catalog.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../constants/shared/service_catalog.dart';
 import '../../model/customer/customer_booking_selection.dart';
-import '../../model/customer/customer_appointment.dart';
-import '../../repo/customer/customer_shop_repo.dart';
-import '../../widgets/customer/customer_app_logo.dart';
-import '../../widgets/customer/customer_primary_button.dart';
-import '../../model/customer/customer_shop_model.dart';
-import '../../widgets/customer/customer_shop_photo.dart';
+import '../../model/shared/appointment.dart';
+import '../../repo/shared/shop_repo.dart';
+import '../../widgets/shared/app_logo.dart';
+import '../../widgets/shared/primary_button.dart';
+import '../../model/shared/shop_model.dart';
+import '../../widgets/shared/shop_photo.dart';
 import 'customer_booking_time_screen.dart';
 
 class CustomerBookingScreen extends StatefulWidget {

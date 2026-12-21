@@ -4,17 +4,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../utils/customer/customer_app_validators.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../utils/shared/app_validators.dart';
 import 'google_profile_screen.dart';
-import '../../widgets/customer/customer_app_message.dart';
-import '../../constants/customer/customer_app_images.dart';
-import '../../widgets/customer/customer_auth_layout.dart';
-import '../../widgets/customer/customer_custom_text_field.dart';
-import '../../widgets/customer/customer_validated_fields.dart';
-import '../../widgets/customer/customer_primary_button.dart';
-import '../../widgets/customer/customer_social_media_card.dart';
-import '../../viewmodel/customer/customer_user_view_model.dart';
+import '../../widgets/shared/app_message.dart';
+import '../../constants/shared/app_images.dart';
+import '../../widgets/shared/auth_layout.dart';
+import '../../widgets/shared/custom_text_field.dart';
+import '../../widgets/shared/validated_fields.dart';
+import '../../widgets/shared/primary_button.dart';
+import '../../widgets/shared/social_media_card.dart';
+import '../../viewmodel/shared/user_view_model.dart';
 import '../../viewmodel/registration_review_view_model.dart';
 import '../admin_home_screen.dart';
 import 'register_screen.dart';
@@ -355,7 +355,7 @@ class _LoginScreenState extends State<LoginScreen> {
           onSwitch: goToRegister,
           formKey: formKey,
           children: [
-            // Shared email field from customer_validated_fields.dart.
+            // Shared email field from validated_fields.dart.
             EmailField(controller: emailController),
             const SizedBox(height: 16),
             PasswordField(

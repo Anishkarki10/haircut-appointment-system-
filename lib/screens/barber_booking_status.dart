@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
-import '../constants/customer/customer_service_catalog.dart';
+import '../constants/shared/service_catalog.dart';
 import '../model/barber_booking_model.dart';
 import '../model/barber_schedule_model.dart';
 import '../utils/barber_date_format.dart';
 import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
-import '../viewmodel/customer/customer_user_view_model.dart';
-import '../widgets/customer/customer_app_message.dart';
+import '../viewmodel/shared/user_view_model.dart';
+import '../widgets/shared/app_message.dart';
 import '../widgets/barber_badge.dart';
 import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_button.dart';

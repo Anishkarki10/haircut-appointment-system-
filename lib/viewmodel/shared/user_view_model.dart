@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../model/customer/customer_user_model.dart';
-import '../../repo/customer/customer_user_repo.dart';
-import '../../utils/customer/customer_app_preferences.dart';
+import '../../model/shared/user_model.dart';
+import '../../repo/shared/user_repo.dart';
+import '../../utils/shared/app_preferences.dart';
 
 class UserViewModel extends ChangeNotifier {
   // The repository handles Firebase requests.

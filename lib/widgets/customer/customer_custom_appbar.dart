@@ -1,6 +1,6 @@
 // Use the shared logo without showing the app name.
 import 'package:flutter/material.dart';
-import 'customer_app_logo.dart';
+import '../shared/app_logo.dart';
 
 class CustomAppBar extends StatelessWidget {
   const CustomAppBar({

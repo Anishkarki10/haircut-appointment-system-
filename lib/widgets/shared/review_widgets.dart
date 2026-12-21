@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../model/customer/customer_appointment.dart';
-import '../../repo/customer/customer_review_repo.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../model/shared/appointment.dart';
+import '../../repo/shared/review_repo.dart';
 import '../../screens/customer/customer_review_screen.dart';
 
 // Stable subscription, so typing, scrolling and parent rebuilds do not

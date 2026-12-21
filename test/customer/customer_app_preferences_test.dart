@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:haircut_appointment_booking_system/utils/customer/customer_app_preferences.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_user_model.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/customer/customer_user_view_model.dart';
+import 'package:haircut_appointment_booking_system/utils/shared/app_preferences.dart';
+import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
 import '../review_registrations_test.dart' show FakeUserRepo, barber;
 
 class SessionRepo extends FakeUserRepo {

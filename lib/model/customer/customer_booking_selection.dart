@@ -1,5 +1,5 @@
-import '../../constants/customer/customer_service_catalog.dart';
-import 'customer_shop_model.dart';
+import '../../constants/shared/service_catalog.dart';
+import '../shared/shop_model.dart';
 
 // A booking selection is kept in memory until a real time slot is chosen.
 // A null barber ID means the customer is happy with any suitable barber.

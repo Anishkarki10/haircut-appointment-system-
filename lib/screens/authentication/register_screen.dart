@@ -4,15 +4,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../utils/customer/customer_app_validators.dart';
-import '../../widgets/customer/customer_validated_fields.dart';
-import '../../widgets/customer/customer_app_message.dart';
-import '../../model/customer/customer_user_model.dart';
-import '../../viewmodel/customer/customer_user_view_model.dart';
-import '../../widgets/customer/customer_auth_layout.dart';
-import '../../widgets/customer/customer_custom_text_field.dart';
-import '../../widgets/customer/customer_primary_button.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../utils/shared/app_validators.dart';
+import '../../widgets/shared/validated_fields.dart';
+import '../../widgets/shared/app_message.dart';
+import '../../model/shared/user_model.dart';
+import '../../viewmodel/shared/user_view_model.dart';
+import '../../widgets/shared/auth_layout.dart';
+import '../../widgets/shared/custom_text_field.dart';
+import '../../widgets/shared/primary_button.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {

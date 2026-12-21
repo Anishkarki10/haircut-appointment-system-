@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../model/customer/customer_user_model.dart';
-import '../repo/customer/customer_user_repo.dart';
+import '../model/shared/user_model.dart';
+import '../repo/shared/user_repo.dart';
 
 // Admin side: the list of barbers waiting for approval.
 class RegistrationReviewViewModel extends ChangeNotifier {

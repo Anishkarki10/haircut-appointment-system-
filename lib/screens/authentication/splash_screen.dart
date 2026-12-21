@@ -2,15 +2,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../viewmodel/customer/customer_user_view_model.dart';
+import '../../viewmodel/shared/user_view_model.dart';
 import '../../viewmodel/registration_review_view_model.dart';
-import '../../viewmodel/customer/customer_shop_view_model.dart';
+import '../../viewmodel/shared/shop_view_model.dart';
 import '../customer/customer_discover_screen.dart';
 import '../barber_home_screen.dart';
 import '../admin_home_screen.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../constants/customer/customer_app_images.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../constants/shared/app_images.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {

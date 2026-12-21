@@ -1,6 +1,6 @@
 // Shared role option for the login and registration screens.
 import 'package:flutter/material.dart';
-import '../../constants/customer/customer_app_colors.dart';
+import '../../constants/shared/app_colors.dart';
 
 class RoleCard extends StatelessWidget {
   const RoleCard({

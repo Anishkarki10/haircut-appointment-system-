@@ -3,8 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-import '../../model/customer/customer_user_model.dart';
-import 'customer_user_repo.dart';
+import '../../model/shared/user_model.dart';
+import 'user_repo.dart';
 
 class UserRepoImpl implements UserRepo {
   // Use the real Firebase project initialized in main.dart.

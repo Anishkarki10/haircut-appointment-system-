@@ -2,11 +2,11 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../constants/customer/customer_service_catalog.dart';
-import '../../repo/customer/customer_review_repo.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../constants/shared/service_catalog.dart';
+import '../../repo/shared/review_repo.dart';
 import '../../utils/customer/customer_place_search.dart';
-import '../../model/customer/customer_shop_model.dart';
+import '../../model/shared/shop_model.dart';
 
 // Only filter information that is published by the barber.
 enum ShopSort { recommended, lowestPrice, highestRated, mostReviewed }

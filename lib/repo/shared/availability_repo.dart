@@ -2,9 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../model/barber_schedule_model.dart';
-import '../../model/customer/customer_booking_slot.dart';
-import '../../model/customer/customer_appointment.dart';
-import '../../model/customer/customer_shop_model.dart';
+import '../../model/shared/booking_slot.dart';
+import '../../model/shared/appointment.dart';
+import '../../model/shared/shop_model.dart';
 
 // Customers read only public schedules and occupied blocks, not other bookings.
 class CustomerAvailabilityRepo {

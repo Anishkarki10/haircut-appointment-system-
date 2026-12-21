@@ -3,19 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
-import '../constants/customer/customer_service_catalog.dart';
-import '../model/customer/customer_user_model.dart';
-import '../viewmodel/customer/customer_shop_view_model.dart';
-import '../viewmodel/customer/customer_user_view_model.dart';
-import '../widgets/customer/customer_app_message.dart';
+import '../constants/shared/service_catalog.dart';
+import '../model/shared/user_model.dart';
+import '../viewmodel/shared/shop_view_model.dart';
+import '../viewmodel/shared/user_view_model.dart';
+import '../widgets/shared/app_message.dart';
 import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_own_service_sheet.dart';
 import '../widgets/barber_sync_banner.dart';
 import '../widgets/barber_toast.dart';
-import '../model/customer/customer_shop_model.dart';
-import '../widgets/customer/customer_shop_photo.dart';
+import '../model/shared/shop_model.dart';
+import '../widgets/shared/shop_photo.dart';
 import 'barber_shop_location_screen.dart';
 
 /// Services tab: the barber ticks which services from the shared menu they

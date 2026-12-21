@@ -1,7 +1,7 @@
 // Reusable button for social sign-in.
 import 'package:flutter/material.dart';
-import '../../constants/customer/customer_app_images.dart';
-import '../../constants/customer/customer_app_colors.dart';
+import '../../constants/shared/app_images.dart';
+import '../../constants/shared/app_colors.dart';
 
 class SocialMediaCard extends StatelessWidget {
   const SocialMediaCard({

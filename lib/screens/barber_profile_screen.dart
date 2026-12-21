@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
-import '../model/customer/customer_user_model.dart';
+import '../model/shared/user_model.dart';
 import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
-import '../viewmodel/customer/customer_shop_view_model.dart';
-import '../viewmodel/customer/customer_user_view_model.dart';
-import '../widgets/customer/customer_app_message.dart';
+import '../viewmodel/shared/shop_view_model.dart';
+import '../viewmodel/shared/user_view_model.dart';
+import '../widgets/shared/app_message.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/edit_shop_name_dialog.dart';
 import 'barber_edit_profile_screen.dart';
 import '../widgets/barber_sync_banner.dart';
-import '../widgets/customer/customer_review_widgets.dart';
+import '../widgets/shared/review_widgets.dart';
 import 'barber_shop_location_screen.dart';
 import 'barber_shop_photo_screen.dart';
 

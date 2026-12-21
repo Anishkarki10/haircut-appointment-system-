@@ -1,8 +1,8 @@
 // Login and registration share this layout.
 import 'package:flutter/material.dart';
-import '../../constants/customer/customer_app_colors.dart';
-import 'customer_app_logo.dart';
-import 'customer_role_card.dart';
+import '../../constants/shared/app_colors.dart';
+import 'app_logo.dart';
+import 'role_card.dart';
 
 class AuthLayout extends StatelessWidget {
   const AuthLayout({

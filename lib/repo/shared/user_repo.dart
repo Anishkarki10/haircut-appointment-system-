@@ -1,4 +1,4 @@
-import '../../model/customer/customer_user_model.dart';
+import '../../model/shared/user_model.dart';
 
 abstract class UserRepo {
   // Authentication methods

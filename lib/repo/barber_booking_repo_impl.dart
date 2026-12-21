@@ -3,10 +3,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../model/barber_booking_model.dart';
 import '../model/barber_schedule_model.dart';
-import '../model/customer/customer_booking_slot.dart';
-import '../model/customer/customer_shop_model.dart';
+import '../model/shared/booking_slot.dart';
+import '../model/shared/shop_model.dart';
 import 'barber_booking_repo.dart';
-import 'customer/customer_availability_repo.dart';
+import 'shared/availability_repo.dart';
 
 class BarberBookingRepoImpl implements BarberBookingRepo {
   final db = FirebaseFirestore.instance;

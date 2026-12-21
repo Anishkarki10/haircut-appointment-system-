@@ -1,8 +1,8 @@
 // Common messages so screens show errors and success the same way.
 import 'package:flutter/material.dart';
 
-import '../../constants/customer/customer_app_colors.dart';
-import '../../model/customer/customer_user_model.dart';
+import '../../constants/shared/app_colors.dart';
+import '../../model/shared/user_model.dart';
 
 enum MessageType { success, error, info }
 

@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/admin_colors.dart';
-import '../model/customer/customer_user_model.dart';
+import '../model/shared/user_model.dart';
 
 class AdminRejectSheet extends StatefulWidget {
   const AdminRejectSheet({super.key, required this.shopName});

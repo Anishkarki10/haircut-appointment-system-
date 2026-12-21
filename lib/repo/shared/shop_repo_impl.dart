@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../constants/customer/customer_service_catalog.dart';
-import '../../model/customer/customer_user_model.dart';
-import '../../model/customer/customer_shop_model.dart';
-import 'customer_shop_repo.dart';
+import '../../constants/shared/service_catalog.dart';
+import '../../model/shared/user_model.dart';
+import '../../model/shared/shop_model.dart';
+import 'shop_repo.dart';
 
 class ShopRepoImpl implements ShopRepo {
   final db = FirebaseFirestore.instance;

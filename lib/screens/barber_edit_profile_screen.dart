@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
-import '../model/customer/customer_user_model.dart';
-import '../utils/customer/customer_app_validators.dart';
-import '../viewmodel/customer/customer_user_view_model.dart';
-import '../widgets/customer/customer_app_message.dart';
+import '../model/shared/user_model.dart';
+import '../utils/shared/app_validators.dart';
+import '../viewmodel/shared/user_view_model.dart';
+import '../widgets/shared/app_message.dart';
 import '../widgets/barber_switch.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/barber_top_bar.dart';
