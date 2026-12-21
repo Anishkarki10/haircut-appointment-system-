@@ -65,7 +65,9 @@ class ShopFilters {
       if (favouritesOnly && !shop.isFavourite) continue;
       final feed = ratings[shop.placeId];
       if (minimumRating != null && (feed == null || feed.count == 0 ||
-          feed.average < minimumRating!)) continue;
+          feed.average < minimumRating!)) {
+        continue;
+      }
       if (sort == ShopSort.lowestPrice) prices[shop] = price;
       results.add(shop);
     }
