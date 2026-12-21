@@ -94,7 +94,8 @@ class _CustomerBookingConfirmationScreenState
     setState(() => openingCalendar = true);
     String message;
     try {
-      final opened = await addBookingToCalendar(draft, id, price: totalPrice);
+      final opened = await addBookingToCalendar(draft, id, price: totalPrice,
+          bookedServices: keepsPrice ? widget.editing!.serviceLabel : null);
       message = opened
           ? 'Use Save in your calendar if prompted. Your booking is confirmed.'
           : 'Calendar was not opened or saved. Your booking is still confirmed.';
@@ -197,7 +198,13 @@ class _CustomerBookingConfirmationScreenState
     children: [
       sectionHeading('Selected services'),
       const SizedBox(height: 8),
-      for (final service in draft.services)
+      if (keepsPrice) ...[
+        Text(widget.editing!.serviceLabel,
+            style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
+        const SizedBox(height: 6),
+        const Text('Your original price and duration are unchanged.',
+            style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+      ] else for (final service in draft.services)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 9),
           child: Row(
@@ -216,10 +223,8 @@ class _CustomerBookingConfirmationScreenState
                       runSpacing: 4,
                       children: [
                         Text('${service.minutes} min', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
-                        // The salon's own price; hidden when the booked total is kept.
-                        if (!keepsPrice)
-                          Text(formatRupees(draft.slot.barber.priceOf(service)),
-                              style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
+                        Text(formatRupees(draft.slot.barber.priceOf(service)),
+                            style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
                       ],
                     ),
                   ],
