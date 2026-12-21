@@ -90,9 +90,16 @@ class _CustomerNotificationsScreenState extends State<CustomerNotificationsScree
           if (FirebaseAuth.instance.currentUser?.uid != widget.uid) {
             return const Center(child: Text('Sign in to view notifications.'));
           }
-          if (snapshot.hasError) return Center(child: TextButton(
-              onPressed: () => setState(() => _stream = _repo.watchMyAppointments(widget.uid)),
-              child: const Text('Could not load notifications. Retry')));
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton(
+                onPressed: () => setState(
+                      () => _stream = _repo.watchMyAppointments(widget.uid),
+                ),
+                child: const Text('Could not load notifications. Retry'),
+              ),
+            );
+          }
           final data = snapshot.data;
           if (data == null) return const Center(child: CircularProgressIndicator());
           final notices = customerNotices(data.appointments, reminders: widget.reminders,
