@@ -28,7 +28,8 @@ abstract class UserRepo {
   // Admin: review new barber registrations
   Future<bool> isAdmin(String id);
   Future<List<UserModel>> getPendingBarbers();
-  Future<void> setApprovalStatus(String id, String status);
+  // A rejection needs a [reason] for the salon owner; an approval clears it.
+  Future<void> setApprovalStatus(String id, String status, {String reason = ''});
 
   // Account settings and security
   Future<void> changePassword(String id, String currentPassword, String newPassword);

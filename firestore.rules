@@ -95,7 +95,7 @@ service cloud.firestore {
         'id', 'firstName', 'lastName', 'name', 'contact', 'email',
         'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
         'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients',
-        'services', 'approvalStatus', 'prices', 'ownServices'
+        'services', 'approvalStatus', 'prices', 'ownServices', 'rejectionReason'
       ])
       && data.id == userId
       && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 80
@@ -120,19 +120,27 @@ service cloud.firestore {
     // New barbers must start as pending, customers are approved straight away.
     function validNewStatus() {
       let data = request.resource.data;
-      return (data.role == 'barber' && data.get('approvalStatus', '') == 'pending')
-        || (data.role == 'customer' && data.get('approvalStatus', 'approved') == 'approved');
+      return !('rejectionReason' in data)
+        && ((data.role == 'barber' && data.get('approvalStatus', '') == 'pending')
+        || (data.role == 'customer' && data.get('approvalStatus', 'approved') == 'approved'));
     }
-    // Users can't change their own approval status.
+    // Users can't change their own approval status or rejection reason.
     function sameStatus() {
       return request.resource.data.get('approvalStatus', 'approved')
-        == resource.data.get('approvalStatus', 'approved');
+        == resource.data.get('approvalStatus', 'approved')
+        && request.resource.data.get('rejectionReason', '') == resource.data.get('rejectionReason', '');
     }
     // Admins can only set a barber's status to approved or rejected, nothing else.
+    // A rejection needs a reason (1-300 characters), an approval has none.
     function validReview() {
+      let data = request.resource.data;
       return resource.data.get('role', 'customer') == 'barber'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approvalStatus'])
-        && request.resource.data.approvalStatus in ['approved', 'rejected'];
+        && data.diff(resource.data).affectedKeys().hasOnly(['approvalStatus', 'rejectionReason'])
+        && data.approvalStatus in ['approved', 'rejected']
+        && (data.approvalStatus == 'rejected'
+          ? data.get('rejectionReason', '') is string
+            && data.get('rejectionReason', '').size() > 0 && data.get('rejectionReason', '').size() <= 300
+          : !('rejectionReason' in data));
     }
     // Only approved barbers can publish a shop.
     function isBarber() {
