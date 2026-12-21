@@ -36,7 +36,9 @@ class CustomerAvailabilityRepo {
   BarberScheduleModel? readSchedule(String id, Map<String, dynamic>? data) {
     // Never guess opening hours if a barber has not saved their schedule.
     if (data == null || data['barberId'] != id || data['weeklyHours'] is! Map ||
-        data['breaks'] is! List || data['daysOff'] is! List) return null;
+        data['breaks'] is! List || data['daysOff'] is! List) {
+      return null;
+    }
     final schedule = BarberScheduleModel.fromMap(id, data);
     // The server uses the published slot map. Never offer a time from a
     // legacy schedule, or when that map disagrees with saved break details.
@@ -184,7 +186,9 @@ class CustomerAvailabilityRepo {
             saved['notes'] == notes.trim()) {
           final ids = saved['serviceIds'];
           if (ids is List && ids.length == draft.serviceIds.length &&
-              draft.serviceIds.every(ids.contains)) return booking.id;
+              draft.serviceIds.every(ids.contains)) {
+            return booking.id;
+          }
         }
       } catch (_) {
         // A missing private booking or offline server is not proof of success.
@@ -214,7 +218,9 @@ class CustomerAvailabilityRepo {
           current.durationMinutes == draft.minutes && current.notes == notes.trim() &&
           current.serviceIds.length == draft.serviceIds.length && draft.serviceIds.every(current.serviceIds.contains) &&
           (current.startTime != original.startTime || current.barberId != original.barberId ||
-              current.notes != original.notes || current.serviceIds.join(',') != original.serviceIds.join(','))) return;
+              current.notes != original.notes || current.serviceIds.join(',') != original.serviceIds.join(','))) {
+        return;
+      }
       if (!current.canCancel(DateTime.now()) || current.status != original.status ||
           current.startTime != original.startTime || current.barberId != original.barberId ||
           current.notes != original.notes || current.serviceIds.join(',') != original.serviceIds.join(',')) {
