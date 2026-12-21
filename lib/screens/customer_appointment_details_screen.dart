@@ -33,6 +33,7 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
   bool _unavailable = false;
   bool _loadError = false;
   bool _busy = false;
+  String? _unsavedNotes;
   int _watchVersion = 0;
 
   bool get _ownsAppointment =>
@@ -179,7 +180,8 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
   Future<void> editNotes() async {
     final b = _appointment;
     if (_busy || !_canEdit || b == null) return;
-    var value = b.notes;
+    final initialNotes = _unsavedNotes ?? b.notes;
+    var value = initialNotes;
     final notes = await showDialog<String>(
       context: context,
       barrierDismissible: false,
@@ -191,17 +193,25 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
           scrollable: true,
           title: const Text('Edit notes'),
           content: TextFormField(
-            initialValue: b.notes,
+            initialValue: initialNotes,
             onChanged: (text) => update(() => value = text),
             maxLines: 4,
             maxLength: 500,
             decoration: InputDecoration(
+              helperText: _unsavedNotes == null ? null :
+              'Recovered draft. Saved notes: ${b.notes.isEmpty ? "(empty)" : b.notes}',
+              helperMaxLines: 8,
               counterText: '${trimmed.length} / 500',
               errorText: tooLong ? 'Shorten your notes. Some symbols count more than once.' : null,
               errorMaxLines: 3,
             ),
           ),
           actions: [
+            if (_unsavedNotes != null)
+              TextButton(onPressed: () {
+                _unsavedNotes = null;
+                Navigator.pop(ctx);
+              }, child: const Text('Discard draft')),
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Back')),
             TextButton(
               onPressed: !changed || tooLong ? null : () => Navigator.pop(ctx, trimmed),
@@ -212,20 +222,22 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
       }),
     );
     if (!mounted || notes == null || _busy) return;
+    _unsavedNotes = notes;
     if (!_canEdit || !sameAppointment(b)) {
       changedMessage();
       return;
     }
     setState(() => _busy = true);
     try {
-      await _repo.updateNotes(b.id, notes);
+      await _repo.updateNotes(b.id, notes, original: b);
+      _unsavedNotes = null;
       if (!mounted) return;
       setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Notes updated.')));
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not update notes. Refresh and try again.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Notes not saved. Check the appointment and reopen Edit notes to recover your draft.')));
     }
   }
 
