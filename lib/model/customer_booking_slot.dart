@@ -94,7 +94,9 @@ List<CustomerBookingSlot> availableBookingSlots({
   final today = nepalToday(current);
   if (schedule.barberId != barber.placeId || !barber.acceptingClients ||
       serviceMinutes <= 0 || serviceMinutes > maxBookingMinutes || day.isBefore(today) ||
-      day.isAfter(today.add(const Duration(days: bookingHorizonDays)))) return [];
+      day.isAfter(today.add(const Duration(days: bookingHorizonDays)))) {
+    return [];
+  }
   final hours = schedule.hoursOn(day);
   if (hours == null || !hours.isValid) return [];
   final breaks = schedule.breaksOn(BarberScheduleModel.keyForDate(day));
