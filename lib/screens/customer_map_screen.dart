@@ -129,7 +129,9 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       if (!mounted || !mapReady) return;
       final camera = mapController.camera;
       if (camera.nonRotatedSize.width <= 0 ||
-          camera.nonRotatedSize.height <= 0) return;
+          camera.nonRotatedSize.height <= 0) {
+        return;
+      }
       setState(() => visibleArea = camera.visibleBounds);
     });
   }
@@ -308,7 +310,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     final shops = [
       for (final shop in matchingShops)
         if (shop.placeId != selected?.placeId) shop,
-      if (selected != null) selected,
+      ?selected,
     ];
     for (final shop in shops) {
       final active = shop.placeId == selected?.placeId;
