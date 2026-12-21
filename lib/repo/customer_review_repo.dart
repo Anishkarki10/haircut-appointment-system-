@@ -34,7 +34,7 @@ class ShopReviewFeed {
 
   int get count => reviews.length;
   late final double average = count == 0 ? 0.0 :
-  reviews.fold<int>(0, (sum, review) => sum + review.rating) / count;
+  reviews.fold<int>(0, (total, review) => total + review.rating) / count;
   String get label => count == 0 ? 'No reviews yet' :
   '${average.toStringAsFixed(1)} ($count)';
 }
