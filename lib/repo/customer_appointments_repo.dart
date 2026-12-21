@@ -99,7 +99,9 @@ class CustomerAppointmentsRepo {
       try {
         final saved = (await booking.get(const GetOptions(source: Source.server))).data();
         if (_auth.currentUser?.uid == user.uid && saved?['customerId'] == user.uid &&
-            saved?['status'] == 'cancelled') return;
+            saved?['status'] == 'cancelled') {
+          return;
+        }
       } catch (_) {
         // The caller can safely retry using the same booking reference.
       }
