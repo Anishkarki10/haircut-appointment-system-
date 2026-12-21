@@ -66,7 +66,15 @@ void main() {
     s.toggleService('custom_e5');
     expect(s.toggleService('custom_a1'), isTrue); // exactly 270
     expect(s.blockedReason('haircut'), contains('4 hr 30 min'));
-    expect(File('firestore.rules').readAsStringSync(), contains('a.blocks.size() <= ${maxBookingMinutes ~/ 30}\n'));
+    final rules = File('firestore.rules')
+        .readAsStringSync()
+        .replaceAll('\r\n', '\n');
+
+    expect(
+      rules,
+      contains('a.blocks.size() <= ${maxBookingMinutes ~/ 30}\n'),
+    );
+
   });
 
   test('booking again needs the own service to still be offered', () {
