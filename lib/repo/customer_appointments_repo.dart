@@ -4,7 +4,10 @@ import '../model/customer_appointment.dart';
 import '../model/customer_booking_slot.dart';
 
 class CustomerAppointmentsResult {
-  const CustomerAppointmentsResult(this.appointments, {required this.isCached});
+  const CustomerAppointmentsResult(this.appointments, {
+    required this.isCached, this.unreadable = 0,
+  });
+  final int unreadable;
   final List<CustomerAppointment> appointments;
   final bool isCached;
 }
@@ -25,11 +28,22 @@ class CustomerAppointmentsRepo {
         .snapshots(includeMetadataChanges: true).map((snapshot) {
       if (_auth.currentUser?.uid != uid) throw StateError('Account changed.');
       final appointments = <CustomerAppointment>[];
+      int unreadable = 0;
       for (final doc in snapshot.docs) {
         if (doc.data()['customerId'] != uid) throw StateError('Unexpected appointment owner.');
-        appointments.add(CustomerAppointment.fromMap(doc.id, doc.data()));
+        // Owner checks stay outside parsing so an account mismatch still fails.
+        try {
+          appointments.add(CustomerAppointment.fromMap(doc.id, doc.data()));
+        } on FormatException {
+          unreadable++;
+        } on TypeError {
+          unreadable++;
+        } on ArgumentError {
+          unreadable++;
+        }
       }
-      return CustomerAppointmentsResult(appointments, isCached: snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites);
+      return CustomerAppointmentsResult(appointments, unreadable: unreadable,
+          isCached: snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites);
     });
   }
 
@@ -92,11 +106,33 @@ class CustomerAppointmentsRepo {
       rethrow;
     }
   }
-  Future<void> updateNotes(String bookingId, String notes) async {
+  Future<void> updateNotes(String bookingId, String notes,
+      {CustomerAppointment? original}) async {
     final user = _auth.currentUser;
     if (user == null || !user.emailVerified || notes.trim().length > 500) {
       throw StateError('Invalid notes or account.');
     }
-    await _firestore.collection('bookings').doc(bookingId).update({'notes': notes.trim()});
+    final ref = _firestore.collection('bookings').doc(bookingId);
+    await _firestore.runTransaction<void>((transaction) async {
+      final data = (await transaction.get(ref)).data();
+      if (data == null || data['customerId'] != user.uid ||
+          _auth.currentUser?.uid != user.uid) {
+        throw StateError('Appointment unavailable.');
+      }
+      final current = CustomerAppointment.fromMap(bookingId, data);
+      if (!current.canCancel(DateTime.now())) {
+        throw StateError('This appointment can no longer be edited.');
+      }
+      if (original != null && (original.id != bookingId ||
+          original.customerId != user.uid || original.status != current.status ||
+          original.barberId != current.barberId || original.startTime != current.startTime ||
+          original.endTime != current.endTime || original.price != current.price ||
+          original.serviceIds.join(',') != current.serviceIds.join(',') ||
+          original.notes != current.notes)) {
+        throw StateError('Appointment changed. Check the latest details.');
+      }
+      if (current.notes == notes.trim()) return;
+      transaction.update(ref, {'notes': notes.trim()});
+    });
   }
 }
