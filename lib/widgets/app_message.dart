@@ -62,7 +62,9 @@ class AppMessage {
     if (has('too-many-requests')) return 'Too many attempts. Try again later.';
     if (has('user-disabled')) return 'This account is disabled. Contact support.';
     if (has('requires-recent-login') || has('user-token-expired') ||
-        has('invalid-user-token')) return 'Please sign in again to continue.';
+        has('invalid-user-token')) {
+      return 'Please sign in again to continue.';
+    }
     if (has('invalid-shop-location')) {
       return 'Place the pin on your salon before saving.';
     }
