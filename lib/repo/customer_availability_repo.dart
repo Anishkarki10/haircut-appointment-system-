@@ -67,15 +67,18 @@ class CustomerAvailabilityRepo {
       final scheduleDoc = await db.collection('schedules').doc(shop.placeId).get(server);
       final schedule = readSchedule(shop.placeId, scheduleDoc.data());
       if (schedule == null) continue;
-      final occupiedByChair = <Set<int>>[];
-      for (int chair = 0; chair < chairsOn(schedule, date); chair++) {
-        final day = await dayRef(shop.placeId, date, chair).get(server);
-        occupiedByChair.add(readOccupied(day.data()));
-      }
+      // Future.wait keeps the order, so index zero still means chair zero.
+      final count = chairsOn(schedule, date);
+      final days = await Future.wait([
+        for (int chair = 0; chair < count; chair++)
+          dayRef(shop.placeId, date, chair).get(server),
+      ]);
+      final occupiedByChair = [for (final day in days) readOccupied(day.data())];
       // When rescheduling, the customer's own booking does not block itself.
       if (original != null && original['barberId'] == shop.placeId &&
           original['date'] == BarberScheduleModel.dateKey(date)) {
         final chair = original['chair'] is int ? original['chair'] as int : 0;
+        if (chair < 0) throw StateError('Invalid chair number.');
         if (chair < occupiedByChair.length) {
           occupiedByChair[chair].removeAll((original['blocks'] as List).cast<int>());
         }
@@ -263,7 +266,10 @@ class CustomerAvailabilityRepo {
       tx.set(target, {'occupied': occupied.toList()..sort(), 'lastBookingId': original.id});
       tx.update(booking, {
         'barberId': shop.placeId, 'barberName': shopData['barberName'], 'shopName': shopData['shopName'],
-        'serviceIds': draft.serviceIds, 'service': draft.services.map((s) => s.name).join(', '),
+        'serviceIds': draft.serviceIds,
+        'service': current.status == 'confirmed' && current.savedServices.trim().isNotEmpty
+            ? current.savedServices
+            : draft.services.map((s) => s.name).join(', '),
         'price': price, 'durationMinutes': draft.minutes,
         'date': BarberScheduleModel.dateKey(slot.date), 'day': Timestamp.fromDate(bookingDay(slot.date)),
         'startMinute': slot.startMinute, 'startTime': slot.startTime.millisecondsSinceEpoch,
