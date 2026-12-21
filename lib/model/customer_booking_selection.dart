@@ -82,6 +82,10 @@ class CustomerBookingSelection {
   // Keep the full service combination or ask the customer to choose again.
   String? prefillServices(List<String> ids) {
     clearServices();
+    // Apply the same restriction to prefilled and manually selected services.
+    if (sharedOnly && ids.any(isOwnService)) {
+      return 'Choose shared services to change this pending appointment.';
+    }
     final unique = ids.toSet();
     if (unique.isEmpty || unique.length != ids.length ||
         !unique.every((id) => _allServices.any((s) => s.id == id))) {
