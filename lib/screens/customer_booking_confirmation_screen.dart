@@ -80,8 +80,11 @@ class _CustomerBookingConfirmationScreenState
       }
     } catch (e) {
       debugPrint('Booking confirmation: $e');
-      if (mounted) setState(() => error =
-      'Could not verify the booking. Please retry here.');
+      if (mounted) {
+        setState(() {
+          error = 'Could not verify the booking. Please retry here.';
+        });
+      }
     } finally {
       if (mounted) setState(() => saving = false);
     }
