@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:haircut_appointment_booking_system/constants/service_catalog.dart';
 import 'package:haircut_appointment_booking_system/model/customer_booking_selection.dart';
 import 'package:haircut_appointment_booking_system/widgets/shop_model.dart';
 
@@ -16,6 +17,22 @@ ShopModel shop(String id, List<String> services, {bool accepting = true}) {
 }
 
 void main() {
+  test('prefill respects shared-only editing without blocking repeat visits', () {
+    final salon = shop('a', ['haircut', 'custom_spa']);
+    salon.ownServices = const [CatalogService('custom_spa', 'Hair spa', 45, 900)];
+    final edit = CustomerBookingSelection(preferredBarberId: 'a', sharedOnly: true)
+      ..replaceShops([salon]);
+    expect(edit.prefillServices(['haircut', 'custom_spa']), isNotNull);
+    expect(edit.serviceIds, isEmpty);
+    expect(edit.canContinue, isFalse);
+    expect(edit.prefillServices(['haircut']), isNull);
+    expect(edit.canContinue, isTrue);
+    final repeat = CustomerBookingSelection(preferredBarberId: 'a')
+      ..replaceShops([salon]);
+    expect(repeat.prefillServices(['haircut', 'custom_spa']), isNull);
+    expect(repeat.totalMinutes, 75);
+  });
+
   late CustomerBookingSelection selection;
   late List<ShopModel> shops;
 
