@@ -79,9 +79,16 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
     if (!mounted || leave != true || vm.loading) return;
     final success = await vm.signOut();
     if (!mounted) return;
-    if (success) Navigator.pop(context);
-    else AppMessage.show(context, title: 'Unable to sign out',
-        message: AppMessage.friendlyError(vm.error), type: MessageType.error);
+    if (success) {
+      Navigator.pop(context);
+    } else {
+      AppMessage.show(
+        context,
+        title: 'Unable to sign out',
+        message: AppMessage.friendlyError(vm.error),
+        type: MessageType.error,
+      );
+    }
   }
 
   @override
