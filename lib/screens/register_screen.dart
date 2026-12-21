@@ -486,7 +486,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           isRegister: true,
           selectedRole: selectedRole,
           onRoleChanged: (index) {
-            if (!loading && !needsSignOut && registeredEmail == null) {
+            if (!loading && !needsSignOut && registeredEmail == null &&
+                selectedRole != index) {
+              FocusScope.of(context).unfocus();
               setState(() => selectedRole = index);
             }
           },
@@ -542,6 +544,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             const SizedBox(height: 16),
             PasswordField(
+              key: ValueKey('register-password-$selectedRole'),
               controller: passwordController,
               validator: AppValidators.newPassword,
             ),
@@ -549,6 +552,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             passwordRequirements(),
             const SizedBox(height: 16),
             ConfirmPasswordField(
+              key: ValueKey('register-confirm-$selectedRole'),
               controller: confirmPasswordController,
               passwordController: passwordController,
               enabled: !loading && !needsSignOut,
