@@ -446,6 +446,10 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final canChooseSalonMenu = !selection.sharedOnly &&
+        selection.selectedBarber == null &&
+        selection.matchingBarbers.any((shop) => shop.offeredServices.any(
+                (service) => isOwnService(service.id)));
     final media = MediaQuery.of(context);
     final scrollActions = media.viewInsets.bottom > 0 ||
         media.size.height - media.padding.vertical < 520 ||
@@ -528,9 +532,20 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
                 const Text('Select one or more. Prices are set by each salon.',
                     style: TextStyle(fontSize: 13, color: AppColors.secondary)),
                 const SizedBox(height: 12),
-                if (selection.availableServices.isEmpty)
-                  panel(child: const Text('No published services are available right now. Refresh to try again.',
-                      style: TextStyle(color: AppColors.secondary))),
+                if (canChooseSalonMenu)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: chooseBarber,
+                      icon: const Icon(Icons.storefront_outlined),
+                      label: const Text('Choose a salon to see its own services'),
+                    ),
+                  ),
+                if (selection.availableServices.isEmpty && !canChooseSalonMenu)
+                  panel(child: Text(selection.sharedOnly
+                      ? 'Choose a salon offering shared services for this edit.'
+                      : 'No published services are available right now. Refresh to try again.',
+                      style: const TextStyle(color: AppColors.secondary))),
                 for (final service in selection.availableServices) serviceCard(service),
                 const SizedBox(height: 10),
                 const Text('Available times depend on the selected barber’s saved schedule.',
