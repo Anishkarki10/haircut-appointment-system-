@@ -66,11 +66,12 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
         if (!_prefilled && widget.previousServiceIds.isNotEmpty) {
           _prefilled = true;
           final repeatNotice = selection.prefillServices(widget.previousServiceIds);
-          notice = [if (notice != null) notice!, if (repeatNotice != null) repeatNotice]
-              .join(' ');
-          if (notice!.isEmpty) notice = widget.shop != null && widget.previousBarberId == null
-              ? 'Services selected. Review the current price and choose an available time.'
-              : 'Previous services selected. Review the current price and choose a new time.';
+          notice = [?notice, ?repeatNotice].join(' ');
+          if (notice!.isEmpty) {
+            notice = widget.shop != null && widget.previousBarberId == null
+                ? 'Services selected. Review the current price and choose an available time.'
+                : 'Previous services selected. Review the current price and choose a new time.';
+          }
         }
       });
     } catch (e) {
@@ -376,7 +377,9 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
   // Move to step two without saving an appointment or blocking a slot.
   Future<void> chooseTime() async {
     if (choosingTime || loading || widget.isDemo || error != null ||
-        !selection.canContinue) return;
+        !selection.canContinue) {
+      return;
+    }
     setState(() => choosingTime = true);
     try {
       final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(
@@ -476,7 +479,10 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
             ],
           ),
         );
-        if (mounted && leave == true) Navigator.pop(context);
+        if (!context.mounted || leave != true) {
+          return;
+        }
+        Navigator.pop(context);
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
