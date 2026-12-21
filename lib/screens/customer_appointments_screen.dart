@@ -38,29 +38,31 @@ class _CustomerAppointmentsScreenState extends State<CustomerAppointmentsScreen>
         return const Center(child: Text('Sign in to view your appointments.'));
       }
       // A different account creates a new list state, not the previous user's history.
-      return _AppointmentHistory(key: ValueKey(user.uid), uid: user.uid,
+      return CustomerAppointmentHistory(key: ValueKey(user.uid), uid: user.uid,
+          watchBookings: () => CustomerAppointmentsRepo().watchMyAppointments(user.uid),
           onDiscover: widget.onDiscover, onNewBooking: widget.onNewBooking);
     },
   );
 }
 
-class _AppointmentHistory extends StatefulWidget {
-  const _AppointmentHistory({super.key, required this.uid, required this.onDiscover, this.onNewBooking});
+class CustomerAppointmentHistory extends StatefulWidget {
+  const CustomerAppointmentHistory({super.key, required this.uid, required this.onDiscover,
+    required this.watchBookings, this.onNewBooking});
+  final Stream<CustomerAppointmentsResult> Function() watchBookings;
   final String uid;
   final VoidCallback onDiscover;
   final VoidCallback? onNewBooking;
 
   @override
-  State<_AppointmentHistory> createState() => _AppointmentHistoryState();
+  State<CustomerAppointmentHistory> createState() => _CustomerAppointmentHistoryState();
 }
 
-class _AppointmentHistoryState extends State<_AppointmentHistory> with WidgetsBindingObserver {
+class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (mounted && state == AppLifecycleState.resumed) setState(() {});
   }
 
-  final _repo = CustomerAppointmentsRepo();
   late Stream<CustomerAppointmentsResult> _bookings;
   late final Timer _clock;
   bool showPast = false;
@@ -70,7 +72,7 @@ class _AppointmentHistoryState extends State<_AppointmentHistory> with WidgetsBi
   @override
   void initState() {
     super.initState();
-    _bookings = _repo.watchMyAppointments(widget.uid);
+    _bookings = widget.watchBookings();
     WidgetsBinding.instance.addObserver(this);
     _clock = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
@@ -99,7 +101,7 @@ class _AppointmentHistoryState extends State<_AppointmentHistory> with WidgetsBi
     setState(() {
       _refresh = refresh;
       _refreshTimedOut = false;
-      _bookings = _repo.watchMyAppointments(widget.uid);
+      _bookings = widget.watchBookings();
     });
     try {
       await refresh.future.timeout(const Duration(seconds: 12), onTimeout: () {
@@ -198,23 +200,34 @@ class _AppointmentHistoryState extends State<_AppointmentHistory> with WidgetsBi
                         const Text('Showing saved data. Waiting for a connection to confirm the latest appointments.', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                         const SizedBox(height: 12),
                       ],
-                      if (appointments.isEmpty)
+                      if (result.unreadable > 0 && appointments.isNotEmpty)
+                        ListTile(
+                          leading: const Icon(Icons.info_outline),
+                          title: const Text('Some appointments could not be displayed.'),
+                          trailing: TextButton(onPressed: _refresh == null ? retry : null,
+                              child: const Text('Retry')),
+                        ),
+                      if (appointments.isEmpty && result.unreadable > 0)
+                        messageCard(Icons.info_outline, 'Appointment list incomplete',
+                            'Some appointments could not be displayed. Refresh before making another booking.',
+                            error: true)
+                      else if (appointments.isEmpty)
                         messageCard(showPast ? Icons.history_rounded : Icons.calendar_month_outlined,
                             result.isCached ? 'No cached appointments' : (showPast ? 'No past appointments' : 'No upcoming appointments'),
                             result.isCached ? 'Connect to the internet to confirm your appointment history.' : (showPast ? 'Your previous visits will appear here.' : 'Choose a barber and book your next visit.'),
                             allowBooking: !showPast && !result.isCached, error: result.isCached)
                       else ...[
-                        for (final b in appointments) CustomerAppointmentCard(key: ValueKey(b.id), appointment: b,
-                            onRepeat: fromServer && b.canRepeat ? () {
-                              if (FirebaseAuth.instance.currentUser?.uid != b.customerId) return;
-                              Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
-                                  previousBarberId: b.barberId, previousServiceIds: b.serviceIds)));
-                            } : null,
-                            onDetails: () {
-                              Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerAppointmentDetailsScreen(appointment: b)));
-                            }),
-                        if (!showPast && widget.onNewBooking != null) PrimaryButton(label: 'New booking', icon: Icons.add_rounded, onPressed: widget.onNewBooking),
-                      ],
+                          for (final b in appointments) CustomerAppointmentCard(key: ValueKey(b.id), appointment: b,
+                              onRepeat: fromServer && b.canRepeat ? () {
+                                if (FirebaseAuth.instance.currentUser?.uid != b.customerId) return;
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
+                                    previousBarberId: b.barberId, previousServiceIds: b.serviceIds)));
+                              } : null,
+                              onDetails: () {
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerAppointmentDetailsScreen(appointment: b)));
+                              }),
+                          if (!showPast && widget.onNewBooking != null) PrimaryButton(label: 'New booking', icon: Icons.add_rounded, onPressed: widget.onNewBooking),
+                        ],
                     ],
                 ],
               ),
