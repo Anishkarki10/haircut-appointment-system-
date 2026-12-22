@@ -55,6 +55,8 @@ dependencies:
 
 
 dev_dependencies:
+  fake_cloud_firestore: any
+  firebase_auth_mocks: any
   flutter_test:
     sdk: flutter
 
