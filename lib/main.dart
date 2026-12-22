@@ -10,6 +10,8 @@ import 'repo/admin_repo.dart';
 import 'repo/admin_repo_impl.dart';
 import 'repo/barber_booking_repo.dart';
 import 'repo/barber_booking_repo_impl.dart';
+import 'repo/customer/customer_image_repo.dart';
+import 'repo/customer/customer_image_repo_impl.dart';
 import 'repo/schedule_repo.dart';
 import 'repo/schedule_repo_impl.dart';
 import 'repo/shared/shop_repo.dart';
@@ -19,6 +21,7 @@ import 'repo/shared/user_repo_impl.dart';
 import 'viewmodel/admin_bookings_view_model.dart';
 import 'viewmodel/admin_dashboard_view_model.dart';
 import 'viewmodel/barber_booking_view_model.dart';
+import 'viewmodel/customer/customer_image_view_model.dart';
 import 'viewmodel/registration_review_view_model.dart';
 import 'viewmodel/schedule_view_model.dart';
 import 'viewmodel/shared/shop_view_model.dart';
@@ -46,6 +49,12 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        Provider<ImageRepo>(create: (_) => ImageRepoImpl()),
+        ChangeNotifierProvider<ImageViewModel>(
+          create: (context) => ImageViewModel(
+            imageRepo: context.read<ImageRepo>(),
+          ),
+        ),
         Provider<UserRepo>(
           create: (_) => UserRepoImpl(),
         ),
