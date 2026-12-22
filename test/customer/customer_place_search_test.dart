@@ -7,127 +7,157 @@ import 'package:http/testing.dart';
 import 'package:haircut_appointment_booking_system/utils/customer/customer_place_search.dart';
 import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 
-void main() {
-  ShopModel shop(String id, String name, String address) => ShopModel(
-    placeId: id, name: name, address: address,
-    latitude: 27.72, longitude: 85.36,
+ShopModel shop(String id, String name, String address) {
+  return ShopModel(
+    placeId: id,
+    name: name,
+    address: address,
+    latitude: 27.72,
+    longitude: 85.36,
   );
+}
 
-  test('Case-insensitive matching works in the middle of a name', () {
-    final studio = shop('1', 'Modern Barber Studio', 'Boudha');
-    expect(matchesCustomerSearch(studio, 'BARBer'), isTrue);
-    expect(matchesCustomerSearch(studio, 'dErN   BOU'), isTrue);
-    expect(matchesCustomerSearch(studio, 'Thamel'), isFalse);
-    expect(matchesCustomerSearch(studio, ''), isTrue);
+void main() {
+  test('shop search ignores case and matches parts of words', () {
+    final salon = shop('1', 'Modern Barber Studio', 'Boudha');
+
+    expect(matchesCustomerSearch(salon, 'BARBer'), isTrue);
+    expect(matchesCustomerSearch(salon, 'dErN   BOU'), isTrue);
+    expect(matchesCustomerSearch(salon, 'Thamel'), isFalse);
+    expect(matchesCustomerSearch(salon, ''), isTrue);
   });
 
-  test('Name matches rank above address-only matches', () {
+  test('a shop name ranks above an address match', () {
     final address = shop('1', 'Modern Cuts', 'Studio Road');
     final name = shop('2', 'Studio Barber', 'Boudha');
-    expect(findCustomerShops([address, name], 'studio').first.placeId, '2');
+
+    final results = findCustomerShops([address, name], 'studio');
+
+    expect(results.first.placeId, '2');
   });
 
-  final payload = {
-    'features': [
-      {'geometry': {'coordinates': [85.36, 27.72]},
-        'properties': {'name': 'Boudha', 'city': 'Kathmandu', 'country': 'Nepal'}},
-      {'geometry': {'coordinates': [85.36, 27.72]},
-        'properties': {'name': 'Boudha', 'city': 'Kathmandu', 'country': 'Nepal'}},
-      {'geometry': {'coordinates': [85.36, 99]},
-        'properties': {'name': 'Invalid location'}},
-    ],
+  const boudha = {
+    'geometry': {'coordinates': [85.36, 27.72]},
+    'properties': {'name': 'Boudha', 'city': 'Kathmandu', 'country': 'Nepal'},
   };
 
-  test('Parse coordinates in the correct order and remove duplicates', () {
-    final result = CustomerPlaceSearch.parsePlaces(payload);
-    expect(result.length, 1);
-    expect(result.first.point.latitude, 27.72);
-    expect(result.first.point.longitude, 85.36);
-    expect(result.first.address, 'Kathmandu, Nepal');
+  test('Photon skips duplicate and invalid coordinates', () {
+    const invalid = {
+      'geometry': {'coordinates': [85.36, 99]},
+      'properties': {'name': 'Invalid location'},
+    };
+
+    final places = CustomerPlaceSearch.parsePlaces({
+      'features': [boudha, boudha, invalid],
+    });
+
+    expect(places.length, 1);
+    expect(places.single.point.latitude, 27.72);
+    expect(places.single.point.longitude, 85.36);
+    expect(places.single.address, 'Kathmandu, Nepal');
   });
 
-  test('Short queries do not call the API; repeat queries use cache', () async {
-    var requests = 0;
-    final service = CustomerPlaceSearch(apiKey: '', client: MockClient((request) async {
-      requests++;
-      expect(request.url.host, 'photon.komoot.io');
-      expect(request.url.queryParameters['q'], 'boudha');
-      return http.Response(jsonEncode(payload), 200);
-    }));
+  // Each test supplies a local response and can inspect the requested URLs.
+  final requests = <Uri>[];
+  setUp(() {
+    requests.clear();
+  });
+
+  CustomerPlaceSearch fakeSearch(
+      Object data, {
+        String key = 'test-key',
+        int status = 200,
+        Object? extra,
+      }) {
+    final client = MockClient((request) async {
+      requests.add(request.url);
+      final submitted = request.url.path.endsWith('/search');
+      final response = submitted && extra != null ? extra : data;
+      return http.Response(jsonEncode(response), status);
+    });
+    final service = CustomerPlaceSearch(apiKey: key, client: client);
     addTearDown(service.dispose);
+    return service;
+  }
+
+  test('short queries are skipped and repeated searches use the cache', () async {
+    final service = fakeSearch({'features': [boudha]}, key: '');
+
     expect(await service.search('bo'), isEmpty);
-    expect(requests, 0);
-    expect((await service.search('BOUDHA')).first.name, 'Boudha');
+    expect(requests, isEmpty);
+
+    final results = await service.search('BOUDHA');
     await service.search(' boudha ');
-    expect(requests, 1);
+
+    expect(results.single.name, 'Boudha');
+    expect(requests.length, 1);
+    expect(requests.single.host, 'photon.komoot.io');
+    expect(requests.single.queryParameters['q'], 'boudha');
   });
 
-  test('Network service errors are surfaced rather than fake results', () async {
-    final service = CustomerPlaceSearch(apiKey: '', client: MockClient((_) async =>
-        http.Response('Unavailable', 429)));
-    addTearDown(service.dispose);
+  test('a request limit returns an error', () async {
+    final service = fakeSearch('Unavailable', key: '', status: 429);
+
     await expectLater(service.search('Thamel'), throwsStateError);
   });
 
-  test('Geoapify uses Nepal bias and parses real result coordinates', () async {
-    final service = CustomerPlaceSearch(apiKey: 'test-key', client: MockClient((request) async {
-      expect(request.url.host, 'api.geoapify.com');
-      expect(request.url.path, anyOf('/v1/geocode/autocomplete', '/v1/geocode/search'));
-      expect(request.url.queryParameters['limit'], '20');
-      expect(request.url.queryParameters['text'], 'sukedhara');
-      expect(request.url.queryParameters['filter'], 'countrycode:np');
-      expect(request.url.queryParameters['apiKey'], 'test-key');
-      return http.Response(jsonEncode({'results': [
-        {'name': 'Sukedhara', 'address_line2': 'Kathmandu, Nepal',
-          'lat': 27.72576, 'lon': 85.34432},
-        {'name': 'Invalid', 'lat': 99, 'lon': 85.0},
-      ]}), 200);
-    }));
-    addTearDown(service.dispose);
+  const place = {'name': 'Sukedhara', 'lat': 27.72576, 'lon': 85.34432};
+
+  test('Geoapify requests Nepal results and skips invalid places', () async {
+    const invalid = {'name': 'Invalid', 'lat': 99, 'lon': 85.0};
+    final service = fakeSearch({'results': [place, invalid]});
+
     final results = await service.search('SUKEDHARA');
-    expect(results.length, 1);
-    expect(results.first.name, 'Sukedhara');
-    expect(results.first.point.longitude, 85.34432);
+
+    expect(requests.first.path, '/v1/geocode/autocomplete');
+    for (final url in requests) {
+      expect(url.host, 'api.geoapify.com');
+      expect(url.queryParameters['limit'], '20');
+      expect(url.queryParameters['text'], 'sukedhara');
+      expect(url.queryParameters['filter'], 'countrycode:np');
+      expect(url.queryParameters['apiKey'], 'test-key');
+    }
+    expect(results.single.name, 'Sukedhara');
+    expect(results.single.point.longitude, 85.34432);
   });
 
-  test('Geoapify access errors never expose the API key', () async {
-    final service = CustomerPlaceSearch(apiKey: 'test-key', client: MockClient((_) async =>
-        http.Response('test-key', 403)));
-    addTearDown(service.dispose);
-    await expectLater(service.search('Sukedhara'), throwsA(isA<StateError>()
-        .having((error) => error.message.toString(), 'message', contains('403'))
-        .having((error) => error.message.toString(), 'safe message', isNot(contains('test-key')))));
+  test('access errors show the status and hide the API key', () async {
+    final service = fakeSearch('test-key', status: 403);
+
+    try {
+      await service.search('Sukedhara');
+      fail('Expected an access error');
+    } on StateError catch (error) {
+      expect(error.message, contains('403'));
+      expect(error.message, isNot(contains('test-key')));
+    }
   });
 
-  test('Sparse autocomplete is supplemented and duplicate places are removed', () async {
-    var requests = 0;
-    final service = CustomerPlaceSearch(apiKey: 'test-key', client: MockClient((request) async {
-      requests++;
-      final isAutocomplete = request.url.path.endsWith('/autocomplete');
-      final first = {'name': 'Sukedhara', 'lat': 27.72, 'lon': 85.34};
-      return http.Response(jsonEncode({'results': [first, if (!isAutocomplete)
-        {'name': 'Sukedhara Chowk', 'lat': 27.73, 'lon': 85.35}]}), 200);
-    }));
-    addTearDown(service.dispose);
+  test('extra suggestions are merged once and reused on submit', () async {
+    const chowk = {'name': 'Sukedhara Chowk', 'lat': 27.73, 'lon': 85.35};
+    final service = fakeSearch(
+      {'results': [place]},
+      extra: {'results': [place, chowk]},
+    );
+
     final results = await service.search('Sukedhara');
-    expect(results.map((place) => place.name), ['Sukedhara', 'Sukedhara Chowk']);
-    expect(requests, 2);
+
+    expect(results.map((item) => item.name), ['Sukedhara', 'Sukedhara Chowk']);
+    expect(requests.length, 2);
+    expect(requests.last.path, '/v1/geocode/search');
     await service.searchSubmitted('SUKEDHARA');
-    expect(requests, 2); // The submitted result is already cached.
+    expect(requests.length, 2);
   });
 
-  test('Submitted text uses full geocoding even before autocomplete', () async {
-    final service = CustomerPlaceSearch(apiKey: 'test-key', client: MockClient((request) async {
-      expect(request.url.path, '/v1/geocode/search');
-      expect(request.url.queryParameters['text'], 'thamel');
-      return http.Response(jsonEncode({'results': [
-        {'name': 'Thamel', 'lat': 27.71, 'lon': 85.31},
-      ]}), 200);
-    }));
-    addTearDown(service.dispose);
+  test('pressing Enter searches without tapping a suggestion', () async {
+    const thamel = {'name': 'Thamel', 'lat': 27.71, 'lon': 85.31};
+    final service = fakeSearch({'results': [thamel]});
+
     final results = await service.searchSubmitted(' THAMEL ');
+
+    expect(requests.single.path, '/v1/geocode/search');
+    expect(requests.single.queryParameters['text'], 'thamel');
     expect(results.single.name, 'Thamel');
     expect(results.single.point.longitude, 85.31);
   });
-
 }
