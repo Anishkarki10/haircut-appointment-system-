@@ -4,29 +4,45 @@ import 'package:haircut_appointment_booking_system/repo/customer/customer_appoin
 import 'package:haircut_appointment_booking_system/screens/customer/customer_appointments_screen.dart';
 
 void main() {
-  Future<void> openHistory(WidgetTester tester, {
-    VoidCallback? onDiscover,
-    Stream<CustomerAppointmentsResult> Function()? watch,
-  }) async {
-    await tester.pumpWidget(MaterialApp(home: Scaffold(
-      body: CustomerAppointmentHistory(
-        uid: 'customer-a',
-        onDiscover: onDiscover ?? () {},
-        watchBookings: watch ?? () => Stream.value(
-          const CustomerAppointmentsResult([], isCached: false),
-        ),
-      ),
-    )));
+  late bool openedDiscover;
+  late int unreadable;
+  late int requests;
+
+  setUp(() {
+    openedDiscover = false;
+    unreadable = 0;
+    requests = 0;
+  });
+
+  Stream<CustomerAppointmentsResult> loadBookings() {
+    requests++;
+    final result = CustomerAppointmentsResult(
+      const [],
+      isCached: false,
+      unreadable: unreadable,
+    );
+    return Stream.value(result);
+  }
+
+  Future<void> openHistory(WidgetTester tester) async {
+    final history = CustomerAppointmentHistory(
+      uid: 'customer',
+      watchBookings: loadBookings,
+      onDiscover: () => openedDiscover = true,
+    );
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: history)));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('switches between upcoming and past visits', (tester) async {
+  testWidgets('switch between upcoming and past visits', (tester) async {
     await openHistory(tester);
     expect(find.text('No upcoming appointments'), findsOneWidget);
+
     await tester.tap(find.text('Past'));
     await tester.pumpAndSettle();
     expect(find.text('No past appointments'), findsOneWidget);
     expect(find.text('Explore shops'), findsNothing);
+
     await tester.tap(find.text('View upcoming appointments'));
     await tester.pumpAndSettle();
     expect(find.text('No upcoming appointments'), findsOneWidget);
@@ -34,29 +50,29 @@ void main() {
   });
 
   testWidgets('Explore shops opens Discover', (tester) async {
-    var opened = false;
-    await openHistory(tester, onDiscover: () => opened = true);
-    final explore = find.text('Explore shops');
-    await tester.ensureVisible(explore);
-    await tester.tap(explore);
-    expect(opened, isTrue);
+    await openHistory(tester);
+
+    final button = find.text('Explore shops');
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+
+    expect(openedDiscover, isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('an incomplete list can recover on retry', (tester) async {
-    var calls = 0;
-    await openHistory(tester, watch: () {
-      calls++;
-      return Stream.value(CustomerAppointmentsResult(
-        const [], isCached: false, unreadable: calls == 1 ? 1 : 0,
-      ));
-    });
+  testWidgets('Retry reloads an incomplete appointment list', (tester) async {
+    unreadable = 1;
+    await openHistory(tester);
     expect(find.text('Appointment list incomplete'), findsOneWidget);
     expect(find.text('No upcoming appointments'), findsNothing);
-    await tester.ensureVisible(find.text('Retry'));
-    await tester.tap(find.text('Retry'));
+
+    unreadable = 0;
+    final retry = find.text('Retry');
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
     await tester.pumpAndSettle();
-    expect(calls, 2);
+
+    expect(requests, 2);
     expect(find.text('No upcoming appointments'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
