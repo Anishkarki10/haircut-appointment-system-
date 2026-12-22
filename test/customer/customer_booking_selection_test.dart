@@ -3,36 +3,16 @@ import 'package:haircut_appointment_booking_system/constants/shared/service_cata
 import 'package:haircut_appointment_booking_system/model/customer/customer_booking_selection.dart';
 import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 
-// Only these in-memory fixtures are used in tests, never in the real app.
-ShopModel shop(String id, List<String> services, {bool accepting = true}) {
+ShopModel shop(String id, List<String> services, {bool open = true}) {
   return ShopModel.fromFirestore(id, {
     'shopName': 'Shop $id',
     'barberName': 'Barber $id',
-    'address': 'Boudha, Kathmandu',
-    'latitude': 27.72,
-    'longitude': 85.36,
     'services': services,
-    'acceptingClients': accepting,
+    'acceptingClients': open,
   });
 }
 
 void main() {
-  test('prefill respects shared-only editing without blocking repeat visits', () {
-    final salon = shop('a', ['haircut', 'custom_spa']);
-    salon.ownServices = const [CatalogService('custom_spa', 'Hair spa', 45, 900)];
-    final edit = CustomerBookingSelection(preferredBarberId: 'a', sharedOnly: true)
-      ..replaceShops([salon]);
-    expect(edit.prefillServices(['haircut', 'custom_spa']), isNotNull);
-    expect(edit.serviceIds, isEmpty);
-    expect(edit.canContinue, isFalse);
-    expect(edit.prefillServices(['haircut']), isNull);
-    expect(edit.canContinue, isTrue);
-    final repeat = CustomerBookingSelection(preferredBarberId: 'a')
-      ..replaceShops([salon]);
-    expect(repeat.prefillServices(['haircut', 'custom_spa']), isNull);
-    expect(repeat.totalMinutes, 75);
-  });
-
   late CustomerBookingSelection selection;
   late List<ShopModel> shops;
 
@@ -41,49 +21,62 @@ void main() {
       shop('a', ['haircut', 'beard', 'hair_wash']),
       shop('b', ['haircut', 'colouring']),
       shop('c', ['shaving']),
-      shop('closed', ['haircut'], accepting: false),
-      shop('empty', []),
-      shop('invalid', ['unknown']),
     ];
     selection = CustomerBookingSelection();
     selection.replaceShops(shops);
   });
 
-  test('shows published accepting barbers with known services only', () {
-    expect(selection.barbers.map((s) => s.placeId), ['a', 'b', 'c']);
+  test('closed shops and invalid menus are hidden', () {
+    shops.add(shop('closed', ['haircut'], open: false));
+    shops.add(shop('empty', []));
+    shops.add(shop('invalid', ['unknown']));
+
+    selection.replaceShops(shops);
+
+    expect(selection.barbers.map((shop) => shop.placeId), ['a', 'b', 'c']);
     expect(selection.barbers.first.barberName, 'Barber a');
     expect(selection.canContinue, isFalse);
   });
 
-  test('preselects the shop chosen from the map or details', () {
+  test('a shop opened from Maps shows only its own menu', () {
     final fromMap = CustomerBookingSelection(preferredBarberId: 'b');
     fromMap.replaceShops(shops);
+
+    final menu = fromMap.availableServices.map((service) => service.id);
+
     expect(fromMap.selectedBarber?.placeId, 'b');
-    expect(fromMap.availableServices.map((s) => s.id), ['colouring', 'haircut']);
+    expect(menu, ['colouring', 'haircut']);
     expect(fromMap.toggleService('beard'), isFalse);
   });
 
-  test('adds and removes services and calculates exact catalog totals', () {
+  test('GIVEN selected services WHEN a service is removed THEN price and time change', () {
     expect(selection.toggleService('haircut'), isTrue);
     expect(selection.toggleService('beard'), isTrue);
     expect(selection.toggleService('hair_wash'), isTrue);
+
+    expect(selection.totalPrice.runtimeType, int);
     expect(selection.totalPrice, 950);
     expect(selection.totalMinutes, 60);
     expect(selection.canContinue, isTrue);
+
     expect(selection.toggleService('beard'), isTrue);
     expect(selection.totalPrice, 700);
     expect(selection.totalMinutes, 45);
+
     selection.clearServices();
     expect(selection.totalPrice, 0);
     expect(selection.totalMinutes, 0);
     expect(selection.canContinue, isFalse);
   });
 
-  test('any barber must offer every service in the selection', () {
+  test('one barber must offer all selected services', () {
     selection.toggleService('haircut');
-    expect(selection.candidateBarbers.map((s) => s.placeId), ['a', 'b']);
+    final matches = selection.candidateBarbers.map((shop) => shop.placeId);
+    expect(matches, ['a', 'b']);
+
     selection.toggleService('beard');
-    expect(selection.candidateBarbers.map((s) => s.placeId), ['a']);
+
+    expect(selection.candidateBarbers.single.placeId, 'a');
     expect(selection.canToggleService('colouring'), isFalse);
     expect(selection.toggleService('colouring'), isFalse);
     expect(selection.toggleService('unknown'), isFalse);
@@ -91,29 +84,58 @@ void main() {
     expect(selection.barberId, isNull);
   });
 
-  test('switching compatible barbers preserves selected services', () {
+  test('switching back to any barber keeps the haircut', () {
     selection.toggleService('haircut');
     expect(selection.selectBarber('b'), isTrue);
     expect(selection.candidateBarbers.single.placeId, 'b');
     expect(selection.serviceIds, ['haircut']);
+
     expect(selection.selectBarber(null), isTrue);
+    expect(selection.serviceIds, ['haircut']);
     expect(selection.candidateBarbers.length, 2);
     expect(selection.totalPrice, 500);
   });
 
-  test('refresh clears invalid selections and reports what changed', () {
+  test('refresh clears a removed service or shop', () {
     selection.selectBarber('a');
     selection.toggleService('beard');
-    final notice = selection.replaceShops([shop('a', ['haircut'])]);
-    expect(notice, isNotNull);
+
+    final warning = selection.replaceShops([shop('a', ['haircut'])]);
+
+    expect(warning, isNotNull);
     expect(selection.serviceIds, isEmpty);
     expect(selection.canContinue, isFalse);
     expect(selection.replaceShops([]), isNotNull);
     expect(selection.barberId, isNull);
   });
 
-  test('duplicate listings do not duplicate matching barbers', () {
-    selection.replaceShops([shops.first, shops.first]);
+  test('a duplicate shop appears only once', () {
+    final first = shops.first;
+
+    selection.replaceShops([first, first]);
+
     expect(selection.barbers.length, 1);
+  });
+
+  test('custom services work for repeat visits but not shared-only edits', () {
+    const menu = ['haircut', 'custom_spa'];
+    final salon = shop('a', menu);
+    salon.ownServices = const [CatalogService('custom_spa', 'Hair spa', 45, 900)];
+
+    final edit = CustomerBookingSelection(
+      preferredBarberId: 'a',
+      sharedOnly: true,
+    );
+    edit.replaceShops([salon]);
+    expect(edit.prefillServices(menu), isNotNull);
+    expect(edit.serviceIds, isEmpty);
+    expect(edit.canContinue, isFalse);
+    expect(edit.prefillServices(['haircut']), isNull);
+    expect(edit.canContinue, isTrue);
+
+    final repeat = CustomerBookingSelection(preferredBarberId: 'a');
+    repeat.replaceShops([salon]);
+    expect(repeat.prefillServices(menu), isNull);
+    expect(repeat.totalMinutes, 75);
   });
 }
