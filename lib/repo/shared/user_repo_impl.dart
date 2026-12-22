@@ -7,9 +7,12 @@ import '../../model/shared/user_model.dart';
 import 'user_repo.dart';
 
 class UserRepoImpl implements UserRepo {
-  // Use the real Firebase project initialized in main.dart.
-  final auth = FirebaseAuth.instance;
-  final db = FirebaseFirestore.instance;
+  final FirebaseAuth auth;
+  final FirebaseFirestore db;
+
+  UserRepoImpl({FirebaseFirestore? firestore, FirebaseAuth? auth})
+      : db = firestore ?? FirebaseFirestore.instance,
+        auth = auth ?? FirebaseAuth.instance;
 
   // All customer documents are stored here.
   late final CollectionReference<Map<String, dynamic>> collection =
