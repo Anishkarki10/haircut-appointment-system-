@@ -1,30 +1,22 @@
+import 'package:haircut_appointment_booking_system/repo/customer/customer_image_repo.dart';
 import 'package:cloudinary_public/cloudinary_public.dart';
 
-import 'customer_image_repo.dart';
-
 class ImageRepoImpl implements ImageRepo {
-  static const cloudName = String.fromEnvironment('CLOUDINARY_CLOUD_NAME');
-  static const preset = 'KapalTime';
-
-  final cloudinary = CloudinaryPublic(cloudName, preset, cache: false);
+  final cloudinary = CloudinaryPublic(
+    "ikehquoc", // Cloud name
+    "KapalTime", // Unsigned upload preset
+    cache: false,
+  );
 
   @override
   Future<String> uploadImage(String filePath) async {
-    if (cloudName.isEmpty || preset.isEmpty) {
-      throw StateError('Missing Cloudinary configuration');
-    }
-
     final response = await cloudinary.uploadFile(
       CloudinaryFile.fromFile(
         filePath,
         resourceType: CloudinaryResourceType.Image,
-        folder: 'kapaltime/customers',
+        folder: "customers",
       ),
     );
-    final url = response.secureUrl;
-    if (!url.startsWith('https://res.cloudinary.com/$cloudName/image/upload/')) {
-      throw const FormatException('Invalid Cloudinary image URL');
-    }
-    return url;
+    return response.secureUrl;
   }
 }
