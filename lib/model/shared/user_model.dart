@@ -11,7 +11,8 @@ class UserModel {
   String contact;
   String email;
   String address;
-  Uint8List? profilePhoto;
+  Uint8List? profilePhoto; // Existing Base64 photos.
+  String? profilePhotoUrl; // New customer photos use Cloudinary.
   bool appointmentReminders;
   bool bookingChanges;
 
@@ -54,6 +55,7 @@ class UserModel {
     required this.email,
     this.address = '',
     this.profilePhoto,
+    this.profilePhotoUrl,
     this.appointmentReminders = true,
     this.bookingChanges = true,
     this.role = 'customer',
@@ -98,6 +100,7 @@ class UserModel {
       email: email,
       address: address,
       profilePhoto: profilePhoto,
+      profilePhotoUrl: profilePhotoUrl,
       appointmentReminders: appointmentReminders,
       bookingChanges: bookingChanges,
       role: role,
@@ -128,7 +131,8 @@ class UserModel {
       'contact': contact,
       'email': email,
       'address': address,
-      'profilePhoto': profilePhoto == null ? null : base64Encode(profilePhoto!),
+      'profilePhoto': profilePhotoUrl ??
+          (profilePhoto == null ? null : base64Encode(profilePhoto!)),
       'appointmentReminders': appointmentReminders,
       'bookingChanges': bookingChanges,
       'role': role,
@@ -157,6 +161,22 @@ class UserModel {
 
   // Read the saved user details.
   factory UserModel.fromMap(Map<String, dynamic> map) {
+    final saved = map['profilePhoto'];
+    String? photoUrl;
+    Uint8List? photo;
+    if (saved is String && saved.isNotEmpty) {
+      if (saved.startsWith('https://res.cloudinary.com/')) {
+        photoUrl = saved;
+      } else {
+        try {
+          photo = base64Decode(saved);
+        } on FormatException {
+          // A damaged photo should not prevent sign-in.
+          photo = null;
+        }
+      }
+    }
+
     return UserModel(
       id: map['id'] as String,
       firstName: map['firstName'] as String? ?? '',
@@ -164,9 +184,8 @@ class UserModel {
       contact: map['contact'] as String? ?? '',
       email: map['email'] as String? ?? '',
       address: map['address'] as String? ?? '',
-      profilePhoto: map['profilePhoto'] == null
-          ? null
-          : base64Decode(map['profilePhoto'] as String),
+      profilePhoto: photo,
+      profilePhotoUrl: photoUrl,
       appointmentReminders: map['appointmentReminders'] as bool? ?? true,
       bookingChanges: map['bookingChanges'] as bool? ?? true,
       role: map['role'] as String? ?? 'customer',
