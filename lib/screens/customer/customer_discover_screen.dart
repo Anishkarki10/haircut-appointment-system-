@@ -948,6 +948,7 @@ class _CustomerDiscoverScreenState
     final userViewModel = context.read<UserViewModel>();
     final user = userViewModel.users;
     if (user == null || userViewModel.loading || isSavingProfile) return;
+    if (user.id != edited.id) return;
     final photo = edited.profilePhoto;
     if (photo != null && photo.lengthInBytes > 384 * 1024) {
       showMessage('Please choose a smaller profile photo.',
@@ -981,6 +982,7 @@ class _CustomerDiscoverScreenState
         email: user.email,
         address: edited.address,
         profilePhoto: photo,
+        profilePhotoUrl: edited.profilePhotoUrl,
         appointmentReminders: user.appointmentReminders,
         bookingChanges: user.bookingChanges,
         // Keep the saved account role and shop details.
@@ -1023,6 +1025,7 @@ class _CustomerDiscoverScreenState
       email: user.email,
       address: user.address,
       profilePhoto: user.profilePhoto,
+      profilePhotoUrl: user.profilePhotoUrl,
       appointmentReminders: reminders ?? user.appointmentReminders,
       bookingChanges: changes ?? user.bookingChanges,
       role: user.role,
