@@ -204,8 +204,11 @@ class CustomerProfileScreen extends StatelessWidget {
         CircleAvatar(
           radius: 27,
           backgroundColor: AppColors.avatar,
-          foregroundImage: user.profilePhoto == null
-              ? null : MemoryImage(user.profilePhoto!),
+          foregroundImage: user.profilePhotoUrl != null
+              ? NetworkImage(user.profilePhotoUrl!)
+              : user.profilePhoto == null ? null : MemoryImage(user.profilePhoto!),
+          onForegroundImageError: user.profilePhotoUrl == null
+              ? null : (error, stack) { /* Keep initials visible. */ },
           child: Text(initials, style: const TextStyle(
             fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary,
           )),
