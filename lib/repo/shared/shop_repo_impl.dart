@@ -6,7 +6,10 @@ import '../../model/shared/shop_model.dart';
 import 'shop_repo.dart';
 
 class ShopRepoImpl implements ShopRepo {
-  final db = FirebaseFirestore.instance;
+  final FirebaseFirestore db;
+
+  ShopRepoImpl({FirebaseFirestore? firestore})
+      : db = firestore ?? FirebaseFirestore.instance;
 
   // One document per barber, keyed by the barber's user id.
   late final CollectionReference<Map<String, dynamic>> collection =
