@@ -5,6 +5,7 @@ import 'package:haircut_appointment_booking_system/model/shared/user_model.dart'
 import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
 import '../review_registrations_test.dart' show FakeUserRepo, barber;
 
+// Simulate a verified or unverified session without contacting Firebase.
 class SessionRepo extends FakeUserRepo {
   bool verified = true;
 
@@ -17,78 +18,96 @@ class SessionRepo extends FakeUserRepo {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  late SessionRepo repo;
+  late UserViewModel model;
 
-  UserModel customer(String id) => UserModel(
-    id: id, firstName: 'Test', lastName: 'Customer',
-    email: '$id@test.com', contact: '',
-  );
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    repo = SessionRepo();
+    model = UserViewModel(userRepo: repo);
+  });
 
-  test('save login and keep separate favourites on logout', () async {
+  test('logout clears login details and keeps favourites separate', () async {
     await AppPreferences.saveLogin('a', 'customer');
     await AppPreferences.saveFavourites('a', ['shop1', 'shop2']);
     await AppPreferences.saveFavourites('b', ['shop3']);
     expect(await AppPreferences.getUserId(), 'a');
     expect(await AppPreferences.getRole(), 'customer');
+
     await AppPreferences.clearLogin();
+
     expect(await AppPreferences.getUserId(), isNull);
     expect(await AppPreferences.getRole(), isNull);
     expect(await AppPreferences.getFavourites('a'), ['shop1', 'shop2']);
     expect(await AppPreferences.getFavourites('b'), ['shop3']);
+
     await AppPreferences.saveFavourites('a', ['shop2']);
     expect(await AppPreferences.getFavourites('a'), ['shop2']);
   });
 
-  test('normal login is remembered and restored with profile', () async {
-    final repo = SessionRepo()..users['a'] = customer('a');
-    final vm = UserViewModel(userRepo: repo);
-    expect(await vm.login('a@test.com', 'pw'), isTrue);
-    final restored = UserViewModel(userRepo: repo);
-    expect(await restored.restoreLogin(), 'customer');
-    expect(restored.users?.id, 'a');
-    expect(await restored.signOut(), isTrue);
+  test('opening the app again restores the signed-in profile', () async {
+    repo.users['a'] = UserModel(
+      id: 'a',
+      firstName: 'Bikrant',
+      lastName: 'Basnet',
+      email: 'a@test.com',
+      contact: '',
+    );
+    expect(await model.login('a@test.com', 'pw'), isTrue);
+
+    final reopened = UserViewModel(userRepo: repo);
+    final role = await reopened.restoreLogin();
+
+    expect(role, 'customer');
+    expect(reopened.users?.id, 'a');
+    expect(await reopened.signOut(), isTrue);
     expect(await AppPreferences.getUserId(), isNull);
   });
 
-  test('saved UID alone cannot open an account', () async {
+  test('a different Firebase account clears the saved login', () async {
     await AppPreferences.saveLogin('a', 'customer');
-    final repo = SessionRepo()..signedIn = 'b';
-    final vm = UserViewModel(userRepo: repo);
-    expect(await vm.restoreLogin(), isNull);
+    repo.signedIn = 'b';
+
+    final role = await model.restoreLogin();
+
+    expect(role, isNull);
     expect(repo.signedIn, isNull);
     expect(await AppPreferences.getUserId(), isNull);
   });
 
-  test('missing Firebase session cannot restore login', () async {
+  test('a saved ID alone cannot restore login', () async {
     await AppPreferences.saveLogin('a', 'customer');
-    final vm = UserViewModel(userRepo: SessionRepo());
-    expect(await vm.restoreLogin(), isNull);
+
+    expect(await model.restoreLogin(), isNull);
   });
 
-  test('unverified account cannot restore login', () async {
+  test('an unverified account cannot restore login', () async {
     await AppPreferences.saveLogin('a', 'customer');
-    final repo = SessionRepo()
-      ..signedIn = 'a'
-      ..verified = false;
-    expect(await UserViewModel(userRepo: repo).restoreLogin(), isNull);
+    repo.signedIn = 'a';
+    repo.verified = false;
+
+    expect(await model.restoreLogin(), isNull);
   });
 
-  test('approval is checked again when restoring a barber', () async {
-    final repo = SessionRepo()
-      ..users['b'] = barber('b', 'Test', status: 'approved');
-    final vm = UserViewModel(userRepo: repo);
-    expect(await vm.login('b@test.com', 'pw', role: 'barber'), isTrue);
-    expect(await UserViewModel(userRepo: repo).restoreLogin(), 'barber');
-    repo.users['b'] = repo.users['b']!.copyWith(approvalStatus: 'rejected');
-    expect(await UserViewModel(userRepo: repo).restoreLogin(), isNull);
+  test('restoring a barber checks approval again', () async {
+    repo.users['b'] = barber('b', 'Test', status: 'approved');
+    expect(await model.login('b@test.com', 'pw', role: 'barber'), isTrue);
+    final reopened = UserViewModel(userRepo: repo);
+    expect(await reopened.restoreLogin(), 'barber');
+
+    repo.users['b'] = barber('b', 'Test', status: 'rejected');
+
+    expect(await reopened.restoreLogin(), isNull);
   });
 
-  test('admin access is checked again when restoring', () async {
-    final repo = SessionRepo()..admins.add('boss');
-    final vm = UserViewModel(userRepo: repo);
-    expect(await vm.adminLogin('boss@test.com', 'pw'), isTrue);
-    expect(await UserViewModel(userRepo: repo).restoreLogin(), 'admin');
+  test('restoring an admin checks access again', () async {
+    repo.admins.add('boss');
+    expect(await model.adminLogin('boss@test.com', 'pw'), isTrue);
+    final reopened = UserViewModel(userRepo: repo);
+    expect(await reopened.restoreLogin(), 'admin');
+
     repo.admins.clear();
-    expect(await UserViewModel(userRepo: repo).restoreLogin(), isNull);
+
+    expect(await reopened.restoreLogin(), isNull);
   });
 }
