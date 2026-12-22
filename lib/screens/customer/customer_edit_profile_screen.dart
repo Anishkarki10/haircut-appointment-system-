@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import '../../viewmodel/customer/customer_image_view_model.dart';
 import '../../viewmodel/shared/user_view_model.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -42,9 +43,14 @@ class EditProfileScreenState extends State<EditProfileScreen> {
   final addressController = TextEditingController();
   final ImagePicker imagePicker = ImagePicker();
   Uint8List? selectedPhoto;
+  String? photoUrl;
+  XFile? pendingPhoto;
+  late final String accountId;
   bool isPickingPhoto = false;
 
-  bool get isBusy => widget.saving || isPickingPhoto || context.read<UserViewModel>().loading;
+  bool get isBusy => widget.saving || isPickingPhoto ||
+      context.read<ImageViewModel>().loading ||
+      context.read<UserViewModel>().loading;
 
   final formKey = GlobalKey<FormState>();
 
@@ -58,7 +64,9 @@ class EditProfileScreenState extends State<EditProfileScreen> {
     emailController.text = widget.user.email;
     phoneController.text = AppValidators.nationalPhone(widget.user.contact);
     addressController.text = widget.user.address;
+    accountId = widget.user.id;
     selectedPhoto = widget.user.profilePhoto;
+    photoUrl = widget.user.profilePhotoUrl;
   }
 
   @override
@@ -111,7 +119,11 @@ class EditProfileScreenState extends State<EditProfileScreen> {
             message: 'Choose a valid photo smaller than 384 KiB.', type: MessageType.error);
         return;
       }
-      setState(() => selectedPhoto = bytes);
+      setState(() {
+        selectedPhoto = bytes;
+        pendingPhoto = image;
+        photoUrl = null;
+      });
     } catch (e) {
       if (!mounted) return;
       AppMessage.show(context, title: 'Unable to select photo',
@@ -147,7 +159,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
                 title: const Text('Choose from gallery'),
                 onTap: () => Navigator.pop(sheetContext, 'gallery'),
               ),
-              if (selectedPhoto != null)
+              if (selectedPhoto != null || photoUrl != null)
                 ListTile(
                   leading: const Icon(LucideIcons.trash2, color: AppColors.danger),
                   title: const Text('Remove photo', style: TextStyle(color: AppColors.danger)),
@@ -160,7 +172,11 @@ class EditProfileScreenState extends State<EditProfileScreen> {
     );
     if (!mounted || action == null) return;
     if (action == 'remove') {
-      setState(() => selectedPhoto = null);
+      setState(() {
+        selectedPhoto = null;
+        pendingPhoto = null;
+        photoUrl = null;
+      });
     } else if (action == 'gallery') {
       await pickProfilePhoto();
     }
@@ -170,6 +186,30 @@ class EditProfileScreenState extends State<EditProfileScreen> {
     if (isBusy) return;
     if (!(formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
+    if (widget.user.id != accountId) return;
+    // Upload on Save so discarding the preview never uploads a photo.
+    final image = pendingPhoto;
+    if (image != null) {
+      final images = context.read<ImageViewModel>();
+      final url = await images.uploadImage(image.path);
+      if (!mounted || widget.user.id != accountId) return;
+      if (url == null) {
+        AppMessage.show(
+          context,
+          title: 'Unable to upload photo',
+          message: images.error ?? 'Please try again.',
+          type: MessageType.error,
+        );
+        return;
+      }
+      // Reuse this URL if saving the profile needs a retry.
+      setState(() {
+        photoUrl = url;
+        selectedPhoto = null;
+        pendingPhoto = null;
+      });
+    }
+
     // Send the edited details back as one user model.
     final model = UserModel(
       id: widget.user.id,
@@ -179,6 +219,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
       email: emailController.text.trim(),
       address: addressController.text.trim(),
       profilePhoto: selectedPhoto,
+      profilePhotoUrl: photoUrl,
       appointmentReminders: widget.user.appointmentReminders,
       bookingChanges: widget.user.bookingChanges,
       // Editing a profile should not change the account type.
@@ -194,6 +235,8 @@ class EditProfileScreenState extends State<EditProfileScreen> {
           emailController.text.trim() != widget.user.email.trim() ||
           phoneController.text.trim() != AppValidators.nationalPhone(widget.user.contact) ||
           addressController.text.trim() != widget.user.address.trim() ||
+          pendingPhoto != null ||
+          photoUrl != widget.user.profilePhotoUrl ||
           !listEquals(selectedPhoto, widget.user.profilePhoto);
 
   bool _confirmingExit = false;
@@ -290,7 +333,11 @@ class EditProfileScreenState extends State<EditProfileScreen> {
           CircleAvatar(
             radius: 30,
             backgroundColor: AppColors.avatar,
-            foregroundImage: selectedPhoto == null ? null : MemoryImage(selectedPhoto!),
+            foregroundImage: photoUrl != null
+                ? NetworkImage(photoUrl!)
+                : selectedPhoto == null ? null : MemoryImage(selectedPhoto!),
+            onForegroundImageError: photoUrl == null
+                ? null : (error, stack) { /* Keep initials visible. */ },
             child: Text(
               getInitials(),
               style: const TextStyle(
@@ -318,7 +365,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Add a photo so your barber can recognise you.',
+                  'Saved photos can be viewed by anyone with the link.',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 11,
@@ -385,7 +432,8 @@ class EditProfileScreenState extends State<EditProfileScreen> {
   // Main UI
   @override
   Widget build(BuildContext context) {
-    final loading = context.watch<UserViewModel>().loading || widget.saving;
+    final uploading = context.watch<ImageViewModel>().loading;
+    final loading = context.watch<UserViewModel>().loading || widget.saving || uploading;
     return ColoredBox(
       color: AppColors.background,
       child: SingleChildScrollView(
@@ -394,80 +442,84 @@ class EditProfileScreenState extends State<EditProfileScreen> {
         ),
         keyboardDismissBehavior:
         ScrollViewKeyboardDismissBehavior.onDrag,
-        child: Form(
-          key: formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              pageHeader(),
-              const SizedBox(height: 24),
-              const Text(
-                'Keep your details\ncurrent.',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 34,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.text,
-                  letterSpacing: -0.8,
-                  height: 1.06,
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Shops use these details for booking updates and appointment reminders.',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 15,
-                  fontWeight: FontWeight.w400,
-                  color: AppColors.secondary,
-                  height: 1.5,
-                  letterSpacing: -0.1,
-                ),
-              ),
-              const SizedBox(height: 24),
-              photoCard(),
-              const SizedBox(height: 26),
-              // First name and Last name
-              nameFields(),
-              const SizedBox(height: 18),
-              // Email
-              if (context.watch<UserViewModel>().hasGoogle)
-                TextFormField(
-                  controller: emailController,
-                  readOnly: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Email (Google account)',
-                    prefixIcon: Icon(LucideIcons.mail),
-                    helperText: 'Managed by your Google-linked account',
-                    border: OutlineInputBorder(),
+        child: AbsorbPointer(
+          absorbing: loading,
+          child: Form(
+            key: formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                pageHeader(),
+                const SizedBox(height: 24),
+                const Text(
+                  'Keep your details\ncurrent.',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 34,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text,
+                    letterSpacing: -0.8,
+                    height: 1.06,
                   ),
-                )
-              else EmailField(
-                controller: emailController,
-                icon: LucideIcons.mail,
-                hintText: null,
-              ),
-              const SizedBox(height: 18),
-              // Phone number
-              NepalPhoneField(controller: phoneController,
-                  enabled: !loading && !isPickingPhoto),
-              const SizedBox(height: 18),
-              AddressField(
-                controller: addressController,
-                icon: LucideIcons.mapPin,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => saveChanges(),
-              ),
-              const SizedBox(height: 26),
-              // Save changes
-              PrimaryButton(
-                label: loading ? 'Saving changes...' : 'Save changes',
-                onPressed: loading || isPickingPhoto ? null : saveChanges,
-                height: 50,
-                fontSize: 16,
-                softShadow: true,
-              ),
-            ],
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Shops use these details for booking updates and appointment reminders.',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w400,
+                    color: AppColors.secondary,
+                    height: 1.5,
+                    letterSpacing: -0.1,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                photoCard(),
+                const SizedBox(height: 26),
+                // First name and Last name
+                nameFields(),
+                const SizedBox(height: 18),
+                // Email
+                if (context.watch<UserViewModel>().hasGoogle)
+                  TextFormField(
+                    controller: emailController,
+                    readOnly: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Email (Google account)',
+                      prefixIcon: Icon(LucideIcons.mail),
+                      helperText: 'Managed by your Google-linked account',
+                      border: OutlineInputBorder(),
+                    ),
+                  )
+                else EmailField(
+                  controller: emailController,
+                  icon: LucideIcons.mail,
+                  hintText: null,
+                ),
+                const SizedBox(height: 18),
+                // Phone number
+                NepalPhoneField(controller: phoneController,
+                    enabled: !loading && !isPickingPhoto),
+                const SizedBox(height: 18),
+                AddressField(
+                  controller: addressController,
+                  icon: LucideIcons.mapPin,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => saveChanges(),
+                ),
+                const SizedBox(height: 26),
+                // Save changes
+                PrimaryButton(
+                  label: uploading ? 'Uploading photo...'
+                      : loading ? 'Saving changes...' : 'Save changes',
+                  onPressed: loading || isPickingPhoto ? null : saveChanges,
+                  height: 50,
+                  fontSize: 16,
+                  softShadow: true,
+                ),
+              ],
+            ),
           ),
         ),
       ),
