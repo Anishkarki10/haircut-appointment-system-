@@ -191,20 +191,20 @@ service cloud.firestore {
     // The owner publishes blockedBlocks as the authoritative booking availability.
     // Raw breaks are display metadata; the app computes both together.
     // Older schedules must be saved again before new bookings are allowed.
-    function validBlockedList(blocks, all) {
-      return blocks is list && blocks.size() <= 48
-        && blocks.hasOnly(all) && blocks.toSet().size() == blocks.size();
+    // Each weekday's blocked half-hours: a list of at most 48, no repeats.
+    // Values are not range-checked one by one: a number outside 0-47 can
+    // never match a booking's blocks, and that check alone cost so much that
+    // named barbers did not fit under the 1000-expression limit.
+    function validBlockedList(blocks) {
+      return blocks is list && blocks.size() <= 48 && blocks.toSet().size() == blocks.size();
     }
     function validBlockedWeek(week) {
       let days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-      let all = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
-                 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
-                 32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47];
       return week is map && week.keys().hasAll(days) && week.keys().hasOnly(days)
-        && validBlockedList(week.mon, all) && validBlockedList(week.tue, all)
-        && validBlockedList(week.wed, all) && validBlockedList(week.thu, all)
-        && validBlockedList(week.fri, all) && validBlockedList(week.sat, all)
-        && validBlockedList(week.sun, all);
+        && validBlockedList(week.mon) && validBlockedList(week.tue)
+        && validBlockedList(week.wed) && validBlockedList(week.thu)
+        && validBlockedList(week.fri) && validBlockedList(week.sat)
+        && validBlockedList(week.sun);
     }
     // Salon capacity: barbers (chairs) working, 1-10.
     function validTeam(n) {
@@ -222,14 +222,33 @@ service cloud.firestore {
     function validStaffChanges(c) {
       return c is map && c.size() <= 60;
     }
+    // Named barbers, one per chair (0-9), saved as three maps keyed by chair:
+    // {names: {'0': 'Ram'}, offDays: {'0': 'sat,sun'}, offDates: {'0': '2026-12-25'}}.
+    // Like ownServices, each map is joined and checked with one pattern. The
+    // app leaves 'staff' out when there are no named barbers, so salons
+    // without them pay nothing here (schedule saves are near the 1000-
+    // expression limit with 35 breaks).
+    function validStaff(s) {
+      return s is map && s.keys().hasOnly(['names', 'offDays', 'offDates'])
+        && s.names is map && s.names.size() > 0 && s.names.size() <= 10
+        && s.names.keys().hasOnly(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'])
+        && s.offDays.keys().toSet() == s.names.keys().toSet()
+        && s.offDates.keys().toSet() == s.names.keys().toSet()
+        // A name containing '|' would look like two names.
+        && s.names.values().join('|').split('[|]').size() == s.names.size()
+        && s.names.values().join('|').matches('^[^|]{1,40}([|][^|]{1,40})*$')
+        && s.offDays.values().join('|').matches('^((mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun)){0,6})?([|]((mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun)){0,6})?){0,9}$')
+        && s.offDates.values().join('|').matches('^([0-9]{4}-[0-9]{2}-[0-9]{2}(,[0-9]{4}-[0-9]{2}-[0-9]{2}){0,29})?([|]([0-9]{4}-[0-9]{2}-[0-9]{2}(,[0-9]{4}-[0-9]{2}-[0-9]{2}){0,29})?){0,9}$');
+    }
     function validSchedule(barberId) {
       let data = request.resource.data;
       let keys = ['barberId', 'weeklyHours', 'breaks', 'daysOff', 'blockedBlocks',
                   'teamSize', 'dayBarbers', 'staffChanges'];
       let days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
       let week = data.weeklyHours;
-      return data.keys().hasAll(keys) && data.keys().hasOnly(keys)
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys.concat(['staff']))
       && data.barberId == barberId
+      && (!('staff' in data) || validStaff(data.staff))
       && week is map && week.keys().hasAll(days) && week.keys().hasOnly(days)
       && validDay(week.mon) && validDay(week.tue) && validDay(week.wed) && validDay(week.thu)
       && validDay(week.fri) && validDay(week.sat) && validDay(week.sun)
@@ -334,13 +353,19 @@ service cloud.firestore {
     // number, else the team size (older schedules count as 1). Chair 0 only
     // needs the short check (is the day closed by a staff change?), which
     // keeps the 35-break reschedule test inside the expression budget.
+    // With named barbers, the chair must be a barber who works that day
+    // (not one of their days off or dates off).
     function chairFits(b, schedule, weekday) {
       let chair = bookingChair(b);
       let changes = schedule.get('staffChanges', {});
-      return chair == 0
-        ? (!(b.date in changes) || changes[b.date].barbers > 0)
-        : (chair is int && chair > 0 && chair < (b.date in changes ? changes[b.date].barbers
-            : schedule.get('dayBarbers', {}).get(weekday, schedule.get('teamSize', 1))));
+      return 'staff' in schedule
+        ? (chair is int && string(chair) in schedule.staff.names
+          && !schedule.staff.offDays[string(chair)].split(',').hasAny([weekday])
+          && !schedule.staff.offDates[string(chair)].split(',').hasAny([b.date]))
+        : (chair == 0
+          ? (!(b.date in changes) || changes[b.date].barbers > 0)
+          : (chair is int && chair > 0 && chair < (b.date in changes ? changes[b.date].barbers
+              : schedule.get('dayBarbers', {}).get(weekday, schedule.get('teamSize', 1)))));
     }
     // A single list intersection replaces all per-break rule expressions.
     // A missing slot map fails closed; a barber must save their schedule again.
@@ -353,8 +378,8 @@ service cloud.firestore {
       return schedule.barberId == b.barberId && hours != null && validDay(hours)
         && b.startMinute >= hours.open && end <= hours.close
         && !schedule.daysOff.hasAny([b.date])
-        && blocked is map && weekday in blocked
-        && blocked[weekday] is list && !blocked[weekday].hasAny(b.blocks)
+        // A missing or malformed map makes this an error, which denies.
+        && !blocked[weekday].hasAny(b.blocks)
         && chairFits(b, schedule, weekday);
     }
     // [earliest]: the booking must start after this time (ms).

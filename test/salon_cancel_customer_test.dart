@@ -36,4 +36,16 @@ void main() {
     final own = customerNotices([appointment()], reminders: true, changes: true, now: DateTime.utc(2098));
     expect(own.single.title, 'Booking cancelled');
   });
+
+  test('the booking knows its barber chair (0 for older bookings)', () {
+    expect(appointment().chair, 0);
+    final start = DateTime.utc(2099, 1, 1, 4, 15);
+    final withChair = CustomerAppointment.fromMap('a2', {
+      'customerId': 'c1', 'barberId': 's1', 'price': 500, 'durationMinutes': 30,
+      'startTime': start.millisecondsSinceEpoch,
+      'endTime': start.add(const Duration(minutes: 30)).millisecondsSinceEpoch,
+      'status': 'confirmed', 'chair': 2,
+    });
+    expect(withChair.chair, 2);
+  });
 }

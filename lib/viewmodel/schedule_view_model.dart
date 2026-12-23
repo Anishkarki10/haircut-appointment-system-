@@ -38,6 +38,13 @@ class ScheduleViewModel extends ChangeNotifier {
   }
 
   /// Save a changed schedule. Only replaces the shown one once it is stored.
+  // Named barbers (Profile → Barbers). Everything else is kept.
+  Future<bool> saveBarbers(List<SalonBarber> barbers) async {
+    final current = _schedule;
+    if (current == null) return false;
+    return saveSchedule(current.copyWith(barbers: barbers));
+  }
+
   Future<bool> saveSchedule(BarberScheduleModel updated) async {
     if (_saving) return false;
     _saving = true; setError(null);

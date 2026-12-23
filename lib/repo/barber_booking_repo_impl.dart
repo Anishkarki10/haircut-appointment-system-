@@ -182,6 +182,7 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
     required List<String> serviceIds,
     String name = '',
     String phone = '',
+    int? chair,
   }) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null || uid != barberId) {
@@ -217,12 +218,17 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
       ).minutes;
       // Read every chair, then take the first one free at this time.
       // A walk-in may start in the half hour already running.
+      // Only the picked barber's chair, if the owner picked one.
+      final chairs = days.chairsOn(schedule, date).where((c) => chair == null || c == chair).toList();
+      if (chair != null && chairs.isEmpty) {
+        throw StateError("That barber isn't working then. Pick another barber.");
+      }
       final occupiedByChair = <Set<int>>[];
-      for (int chair = 0; chair < days.chairsOn(schedule, date); chair++) {
+      for (final chair in chairs) {
         occupiedByChair.add(days.readOccupied((await tx.get(days.dayRef(barberId, date, chair))).data()));
       }
       final free = availableChairSlots(barber: shop, schedule: schedule, date: date,
-          serviceMinutes: minutes, occupiedByChair: occupiedByChair,
+          serviceMinutes: minutes, occupiedByChair: occupiedByChair, chairs: chairs,
           now: DateTime.now().subtract(const Duration(minutes: 30)))
           .where((s) => s.startMinute == startMinute)
           .firstOrNull;
@@ -233,7 +239,7 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
       final dateKey = BarberScheduleModel.dateKey(date);
 
       // No reads after this point. Firestore retries if the day changes.
-      final occupied = occupiedByChair[free.chair]..addAll(free.blocks);
+      final occupied = occupiedByChair[chairs.indexOf(free.chair)]..addAll(free.blocks);
       tx.set(days.dayRef(barberId, date, free.chair),
           {'occupied': occupied.toList()..sort(), 'lastBookingId': ref.id});
       tx.set(ref, {
@@ -274,6 +280,7 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
         durationMinutes: draft.minutes,
         status: 'confirmed',
         walkIn: true,
+        chair: free.chair,
       );
     });
     return saved;

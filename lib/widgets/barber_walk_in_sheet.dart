@@ -3,16 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../constants/barber_theme.dart';
+import '../model/barber_schedule_model.dart';
 import '../constants/shared/service_catalog.dart';
 import '../model/shared/booking_slot.dart';
 import 'barber_button.dart';
 
 // What the owner entered. The screen saves it.
 class WalkInRequest {
-  const WalkInRequest({required this.serviceIds, required this.name, required this.phone});
+  const WalkInRequest({required this.serviceIds, required this.name, required this.phone, this.chair});
   final List<String> serviceIds;
   final String name;
   final String phone;
+  final int? chair; // the barber picked, or null for any free barber
 }
 
 class BarberWalkInSheet extends StatefulWidget {
@@ -25,6 +27,7 @@ class BarberWalkInSheet extends StatefulWidget {
     required this.freeMinutes,
     required this.services,
     required this.prices,
+    this.barbers = const [],
   });
 
   final String timeLabel; // "10:30"
@@ -36,6 +39,8 @@ class BarberWalkInSheet extends StatefulWidget {
   // The services the salon offers, with its own prices.
   final List<CatalogService> services;
   final Map<String, int> prices;
+  // Named barbers free at this time. Empty when the salon has none.
+  final List<SalonBarber> barbers;
 
   @override
   State<BarberWalkInSheet> createState() => _BarberWalkInSheetState();
@@ -43,6 +48,7 @@ class BarberWalkInSheet extends StatefulWidget {
 
 class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
   final Set<String> picked = {};
+  int? chair; // null = any free barber
   final name = TextEditingController();
   final phone = TextEditingController();
 
@@ -68,6 +74,19 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
   String? get _limit => serviceLimitMessage(_chosen);
   bool get _canSave => picked.isNotEmpty && _fits && _limit == null;
 
+  Widget _barberChip(String label, int? value) {
+    final active = chair == value;
+    return ChoiceChip(
+      label: Text(label, style: barberText(12.5, weight: FontWeight.w700, color: active ? Colors.white : BarberColors.ink)),
+      selected: active,
+      showCheckmark: false,
+      selectedColor: BarberColors.green,
+      backgroundColor: BarberColors.soft,
+      side: const BorderSide(color: BarberColors.line),
+      onSelected: (_) => setState(() => chair = value),
+    );
+  }
+
   void _save() {
     if (!_canSave) return;
     Navigator.of(context).pop(WalkInRequest(
@@ -75,6 +94,7 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
       serviceIds: _chosen.map((s) => s.id).toList(),
       name: name.text.trim(),
       phone: phone.text.trim(),
+      chair: chair,
     ));
   }
 
@@ -143,6 +163,19 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (widget.barbers.isNotEmpty) ...[
+                          Text('Barber', style: barberText(13, weight: FontWeight.w800)),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              _barberChip('Any free', null),
+                              for (final b in widget.barbers) _barberChip(b.name, b.chair),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                         Text('Services', style: barberText(13, weight: FontWeight.w800)),
                         const SizedBox(height: 8),
                         for (final s in widget.services) _serviceRow(s),

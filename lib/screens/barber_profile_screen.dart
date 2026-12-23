@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
+import '../model/barber_schedule_model.dart';
 import '../model/shared/user_model.dart';
 import '../viewmodel/barber_alerts_view_model.dart';
 import '../viewmodel/barber_booking_view_model.dart';
@@ -13,6 +14,7 @@ import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/edit_shop_name_dialog.dart';
+import 'barber_barbers_screen.dart';
 import 'barber_edit_profile_screen.dart';
 import '../widgets/barber_sync_banner.dart';
 import '../widgets/shared/review_widgets.dart';
@@ -153,6 +155,19 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     if (saved == true && mounted) {
       showBarberToast(context, 'Salon location saved');
     }
+  }
+
+  Future<void> _openBarbers() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const BarberBarbersScreen()),
+    );
+  }
+
+  String _barbersSubtitle(BarberScheduleModel? schedule) {
+    final barbers = schedule?.barbers ?? const <SalonBarber>[];
+    if (barbers.isEmpty) return 'Add your barbers so customers can choose one.';
+    final names = barbers.map((b) => b.name).toList();
+    return names.length <= 3 ? names.join(', ') : '${names.take(3).join(', ')} +${names.length - 3}';
   }
 
   Future<void> _openShopPhoto() async {
@@ -884,6 +899,18 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                           .address
                           : 'Customers can only find you once your pin is set.',
                       onTap: _openLocation,
+                    ),
+                  ),
+                  // Named barbers customers can choose from.
+                  _card(
+                    padding: const EdgeInsets.all(14),
+                    child: _actionRow(
+                      icon: Icons.groups_outlined,
+                      iconColor: BarberColors.green,
+                      iconBackground: BarberColors.mint,
+                      title: 'Barbers',
+                      subtitle: _barbersSubtitle(context.watch<ScheduleViewModel>().schedule),
+                      onTap: _openBarbers,
                     ),
                   ),
                   _card(
