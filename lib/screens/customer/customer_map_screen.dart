@@ -150,6 +150,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     final action = cameraAction;
     setState(() {
       selectedId = shop.placeId;
+      if (searchShopName != null) searchShopName = shop.name;
       showList = false;
     });
     // The card takes up some map space, so keep the chosen pin in view.
@@ -235,7 +236,15 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     if (widget.locating) return;
     final action = ++cameraAction;
     final locate = widget.onLocate;
-    final location = locate == null ? widget.currentLocation : await locate();
+    final LatLng? location;
+    try {
+      location = locate == null ? widget.currentLocation : await locate();
+    } catch (_) {
+      if (mounted && action == cameraAction) {
+        showMessage('Could not get your location. Check GPS and try again.');
+      }
+      return;
+    }
     if (!mounted || action != cameraAction) return;
     if (location == null) {
       showMessage('Location unavailable. Check permission and GPS, then try again.');
@@ -404,7 +413,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
 
   // Clear the search and return to the customer's current area.
   void resetSearch() {
-    cameraAction++;
+    final action = ++cameraAction;
     movedByCustomer = false;
     setState(() {
       query = '';
@@ -414,16 +423,17 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       showList = false;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) centerMap();
+      if (mounted && action == cameraAction && !showList) centerMap();
     });
   }
 
   // Use the same live search sheet as Discover.
   Future<void> searchShops() async {
+    cameraAction++; // Ignore an earlier location request while searching.
     final result = await openCustomerSearch(context,
         shops: searchableShops, initialQuery: searchLabel, isDemo: widget.isDemo);
     if (!mounted || result == null) return;
-    cameraAction++;
+    final action = ++cameraAction;
     movedByCustomer = false;
     final shop = result.shop;
     setState(() {
@@ -438,7 +448,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       selectShop(shop, zoom: 16);
     } else {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) centerMap();
+        if (mounted && action == cameraAction && !showList) centerMap();
       });
     }
   }
@@ -514,6 +524,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     } catch (_) {
       // The emulator may not have Google Maps installed.
     }
+    if (!mounted) return;
     try {
       if (await launchUrl(url, mode: LaunchMode.platformDefault)) return;
     } catch (_) {
