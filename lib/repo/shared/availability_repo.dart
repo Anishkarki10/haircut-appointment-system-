@@ -48,7 +48,9 @@ class CustomerAvailabilityRepo {
   // The salon's named barbers, for "Choose a barber". Empty when it has none.
   Future<List<SalonBarber>> getBarbers(String shopId) async {
     final doc = await db.collection('schedules').doc(shopId).get(const GetOptions(source: Source.server));
-    return readSchedule(shopId, doc.data())?.barbers ?? [];
+    final schedule = readSchedule(shopId, doc.data());
+    if (schedule == null) throw StateError('Schedule unavailable.');
+    return schedule.barbers;
   }
 
   // Chairs to look at: every working chair, or only [chosen]'s chair when
@@ -71,8 +73,8 @@ class CustomerAvailabilityRepo {
     if (editing != null) {
       original = (await db.collection('bookings').doc(editing.id).get(server)).data();
       if (original == null || original['customerId'] != auth.currentUser?.uid ||
-          original['startTime'] != editing.startTime.millisecondsSinceEpoch ||
-          original['status'] != editing.status || !editing.canCancel(DateTime.now())) {
+          !editing.sameBooking(CustomerAppointment.fromMap(editing.id, original)) ||
+          !editing.canCancel(DateTime.now())) {
         throw StateError('Appointment changed. Reopen its details.');
       }
     }
@@ -142,7 +144,7 @@ class CustomerAvailabilityRepo {
           throw StateError('Booking is no longer available');
         }
         final shop = ShopModel.fromFirestore(barberId, shopData);
-        if (shop.name != slot.barber.name || shop.barberName != slot.barber.barberName ||
+        if (!shop.acceptingClients || shop.name != slot.barber.name || shop.barberName != slot.barber.barberName ||
             shop.address != slot.barber.address) {
           throw StateError('Shop details changed. Go back and review the updated listing.');
         }
@@ -169,6 +171,7 @@ class CustomerAvailabilityRepo {
         if (free == null) {
           throw StateError('This slot is no longer available. Choose another time.');
         }
+        if (auth.currentUser?.uid != user.uid) throw StateError('Account changed.');
         // No reads after this point. Firestore retries if the day changes.
         final occupied = occupiedByChair[chairs.indexOf(free.chair)]..addAll(slot.blocks);
         tx.set(dayRef(barberId, slot.date, free.chair),
@@ -196,6 +199,7 @@ class CustomerAvailabilityRepo {
           'notes': notes.trim(),
           'createdAt': FieldValue.serverTimestamp(),
           'chair': free.chair,
+          'assignedBarberName': schedule.barberOnChair(free.chair)?.name ?? '',
         });
       });
     } catch (_) {
@@ -203,11 +207,14 @@ class CustomerAvailabilityRepo {
       // before reporting failure, so retrying cannot create a second booking.
       try {
         final saved = (await booking.get(const GetOptions(source: Source.server))).data();
-        if (saved != null && saved['customerId'] == user.uid &&
+        if (auth.currentUser?.uid == user.uid && saved != null && saved['customerId'] == user.uid &&
             saved['barberId'] == barberId && saved['status'] == 'confirmed' &&
             saved['startTime'] == slot.startTime.millisecondsSinceEpoch &&
             saved['price'] == draft.price && saved['durationMinutes'] == draft.minutes &&
-            saved['notes'] == notes.trim()) {
+            saved['notes'] == notes.trim() &&
+            (slot.chosenBarber == null ||
+                (saved['chair'] == slot.chosenBarber!.chair &&
+                    saved['assignedBarberName'] == slot.chosenBarber!.name))) {
           final ids = saved['serviceIds'];
           if (ids is List && ids.length == draft.serviceIds.length &&
               draft.serviceIds.every(ids.contains)) {
@@ -231,23 +238,23 @@ class CustomerAvailabilityRepo {
     final slot = draft.slot;
     await db.runTransaction((tx) async {
       final before = (await tx.get(booking)).data();
-      if (before == null || before['customerId'] != user.uid) throw StateError('Appointment not found.');
+      if (auth.currentUser?.uid != user.uid || before == null || before['customerId'] != user.uid) throw StateError('Appointment not found.');
       final current = CustomerAppointment.fromMap(original.id, before);
       // A confirmed booking keeps the price it was booked at, even if the
       // salon has changed its prices since (the rules require the same price).
-      final price = current.status == 'pending' ? draft.price : current.price;
+      final price = current.status == 'pending' ? draft.price : original.price;
       // A retry after a successful move should not release the new locks again.
       if (current.status == original.status && current.barberId == slot.barber.placeId &&
+          (slot.chosenBarber == null ||
+              (current.chair == slot.chosenBarber!.chair &&
+                  current.assignedBarberName == slot.chosenBarber!.name)) &&
           current.startTime == slot.startTime && current.price == price &&
           current.durationMinutes == draft.minutes && current.notes == notes.trim() &&
           current.serviceIds.length == draft.serviceIds.length && draft.serviceIds.every(current.serviceIds.contains) &&
-          (current.startTime != original.startTime || current.barberId != original.barberId ||
-              current.notes != original.notes || current.serviceIds.join(',') != original.serviceIds.join(','))) {
+          !current.sameBooking(original)) {
         return;
       }
-      if (!current.canCancel(DateTime.now()) || current.status != original.status ||
-          current.startTime != original.startTime || current.barberId != original.barberId ||
-          current.notes != original.notes || current.serviceIds.join(',') != original.serviceIds.join(',')) {
+      if (!current.canCancel(DateTime.now()) || !current.sameBooking(original)) {
         throw StateError('Appointment changed. Reopen its details.');
       }
       if (current.status != 'pending' && (slot.barber.placeId != current.barberId ||
@@ -268,6 +275,14 @@ class CustomerAvailabilityRepo {
           (await tx.get(db.collection('schedules').doc(slot.barber.placeId))).data());
       if (shopData == null || schedule == null) throw StateError('Barber unavailable.');
       final shop = ShopModel.fromFirestore(slot.barber.placeId, shopData);
+      if (!shop.acceptingClients || shop.name != slot.barber.name ||
+          shop.barberName != slot.barber.barberName || shop.address != slot.barber.address) {
+        throw StateError('Shop details changed. Check the listing again.');
+      }
+      if (current.status == 'pending' &&
+          draft.services.any((service) => shop.minutesOf(service) != service.minutes)) {
+        throw StateError('Service duration changed. Choose a new time.');
+      }
       if (!draft.serviceIds.every(shop.services.contains)) {
         throw StateError('Services changed. Reopen the shop and select services again.');
       }
@@ -307,6 +322,7 @@ class CustomerAvailabilityRepo {
         'endTime': slot.endTime.millisecondsSinceEpoch, 'reservedUntil': slot.reservedUntil.millisecondsSinceEpoch,
         'blocks': slot.blocks, 'notes': notes.trim(), 'updatedAt': FieldValue.serverTimestamp(),
         'chair': free.chair,
+        'assignedBarberName': schedule.barberOnChair(free.chair)?.name ?? '',
       });
     });
     return original.id;
