@@ -45,9 +45,26 @@ class CustomerAvailabilityRepo {
     return schedule.hasCurrentBookingBlocks(data) ? schedule : null;
   }
 
+  // The salon's named barbers, for "Choose a barber". Empty when it has none.
+  Future<List<SalonBarber>> getBarbers(String shopId) async {
+    final doc = await db.collection('schedules').doc(shopId).get(const GetOptions(source: Source.server));
+    return readSchedule(shopId, doc.data())?.barbers ?? [];
+  }
+
+  // Chairs to look at: every working chair, or only [chosen]'s chair when
+  // the customer picked a barber (empty if they are off that day).
+  List<int> chairsFor(BarberScheduleModel schedule, DateTime date, SalonBarber? chosen) {
+    final chairs = chairsOn(schedule, date);
+    if (chosen == null) return chairs;
+    final current = schedule.barberOnChair(chosen.chair);
+    if (current == null || current.name != chosen.name) return [];
+    return chairs.where((c) => c == chosen.chair).toList();
+  }
+
+  // [chosen]: only that barber's free times. Null means any free barber.
   Future<List<CustomerBookingSlot>> getSlots({required List<ShopModel> barbers,
     required List<String> serviceIds, required int serviceMinutes,
-    required DateTime date, CustomerAppointment? editing}) async {
+    required DateTime date, CustomerAppointment? editing, SalonBarber? chosen}) async {
     const server = GetOptions(source: Source.server);
     final slots = <CustomerBookingSlot>[];
     Map<String, dynamic>? original;
@@ -70,7 +87,7 @@ class CustomerAvailabilityRepo {
       final schedule = readSchedule(shop.placeId, scheduleDoc.data());
       if (schedule == null) continue;
       // Future.wait keeps the order, so days[i] is chair chairs[i].
-      final chairs = chairsOn(schedule, date);
+      final chairs = chairsFor(schedule, date, chosen);
       final days = await Future.wait([
         for (final chair in chairs) dayRef(shop.placeId, date, chair).get(server),
       ]);
@@ -84,8 +101,11 @@ class CustomerAvailabilityRepo {
           occupiedByChair[chairs.indexOf(chair)].removeAll((original['blocks'] as List).cast<int>());
         }
       }
-      slots.addAll(availableChairSlots(barber: shop, schedule: schedule,
-          date: date, serviceMinutes: serviceMinutes, occupiedByChair: occupiedByChair, chairs: chairs));
+      final free = availableChairSlots(barber: shop, schedule: schedule,
+          date: date, serviceMinutes: serviceMinutes, occupiedByChair: occupiedByChair, chairs: chairs);
+      slots.addAll(chosen != null
+          ? free.map((s) => s.withBarber(chosen))
+          : schedule.hasNamedBarbers ? free.map((s) => s.withAnyBarber()) : free);
     }
     slots.sort((a, b) {
       final time = a.startMinute.compareTo(b.startMinute);
@@ -134,7 +154,11 @@ class CustomerAvailabilityRepo {
           throw StateError('A service now takes a different time. Go back and choose your time again.');
         }
         // Read every chair, then take the first one free at this time.
-        final chairs = chairsOn(schedule, slot.date);
+        // Only the chosen barber's chair, if the customer picked one.
+        final chairs = chairsFor(schedule, slot.date, slot.chosenBarber);
+        if (slot.chosenBarber != null && chairs.isEmpty) {
+          throw StateError('${slot.chosenBarber!.name} is no longer working then. Choose another time or barber.');
+        }
         final occupiedByChair = <Set<int>>[];
         for (final chair in chairs) {
           occupiedByChair.add(readOccupied((await tx.get(dayRef(barberId, slot.date, chair))).data()));
@@ -253,7 +277,7 @@ class CustomerAvailabilityRepo {
       }
       // Read every chair on the new date. The old chair is already read,
       // without the booking's own blocks, so it is not read twice.
-      final chairs = chairsOn(schedule, slot.date);
+      final chairs = chairsFor(schedule, slot.date, slot.chosenBarber);
       final occupiedByChair = <Set<int>>[];
       for (final chair in chairs) {
         final ref = dayRef(slot.barber.placeId, slot.date, chair);

@@ -33,7 +33,7 @@ String chairDayId(String dateKey, int chair) {
 class CustomerBookingSlot {
   const CustomerBookingSlot({required this.barber, required this.date,
     required this.startMinute, required this.serviceMinutes,
-    this.chair = 0, this.freeChairs = 1, this.totalChairs = 1});
+    this.chair = 0, this.freeChairs = 1, this.totalChairs = 1, this.chosenBarber, this.namedTeam = false});
 
   final ShopModel barber;
   final DateTime date;
@@ -45,6 +45,20 @@ class CustomerBookingSlot {
   final int freeChairs;
   // How many chairs (barbers) the salon has that day.
   final int totalChairs;
+  // The barber the customer picked, or null for "any free barber".
+  final SalonBarber? chosenBarber;
+  // True when the salon has named barbers but the customer took any of them.
+  final bool namedTeam;
+
+  // The same time at a salon with named barbers, any free one.
+  CustomerBookingSlot withAnyBarber() => CustomerBookingSlot(
+      barber: barber, date: date, startMinute: startMinute, serviceMinutes: serviceMinutes,
+      chair: chair, freeChairs: freeChairs, totalChairs: totalChairs, namedTeam: true);
+
+  // The same time, booked with [barber].
+  CustomerBookingSlot withBarber(SalonBarber barber) => CustomerBookingSlot(
+      barber: this.barber, date: date, startMinute: startMinute, serviceMinutes: serviceMinutes,
+      chair: barber.chair, freeChairs: 1, totalChairs: 1, chosenBarber: barber);
 
   int get endMinute => startMinute + serviceMinutes;
   int get reservedEndMinute => startMinute + reservedMinutesFor(serviceMinutes);
