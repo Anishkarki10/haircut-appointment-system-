@@ -6,7 +6,7 @@ import '../../utils/shared/app_validators.dart';
 import '../../widgets/shared/validated_fields.dart';
 import '../../model/shared/user_model.dart';
 import '../../viewmodel/shared/user_view_model.dart';
-import '../../widgets/shared/app_logo.dart';
+import '../../widgets/shared/auth_layout.dart';
 import '../../widgets/shared/app_message.dart';
 import '../../widgets/shared/primary_button.dart';
 import '../customer/customer_discover_screen.dart';
@@ -104,9 +104,7 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
         onPopInvokedWithResult: (didPop, result) {
           if (!didPop && !vm.loading) cancel();
         },
-        child: Scaffold(
-          backgroundColor: AppColors.background,
-          resizeToAvoidBottomInset: true,
+        child: AuthPage(
           body: SafeArea(child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -115,12 +113,11 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
                 child: Form(key: formKey, child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const AppLogo(),
+                    const AuthBrand(),
                     const SizedBox(height: 36),
-                    const Text('Complete your profile', style: TextStyle(fontSize: 32,
-                        fontWeight: FontWeight.w700, color: AppColors.text, letterSpacing: -0.8)),
+                    const AuthTitle('Complete your profile'),
                     const SizedBox(height: 12),
-                    Text('Signed in with ${vm.currentEmail}', style: const TextStyle(color: AppColors.secondary)),
+                    Text('Signed in with ${vm.currentEmail}', style: const TextStyle(color: AppColors.secondary, fontSize: 14)),
                     const SizedBox(height: 28),
                     // Same name and phone checks as the register screen.
                     NameField(label: 'First name', controller: firstName),
