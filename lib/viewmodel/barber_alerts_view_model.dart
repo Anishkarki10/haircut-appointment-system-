@@ -41,15 +41,19 @@ class BarberAlertsViewModel extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
-    final seen = await AppPreferences.getAlertsSeen(barberId);
-    if (_barberId != barberId) return;
-    if (seen == null) {
-      // First time on this phone: older bookings are not "new".
-      _seenAt = DateTime.now();
-      await AppPreferences.saveAlertsSeen(barberId, _seenAt!.millisecondsSinceEpoch);
-    } else {
-      _seenAt = DateTime.fromMillisecondsSinceEpoch(seen);
+    try {
+      final seen = await AppPreferences.getAlertsSeen(barberId);
+      if (seen == null) {
+        // First time on this phone: older bookings are not "new".
+        _seenAt = DateTime.now();
+        await AppPreferences.saveAlertsSeen(barberId, _seenAt!.millisecondsSinceEpoch);
+      } else {
+        _seenAt = DateTime.fromMillisecondsSinceEpoch(seen);
+      }
+    } catch (_) {
+      _seenAt = DateTime.now(); // phone storage failed: start from now
     }
+    if (_barberId != barberId) return;
 
     _subscription = _bookingRepo.watchBookingsForDates(barberId, dates).listen(
       (bookings) {
@@ -72,7 +76,11 @@ class BarberAlertsViewModel extends ChangeNotifier {
     if (id == null) return;
     _seenAt = DateTime.now();
     notifyListeners();
-    await AppPreferences.saveAlertsSeen(id, _seenAt!.millisecondsSinceEpoch);
+    try {
+      await AppPreferences.saveAlertsSeen(id, _seenAt!.millisecondsSinceEpoch);
+    } catch (_) {
+      // Only means the badge may come back after a restart.
+    }
   }
 
   Future<void> stop() async {
