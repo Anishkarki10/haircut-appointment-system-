@@ -90,8 +90,9 @@ void main() {
 
     expect(repo.askedDates.length, 30);
     expect(repo.askedDates.first, dayKey(0));
-    // Today is always there; day 2 has bookings; day 5 only has a cancelled one.
+    // Today and tomorrow are always there; day 2 has bookings; day 5 only has a cancelled one.
     expect(find.text('TODAY'), findsOneWidget);
+    expect(find.text('TMRW'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp(r', 2 booked$')), findsOneWidget);
     expect(find.text('${DateTime.parse(dayKey(5)).day}'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -222,6 +223,23 @@ void main() {
     await tester.tap(find.byIcon(Icons.add).first);
     await tester.pumpAndSettle();
     expect(find.text('ADD WALK-IN'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  // US39: tomorrow can be opened even when nobody has booked it yet.
+  testWidgets('switches to tomorrow when it has no bookings', (tester) async {
+    await pumpToday(tester, [booking('Sita', 0, 600), booking('Hari', 3, 600)]);
+    expect(find.bySemanticsLabel(RegExp(r', None$')), findsOneWidget); // tomorrow, empty
+
+    await tester.tap(find.text('TMRW'));
+    await tester.pumpAndSettle();
+    expect(find.text('No bookings this day'), findsOneWidget);
+    expect(find.text('Sita'), findsNothing);
+
+    // Its free times are there, ready for a walk-in.
+    await tester.tap(find.text('Free'));
+    await tester.pumpAndSettle();
+    expect(find.text('09:00'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

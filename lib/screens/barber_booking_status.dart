@@ -185,9 +185,12 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
         booked.where((b) => b.status == 'confirmed' &&
             (!isToday || b.startMinute + b.durationMinutes > nowMinutes)).firstOrNull;
 
-    // Today is always in the strip; other days only when they have bookings.
+    // US39: today and tomorrow are always in the strip, so the owner can
+    // switch to tomorrow even before anyone books it. Later days only show
+    // when they have bookings.
     final counts = bookingVm.bookedDates;
-    final stripDates = {todayKey, ...counts.keys}.toList()..sort();
+    final tomorrowKey = BarberScheduleModel.dateKey(DateTime(today.year, today.month, today.day + 1));
+    final stripDates = {todayKey, tomorrowKey, ...counts.keys}.toList()..sort();
 
     final user = context.watch<UserViewModel>().users;
     final firstName = (user?.firstName ?? '').trim();
@@ -253,7 +256,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
               ),
               const SizedBox(height: 18),
 
-              // Booked dates: today plus every day with bookings.
+              // Today, tomorrow and every later day with bookings.
               SizedBox(
                 height: 100,
                 child: ListView.separated(
@@ -268,7 +271,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   ),
                 ),
               ),
-              if (stripDates.length == 1 && !bookingVm.loading)
+              if (counts.isEmpty && !bookingVm.loading)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text('No bookings in the next $_daysAhead days yet.',
