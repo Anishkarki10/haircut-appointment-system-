@@ -57,7 +57,7 @@ class CustomerAppointmentCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(b.shopName.isEmpty ? 'Barbershop' : b.shopName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                Text(b.barberName.isEmpty ? 'Barber' : b.barberName, style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                Text(b.barberLabel, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
               ])),
               CustomerAppointmentStatus(appointment: b),
             ]),
