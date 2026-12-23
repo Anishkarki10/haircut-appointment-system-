@@ -38,6 +38,10 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
   Timer? refreshTimer;
   bool refreshing = false;
   bool foreground = true;
+  // The salon's named barbers (only when booking one salon) and the one the
+  // customer picked. null = any free barber.
+  List<SalonBarber> team = [];
+  SalonBarber? chosenBarber;
 
   @override
   void dispose() {
@@ -127,6 +131,61 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     WidgetsBinding.instance.addObserver(this);
     refreshTimer = Timer.periodic(const Duration(minutes: 1), (_) => refreshSlots());
     loadSlots();
+    loadTeam();
+  }
+
+  // Named barbers are shown only when booking one salon. If they can't be
+  // loaded, the customer simply books any free barber.
+  Future<void> loadTeam() async {
+    if (widget.barbers.length != 1) return;
+    try {
+      final barbers = await repo.getBarbers(widget.barbers.single.placeId);
+      if (mounted) setState(() => team = barbers);
+    } catch (e) {
+      debugPrint('Barber list: $e');
+    }
+  }
+
+  void chooseBarber(SalonBarber? barber) {
+    if (barber?.chair == chosenBarber?.chair) return;
+    setState(() => chosenBarber = barber);
+    loadSlots();
+  }
+
+  // "Any barber" plus one chip per named barber.
+  Widget barberChips() {
+    Widget chip(String label, SalonBarber? barber) {
+      final active = chosenBarber?.chair == barber?.chair;
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: ChoiceChip(
+          label: Text(label),
+          avatar: barber == null
+              ? Icon(Icons.groups_outlined, size: 18, color: active ? Colors.white : AppColors.primary)
+              : null,
+          showCheckmark: false,
+          selected: active,
+          selectedColor: AppColors.primary,
+          backgroundColor: AppColors.selected,
+          labelStyle: TextStyle(color: active ? Colors.white : AppColors.text, fontWeight: FontWeight.w600),
+          side: BorderSide(color: active ? AppColors.primary : AppColors.border),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          onSelected: (_) => chooseBarber(barber),
+        ),
+      );
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('Choose a barber', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text)),
+      const SizedBox(height: 4),
+      const Text('Pick who cuts your hair, or take the first free barber.',
+          style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+      const SizedBox(height: 10),
+      SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        chip('Any barber', null),
+        for (final b in team) chip(b.name, b),
+      ])),
+      const SizedBox(height: 18),
+    ]);
   }
 
   // Ignore older requests if the customer changes the date quickly.
@@ -141,7 +200,8 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     });
     try {
       final results = await repo.getSlots(barbers: widget.barbers,
-          serviceIds: widget.serviceIds, serviceMinutes: widget.totalMinutes, date: date, editing: widget.editing);
+          serviceIds: widget.serviceIds, serviceMinutes: widget.totalMinutes, date: date, editing: widget.editing,
+          chosen: chosenBarber);
       if (!mounted || id != loadId) return;
       final now = DateTime.now();
       final problem = menuError(results);
@@ -321,7 +381,9 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
                               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
                                   color: AppColors.text)),
                           const SizedBox(height: 4),
-                          Text('${barberLabel(slot.barber)} · ${slot.barber.name}',
+                          Text(slot.chosenBarber != null
+                              ? 'with ${slot.chosenBarber!.name} · ${slot.barber.name}'
+                              : '${barberLabel(slot.barber)} · ${slot.barber.name}',
                               style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
                           if (slot.totalChairs > 1) ...[
                             const SizedBox(height: 6),
@@ -431,7 +493,8 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     setState(() => loading = true);
     try {
       final fresh = await repo.getSlots(barbers: [chosen.barber], serviceIds: draft.serviceIds,
-          serviceMinutes: draft.minutes, date: chosen.date, editing: widget.editing);
+          serviceMinutes: draft.minutes, date: chosen.date, editing: widget.editing,
+          chosen: chosen.chosenBarber);
       if (!mounted || id != loadId) return;
       CustomerBookingSlot? match;
       for (final slot in fresh) {
@@ -549,6 +612,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
               style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
         ])),
         const SizedBox(height: 20),
+        if (team.isNotEmpty) barberChips(),
         Text('Available times${loading || error != null ? '' : ' · ${slots.length}'}',
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text)),
         const SizedBox(height: 12),
@@ -562,8 +626,10 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
         ]
         else if (error != null) panel(Column(children: [Text(error!),
           TextButton(onPressed: () => loadSlots(), child: const Text('Retry'))]))
-        else if (slots.isEmpty) panel(const Text('No available times. The barber may be closed, fully booked, or have no saved hours. Try another date or barber.',
-              style: TextStyle(color: AppColors.secondary)))
+        else if (slots.isEmpty) panel(Text(chosenBarber != null
+              ? '${chosenBarber!.name} has no free times this day. Try another date, or Any barber.'
+              : 'No available times. The barber may be closed, fully booked, or have no saved hours. Try another date or barber.',
+              style: const TextStyle(color: AppColors.secondary)))
           else ...groupedSlots(),
         if (scrollActions) actions,
       ]),
