@@ -360,12 +360,13 @@ service cloud.firestore {
       let changes = schedule.get('staffChanges', {});
       return 'staff' in schedule
         ? (chair is int && string(chair) in schedule.staff.names
+          && (!('assignedBarberName' in b) || b.assignedBarberName == schedule.staff.names[string(chair)])
           && !schedule.staff.offDays[string(chair)].split(',').hasAny([weekday])
           && !schedule.staff.offDates[string(chair)].split(',').hasAny([b.date]))
-        : (chair == 0
+        : (b.get('assignedBarberName', '') == '' && (chair == 0
           ? (!(b.date in changes) || changes[b.date].barbers > 0)
           : (chair is int && chair > 0 && chair < (b.date in changes ? changes[b.date].barbers
-              : schedule.get('dayBarbers', {}).get(weekday, schedule.get('teamSize', 1)))));
+              : schedule.get('dayBarbers', {}).get(weekday, schedule.get('teamSize', 1))))));
     }
     // A single list intersection replaces all per-break rule expressions.
     // A missing slot map fails closed; a barber must save their schedule again.
@@ -412,7 +413,7 @@ service cloud.firestore {
       let own = shop.get('ownServices', noOwnServices());
       // 'chair' is optional: older app versions always book chair 0.
       // 'walkIn' is only set (true) on a salon's walk-in booking.
-      return b.keys().hasOnly(keys.concat(['chair', 'walkIn'])) && b.keys().hasAll(keys)
+      return b.keys().hasOnly(keys.concat(['chair', 'walkIn', 'assignedBarberName'])) && b.keys().hasAll(keys)
         && b.customerId == request.auth.uid
         && (b.get('walkIn', false) == true ? validWalkIn(b)
           : (b.get('walkIn', false) == false
@@ -589,7 +590,7 @@ service cloud.firestore {
         && a.get('updatedAt', null) == request.time
         && changed.hasOnly(['barberId','barberName','shopName','serviceIds','service',
           'price','durationMinutes','date','day','startMinute','startTime','endTime',
-          'reservedUntil','blocks','notes','updatedAt','chair'])
+          'reservedUntil','blocks','notes','updatedAt','chair','assignedBarberName'])
         && a.barberId is string && a.date is string && a.blocks is list
         && a.blocks.size() > 0 && a.blocks.size() <= 9
         // Reject forbidden confirmed edits without reading any day documents.
