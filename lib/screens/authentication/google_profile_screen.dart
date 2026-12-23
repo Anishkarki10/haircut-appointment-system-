@@ -35,7 +35,12 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
 
   Future<void> save() async {
     final vm = context.read<UserViewModel>();
-    if (vm.loading || !vm.needsGoogleProfile) return;
+    if (vm.loading || confirmingExit) return;
+    if (!vm.needsGoogleProfile || vm.currentEmail.trim().isEmpty) {
+      AppMessage.show(context, title: 'Sign in again',
+          message: 'Cancel setup and reconnect your Google account.', type: MessageType.error);
+      return;
+    }
     if (!(formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
     final model = UserModel(id: vm.userId!, firstName: firstName.text.trim(),
@@ -105,31 +110,34 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
           body: SafeArea(child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            child: Form(key: formKey, child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const AppLogo(),
-                const SizedBox(height: 36),
-                const Text('Complete your profile', style: TextStyle(fontSize: 32,
-                    fontWeight: FontWeight.w700, color: AppColors.text, letterSpacing: -0.8)),
-                const SizedBox(height: 12),
-                Text('Signed in with ${vm.currentEmail}', style: const TextStyle(color: AppColors.secondary)),
-                const SizedBox(height: 28),
-                // Same name and phone checks as the register screen.
-                NameField(label: 'First name', controller: firstName),
-                const SizedBox(height: 16),
-                NameField(label: 'Last name', controller: lastName),
-                const SizedBox(height: 16),
-                NepalPhoneField(controller: contact, enabled: !vm.loading),
-                const SizedBox(height: 16),
-                AddressField(controller: address, hintText: null,
-                    textCapitalization: TextCapitalization.none),
-                const SizedBox(height: 24),
-                PrimaryButton(label: vm.loading ? 'Saving...' : 'Continue', onPressed: vm.loading ? null : save),
-                Center(child: TextButton(onPressed: vm.loading ? null : cancel,
-                    child: const Text('Cancel and sign out', style: TextStyle(color: AppColors.primary)))),
-              ],
-            )),
+            child: AbsorbPointer(
+                absorbing: vm.loading,
+                child: Form(key: formKey, child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const AppLogo(),
+                    const SizedBox(height: 36),
+                    const Text('Complete your profile', style: TextStyle(fontSize: 32,
+                        fontWeight: FontWeight.w700, color: AppColors.text, letterSpacing: -0.8)),
+                    const SizedBox(height: 12),
+                    Text('Signed in with ${vm.currentEmail}', style: const TextStyle(color: AppColors.secondary)),
+                    const SizedBox(height: 28),
+                    // Same name and phone checks as the register screen.
+                    NameField(label: 'First name', controller: firstName),
+                    const SizedBox(height: 16),
+                    NameField(label: 'Last name', controller: lastName),
+                    const SizedBox(height: 16),
+                    NepalPhoneField(controller: contact, enabled: !vm.loading),
+                    const SizedBox(height: 16),
+                    AddressField(controller: address, hintText: null,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.done, onSubmitted: (_) => save()),
+                    const SizedBox(height: 24),
+                    PrimaryButton(label: vm.loading ? 'Saving...' : 'Continue', onPressed: vm.loading ? null : save),
+                    Center(child: TextButton(onPressed: vm.loading ? null : cancel,
+                        child: const Text('Cancel and sign out', style: TextStyle(color: AppColors.primary)))),
+                  ],
+                ))),
           )),
         ));
   }
