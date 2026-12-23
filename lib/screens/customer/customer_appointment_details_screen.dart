@@ -320,6 +320,26 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
             const Text('Appointment details', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700, color: AppColors.text)),
             const SizedBox(height: 8),
             Align(alignment: Alignment.centerLeft, child: CustomerAppointmentStatus(appointment: b)),
+            // US37: tell the customer why the salon cancelled.
+            if (b.cancelledBySalon) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: const Color(0xFFFDECEA), borderRadius: BorderRadius.circular(14)),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Icon(Icons.storefront_outlined, size: 20, color: Color(0xFFB3261E)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('The salon cancelled this appointment',
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.text)),
+                    if (b.cancelReason.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text('Reason: ${b.cancelReason}', style: const TextStyle(fontSize: 13, color: AppColors.secondary)),
+                    ],
+                  ])),
+                ]),
+              ),
+            ],
             if (_isCached) ...[
               const SizedBox(height: 12),
               const Text('Showing saved details. Waiting for the latest server update.',
