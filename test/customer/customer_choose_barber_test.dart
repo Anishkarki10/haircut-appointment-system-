@@ -3,6 +3,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
+import 'package:haircut_appointment_booking_system/model/shared/appointment.dart';
 import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
 import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 import 'package:haircut_appointment_booking_system/repo/shared/availability_repo.dart';
@@ -48,6 +49,11 @@ void main() {
     expect((await repo.getBarbers('b1')).map((b) => b.name), ['Ram', 'Sita']);
   });
 
+  test('a missing schedule is not an unnamed team', () async {
+    await db.collection('schedules').doc('b1').delete();
+    await expectLater(repo.getBarbers('b1'), throwsStateError);
+  });
+
   test('any barber: both chairs count, and the slot says so', () async {
     final any = await slots();
     expect(any.map((s) => s.startMinute), [540, 570]);
@@ -65,8 +71,35 @@ void main() {
     await repo.reserve(CustomerSlotDraft(slot: withSita.first, serviceIds: ['haircut']), bookingId: id);
     final booking = await db.collection('bookings').doc(id).get();
     expect(booking['chair'], 2);
+    expect(booking['assignedBarberName'], 'Sita');
+    expect(booking['barberName'], 'Owner');
     expect((await repo.dayRef('b1', day, 2).get())['occupied'], [18]);
     expect((await repo.dayRef('b1', day, 0).get()).exists, isFalse); // Ram still free
+  });
+
+  test('a chair rename does not rewrite appointment history', () async {
+    final slot = (await slots(chosen: sita)).first;
+    final id = repo.newBookingId();
+    await repo.reserve(CustomerSlotDraft(slot: slot, serviceIds: ['haircut']), bookingId: id);
+    await saveTeam([ram, sita.copyWith(name: 'Maya')]);
+    final ref = db.collection('bookings').doc(id);
+    final data = (await ref.get()).data()!;
+    final original = CustomerAppointment.fromMap(id, data);
+    expect(original.barberLabel, 'Sita');
+    data.remove('assignedBarberName');
+    expect(CustomerAppointment.fromMap(id, data).barberLabel, 'Shop contact · Owner');
+
+    final next = (await slots(chosen: ram)).last;
+    await repo.reschedule(original, CustomerSlotDraft(slot: next, serviceIds: ['haircut']), '');
+    expect((await ref.get())['assignedBarberName'], 'Ram');
+  });
+
+  test('any barber saves the actual free team member', () async {
+    await repo.dayRef('b1', day, 0).set({'occupied': [18]});
+    final slot = (await slots()).first;
+    final id = repo.newBookingId();
+    await repo.reserve(CustomerSlotDraft(slot: slot, serviceIds: ['haircut']), bookingId: id);
+    expect((await db.collection('bookings').doc(id).get())['assignedBarberName'], 'Sita');
   });
 
   test('a busy barber hides that time; any barber still offers it', () async {
