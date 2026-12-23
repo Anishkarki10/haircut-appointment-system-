@@ -120,6 +120,58 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
     });
   }
 
+  // US37: same steps as a customer cancelling (CustomerAppointmentsRepo
+  // .cancel): free the booking's blocks on its chair's day and mark it
+  // cancelled, in one transaction. firestore.rules checks both again.
+  @override
+  Future<void> cancelBooking(BarberBookingModel booking, String reason) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid != booking.barberId) {
+      throw StateError('Sign in to the assigned barber account.');
+    }
+    final text = reason.trim();
+    if (text.length < BarberBookingModel.minCancelReason || text.length > BarberBookingModel.maxCancelReason) {
+      throw StateError('Give the customer a short reason.');
+    }
+    final ref = collection.doc(booking.id);
+    await db.runTransaction((transaction) async {
+      final data = (await transaction.get(ref)).data();
+      if (data == null || data['barberId'] != uid ||
+          data['date'] != booking.date || data['startMinute'] != booking.startMinute) {
+        throw StateError('The booking changed. Refresh and try again.');
+      }
+      if (data['status'] == 'cancelled') return; // already done (a retry)
+      final start = data['startTime'];
+      if ((data['status'] != 'confirmed' && data['status'] != 'pending') ||
+          start is! int || start <= DateTime.now().millisecondsSinceEpoch) {
+        throw StateError('Only bookings that have not started can be cancelled.');
+      }
+      final date = data['date'];
+      final blocks = data['blocks'];
+      if (date is! String || blocks is! List || blocks.isEmpty ||
+          blocks.any((b) => b is! int || b < 0 || b >= 48)) {
+        throw StateError('Invalid reservation details.');
+      }
+      final chair = data['chair'] is int ? data['chair'] as int : 0;
+      final day = db.collection('bookingDays').doc(uid).collection('dates').doc(chairDayId(date, chair));
+      final occupied = (await transaction.get(day)).data()?['occupied'];
+      if (occupied is! List || !blocks.every(occupied.contains)) {
+        throw StateError('Reservation data is inconsistent. Refresh and try again.');
+      }
+      final remaining = occupied.where((b) => !blocks.contains(b)).toList();
+      if (FirebaseAuth.instance.currentUser?.uid != uid) {
+        throw StateError('Account changed.');
+      }
+      transaction.update(day, {'occupied': remaining, 'lastBookingId': booking.id});
+      transaction.update(ref, {
+        'status': 'cancelled',
+        'cancelledAt': FieldValue.serverTimestamp(),
+        'cancelledBy': 'salon',
+        'cancelReason': text,
+      });
+    });
+  }
+
   // Save the walk-in and its chair lock together, like a customer booking
   // (see CustomerAvailabilityRepo.reserve). firestore.rules checks it again.
   @override

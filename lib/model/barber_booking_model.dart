@@ -21,6 +21,11 @@ class BarberBookingModel {
   DateTime? createdAt;
   DateTime? cancelledAt;
   DateTime? updatedAt;
+  // US37: who cancelled ('salon', or '' for the customer) and the salon's reason.
+  String cancelledBy;
+  String cancelReason;
+  static const minCancelReason = 3;
+  static const maxCancelReason = 200;
 
   BarberBookingModel({
     required this.id,
@@ -39,6 +44,8 @@ class BarberBookingModel {
     this.createdAt,
     this.cancelledAt,
     this.updatedAt,
+    this.cancelledBy = '',
+    this.cancelReason = '',
   });
 
   Map<String, dynamic> toMap() {
@@ -77,6 +84,8 @@ class BarberBookingModel {
       createdAt: readTime(map['createdAt']),
       cancelledAt: readTime(map['cancelledAt']),
       updatedAt: readTime(map['updatedAt']),
+      cancelledBy: map['cancelledBy'] as String? ?? '',
+      cancelReason: map['cancelReason'] as String? ?? '',
     );
   }
 
