@@ -100,6 +100,20 @@ class AppValidators {
     return null;
   }
 
+  // A barber's name in the salon's team, e.g. "Ram" or "Sita Rai".
+  // [taken] holds the other barbers' names; two barbers can't share one.
+  static String? barberName(String? value, {List<String> taken = const []}) {
+    final text = (value ?? '').trim();
+    if (text.isEmpty) return "Enter the barber's name";
+    if (text.length > 40) return 'Use at most 40 characters';
+    if (text.contains('|')) return 'Remove the | sign';
+    final lower = text.toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    if (taken.any((n) => n.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ') == lower)) {
+      return 'You already have a barber called $text';
+    }
+    return null;
+  }
+
   static String? shopAddress(String? value) {
     final text = (value ?? '').trim();
     if (text.isEmpty) return 'Enter your salon address';

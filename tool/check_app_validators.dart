@@ -23,5 +23,11 @@ void main() {
   check(AppValidators.shopName('Kapal Salon') == null, 'salon name');
   check(AppValidators.shopAddress('') == 'Enter your salon address', 'empty salon address');
   check(AppValidators.shopAddress('Itahari-4, Sunsari') == null, 'salon address');
+  check(AppValidators.barberName('  ') == "Enter the barber's name", 'empty barber name');
+  check(AppValidators.barberName('Ram') == null, 'barber name');
+  check(AppValidators.barberName('राम') == null, 'Nepali barber name');
+  check(AppValidators.barberName('x' * 41) == 'Use at most 40 characters', 'long barber name');
+  check(AppValidators.barberName('Ram|Sita') != null, 'barber name with |');
+  check(AppValidators.barberName('ram  karki', taken: ['Ram Karki']) != null, 'duplicate barber name');
   print('All validation checks passed.');
 }
