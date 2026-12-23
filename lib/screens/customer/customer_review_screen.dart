@@ -78,7 +78,8 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
           customerId: target.appointment.customerId, rating: rating, comment: _comment.text);
       // Notification cleanup is best effort, never a reason to report a failed save.
       try {
-        await NotificationService.cancelReviewReminder(widget.appointmentId);
+        await NotificationService.cancelReviewReminder(widget.appointmentId)
+            .timeout(const Duration(seconds: 2));
       } catch (_) {
         // The review was already saved, even if local reminder cleanup failed.
       }
