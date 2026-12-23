@@ -37,7 +37,13 @@ class BarberButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (icon != null) ...[Icon(icon, size: 18, color: fg), const SizedBox(width: 8)],
-        Text(label, style: barberText(small ? 13 : 14, weight: FontWeight.w800, color: fg)),
+        // Shortened with "..." rather than overflowing on a narrow screen.
+        Flexible(
+          child: Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: barberText(small ? 13 : 14, weight: FontWeight.w800, color: fg)),
+        ),
       ],
     );
 
