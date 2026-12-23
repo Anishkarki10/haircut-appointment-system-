@@ -6,11 +6,13 @@ import 'package:haircut_appointment_booking_system/model/shared/user_model.dart'
 import 'package:haircut_appointment_booking_system/repo/schedule_repo.dart';
 import 'package:haircut_appointment_booking_system/repo/shared/user_repo.dart';
 import 'package:haircut_appointment_booking_system/screens/barber_booking_status.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/barber_alerts_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/schedule_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
 import 'package:haircut_appointment_booking_system/widgets/barber_button.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'barber_booking_view_model_test.dart' show FakeBookingRepo, FailingWalkInRepo;
 
@@ -73,6 +75,7 @@ Future<FakeBookingRepo> pumpToday(WidgetTester tester, List<BarberBookingModel> 
       ChangeNotifierProvider.value(value: userVm),
       ChangeNotifierProvider(create: (_) => ScheduleViewModel(scheduleRepo: FakeScheduleRepo())),
       ChangeNotifierProvider(create: (_) => BarberBookingViewModel(bookingRepo: repo)),
+      ChangeNotifierProvider(create: (_) => BarberAlertsViewModel(bookingRepo: repo)),
     ],
     child: const MaterialApp(home: BarberBookingStatusScreen()),
   ));
@@ -81,6 +84,7 @@ Future<FakeBookingRepo> pumpToday(WidgetTester tester, List<BarberBookingModel> 
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   testWidgets('asks for the next 30 days and shows only booked dates', (tester) async {
     final repo = await pumpToday(tester, [
       booking('Sita', 2, 600),
@@ -241,5 +245,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('09:00'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  // US72: the bell counts new alerts and opens them.
+  testWidgets('the bell shows new alerts and opens the alerts page', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'barber_alerts_seen_s1': DateTime.now().subtract(const Duration(hours: 1)).millisecondsSinceEpoch,
+    });
+    final repo = await pumpToday(tester, []);
+    expect(find.bySemanticsLabel('Alerts'), findsOneWidget);
+
+    final sita = booking('Sita', 1, 600)..createdAt = DateTime.now().subtract(const Duration(minutes: 5));
+    final hari = booking('Hari', 2, 600)..createdAt = DateTime.now().subtract(const Duration(minutes: 9));
+    repo.live.add([sita, hari]);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Alerts, 2 new'), findsOneWidget);
+    expect(find.text('2'), findsWidgets);
+
+    await tester.tap(find.bySemanticsLabel('Alerts, 2 new'));
+    await tester.pumpAndSettle();
+    expect(find.text('New booking'), findsNWidgets(2));
+
+    // Back on Today the badge is gone.
+    await tester.tap(find.byTooltip('Go back'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Alerts'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('more than 9 new alerts shows 9+', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'barber_alerts_seen_s1': DateTime.now().subtract(const Duration(hours: 1)).millisecondsSinceEpoch,
+    });
+    final repo = await pumpToday(tester, []);
+    repo.live.add([
+      for (var i = 0; i < 12; i++)
+        booking('C$i', 1, 540 + i * 30)..createdAt = DateTime.now().subtract(Duration(minutes: i + 1)),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('9+'), findsOneWidget);
+    expect(find.bySemanticsLabel('Alerts, 12 new'), findsOneWidget);
   });
 }
