@@ -124,6 +124,55 @@ class BarberBookingViewModel extends ChangeNotifier {
     }
   }
 
+  // US37: a booking can be cancelled by the salon until it starts.
+  // [now] is the current Nepal time.
+  static bool canCancel(BarberBookingModel b, DateTime now) {
+    if (b.status != 'confirmed' && b.status != 'pending') return false;
+    final day = DateTime.tryParse(b.date);
+    if (day == null) return false;
+    final start = DateTime(day.year, day.month, day.day).add(Duration(minutes: b.startMinute));
+    return start.isAfter(now);
+  }
+
+  // Cancel with a reason; the list changes only after Firebase accepts it.
+  Future<bool> cancelBooking(String id, String reason) async {
+    if (_savingStatus || _loading) return false;
+    final booking = _bookings.where((b) => b.id == id).firstOrNull;
+    if (booking == null) return false;
+    final session = _session;
+    _savingStatus = true;
+    _statusError = null;
+    notifyListeners();
+    try {
+      await _bookingRepo.cancelBooking(booking, reason);
+      if (session != _session) return false;
+      booking.status = 'cancelled';
+      booking.cancelledBy = 'salon';
+      booking.cancelReason = reason.trim();
+      return true;
+    } catch (e) {
+      if (session == _session) _statusError = e.toString();
+      return false;
+    } finally {
+      if (session == _session) {
+        _savingStatus = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  // Confirmed or pending bookings on these dates, read fresh for the Hours
+  // tab's warnings. The Today list is not changed. Null if they can't be read.
+  Future<List<BarberBookingModel>?> activeBookingsOn(String barberId, List<String> dates) async {
+    if (dates.isEmpty) return [];
+    try {
+      final res = await _bookingRepo.getBookingsForDates(barberId, dates);
+      return res.where((b) => b.status == 'confirmed' || b.status == 'pending').toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
   // Past visits of the customer whose appointment is open.
   List<BarberBookingModel> _visits = [];
   bool _loadingVisits = false;

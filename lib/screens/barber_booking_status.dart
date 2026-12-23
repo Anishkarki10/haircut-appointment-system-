@@ -6,18 +6,21 @@ import '../constants/shared/service_catalog.dart';
 import '../model/barber_booking_model.dart';
 import '../model/barber_schedule_model.dart';
 import '../utils/barber_date_format.dart';
+import '../viewmodel/barber_alerts_view_model.dart';
 import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
 import '../viewmodel/shared/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/barber_badge.dart';
 import '../widgets/barber_brand_header.dart';
+import '../widgets/barber_alerts_bell.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/barber_walk_in_sheet.dart';
 
 import 'barber_appointment_details_screen.dart';
+import 'barber_booking_alerts_screen.dart';
 
 
 class BarberBookingStatusScreen extends StatefulWidget {
@@ -73,6 +76,8 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
       final id = context.read<UserViewModel>().users?.id;
       if (!vm.loaded && !vm.loading && id != null) vm.loadSchedule(id);
       _loadBookings();
+      // US72: keep the bell's count up to date while the app is open.
+      if (id != null) context.read<BarberAlertsViewModel>().start(id, upcomingDateKeys());
     });
   }
 
@@ -140,8 +145,14 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
         canUpdate: _canUpdate(b) && !context.read<BarberBookingViewModel>().savingStatus,
       ),
     ));
-    // The details screen returns 'completed' or 'noShow'.
-    if (!mounted || result == null || result == b.status) return;
+    if (!mounted || result == null) return;
+    // US37: the details screen has already cancelled it.
+    if (result == 'cancelled') {
+      showBarberToast(context, "${b.customerName}'s booking cancelled");
+      return;
+    }
+    // Otherwise it returns 'completed' or 'noShow'.
+    if (result == b.status) return;
     await _setStatus(b, result);
   }
 
@@ -185,9 +196,12 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
         booked.where((b) => b.status == 'confirmed' &&
             (!isToday || b.startMinute + b.durationMinutes > nowMinutes)).firstOrNull;
 
-    // Today is always in the strip; other days only when they have bookings.
+    // US39: today and tomorrow are always in the strip, so the owner can
+    // switch to tomorrow even before anyone books it. Later days only show
+    // when they have bookings.
     final counts = bookingVm.bookedDates;
-    final stripDates = {todayKey, ...counts.keys}.toList()..sort();
+    final tomorrowKey = BarberScheduleModel.dateKey(DateTime(today.year, today.month, today.day + 1));
+    final stripDates = {todayKey, tomorrowKey, ...counts.keys}.toList()..sort();
 
     final user = context.watch<UserViewModel>().users;
     final firstName = (user?.firstName ?? '').trim();
@@ -244,16 +258,12 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  BarberIconButton(
-                    icon: Icons.notifications_none_rounded,
-                    tooltip: 'Alerts',
-                    onPressed: () => showBarberToast(context, 'No new alerts'),
-                  ),
+                  const BarberAlertsBell(),
                 ],
               ),
               const SizedBox(height: 18),
 
-              // Booked dates: today plus every day with bookings.
+              // Today, tomorrow and every later day with bookings.
               SizedBox(
                 height: 100,
                 child: ListView.separated(
@@ -268,7 +278,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   ),
                 ),
               ),
-              if (stripDates.length == 1 && !bookingVm.loading)
+              if (counts.isEmpty && !bookingVm.loading)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text('No bookings in the next $_daysAhead days yet.',

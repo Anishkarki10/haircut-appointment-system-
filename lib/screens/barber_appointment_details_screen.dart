@@ -11,13 +11,15 @@ import '../viewmodel/barber_booking_view_model.dart';
 import '../widgets/barber_badge.dart';
 import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_button.dart';
+import '../widgets/barber_cancel_sheet.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
+import '../widgets/shared/app_message.dart';
 import 'barber_booking_status.dart';
 
 /// US71 – one booking as the salon sees it, opened from the Today tab.
 /// Returns 'completed' or 'noShow' when the owner taps one of the buttons;
-/// the Today tab saves it.
+/// the Today tab saves it. Returns 'cancelled' after the salon cancels (US37).
 class BarberAppointmentDetailsScreen extends StatefulWidget {
   const BarberAppointmentDetailsScreen({super.key, required this.booking, required this.canUpdate});
 
@@ -74,6 +76,30 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
     if (mounted) showBarberToast(context, 'Number copied: ${b.customerPhone}');
   }
 
+  // Current time in Nepal, as a plain date and time like the booking's.
+  DateTime get _nowNpt {
+    final t = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 45));
+    return DateTime(t.year, t.month, t.day, t.hour, t.minute);
+  }
+
+  // US37: ask for a reason, then cancel and go back to the Today tab.
+  Future<void> _cancel() async {
+    final reason = await BarberCancelSheet.show(context, customerName: b.customerName);
+    if (reason == null || !mounted) return;
+    final vm = context.read<BarberBookingViewModel>();
+    final ok = await vm.cancelBooking(b.id, reason);
+    if (!mounted) return;
+    if (!ok) {
+      AppMessage.show(context,
+        title: 'Booking not cancelled',
+        message: AppMessage.friendlyError(vm.statusError, fallback: 'Refresh your bookings and try again.'),
+        type: MessageType.error,
+      );
+      return;
+    }
+    Navigator.pop(context, 'cancelled');
+  }
+
   // Why the status buttons are not shown, or null when they are.
   String? get _statusNote {
     if (widget.canUpdate) return null;
@@ -119,6 +145,10 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
                   _customerCard(hasPhone),
                   const SizedBox(height: 16),
                   _details(),
+                  if (b.status == 'cancelled') ...[
+                    const BarberSectionRow('Cancellation'),
+                    _cancellation(),
+                  ],
                   if (b.notes.trim().isNotEmpty) ...[
                     const BarberSectionRow('Customer notes'),
                     _notes(),
@@ -332,24 +362,73 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
     );
   }
 
+  // Who cancelled, and the salon's reason.
+  Widget _cancellation() {
+    final bySalon = b.cancelledBy == 'salon';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9E5E3),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.event_busy_outlined, size: 18, color: BarberColors.red),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(bySalon ? 'You cancelled this booking' : 'The customer cancelled this booking',
+                    style: barberText(13.5, weight: FontWeight.w800)),
+                if (bySalon && b.cancelReason.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text('Reason: ${b.cancelReason}', style: barberText(13, color: BarberColors.muted, height: 1.4)),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _actions() {
     final note = _statusNote;
-    if (!widget.canUpdate && note == null) return const SizedBox.shrink();
+    // Once the Today tab says it has started, it can only be marked.
+    final cancellable = !widget.canUpdate && BarberBookingViewModel.canCancel(b, _nowNpt);
+    if (!widget.canUpdate && note == null && !cancellable) return const SizedBox.shrink();
     return Container(
       padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: BarberColors.line)),
       ),
-      child: note != null
-          ? Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (note != null)
+            Row(
               children: [
                 const Icon(Icons.info_outline, size: 18, color: BarberColors.muted),
                 const SizedBox(width: 10),
                 Expanded(child: Text(note, style: barberText(13, color: BarberColors.muted, height: 1.35))),
               ],
-            )
-          : Row(
+            ),
+          if (cancellable) ...[
+            if (note != null) const SizedBox(height: 12),
+            BarberButton(
+              label: 'Cancel booking',
+              icon: Icons.event_busy_outlined,
+              variant: BarberButtonVariant.danger,
+              small: true,
+              expand: true,
+              onPressed: _cancel,
+            ),
+          ],
+          if (widget.canUpdate)
+            Row(
               children: [
                 Expanded(
                   child: BarberButton(
@@ -371,6 +450,8 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
                 ),
               ],
             ),
+        ],
+      ),
     );
   }
 }

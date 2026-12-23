@@ -31,7 +31,8 @@ List<CustomerNotice> customerNotices(List<CustomerAppointment> bookings,
     if (changes && ['confirmed', 'pending', 'cancelled', 'noShow'].contains(b.status)) {
       final icon = b.status == 'confirmed' ? Icons.event_available :
       b.status == 'pending' ? Icons.hourglass_empty : Icons.event_busy;
-      result.add(CustomerNotice('$key:${b.status}', 'Booking ${b.statusLabel.toLowerCase()}', icon, b));
+      result.add(CustomerNotice('$key:${b.status}',
+          b.cancelledBySalon ? 'Booking cancelled by the salon' : 'Booking ${b.statusLabel.toLowerCase()}', icon, b));
     }
     if (b.status == 'completed') {
       result.add(CustomerNotice('$key:completed', 'Appointment completed', Icons.star_outline_rounded, b, review: true));

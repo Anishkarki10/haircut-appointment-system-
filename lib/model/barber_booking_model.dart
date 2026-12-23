@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 // One customer booking, as the salon sees it on the Today tab.
 // The customer booking screen saves these in Firestore "bookings".
 class BarberBookingModel {
@@ -14,6 +16,16 @@ class BarberBookingModel {
   String status; // pending, confirmed, completed, noShow, cancelled
   bool walkIn; // added by the salon for someone at the door
   String notes; // what the customer wrote when booking
+  // When it was booked, cancelled or moved (saved by the server). Older
+  // bookings may not have them.
+  DateTime? createdAt;
+  DateTime? cancelledAt;
+  DateTime? updatedAt;
+  // US37: who cancelled ('salon', or '' for the customer) and the salon's reason.
+  String cancelledBy;
+  String cancelReason;
+  static const minCancelReason = 3;
+  static const maxCancelReason = 200;
 
   BarberBookingModel({
     required this.id,
@@ -29,6 +41,11 @@ class BarberBookingModel {
     required this.status,
     this.walkIn = false,
     this.notes = '',
+    this.createdAt,
+    this.cancelledAt,
+    this.updatedAt,
+    this.cancelledBy = '',
+    this.cancelReason = '',
   });
 
   Map<String, dynamic> toMap() {
@@ -64,6 +81,17 @@ class BarberBookingModel {
       status: map['status'] as String? ?? 'confirmed',
       walkIn: map['walkIn'] == true,
       notes: map['notes'] as String? ?? '',
+      createdAt: readTime(map['createdAt']),
+      cancelledAt: readTime(map['cancelledAt']),
+      updatedAt: readTime(map['updatedAt']),
+      cancelledBy: map['cancelledBy'] as String? ?? '',
+      cancelReason: map['cancelReason'] as String? ?? '',
     );
+  }
+
+  // A Firestore time, or null when it is missing or still being saved.
+  static DateTime? readTime(Object? value) {
+    if (value is Timestamp) return value.toDate();
+    return null;
   }
 }
