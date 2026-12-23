@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, setDoc, updateDoc, getDocFromServer, writeBatch } = require('firebase/firestore');
+const { doc, setDoc, updateDoc, getDocFromServer, writeBatch, collection, query, where, getDocs } = require('firebase/firestore');
 
 async function main() {
   if (process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080') {
@@ -67,6 +67,12 @@ async function main() {
     await env.withSecurityRulesDisabled(async ctx => {
       assert.deepEqual((await getDocFromServer(day(ctx.firestore()))).data().occupied, [20,21]);
     });
+    // A salon can list one customer's visits with it, but not another salon's.
+    const visits = (db, barberId) => getDocs(query(collection(db, 'bookings'),
+      where('barberId', '==', barberId), where('customerId', '==', 'c1')));
+    assert.ok((await assertSucceeds(visits(b, 'b1'))).size >= 3);
+    await assertFails(visits(b, 'b3'));
+    await assertFails(getDocs(query(collection(b, 'bookings'), where('customerId', '==', 'c1'))));
     console.log('ALL BARBER STATUS PERSISTENCE RULES TESTS PASSED');
   } finally { await env.cleanup(); }
 }

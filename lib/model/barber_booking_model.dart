@@ -3,7 +3,9 @@
 class BarberBookingModel {
   String id;
   String barberId;
+  String customerId; // the salon's own id for walk-ins
   String customerName;
+  String customerPhone;
   String service;
   int price;
   String date; // 'yyyy-MM-dd' in Nepal time
@@ -11,11 +13,14 @@ class BarberBookingModel {
   int durationMinutes;
   String status; // pending, confirmed, completed, noShow, cancelled
   bool walkIn; // added by the salon for someone at the door
+  String notes; // what the customer wrote when booking
 
   BarberBookingModel({
     required this.id,
     required this.barberId,
+    this.customerId = '',
     required this.customerName,
+    this.customerPhone = '',
     required this.service,
     required this.price,
     required this.date,
@@ -23,13 +28,16 @@ class BarberBookingModel {
     required this.durationMinutes,
     required this.status,
     this.walkIn = false,
+    this.notes = '',
   });
 
   Map<String, dynamic> toMap() {
     return {
       'id': id,
       'barberId': barberId,
+      'customerId': customerId,
       'customerName': customerName,
+      'customerPhone': customerPhone,
       'service': service,
       'price': price,
       'date': date,
@@ -37,6 +45,7 @@ class BarberBookingModel {
       'durationMinutes': durationMinutes,
       'status': status,
       'walkIn': walkIn,
+      'notes': notes,
     };
   }
 
@@ -44,7 +53,9 @@ class BarberBookingModel {
     return BarberBookingModel(
       id: id,
       barberId: map['barberId'] as String? ?? '',
+      customerId: map['customerId'] as String? ?? '',
       customerName: map['customerName'] as String? ?? 'Customer',
+      customerPhone: map['customerPhone'] as String? ?? '',
       service: map['service'] as String? ?? '',
       price: map['price'] as int? ?? 0,
       date: map['date'] as String? ?? '',
@@ -52,6 +63,7 @@ class BarberBookingModel {
       durationMinutes: map['durationMinutes'] as int? ?? 30,
       status: map['status'] as String? ?? 'confirmed',
       walkIn: map['walkIn'] == true,
+      notes: map['notes'] as String? ?? '',
     );
   }
 }

@@ -17,7 +17,7 @@ import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/barber_walk_in_sheet.dart';
 
-import 'barber_view_appointment.dart';
+import 'barber_appointment_details_screen.dart';
 
 
 class BarberBookingStatusScreen extends StatefulWidget {
@@ -135,23 +135,14 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
   /// US71 – open the appointment details; it can return a new status.
   Future<void> _openAppointment(BarberBookingModel b) async {
     final result = await Navigator.of(context).push<String>(MaterialPageRoute(
-      builder: (_) => BarberViewAppointmentScreen(
-        customerName: b.customerName,
-        time: bookingTime(b),
-        service: b.service,
-        price: b.price,
-        status: statusLabel(b.status),
-        allowStatusUpdate: _canUpdate(b) && !context.read<BarberBookingViewModel>().savingStatus,
+      builder: (_) => BarberAppointmentDetailsScreen(
+        booking: b,
+        canUpdate: _canUpdate(b) && !context.read<BarberBookingViewModel>().savingStatus,
       ),
     ));
-    if (!mounted || result == null) return;
-    // The details screen returns a label such as "Completed".
-    for (final status in ['completed', 'noShow']) {
-      if (statusLabel(status) == result && status != b.status) {
-        await _setStatus(b, status);
-        break;
-      }
-    }
+    // The details screen returns 'completed' or 'noShow'.
+    if (!mounted || result == null || result == b.status) return;
+    await _setStatus(b, result);
   }
 
   // Used until the saved schedule has loaded.

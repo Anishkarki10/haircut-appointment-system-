@@ -80,6 +80,7 @@ void main() {
       expect(find.text(s.name), findsOneWidget);
     }
     expect(find.text('2/${serviceCatalog.length}'), findsOneWidget);
+    expect(find.text('Haircut'), findsOneWidget);
     expect(find.text('Rs. 250'), findsWidgets); // starting price = beard
     expect(find.text('Live for customers'), findsOneWidget);
     expect(find.text('Starting price'), findsOneWidget);
@@ -121,7 +122,7 @@ void main() {
     await openPrice(tester, 'Haircut');
     expect(find.text('Haircut'), findsWidgets);
     expect(find.text('30 min · Standard price Rs. 500'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '800');
+    await tester.enterText(find.byKey(const Key('price-field')), '800');
     await tester.pump();
     expect(find.text('Rs. 300 more than standard'), findsOneWidget);
     await tester.tap(find.text('Save price'));
@@ -130,6 +131,7 @@ void main() {
     expect(shops.publishedPrices, {'haircut': 800});
     expect(find.text('Rs. 800'), findsOneWidget);
     expect(find.text('Standard Rs. 500'), findsOneWidget);
+    expect(find.text('Your price'), findsOneWidget);
     expect(find.text('Haircut is now Rs. 800'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -137,7 +139,7 @@ void main() {
   testWidgets('a cheaper own price becomes the starting price', (tester) async {
     final (users, _) = await pumpScreen(tester, ['haircut', 'beard']);
     await openPrice(tester, 'Haircut');
-    await tester.enterText(find.byType(TextField), '150');
+    await tester.enterText(find.byKey(const Key('price-field')), '150');
     await tester.pump();
     expect(find.text('Rs. 350 less than standard'), findsOneWidget);
     await tester.tap(find.text('Save price'));
@@ -152,14 +154,14 @@ void main() {
     FilledButton save() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save price'));
     expect(save().onPressed, isNull); // unchanged
     for (final bad in ['', '0', '49', '20001']) {
-      await tester.enterText(find.byType(TextField), bad);
+      await tester.enterText(find.byKey(const Key('price-field')), bad);
       await tester.pump();
       expect(save().onPressed, isNull, reason: bad);
       expect(find.text('Enter a price from Rs. 50 to Rs. 20,000'), findsOneWidget);
     }
-    await tester.enterText(find.byType(TextField), '12abc');
+    await tester.enterText(find.byKey(const Key('price-field')), '12abc');
     await tester.pump();
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '12');
+    expect(tester.widget<TextField>(find.byKey(const Key('price-field'))).controller!.text, '12');
     expect(users.users['b1']!.prices, isEmpty);
   });
 
@@ -184,13 +186,14 @@ void main() {
     expect(users.users['b1']!.prices, {'beard': 300});
     expect(shops.publishedPrices, {'beard': 300});
     expect(find.text('Standard Rs. 500'), findsNothing);
+    expect(find.text('Standard Rs. 250'), findsOneWidget); // beard keeps its own price
   });
 
   testWidgets('pricing a service not offered yet does not add it', (tester) async {
     final (users, _) = await pumpScreen(tester, ['haircut']);
     await openPrice(tester, 'Hair colouring');
     expect(find.text("You don't offer this yet. Customers see the price once you tick it."), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '2500');
+    await tester.enterText(find.byKey(const Key('price-field')), '2500');
     await tester.pump();
     await tester.tap(find.text('Save price'));
     await tester.pumpAndSettle();
@@ -201,7 +204,7 @@ void main() {
   testWidgets('closing the sheet changes nothing; tapping the name still toggles', (tester) async {
     final (users, _) = await pumpScreen(tester, ['haircut']);
     await openPrice(tester, 'Haircut');
-    await tester.enterText(find.byType(TextField), '900');
+    await tester.enterText(find.byKey(const Key('price-field')), '900');
     await tester.tapAt(const Offset(10, 10)); // tap outside the sheet
     await tester.pumpAndSettle();
     expect(users.users['b1']!.prices, isEmpty);
@@ -358,5 +361,133 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit service'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  // ---- Search and filter ----
+  testWidgets('search finds services by any word, in any case', (tester) async {
+    await pumpScreen(tester, ['haircut'], own: [keratin]);
+    await tester.enterText(find.byKey(const Key('service-search')), 'HAIR');
+    await tester.pump();
+    for (final name in ['Haircut', 'Hair colouring', 'Hair styling', 'Hair wash']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(find.text('Shaving'), findsNothing);
+    expect(find.text('Keratin treatment'), findsNothing);
+    expect(find.text('BEARD & SHAVE'), findsNothing); // empty group hidden
+    expect(find.text('Select all'), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('service-search')), 'treat ker');
+    await tester.pump();
+    expect(find.text('Keratin treatment'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pump();
+    expect(find.text('Shaving'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('chips show offered or not offered services, with counts', (tester) async {
+    await pumpScreen(tester, ['haircut', 'beard', 'custom_a1'], own: [keratin]);
+    final total = serviceCatalog.length + 1;
+    expect(find.text('All $total'), findsOneWidget);
+    await tester.tap(find.text('Offered 3'));
+    await tester.pump();
+    expect(find.text('Haircut'), findsOneWidget);
+    expect(find.text('Keratin treatment'), findsOneWidget);
+    expect(find.text('Shaving'), findsNothing);
+    expect(find.text('Add service'), findsNothing);
+
+    await tester.tap(find.text('Not offered ${total - 3}'));
+    await tester.pump();
+    expect(find.text('Haircut'), findsNothing);
+    expect(find.text('Shaving'), findsOneWidget);
+  });
+
+  testWidgets('no matches offers to show all or add the service', (tester) async {
+    await pumpScreen(tester, ['haircut']);
+    await tester.enterText(find.byKey(const Key('service-search')), 'nail art');
+    await tester.pump();
+    expect(find.text('No services match "nail art"'), findsOneWidget);
+    await tester.tap(find.text('Add service'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add a service'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show all'));
+    await tester.pump();
+    expect(find.text('Haircut'), findsOneWidget);
+    expect(find.textContaining('No services match'), findsNothing);
+  });
+
+  // ---- Folding groups ----
+  testWidgets('tapping a group title folds it shut and open again', (tester) async {
+    await pumpScreen(tester, ['haircut', 'styling']);
+    final hair = find.bySemanticsLabel(RegExp('^Hair, 2 of 4 offered'));
+    expect(hair, findsOneWidget);
+    await tester.tap(hair);
+    await tester.pumpAndSettle();
+    expect(find.text('Haircut'), findsNothing);
+    expect(find.text('Select all'), findsNWidgets(2)); // Beard and Face still open; Hair's is hidden
+    expect(find.text('Shaving'), findsOneWidget);
+
+    await tester.tap(hair);
+    await tester.pumpAndSettle();
+    expect(find.text('Haircut'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('searching opens folded groups; clearing folds them again', (tester) async {
+    await pumpScreen(tester, ['haircut']);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Hair, 1 of 4 offered')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hair wash'), findsNothing);
+    await tester.enterText(find.byKey(const Key('service-search')), 'wash');
+    await tester.pump();
+    expect(find.text('Hair wash'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pump();
+    expect(find.text('Hair wash'), findsNothing);
+  });
+
+  testWidgets('folding Your services hides the Add button too', (tester) async {
+    await pumpScreen(tester, ['haircut'], own: [keratin]);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Your services, 0 of 1 offered')));
+    await tester.pumpAndSettle();
+    expect(find.text('Keratin treatment'), findsNothing);
+    expect(find.text('Add service'), findsNothing);
+  });
+
+  // ---- Customer preview ----
+  Future<void> openPreview(WidgetTester tester) async {
+    await tester.tap(find.text('See what customers see'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('preview lists only offered services at the salon\'s prices', (tester) async {
+    await pumpScreen(tester, ['haircut', 'custom_a1'], prices: {'haircut': 800}, own: [keratin]);
+    await openPreview(tester);
+    expect(find.text('CUSTOMER VIEW'), findsOneWidget);
+    expect(find.text('Haircut · Rs. 800'), findsOneWidget);
+    expect(find.text('2 offered'), findsOneWidget);
+    expect(find.text('Rs. 3,500'), findsWidgets);
+    expect(find.text('90 min'), findsWidgets);
+    expect(find.textContaining('Add your salon location'), findsNothing);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('CUSTOMER VIEW'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('preview warns when customers cannot see the menu yet', (tester) async {
+    await pumpScreen(tester, [], published: false);
+    await openPreview(tester);
+    expect(find.text('This shop has not published any services yet.'), findsOneWidget);
+    expect(find.text("Customers can't find you until you add your salon location."), findsOneWidget);
+  });
+
+  testWidgets('preview mentions the three-per-booking limit when it matters', (tester) async {
+    final own = [for (var i = 1; i <= 4; i++) CatalogService('custom_$i', 'Treatment $i', 30, 500)];
+    await pumpScreen(tester, [for (final s in own) s.id], own: own);
+    await openPreview(tester);
+    expect(find.textContaining('up to 3 of your own services'), findsOneWidget);
   });
 }
