@@ -21,9 +21,11 @@ import 'barber_booking_status.dart';
 /// Returns 'completed' or 'noShow' when the owner taps one of the buttons;
 /// the Today tab saves it. Returns 'cancelled' after the salon cancels (US37).
 class BarberAppointmentDetailsScreen extends StatefulWidget {
-  const BarberAppointmentDetailsScreen({super.key, required this.booking, required this.canUpdate});
+  const BarberAppointmentDetailsScreen({super.key, required this.booking, required this.canUpdate, this.barberName});
 
   final BarberBookingModel booking;
+  // The named barber on the booking's chair, if the salon has named barbers.
+  final String? barberName;
   // True once a confirmed booking has started.
   final bool canUpdate;
 
@@ -242,6 +244,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
         children: [
           _row(Icons.calendar_month_outlined, 'DATE', _dateLabel(b.date)),
           _row(Icons.schedule, 'TIME', '${_hhmm(b.startMinute)} – ${_hhmm(end)}  ·  ${b.durationMinutes} min'),
+          if (widget.barberName != null) _row(Icons.person_outline, 'BARBER', widget.barberName!),
           _row(Icons.content_cut, 'SERVICES', b.service.isEmpty ? 'Not saved' : b.service),
           _row(Icons.payments_outlined, 'PRICE', formatRupees(b.price), last: true),
         ],
