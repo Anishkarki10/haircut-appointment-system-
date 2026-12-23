@@ -28,6 +28,15 @@ class FakeBookingRepo implements BarberBookingRepo {
     return saved.where((b) => dates.contains(b.date)).toList();
   }
 
+  // US37: remembers the last salon cancellation; [failCancel] makes it fail.
+  bool failCancel = false;
+  String? cancelledReason;
+  @override
+  Future<void> cancelBooking(BarberBookingModel booking, String reason) async {
+    if (failCancel) throw Exception('permission-denied');
+    cancelledReason = reason;
+  }
+
   // Tests push bookings into [live] to act like Firestore updates.
   final live = StreamController<List<BarberBookingModel>>.broadcast();
   @override
