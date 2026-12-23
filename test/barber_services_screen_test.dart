@@ -131,6 +131,7 @@ void main() {
     expect(shops.publishedPrices, {'haircut': 800});
     expect(find.text('Rs. 800'), findsOneWidget);
     expect(find.text('Standard Rs. 500'), findsOneWidget);
+    expect(find.text('Your price'), findsOneWidget);
     expect(find.text('Haircut is now Rs. 800'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -185,6 +186,7 @@ void main() {
     expect(users.users['b1']!.prices, {'beard': 300});
     expect(shops.publishedPrices, {'beard': 300});
     expect(find.text('Standard Rs. 500'), findsNothing);
+    expect(find.text('Standard Rs. 250'), findsOneWidget); // beard keeps its own price
   });
 
   testWidgets('pricing a service not offered yet does not add it', (tester) async {

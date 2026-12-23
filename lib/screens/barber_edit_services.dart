@@ -12,6 +12,7 @@ import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_own_service_sheet.dart';
+import '../widgets/barber_switch.dart';
 import '../widgets/barber_sync_banner.dart';
 import '../widgets/barber_toast.dart';
 import '../model/shared/shop_model.dart';
@@ -486,6 +487,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     );
   }
 
+  // One service: the top part turns it on or off, the bottom part changes
+  // its price (or opens the form, for the salon's own services).
   Widget _serviceTile(CatalogService s, {
     required bool on,
     required bool busy,
@@ -494,142 +497,158 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
   }) {
     final custom = price != s.price;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: on ? const Color(0xFFF2F8F4) : Colors.white,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: on ? BarberColors.green.withValues(alpha: 0.45) : BarberColors.line,
             width: on ? 1.4 : 1,
           ),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Left part: tap to offer or stop offering the service.
-            Expanded(
-              child: Semantics(
-                button: true,
-                checked: on,
-                label: '${on ? 'Stop offering' : 'Offer'} ${s.name}, ${s.minutes} minutes, ${formatRupees(price)}',
-                excludeSemantics: true,
-                child: InkWell(
-                  onTap: _busy ? null : () => _toggle(s),
-                  borderRadius: const BorderRadius.horizontal(left: Radius.circular(14)),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 11, 6, 11),
-                    child: Row(
-                      children: [
-                        _checkbox(on, busy),
-                        const SizedBox(width: 11),
-                        Icon(_serviceIcons[s.id] ?? Icons.star_outline, size: 19,
-                            color: on ? BarberColors.green : BarberColors.muted),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(s.name, style: barberText(14.5, weight: FontWeight.w700)),
-                              const SizedBox(height: 4),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text('${s.minutes} min', style: barberText(12, color: BarberColors.muted)),
-                                  if (custom)
-                                    Text('Standard ${formatRupees(s.price)}',
-                                        style: barberText(12, color: BarberColors.muted)),
-                                  if (setsPrice)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: BarberColors.cream,
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Text('Starting price',
-                                          style: barberText(10.5, weight: FontWeight.w700, color: BarberColors.amber)),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
+            Semantics(
+              button: true,
+              checked: on,
+              label: '${on ? 'Stop offering' : 'Offer'} ${s.name}, ${s.minutes} minutes, ${formatRupees(price)}',
+              excludeSemantics: true,
+              child: InkWell(
+                onTap: _busy ? null : () => _toggle(s),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+                  child: Row(
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: on ? BarberColors.green : BarberColors.soft,
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                      ],
-                    ),
+                        child: Icon(_serviceIcons[s.id] ?? Icons.star_outline, size: 20,
+                            color: on ? Colors.white : BarberColors.muted),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(s.name, style: barberText(15, weight: FontWeight.w800)),
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.schedule, size: 13, color: BarberColors.muted),
+                                    const SizedBox(width: 3),
+                                    Text('${s.minutes} min', style: barberText(12, color: BarberColors.muted)),
+                                  ],
+                                ),
+                                // The usual price, when the salon charges its own.
+                                if (custom && !isOwnService(s.id))
+                                  Text('Standard ${formatRupees(s.price)}',
+                                      style: barberText(12, color: BarberColors.muted)),
+                                if (setsPrice)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: BarberColors.cream,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text('Starting price',
+                                        style: barberText(10.5, weight: FontWeight.w700, color: BarberColors.amber)),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      // The switch shows the state; the whole row is the tap area.
+                      busy
+                          ? const SizedBox(
+                              width: 46,
+                              height: 27,
+                              child: Center(
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: BarberColors.green),
+                                ),
+                              ),
+                            )
+                          : IgnorePointer(child: BarberSwitch(value: on, onChanged: (_) {})),
+                    ],
                   ),
                 ),
               ),
             ),
-            // Right part: tap the price to change it.
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: _priceButton(s, price, custom: custom, on: on),
-            ),
+            _priceButton(s, price, custom: custom, on: on),
           ],
         ),
       ),
     );
   }
 
+  // Bottom strip of a tile: the price, and what tapping it does.
   Widget _priceButton(CatalogService s, int price, {required bool custom, required bool on}) {
+    final own = isOwnService(s.id);
+    final caption = own ? 'Your service' : custom ? 'Your price' : 'Standard price';
     return Semantics(
       button: true,
-      label: isOwnService(s.id)
+      label: own
           ? 'Edit ${s.name}, ${formatRupees(price)}'
           : 'Change price for ${s.name}, now ${formatRupees(price)}',
       excludeSemantics: true,
-      child: Material(
-        color: custom ? BarberColors.mint : Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          onTap: _busy ? null : () => isOwnService(s.id) ? _openOwnService(s) : _editPrice(s),
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 40),
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: custom ? BarberColors.green.withValues(alpha: 0.35) : BarberColors.line),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(formatRupees(price),
-                    style: barberText(13.5, weight: FontWeight.w800,
-                        color: on || custom ? BarberColors.ink : BarberColors.muted)),
-                const SizedBox(width: 4),
-                const Icon(Icons.edit_outlined, size: 14, color: BarberColors.green),
-              ],
-            ),
+      child: InkWell(
+        onTap: _busy ? null : () => own ? _openOwnService(s) : _editPrice(s),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 46),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: on ? Colors.white.withValues(alpha: 0.7) : BarberColors.paper,
+            border: const Border(top: BorderSide(color: BarberColors.line)),
+          ),
+          child: Row(
+            children: [
+              Text(formatRupees(price),
+                  style: barberText(15, weight: FontWeight.w800,
+                      color: on || custom ? BarberColors.ink : BarberColors.muted)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  caption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: barberText(11.5, color: BarberColors.muted),
+                ),
+              ),
+              // On a narrow screen with big text the words shorten; the price never does.
+              Flexible(
+                child: Text(own ? 'Edit' : 'Change',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: barberText(13, weight: FontWeight.w800, color: BarberColors.green)),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.edit_outlined, size: 15, color: BarberColors.green),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _checkbox(bool checked, bool busy) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      width: 26,
-      height: 26,
-      decoration: BoxDecoration(
-        color: checked ? BarberColors.green : Colors.white,
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: checked ? BarberColors.green : const Color(0xFF9AA39D), width: 1.5),
-      ),
-      child: busy
-          ? Padding(
-              padding: const EdgeInsets.all(5),
-              child: CircularProgressIndicator(
-                  strokeWidth: 2, color: checked ? Colors.white : BarberColors.green),
-            )
-          : checked
-              ? const Icon(Icons.check, size: 18, color: Colors.white)
-              : null,
-    );
-  }
 
   // Below the salon's own services: a short note and the Add button.
   Widget _addOwnService(int count) {
