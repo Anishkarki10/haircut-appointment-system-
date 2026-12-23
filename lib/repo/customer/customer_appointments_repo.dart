@@ -49,7 +49,7 @@ class CustomerAppointmentsRepo {
 
   // Read the latest booking and availability inside the same transaction.
   // Releasing slots and retaining the cancelled booking are one atomic write.
-  Future<void> cancelAppointment(String bookingId) async {
+  Future<void> cancelAppointment(String bookingId, {CustomerAppointment? original}) async {
     final user = _auth.currentUser;
     if (user == null || !user.emailVerified) {
       throw StateError('Sign in with a verified account first.');
@@ -64,6 +64,9 @@ class CustomerAppointmentsRepo {
         // A retry after a successful cancellation must not release slots again.
         if (data['status'] == 'cancelled') return;
         final appointment = CustomerAppointment.fromMap(bookingId, data);
+        if (original != null && !appointment.sameBooking(original)) {
+          throw StateError('Appointment changed. Check the latest details before cancelling.');
+        }
         if (!appointment.canCancel(DateTime.now())) {
           throw StateError('Only upcoming appointments can be cancelled.');
         }
@@ -125,12 +128,7 @@ class CustomerAppointmentsRepo {
       if (!current.canCancel(DateTime.now())) {
         throw StateError('This appointment can no longer be edited.');
       }
-      if (original != null && (original.id != bookingId ||
-          original.customerId != user.uid || original.status != current.status ||
-          original.barberId != current.barberId || original.startTime != current.startTime ||
-          original.endTime != current.endTime || original.price != current.price ||
-          original.serviceIds.join(',') != current.serviceIds.join(',') ||
-          original.notes != current.notes)) {
+      if (original != null && !current.sameBooking(original)) {
         throw StateError('Appointment changed. Check the latest details.');
       }
       if (current.notes == notes.trim()) return;
