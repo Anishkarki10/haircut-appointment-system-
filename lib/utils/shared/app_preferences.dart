@@ -42,6 +42,19 @@ class AppPreferences {
     }
   }
 
+  // US36: when the salon last opened its alerts (milliseconds), per account.
+  static String alertsSeenKey(String uid) => 'barber_alerts_seen_$uid';
+
+  static Future<int?> getAlertsSeen(String uid) async {
+    final prefs = await getPreferences();
+    return prefs.getInt(alertsSeenKey(uid));
+  }
+
+  static Future<void> saveAlertsSeen(String uid, int millis) async {
+    final prefs = await getPreferences();
+    await prefs.setInt(alertsSeenKey(uid), millis);
+  }
+
   // Preserve the existing key so customers do not lose their saved shops.
   static String favouritesKey(String uid) => 'customer_favourites_$uid';
 

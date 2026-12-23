@@ -20,6 +20,7 @@ import 'repo/shared/user_repo.dart';
 import 'repo/shared/user_repo_impl.dart';
 import 'viewmodel/admin_bookings_view_model.dart';
 import 'viewmodel/admin_dashboard_view_model.dart';
+import 'viewmodel/barber_alerts_view_model.dart';
 import 'viewmodel/barber_booking_view_model.dart';
 import 'viewmodel/customer/customer_image_view_model.dart';
 import 'viewmodel/registration_review_view_model.dart';
@@ -98,6 +99,12 @@ class MyApp extends StatelessWidget {
         Provider<BarberBookingRepo>(create: (_) => BarberBookingRepoImpl()),
         ChangeNotifierProvider<BarberBookingViewModel>(
           create: (context) => BarberBookingViewModel(
+            bookingRepo: context.read<BarberBookingRepo>(),
+          ),
+        ),
+        // US36: live booking alerts for the salon.
+        ChangeNotifierProvider<BarberAlertsViewModel>(
+          create: (context) => BarberAlertsViewModel(
             bookingRepo: context.read<BarberBookingRepo>(),
           ),
         ),
