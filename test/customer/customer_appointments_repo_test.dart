@@ -53,6 +53,15 @@ void main() {
     await expectLater(repo.watchMyAppointments('c2').first, throwsStateError);
   });
 
+  test('a reassigned appointment must be reopened before editing', () async {
+    final original = (await repo.watchMyAppointments('c1').first).appointments.single;
+    final ref = fakeFirestore.collection('bookings').doc('visit');
+    await ref.update({'assignedBarberName': 'Sita'});
+    await expectLater(repo.updateNotes('visit', 'Cut', original: original), throwsStateError);
+    await expectLater(repo.cancelAppointment('visit', original: original), throwsStateError);
+    expect((await ref.get())['status'], 'confirmed');
+  });
+
   test('updateNotes saves trimmed notes', () async {
     await repo.updateNotes('visit', '  Short haircut  ');
 
