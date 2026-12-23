@@ -61,6 +61,9 @@ const _serviceIcons = <String, IconData>{
   'other_grooming': Icons.more_horiz,
 };
 
+/// Which services the list shows.
+enum _Show { all, offered, notOffered }
+
 /// Where the barber's public listing stands, shown on the summary card.
 enum _ListingState { live, outdated, hidden, notOnMap, checking }
 
@@ -70,6 +73,32 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
   bool syncing = false;
 
   bool get _busy => savingIds.isNotEmpty || syncing;
+
+  // Search box and filter chips above the list.
+  final search = TextEditingController();
+  _Show show = _Show.all;
+
+  String get _query => search.text.trim().toLowerCase();
+  bool get _filtering => _query.isNotEmpty || show != _Show.all;
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  // True when [s] matches the search words and the chosen chip.
+  bool _visible(CatalogService s, List<String> offered) {
+    if (show == _Show.offered && !offered.contains(s.id)) return false;
+    if (show == _Show.notOffered && offered.contains(s.id)) return false;
+    final name = s.name.toLowerCase();
+    return _query.split(RegExp(r'\s+')).every(name.contains);
+  }
+
+  void _clearFilters() => setState(() {
+        search.clear();
+        show = _Show.all;
+      });
 
   @override
   void initState() {
@@ -403,7 +432,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (items.length > 1)
+          if (items.length > 1 && !_filtering)
             InkWell(
               onTap: _busy ? null : () => _toggleGroup(items),
               borderRadius: BorderRadius.circular(8),
@@ -593,6 +622,109 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     );
   }
 
+  // Search box with a clear button, then All / Offered / Not offered.
+  Widget _searchBar(int total, int offeredCount) {
+    Widget chip(_Show value, String label) => ChoiceChip(
+          label: Text(label),
+          selected: show == value,
+          showCheckmark: false,
+          selectedColor: BarberColors.mint,
+          backgroundColor: Colors.white,
+          side: BorderSide(color: show == value ? BarberColors.green : BarberColors.line),
+          labelStyle: barberText(12.5, weight: FontWeight.w700,
+              color: show == value ? BarberColors.green : BarberColors.ink),
+          onSelected: (_) => setState(() => show = value),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const Key('service-search'),
+            controller: search,
+            textInputAction: TextInputAction.search,
+            onChanged: (_) => setState(() {}),
+            style: barberText(14.5, weight: FontWeight.w600),
+            decoration: InputDecoration(
+              hintText: 'Search services',
+              hintStyle: barberText(14.5, color: BarberColors.muted),
+              prefixIcon: const Icon(Icons.search, size: 20, color: BarberColors.muted),
+              suffixIcon: search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      icon: const Icon(Icons.close, size: 18, color: BarberColors.muted),
+                      onPressed: () => setState(search.clear),
+                    ),
+              filled: true,
+              fillColor: Colors.white,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 13),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: BarberColors.line),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: BarberColors.green, width: 1.4),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 7,
+            runSpacing: 4,
+            children: [
+              chip(_Show.all, 'All $total'),
+              chip(_Show.offered, 'Offered $offeredCount'),
+              chip(_Show.notOffered, 'Not offered ${total - offeredCount}'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Shown when the search and chip hide every service.
+  Widget _noMatches() {
+    final words = _query.isEmpty ? 'this filter' : '"${search.text.trim()}"';
+    return Container(
+      margin: const EdgeInsets.only(top: 18),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: BarberColors.line),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          Text('No services match $words', textAlign: TextAlign.center,
+              style: barberText(14, weight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text("Can't find it? Add it as your own service.", textAlign: TextAlign.center,
+              style: barberText(12.5, color: BarberColors.muted)),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            children: [
+              TextButton(
+                onPressed: _clearFilters,
+                child: Text('Show all', style: barberText(13.5, weight: FontWeight.w800, color: BarberColors.green)),
+              ),
+              TextButton(
+                onPressed: _busy ? null : () => _openOwnService(),
+                child: Text('Add service', style: barberText(13.5, weight: FontWeight.w800, color: BarberColors.green)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _emptyNote() {
     return Container(
       margin: const EdgeInsets.only(top: 16),
@@ -688,6 +820,12 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     final cheapest = startingPriceFor(offered, prices, own);
     final shopName = (user?.shopName ?? '').isEmpty ? 'Your salon' : user!.shopName;
     final address = shop?.address ?? user?.address ?? '';
+    // Every group with only the services the search and chip let through.
+    final groups = [
+      for (final (group, items) in [(_ownGroup, own), ..._menu])
+        (group, items, [for (final s in items) if (_visible(s, offered)) s]),
+    ];
+    final total = serviceCatalog.length + own.length;
 
     return Scaffold(
       backgroundColor: BarberColors.paper,
@@ -715,11 +853,15 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
               ],
             ),
             if (offered.isEmpty) _emptyNote(),
+            _searchBar(total, offered.length),
+            if (groups.every((g) => g.$3.isEmpty) && _filtering) _noMatches(),
 
             // The salon's own services, then the shared menu, with a tick box each.
-            for (final (group, items) in [(_ownGroup, own), ..._menu]) ...[
+            // While searching, groups with no matching service are hidden.
+            for (final (group, items, shown) in groups)
+              if (shown.isNotEmpty || (!_filtering && group == _ownGroup)) ...[
               _groupHeader(group, items, offered),
-              for (final s in items)
+              for (final s in shown)
                 _serviceTile(
                   s,
                   on: offered.contains(s.id),
@@ -729,7 +871,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                   // when the barber offers more than one).
                   setsPrice: offered.length > 1 && offered.contains(s.id) && priceFor(s, prices) == cheapest,
                 ),
-              if (group == _ownGroup) _addOwnService(own.length),
+              if (group == _ownGroup && !_filtering) _addOwnService(own.length),
             ],
 
             // Shop profile (mini-shop)
@@ -840,6 +982,7 @@ class _PriceSheetState extends State<_PriceSheet> {
                   style: barberText(12.5, color: BarberColors.muted)),
               const SizedBox(height: 16),
               TextField(
+                key: const Key('price-field'),
                 controller: amount,
                 autofocus: true,
                 keyboardType: TextInputType.number,
