@@ -146,6 +146,15 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     final name = BarberScheduleModel.weekdayNames[key]!;
 
     if (hours != null) {
+      // US41: warn about customers already booked on this weekday.
+      final schedule = vm.schedule;
+      if (schedule != null) {
+        final booked = await context.read<BarberBookingViewModel>()
+            .activeBookingsOn(context.read<UserViewModel>().users?.id ?? '', _upcomingDates(key, schedule));
+        if (!mounted) return;
+        final goAhead = await confirmAffectedBookings(context, bookings: booked, confirmLabel: 'Close anyway');
+        if (!goAhead || !mounted) return;
+      }
       // Closing removes that day's breaks, so ask first if there are any.
       final dayBreaks = vm.schedule?.breaksOn(key).length ?? 0;
       if (dayBreaks > 0) {
