@@ -431,12 +431,23 @@ service cloud.firestore {
     }
     // US26: cancel only an owner's future booking. A cancelled booking stays
     // in history and can never be used to release the same blocks again.
+    // US37: the booking's own approved salon may also cancel, but must say
+    // why (3-200 characters) so the customer is told.
     function validCancellation(before, after) {
-      return before.customerId == request.auth.uid
-        && before.status in ['confirmed', 'pending']
+      return before.status in ['confirmed', 'pending']
         && before.startTime > request.time.toMillis()
-        && after.diff(before).affectedKeys().hasOnly(['status', 'cancelledAt'])
-        && after.status == 'cancelled' && after.cancelledAt == request.time;
+        && after.status == 'cancelled' && after.cancelledAt == request.time
+        && ((before.customerId == request.auth.uid
+            && after.diff(before).affectedKeys().hasOnly(['status', 'cancelledAt']))
+          || validSalonCancellation(before, after));
+    }
+    function validSalonCancellation(before, after) {
+      return before.barberId == request.auth.uid
+        && after.diff(before).affectedKeys().hasOnly(['status', 'cancelledAt', 'cancelledBy', 'cancelReason'])
+        && after.get('cancelledBy', '') == 'salon'
+        && after.get('cancelReason', null) is string
+        && after.cancelReason.trim().size() >= 3 && after.cancelReason.size() <= 200
+        && isBarber();
     }
     function validSlotRelease(before, after, b, bookingId) {
       return after.keys().hasOnly(['occupied', 'lastBookingId'])
@@ -561,17 +572,17 @@ service cloud.firestore {
         && validMoveLocks(b, a, id) && validMoveFields(b, a);
     }
     // Route each update through exactly one permission branch.
-    // Terminal outcomes are barber-only; cancellation and other edits are
-    // customer-only. Keep a single allow update to avoid duplicate evaluation.
+    // Terminal outcomes are barber-only; cancellation is for the customer or,
+    // with a reason, the salon (US37); other edits are customer-only. Keep a single allow update to avoid duplicate evaluation.
     function validBookingUpdate(id) {
       let b = resource.data;
       let a = request.resource.data;
       return a.status in ['completed', 'noShow']
         ? validBarberStatusUpdate(b, a)
-        : (futureOwner(b) && (a.status == 'cancelled'
+        : (a.status == 'cancelled'
           ? validCancelledBooking(id)
-          : (a.status == b.status && (validNotesEdit(b, a)
-            || validMoveRequest(b, a, id)))));
+          : (futureOwner(b) && a.status == b.status && (validNotesEdit(b, a)
+            || validMoveRequest(b, a, id))));
     }
     // A day update must be paired with a real booking update in this batch.
     // The booking rule verifies the exact before/after occupancy of BOTH days.
@@ -598,9 +609,9 @@ service cloud.firestore {
       let path = /databases/$(database)/documents/bookings/$(id);
       let b = get(path).data;
       let a = getAfter(path).data;
-      return futureOwner(b) && (a.status == 'cancelled'
+      return a.status == 'cancelled'
         ? validCancelledDay(barberId, dateId, b, a, id)
-        : validMovedDay(barberId, dateId, b, a));
+        : (futureOwner(b) && validMovedDay(barberId, dateId, b, a));
     }
     match /bookingDays/{barberId}/dates/{dateId} {
       // Public availability contains no personal booking details.
