@@ -11,6 +11,7 @@ import '../widgets/shared/app_message.dart';
 import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
+import '../widgets/barber_menu_preview_sheet.dart';
 import '../widgets/barber_own_service_sheet.dart';
 import '../widgets/barber_switch.dart';
 import '../widgets/barber_sync_banner.dart';
@@ -268,6 +269,24 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     }
     final ok = await _saveProfile(updated, {saved.id});
     if (ok && mounted && !context.read<ShopViewModel>().needsSync) showBarberToast(context, message);
+  }
+
+  // Show the menu the way customers see it on the salon page.
+  void _openPreview(_ListingState state) {
+    final user = context.read<UserViewModel>().users;
+    if (user == null) return;
+    final note = switch (state) {
+      _ListingState.notOnMap => "Customers can't find you until you add your salon location.",
+      _ListingState.hidden => 'Hidden while "Accepting clients" is off in your profile.',
+      _ListingState.outdated => 'Customers still see your older menu. Tap "Update now" to publish this one.',
+      _ => null,
+    };
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BarberMenuPreviewSheet(salon: user.copyWith(services: _known(user)), note: note),
+    );
   }
 
   // Tick every service in a group, or clear them all if all are ticked.
@@ -898,6 +917,15 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
               copy: 'Tick the services you offer and set your own prices. Customers see them when they book you.',
             ),
             _summary(offered, prices, own, _listingState(user, shop, shops)),
+            const SizedBox(height: 10),
+            BarberButton(
+              label: 'See what customers see',
+              icon: Icons.visibility_outlined,
+              variant: BarberButtonVariant.secondary,
+              small: true,
+              expand: true,
+              onPressed: () => _openPreview(_listingState(user, shop, shops)),
+            ),
             const SizedBox(height: 10),
             Row(
               children: [

@@ -455,4 +455,39 @@ void main() {
     expect(find.text('Keratin treatment'), findsNothing);
     expect(find.text('Add service'), findsNothing);
   });
+
+  // ---- Customer preview ----
+  Future<void> openPreview(WidgetTester tester) async {
+    await tester.tap(find.text('See what customers see'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('preview lists only offered services at the salon\'s prices', (tester) async {
+    await pumpScreen(tester, ['haircut', 'custom_a1'], prices: {'haircut': 800}, own: [keratin]);
+    await openPreview(tester);
+    expect(find.text('CUSTOMER VIEW'), findsOneWidget);
+    expect(find.text('Haircut · Rs. 800'), findsOneWidget);
+    expect(find.text('2 offered'), findsOneWidget);
+    expect(find.text('Rs. 3,500'), findsWidgets);
+    expect(find.text('90 min'), findsWidgets);
+    expect(find.textContaining('Add your salon location'), findsNothing);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('CUSTOMER VIEW'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('preview warns when customers cannot see the menu yet', (tester) async {
+    await pumpScreen(tester, [], published: false);
+    await openPreview(tester);
+    expect(find.text('This shop has not published any services yet.'), findsOneWidget);
+    expect(find.text("Customers can't find you until you add your salon location."), findsOneWidget);
+  });
+
+  testWidgets('preview mentions the three-per-booking limit when it matters', (tester) async {
+    final own = [for (var i = 1; i <= 4; i++) CatalogService('custom_$i', 'Treatment $i', 30, 500)];
+    await pumpScreen(tester, [for (final s in own) s.id], own: own);
+    await openPreview(tester);
+    expect(find.textContaining('up to 3 of your own services'), findsOneWidget);
+  });
 }
