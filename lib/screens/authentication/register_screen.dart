@@ -29,6 +29,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
+  final salonAddressController = TextEditingController();
   final addressController = TextEditingController();
   final shopNameController = TextEditingController();
   final resendPasswordController = TextEditingController();
@@ -81,6 +82,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     emailController.dispose();
     passwordController.dispose();
     confirmPasswordController.dispose();
+    salonAddressController.dispose();
     addressController.dispose();
     shopNameController.dispose();
     super.dispose();
@@ -426,7 +428,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       lastName: lastNameController.text.trim(),
       contact: AppValidators.internationalPhone(phoneController.text),
       email: emailController.text.trim(),
-      address: addressController.text.trim(),
+      address: (isBarber ? salonAddressController : addressController).text.trim(),
       role: isBarber ? 'barber' : 'customer',
       shopName: isBarber ? shopNameController.text.trim() : '',
     );
@@ -491,7 +493,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
             if (!loading && !needsSignOut && registeredEmail == null &&
                 selectedRole != index) {
               FocusScope.of(context).unfocus();
-              setState(() => selectedRole = index);
+              passwordController.clear();
+              confirmPasswordController.clear();
+              setState(() {
+                selectedRole = index;
+                validateOnChange = false;
+              });
             }
           },
           onSwitch: goToLogin,
@@ -532,7 +539,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               CustomTextField(
                 key: const ValueKey('shopAddress'),
                 label: 'Salon address',
-                controller: addressController,
+                controller: salonAddressController,
                 icon: Icons.location_on_outlined,
                 hintText: 'Enter your salon address',
                 keyboardType: TextInputType.streetAddress,
