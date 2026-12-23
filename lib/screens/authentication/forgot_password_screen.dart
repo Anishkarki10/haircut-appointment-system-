@@ -8,7 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../constants/shared/app_colors.dart';
 import '../../widgets/shared/app_message.dart';
 import '../../viewmodel/shared/user_view_model.dart';
-import '../../widgets/shared/app_logo.dart';
+import '../../widgets/shared/auth_layout.dart';
 import '../../widgets/shared/validated_fields.dart';
 import '../../widgets/shared/primary_button.dart';
 
@@ -139,9 +139,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 color: AppColors.primary, size: 30),
           ),
           const SizedBox(height: 16),
-          const Text('Check your email', style: TextStyle(
-            color: AppColors.text, fontSize: 23, fontWeight: FontWeight.w700,
-          )),
+          const AuthTitle('Check your email'),
           const SizedBox(height: 10),
           Text(requestedEmail!, style: const TextStyle(
             color: AppColors.primary, fontSize: 14, fontWeight: FontWeight.w600,
@@ -192,15 +190,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final loading = context.watch<UserViewModel>().loading || sending;
     return PopScope(
       canPop: !loading,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        resizeToAvoidBottomInset: true,
+      child: AuthPage(
         body: SafeArea(
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const AppLogo(),
+              const AuthBrand(),
               const SizedBox(height: 36),
               TextButton.icon(
                 onPressed: loading ? null : () => Navigator.maybePop(context),
@@ -224,12 +220,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       child: const Icon(LucideIcons.mail, size: 32, color: AppColors.primary),
                     ),
                     const SizedBox(height: 24),
-                    const Text('Forgot your password?', style: TextStyle(
-                        color: AppColors.text, fontSize: 34, fontWeight: FontWeight.w700,
-                        letterSpacing: -0.8, height: 1.1)),
+                    const AuthTitle('Forgot your password?'),
                     const SizedBox(height: 12),
                     const Text('Enter your registered email address to request a password reset link.',
-                        style: TextStyle(color: AppColors.secondary, fontSize: 15, height: 1.5)),
+                        style: TextStyle(color: AppColors.secondary, fontSize: 14, height: 1.5)),
                     const SizedBox(height: 28),
                     AbsorbPointer(
                       absorbing: loading,
