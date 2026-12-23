@@ -124,6 +124,18 @@ class BarberBookingViewModel extends ChangeNotifier {
     }
   }
 
+  // Confirmed or pending bookings on these dates, read fresh for the Hours
+  // tab's warnings. The Today list is not changed. Null if they can't be read.
+  Future<List<BarberBookingModel>?> activeBookingsOn(String barberId, List<String> dates) async {
+    if (dates.isEmpty) return [];
+    try {
+      final res = await _bookingRepo.getBookingsForDates(barberId, dates);
+      return res.where((b) => b.status == 'confirmed' || b.status == 'pending').toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
   // Past visits of the customer whose appointment is open.
   List<BarberBookingModel> _visits = [];
   bool _loadingVisits = false;
