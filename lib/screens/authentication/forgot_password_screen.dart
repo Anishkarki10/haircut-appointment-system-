@@ -25,7 +25,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final formKey = GlobalKey<FormState>();
   static const cooldown = Duration(seconds: 60);
   Timer? resendTimer;
-  DateTime? retryAt;
+  final deadlines = <String, DateTime>{};
+  String get emailKey => (requestedEmail ?? emailController.text).trim().toLowerCase();
   int secondsLeft = 0;
   String? requestedEmail;
   bool sending = false;
@@ -34,25 +35,28 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   void initState() {
     super.initState();
     emailController.text = widget.initialEmail;
+    emailController.addListener(syncCooldown);
   }
 
   @override
   void dispose() {
     resendTimer?.cancel();
+    emailController.removeListener(syncCooldown);
     emailController.dispose();
     super.dispose();
   }
 
   // Use a deadline so the countdown catches up after the app resumes.
   int remainingSeconds() {
-    final milliseconds = retryAt?.difference(DateTime.now()).inMilliseconds ?? 0;
-    return milliseconds > 0 ? (milliseconds / 1000).ceil() : 0;
+    final milliseconds = deadlines[emailKey]?.difference(DateTime.now()).inMilliseconds ?? 0;
+    return (milliseconds / 1000).ceil().clamp(0, cooldown.inSeconds).toInt();
   }
 
-  void startCooldown() {
+  void syncCooldown() {
+    final left = remainingSeconds();
+    if (left != secondsLeft) setState(() => secondsLeft = left);
     resendTimer?.cancel();
-    retryAt = DateTime.now().add(cooldown);
-    secondsLeft = cooldown.inSeconds;
+    if (left == 0) return;
     resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
         timer.cancel();
@@ -87,9 +91,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       sending = false;
       final connectionFailed = error.contains('network-request-failed') ||
           error.contains('TimeoutException') || error.contains('SocketException');
-      if (accepted || !connectionFailed) startCooldown();
+      if (accepted || !connectionFailed) {
+        deadlines[email.toLowerCase()] = DateTime.now().add(cooldown);
+      }
       if (accepted) requestedEmail = email;
     });
+    syncCooldown();
     AppMessage.show(
       context,
       title: accepted ? 'Reset link requested' : 'Unable to request reset link',
@@ -166,7 +173,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const SizedBox(height: 8),
           Center(child: TextButton(
             onPressed: loading ? null : () {
-              // Changing the address does not bypass the current cooldown.
+              // Returning to the same address restores its countdown.
               setState(() {
                 emailController.text = requestedEmail!;
                 requestedEmail = null;
@@ -224,8 +231,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     const Text('Enter your registered email address to request a password reset link.',
                         style: TextStyle(color: AppColors.secondary, fontSize: 15, height: 1.5)),
                     const SizedBox(height: 28),
-                    IgnorePointer(
-                      ignoring: loading,
+                    AbsorbPointer(
+                      absorbing: loading,
                       child: EmailField(
                         controller: emailController,
                         icon: LucideIcons.mail,
