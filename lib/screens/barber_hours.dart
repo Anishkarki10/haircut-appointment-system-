@@ -103,7 +103,9 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     // Hours and barbers for this weekday are saved together. A weekday with
     // the normal team size is not listed, so it follows later team changes.
     final dayBarbers = Map.of(schedule.dayBarbers);
-    if (!editOpen || editBarbers == schedule.teamSize) {
+    if (schedule.hasNamedBarbers) {
+      // Named barbers decide who works; leave the old counts alone.
+    } else if (!editOpen || editBarbers == schedule.teamSize) {
       dayBarbers.remove(key);
     } else {
       dayBarbers[key] = editBarbers;
@@ -679,24 +681,27 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
           if (editOpen) ...[
             _timeField('Opens', editStart, (t) => editStart = t),
             _timeField('Closes', editEnd, (t) => editEnd = t),
-            _label('Barbers on this day'),
-            _box(
-              child: Row(
-                children: [
-                  _stepButton(Icons.remove, 'Fewer barbers on this day',
-                      editBarbers <= BarberScheduleModel.minTeam ? null : () => setState(() => editBarbers--)),
-                  Expanded(
-                    child: Text(
-                      '$editBarbers barber${editBarbers == 1 ? '' : 's'}',
-                      textAlign: TextAlign.center,
-                      style: barberText(16, weight: FontWeight.w800),
+            // With named barbers, each barber's days off decide this instead.
+            if (!(context.read<ScheduleViewModel>().schedule?.hasNamedBarbers ?? false)) ...[
+              _label('Barbers on this day'),
+              _box(
+                child: Row(
+                  children: [
+                    _stepButton(Icons.remove, 'Fewer barbers on this day',
+                        editBarbers <= BarberScheduleModel.minTeam ? null : () => setState(() => editBarbers--)),
+                    Expanded(
+                      child: Text(
+                        '$editBarbers barber${editBarbers == 1 ? '' : 's'}',
+                        textAlign: TextAlign.center,
+                        style: barberText(16, weight: FontWeight.w800),
+                      ),
                     ),
-                  ),
-                  _stepButton(Icons.add, 'More barbers on this day',
-                      editBarbers >= BarberScheduleModel.maxTeam ? null : () => setState(() => editBarbers++)),
-                ],
+                    _stepButton(Icons.add, 'More barbers on this day',
+                        editBarbers >= BarberScheduleModel.maxTeam ? null : () => setState(() => editBarbers++)),
+                  ],
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 12),
           ] else
             const SizedBox(height: 8),
@@ -732,6 +737,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
 
   // "Barbers available" card with a − n + stepper (Figma: Team size).
   Widget _teamCard(BarberScheduleModel schedule, bool saving) {
+    if (schedule.hasNamedBarbers) return _namedTeamCard(schedule);
     final n = schedule.teamSize;
     return Container(
       margin: const EdgeInsets.only(bottom: 18),
@@ -789,6 +795,41 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                     style: barberText(12, weight: FontWeight.w700, color: BarberColors.ink),
                   ),
                 ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // With named barbers, who works each day is set in Profile → Barbers.
+  Widget _namedTeamCard(BarberScheduleModel schedule) {
+    final names = schedule.barbers.map((b) => b.name).join(', ');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: BarberColors.line),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.groups_outlined, size: 20, color: BarberColors.green),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${schedule.barbers.length} barber${schedule.barbers.length == 1 ? '' : 's'}',
+                    style: barberText(16, weight: FontWeight.w800)),
+                const SizedBox(height: 3),
+                Text(names, style: barberText(12.5, color: BarberColors.ink, height: 1.35)),
+                const SizedBox(height: 6),
+                Text("Each barber's days off are set in Profile → Barbers. The counts below follow them.",
+                    style: barberText(12, color: BarberColors.muted, height: 1.35)),
               ],
             ),
           ),
@@ -973,8 +1014,9 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                     ],
                   ),
                 ),
-              // Fewer barbers on specific dates (salon capacity).
-              ..._staffSection(schedule, scheduleVm.saving),
+              // Fewer barbers on specific dates (salon capacity). With named
+              // barbers, their dates off are set in Profile → Barbers instead.
+              if (!schedule.hasNamedBarbers) ..._staffSection(schedule, scheduleVm.saving),
             ],
           ],
         ),

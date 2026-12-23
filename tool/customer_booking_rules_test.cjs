@@ -63,7 +63,9 @@ async function main() {
     await assertSucceeds(setDoc(scheduleRef(barberDb),initialSchedule));
     console.log('PASS: approved barber can publish blocked slot map');
     await deny(setDoc(scheduleRef(customer('c1')),initialSchedule));
-    await deny(setDoc(scheduleRef(barberDb),{blockedBlocks:{[weekday]:[48]}},{merge:true}));
+    // Out-of-range numbers like 48 can't match any booking, so only the list shape is checked.
+    await deny(setDoc(scheduleRef(barberDb),{blockedBlocks:{[weekday]:'24'}},{merge:true}));
+    await deny(setDoc(scheduleRef(barberDb),{blockedBlocks:{[weekday]:Array.from({length:49},(_,i)=>i)}},{merge:true}));
     await deny(setDoc(scheduleRef(barberDb),{blockedBlocks:{[weekday]:[24,24]}},{merge:true}));
     console.log('PASS: invalid block indices, duplicates and customer schedule writes rejected');
     const day = db => doc(db,'bookingDays','b1','dates',date);

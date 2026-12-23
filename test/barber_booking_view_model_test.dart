@@ -52,6 +52,9 @@ class FakeBookingRepo implements BarberBookingRepo {
   @override
   Future<void> updateStatus(BarberBookingModel booking, String status) async {}
 
+  // The barber's chair the last walk-in asked for (null = any).
+  int? walkInChair;
+
   // Walk-ins the screen asked for, saved straight into [saved].
   @override
   Future<BarberBookingModel> addWalkIn({
@@ -61,14 +64,16 @@ class FakeBookingRepo implements BarberBookingRepo {
     required List<String> serviceIds,
     String name = '',
     String phone = '',
+    int? chair,
   }) async {
     final b = BarberBookingModel(
       id: 'walk${saved.length}', barberId: barberId,
       customerName: name.trim().isEmpty ? 'Walk-in' : name.trim(),
       service: serviceIds.join(', '), price: 500, durationMinutes: 30,
       date: '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
-      startMinute: startMinute, status: 'confirmed', walkIn: true,
+      startMinute: startMinute, status: 'confirmed', walkIn: true, chair: chair ?? 0,
     );
+    walkInChair = chair;
     saved = [...saved, b];
     return b;
   }
@@ -84,6 +89,7 @@ class FailingWalkInRepo extends FakeBookingRepo {
     required List<String> serviceIds,
     String name = '',
     String phone = '',
+    int? chair,
   }) async {
     throw StateError('That time is no longer free. Pick another time.');
   }

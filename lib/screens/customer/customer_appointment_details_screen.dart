@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../constants/shared/app_colors.dart';
 import '../../constants/shared/service_catalog.dart';
+import '../../model/barber_schedule_model.dart';
 import '../../model/shared/appointment.dart';
 import '../../repo/customer/customer_appointments_repo.dart';
 import '../../widgets/shared/app_logo.dart';
@@ -35,6 +36,8 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
   bool _busy = false;
   String? _unsavedNotes;
   int _watchVersion = 0;
+  // The salon's named barbers, to show who cuts. Empty if it has none.
+  List<SalonBarber> _team = [];
 
   bool get _ownsAppointment =>
       _auth.currentUser?.uid == widget.appointment.customerId;
@@ -51,6 +54,7 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
     // The list's record can be displayed while the server confirms it.
     if (_ownsAppointment) _appointment = widget.appointment;
     watchAppointment();
+    loadTeam();
     _authSubscription = _auth.authStateChanges().listen((user) {
       if (!mounted) return;
       if (user?.uid != widget.appointment.customerId) {
@@ -68,6 +72,24 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
     _clock = Timer.periodic(const Duration(seconds: 15), (_) {
       if (mounted) setState(() {});
     });
+  }
+
+  // If this fails, the owner's name is shown as before.
+  Future<void> loadTeam() async {
+    try {
+      final team = await CustomerAvailabilityRepo().getBarbers(widget.appointment.barberId);
+      if (mounted) setState(() => _team = team);
+    } catch (e) {
+      debugPrint('Barber list: $e');
+    }
+  }
+
+  // The named barber on the booking's chair, else the saved barber name.
+  String _barberLabel(CustomerAppointment b) {
+    for (final member in _team) {
+      if (member.chair == b.chair) return member.name;
+    }
+    return b.barberName.isEmpty ? 'Not recorded' : b.barberName;
   }
 
   void watchAppointment() {
@@ -352,7 +374,7 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
                 borderRadius: BorderRadius.circular(22), border: Border.all(color: AppColors.border)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   detail(Icons.storefront_outlined, 'Barbershop', b.shopName.isEmpty ? 'Not recorded' : b.shopName),
-                  detail(Icons.person_outline, 'Barber', b.barberName.isEmpty ? 'Not recorded' : b.barberName),
+                  detail(Icons.person_outline, 'Barber', _barberLabel(b)),
                   detail(Icons.calendar_today_outlined, 'Date', b.dateLabel),
                   detail(Icons.schedule, 'Time (Nepal)', b.timeLabel),
                   detail(Icons.content_cut, 'Services', b.serviceLabel),

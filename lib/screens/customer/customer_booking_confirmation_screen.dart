@@ -180,8 +180,10 @@ class _CustomerBookingConfirmationScreenState
       sectionHeading('Appointment details'),
       const SizedBox(height: 8),
       detail(Icons.storefront_outlined, 'Barbershop', slot.barber.name),
-      detail(Icons.person_outline, 'Barber', slot.barber.barberName.isEmpty
-          ? slot.barber.name : slot.barber.barberName),
+      // The barber the customer picked, if any (named barbers).
+      detail(Icons.person_outline, 'Barber', slot.chosenBarber?.name ??
+          (slot.namedTeam ? 'First free barber'
+              : slot.barber.barberName.isEmpty ? slot.barber.name : slot.barber.barberName)),
       detail(Icons.location_on_outlined, 'Address', slot.barber.address),
       const Divider(color: AppColors.border),
       detail(Icons.calendar_today_outlined, 'Date', BarberScheduleModel.dateKey(slot.date)),

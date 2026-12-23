@@ -21,5 +21,6 @@ abstract class BarberBookingRepo {
     required List<String> serviceIds,
     String name = '',
     String phone = '',
+    int? chair, // a named barber's chair, or null for the first free one
   });
 }

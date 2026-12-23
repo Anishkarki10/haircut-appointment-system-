@@ -17,7 +17,8 @@ class CustomerAppointment {
         status = data['status'] as String,
         notes = data['notes'] as String? ?? '',
         cancelledBy = data['cancelledBy'] as String? ?? '',
-        cancelReason = data['cancelReason'] as String? ?? '' {
+        cancelReason = data['cancelReason'] as String? ?? '',
+        chair = data['chair'] is int ? data['chair'] as int : 0 {
     if (customerId.isEmpty || barberId.isEmpty || price < 0 || durationMinutes <= 0 ||
         endTime.difference(startTime) != Duration(minutes: durationMinutes)) {
       throw const FormatException('Invalid appointment data');
@@ -27,6 +28,8 @@ class CustomerAppointment {
   final String id, customerId, barberId, barberName, shopName, savedServices, status, notes;
   // US37: set when the salon cancelled, with the reason it gave.
   final String cancelledBy, cancelReason;
+  // The salon chair (named barber) this booking uses.
+  final int chair;
   bool get cancelledBySalon => status == 'cancelled' && cancelledBy == 'salon';
   final List<String> serviceIds;
   final int price, durationMinutes;

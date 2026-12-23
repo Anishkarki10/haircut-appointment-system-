@@ -15,6 +15,7 @@ class BarberBookingModel {
   int durationMinutes;
   String status; // pending, confirmed, completed, noShow, cancelled
   bool walkIn; // added by the salon for someone at the door
+  int chair; // which barber's chair (0 for bookings made before chairs)
   String notes; // what the customer wrote when booking
   // When it was booked, cancelled or moved (saved by the server). Older
   // bookings may not have them.
@@ -40,6 +41,7 @@ class BarberBookingModel {
     required this.durationMinutes,
     required this.status,
     this.walkIn = false,
+    this.chair = 0,
     this.notes = '',
     this.createdAt,
     this.cancelledAt,
@@ -80,6 +82,7 @@ class BarberBookingModel {
       durationMinutes: map['durationMinutes'] as int? ?? 30,
       status: map['status'] as String? ?? 'confirmed',
       walkIn: map['walkIn'] == true,
+      chair: map['chair'] is int ? map['chair'] as int : 0,
       notes: map['notes'] as String? ?? '',
       createdAt: readTime(map['createdAt']),
       cancelledAt: readTime(map['cancelledAt']),

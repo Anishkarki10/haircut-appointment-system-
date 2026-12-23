@@ -5,6 +5,7 @@ import '../constants/barber_theme.dart';
 import '../constants/shared/service_catalog.dart';
 import '../model/barber_booking_model.dart';
 import '../model/barber_schedule_model.dart';
+import '../model/shared/booking_slot.dart';
 import '../utils/barber_date_format.dart';
 import '../viewmodel/barber_alerts_view_model.dart';
 import '../viewmodel/barber_booking_view_model.dart';
@@ -142,6 +143,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
     final result = await Navigator.of(context).push<String>(MaterialPageRoute(
       builder: (_) => BarberAppointmentDetailsScreen(
         booking: b,
+        barberName: _barberName(b),
         canUpdate: _canUpdate(b) && !context.read<BarberBookingViewModel>().savingStatus,
       ),
     ));
@@ -524,8 +526,16 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
 
   // One booked appointment: time on the left, customer and service in the
   // middle, then Complete (in progress) or View. The next one is highlighted.
+  // The named barber on this booking's chair, or null (no named barbers).
+  String? _barberName(BarberBookingModel b) {
+    final schedule = context.read<ScheduleViewModel>().schedule;
+    if (schedule == null || !schedule.hasNamedBarbers) return null;
+    return schedule.barberOnChair(b.chair)?.name ?? 'No barber listed';
+  }
+
   Widget _bookingCard(BarberBookingModel b, {required bool isCurrent, required bool isNext, required bool isPast}) {
     final busy = context.watch<BarberBookingViewModel>().savingStatus;
+    final barber = _barberName(b);
     final end = b.startMinute + b.durationMinutes;
 
     return Opacity(
@@ -574,6 +584,20 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                       Text('${b.service} · ${b.durationMinutes} min · Rs. ${b.price}',
                           maxLines: 2, overflow: TextOverflow.ellipsis,
                           style: barberText(12, color: BarberColors.muted, height: 1.3)),
+                      if (barber != null) ...[
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            const Icon(Icons.person_outline, size: 13, color: BarberColors.green),
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text('with $barber',
+                                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: barberText(12, weight: FontWeight.w700, color: BarberColors.greenDark)),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -737,6 +761,25 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
   }
 
   // Open the walk-in form for a free time, then save what the owner entered.
+  // Named barbers working on [day] with no booking in the half hour at [start].
+  List<SalonBarber> _freeBarbersAt(DateTime day, int start) {
+    final schedule = context.read<ScheduleViewModel>().schedule;
+    if (schedule == null || !schedule.hasNamedBarbers) return [];
+    final block = start ~/ 30;
+    final busy = {
+      for (final b in context.read<BarberBookingViewModel>().bookings)
+        if (b.date == BarberScheduleModel.dateKey(day) &&
+            ['confirmed', 'pending', 'completed', 'noShow'].contains(b.status) &&
+            block >= b.startMinute ~/ 30 &&
+            block < (b.startMinute + reservedMinutesFor(b.durationMinutes)) ~/ 30)
+          b.chair,
+    };
+    return [
+      for (final chair in schedule.chairsOn(day))
+        if (!busy.contains(chair) && schedule.barberOnChair(chair) != null) schedule.barberOnChair(chair)!,
+    ];
+  }
+
   Future<void> _openWalkIn(int start, int free, int barbers, int freeMinutes, DateTime day, bool isToday) async {
     final user = context.read<UserViewModel>().users;
     if (user == null) return;
@@ -752,6 +795,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => BarberWalkInSheet(
+        barbers: _freeBarbersAt(day, start),
         timeLabel: _hhmm(start),
         dayLabel: isToday ? 'Today' : formatLongDate(day),
         freeChairs: free,
@@ -771,6 +815,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
       serviceIds: request.serviceIds,
       name: request.name,
       phone: request.phone,
+      chair: request.chair,
     );
     if (!mounted) return;
     if (!saved) {
