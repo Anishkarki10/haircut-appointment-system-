@@ -145,8 +145,14 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
         canUpdate: _canUpdate(b) && !context.read<BarberBookingViewModel>().savingStatus,
       ),
     ));
-    // The details screen returns 'completed' or 'noShow'.
-    if (!mounted || result == null || result == b.status) return;
+    if (!mounted || result == null) return;
+    // US37: the details screen has already cancelled it.
+    if (result == 'cancelled') {
+      showBarberToast(context, "${b.customerName}'s booking cancelled");
+      return;
+    }
+    // Otherwise it returns 'completed' or 'noShow'.
+    if (result == b.status) return;
     await _setStatus(b, result);
   }
 
