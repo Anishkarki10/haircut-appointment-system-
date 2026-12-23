@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
 import '../model/barber_schedule_model.dart';
+import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
 import '../viewmodel/shared/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
+import '../widgets/barber_booking_warning.dart';
 import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_switch.dart';
@@ -106,6 +108,15 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     } else {
       dayBarbers[key] = editBarbers;
     }
+    // US41: warn when the new hours leave booked customers outside them.
+    final newHours = editOpen ? DayHours(_mins(editStart), _mins(editEnd)) : null;
+    final booked = await context.read<BarberBookingViewModel>()
+        .activeBookingsOn(context.read<UserViewModel>().users?.id ?? '', _upcomingDates(key, schedule));
+    if (!mounted) return;
+    final goAhead = await confirmAffectedBookings(context,
+        bookings: booked == null ? null : bookingsOutsideHours(booked, newHours),
+        confirmLabel: editOpen ? 'Save anyway' : 'Close anyway');
+    if (!goAhead || !mounted) return;
     final ok = await vm.saveSchedule(schedule.copyWith(
       weeklyHours: {
         ...schedule.weeklyHours,
@@ -135,6 +146,15 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     final name = BarberScheduleModel.weekdayNames[key]!;
 
     if (hours != null) {
+      // US41: warn about customers already booked on this weekday.
+      final schedule = vm.schedule;
+      if (schedule != null) {
+        final booked = await context.read<BarberBookingViewModel>()
+            .activeBookingsOn(context.read<UserViewModel>().users?.id ?? '', _upcomingDates(key, schedule));
+        if (!mounted) return;
+        final goAhead = await confirmAffectedBookings(context, bookings: booked, confirmLabel: 'Close anyway');
+        if (!goAhead || !mounted) return;
+      }
       // Closing removes that day's breaks, so ask first if there are any.
       final dayBreaks = vm.schedule?.breaksOn(key).length ?? 0;
       if (dayBreaks > 0) {
@@ -435,6 +455,17 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
   // Today's date key; earlier days off are no longer shown or kept.
   String get _todayKey => BarberScheduleModel.dateKey(DateTime.now());
 
+  /// The next 30 dates on weekday [key] that aren't blocked, as 'yyyy-MM-dd'.
+  /// Bookings are only taken that far ahead on the Today tab.
+  List<String> _upcomingDates(String key, BarberScheduleModel schedule) {
+    final today = DateTime.parse(_todayKey);
+    return [
+      for (var i = 0; i < 30; i++)
+        if (BarberScheduleModel.keyForDate(DateTime(today.year, today.month, today.day + i)) == key)
+          BarberScheduleModel.dateKey(DateTime(today.year, today.month, today.day + i)),
+    ].where((d) => !schedule.daysOff.contains(d)).toList();
+  }
+
   /// Blocked days from today on, oldest first.
   List<String> _upcomingDaysOff(BarberScheduleModel schedule) =>
       [for (final d in schedule.daysOff) if (d.compareTo(_todayKey) >= 0) d]..sort();
@@ -464,6 +495,12 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
       showBarberToast(context, 'You are already closed on ${_weekdays[d.weekday - 1]}s');
       return;
     }
+    // US35: warn before blocking a day customers have already booked.
+    final barberId = context.read<UserViewModel>().users?.id ?? '';
+    final booked = await context.read<BarberBookingViewModel>().activeBookingsOn(barberId, [key]);
+    if (!mounted) return;
+    final goAhead = await confirmAffectedBookings(context, bookings: booked, confirmLabel: 'Block anyway');
+    if (!goAhead || !mounted) return;
     // Past days off are dropped while saving, so the list never grows forever.
     final ok = await vm.saveSchedule(schedule.copyWith(daysOff: [..._upcomingDaysOff(schedule), key]..sort()));
     if (!mounted) return;

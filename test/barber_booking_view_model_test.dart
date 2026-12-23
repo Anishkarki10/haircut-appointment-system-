@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/model/barber_booking_model.dart';
 import 'package:haircut_appointment_booking_system/repo/barber_booking_repo.dart';
@@ -25,6 +27,20 @@ class FakeBookingRepo implements BarberBookingRepo {
     askedDates = dates;
     return saved.where((b) => dates.contains(b.date)).toList();
   }
+
+  // US37: remembers the last salon cancellation; [failCancel] makes it fail.
+  bool failCancel = false;
+  String? cancelledReason;
+  @override
+  Future<void> cancelBooking(BarberBookingModel booking, String reason) async {
+    if (failCancel) throw Exception('permission-denied');
+    cancelledReason = reason;
+  }
+
+  // Tests push bookings into [live] to act like Firestore updates.
+  final live = StreamController<List<BarberBookingModel>>.broadcast();
+  @override
+  Stream<List<BarberBookingModel>> watchBookingsForDates(String barberId, List<String> dates) => live.stream;
 
   @override
   Future<List<BarberBookingModel>> getCustomerVisits(String barberId, String customerId) async {

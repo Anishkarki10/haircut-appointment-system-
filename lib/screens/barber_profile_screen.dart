@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
 import '../model/shared/user_model.dart';
+import '../viewmodel/barber_alerts_view_model.dart';
 import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
 import '../viewmodel/shared/shop_view_model.dart';
@@ -320,6 +321,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     context.read<ShopViewModel>().clear();
     context.read<ScheduleViewModel>().clear();
     context.read<BarberBookingViewModel>().clear();
+    context.read<BarberAlertsViewModel>().clear();
 
     widget.onLogout?.call();
   }

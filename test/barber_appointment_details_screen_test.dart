@@ -10,16 +10,19 @@ import 'barber_booking_view_model_test.dart' show FakeBookingRepo, booking;
 // Opens the details page from a button, so the test can read what it returns.
 Future<List<String?>> pumpDetails(WidgetTester tester, BarberBookingModel b,
     {bool canUpdate = false, List<BarberBookingModel> history = const [], bool failVisits = false,
-    double width = 360}) async {
+    double width = 360, FakeBookingRepo? fake}) async {
   tester.view.physicalSize = Size(width, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final repo = FakeBookingRepo()
+  final repo = (fake ?? FakeBookingRepo())
     ..saved = [...history, b]
     ..failVisits = failVisits;
+  // Like the Today tab, the booking is already in the view model's list.
+  final vm = BarberBookingViewModel(bookingRepo: repo);
+  await vm.getBookingsByDate(b.barberId, b.date);
   final results = <String?>[];
-  await tester.pumpWidget(ChangeNotifierProvider(
-    create: (_) => BarberBookingViewModel(bookingRepo: repo),
+  await tester.pumpWidget(ChangeNotifierProvider.value(
+    value: vm,
     child: MaterialApp(
       home: Builder(
         builder: (context) => TextButton(
@@ -127,5 +130,86 @@ void main() {
       ..service = List.filled(6, 'Keratin treatment').join(', ');
     await pumpDetails(tester, b, canUpdate: true, width: 320);
     expect(tester.takeException(), isNull);
+  });
+
+  // ---- US37: the salon cancels with a reason ----
+  BarberBookingModel later({String status = 'confirmed'}) => BarberBookingModel(
+        id: 'later', barberId: 's1', customerId: 'c1', customerName: 'Hari Thapa', service: 'Haircut',
+        price: 500, date: '2099-01-01', startMinute: 600, durationMinutes: 30, status: status,
+      );
+
+  testWidgets('a future booking can be cancelled with a reason', (tester) async {
+    final repo = FakeBookingRepo();
+    final b = later();
+    final results = await pumpDetails(tester, b, fake: repo);
+    await tester.tap(find.text('Cancel booking'));
+    await tester.pumpAndSettle();
+    expect(find.text("Cancel Hari's booking?"), findsOneWidget);
+
+    // A reason is required.
+    await tester.tap(find.text('Cancel booking').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Tell the customer why'), findsOneWidget);
+    expect(repo.cancelledReason, isNull);
+
+    await tester.tap(find.text('The barber is ill today.'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel booking').last);
+    await tester.pumpAndSettle();
+    expect(repo.cancelledReason, 'The barber is ill today.');
+    expect(results, ['cancelled']);
+    expect(b.status, 'cancelled');
+    expect(b.cancelReason, 'The barber is ill today.');
+  });
+
+  testWidgets('Keep booking changes nothing', (tester) async {
+    final repo = FakeBookingRepo();
+    final results = await pumpDetails(tester, later(), fake: repo);
+    await tester.tap(find.text('Cancel booking'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep booking'));
+    await tester.pumpAndSettle();
+    expect(repo.cancelledReason, isNull);
+    expect(results, isEmpty);
+    expect(find.text('Appointment'), findsOneWidget);
+  });
+
+  testWidgets('a failed cancel explains and keeps the booking', (tester) async {
+    final repo = FakeBookingRepo()..failCancel = true;
+    final b = later();
+    final results = await pumpDetails(tester, b, fake: repo);
+    await tester.tap(find.text('Cancel booking'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('cancel-reason')), 'Closed for a family event');
+    await tester.tap(find.text('Cancel booking').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Booking not cancelled'), findsOneWidget);
+    expect(results, isEmpty);
+    expect(b.status, 'confirmed');
+  });
+
+  testWidgets('started or finished bookings have no Cancel button', (tester) async {
+    await pumpDetails(tester, sita(), canUpdate: true);
+    expect(find.text('Cancel booking'), findsNothing);
+  });
+
+  testWidgets('a cancelled booking shows who cancelled and why', (tester) async {
+    final b = later(status: 'cancelled')
+      ..cancelledBy = 'salon'
+      ..cancelReason = 'The salon has to close that day.';
+    await pumpDetails(tester, b);
+    expect(find.text('You cancelled this booking'), findsOneWidget);
+    expect(find.text('Reason: The salon has to close that day.'), findsOneWidget);
+    expect(find.text('Cancel booking'), findsNothing);
+  });
+
+  test('only bookings that have not started can be cancelled', () {
+    final now = DateTime(2099, 1, 1, 9, 59);
+    expect(BarberBookingViewModel.canCancel(later(), now), isTrue);
+    expect(BarberBookingViewModel.canCancel(later(), DateTime(2099, 1, 1, 10)), isFalse);
+    expect(BarberBookingViewModel.canCancel(later(status: 'pending'), now), isTrue);
+    for (final s in ['cancelled', 'completed', 'noShow']) {
+      expect(BarberBookingViewModel.canCancel(later(status: s), now), isFalse);
+    }
   });
 }
