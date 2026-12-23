@@ -59,7 +59,6 @@ class PrimaryButton extends StatelessWidget {
               label,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Inter',
                 fontSize: fontSize,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.3,
