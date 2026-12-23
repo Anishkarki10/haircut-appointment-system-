@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/constants/service_catalog.dart';
-import 'package:haircut_appointment_booking_system/model/customer_booking_selection.dart';
-import 'package:haircut_appointment_booking_system/model/customer_booking_slot.dart';
-import 'package:haircut_appointment_booking_system/utils/customer_booking_calendar.dart';
-import 'package:haircut_appointment_booking_system/widgets/shop_model.dart';
+import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/model/customer/customer_booking_selection.dart';
+import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
+import 'package:haircut_appointment_booking_system/utils/customer/customer_booking_calendar.dart';
+import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 
 // A shop document as saved in Firestore `shops/{barberId}`.
 ShopModel shop(List<String> services, {Object? prices}) {

@@ -3,9 +3,10 @@ import 'package:haircut_appointment_booking_system/model/barber_booking_model.da
 import 'package:haircut_appointment_booking_system/repo/barber_booking_repo.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
 
-BarberBookingModel booking(String id, String date, int start, {String status = 'confirmed'}) {
+BarberBookingModel booking(String id, String date, int start,
+    {String status = 'confirmed', String customerId = 'c1', bool walkIn = false}) {
   return BarberBookingModel(
-    id: id, barberId: 's1', customerName: 'Customer $id', service: 'Haircut',
+    id: id, barberId: 's1', customerId: customerId, customerName: 'Customer $id', walkIn: walkIn, service: 'Haircut',
     price: 500, date: date, startMinute: start, durationMinutes: 30, status: status,
   );
 }
@@ -24,6 +25,13 @@ class FakeBookingRepo implements BarberBookingRepo {
     askedDates = dates;
     return saved.where((b) => dates.contains(b.date)).toList();
   }
+
+  @override
+  Future<List<BarberBookingModel>> getCustomerVisits(String barberId, String customerId) async {
+    if (failVisits) throw Exception('unavailable');
+    return saved.where((b) => b.customerId == customerId).toList();
+  }
+  bool failVisits = false;
 
   @override
   Future<void> updateStatus(BarberBookingModel booking, String status) async {}
@@ -171,5 +179,43 @@ void main() {
     expect(vm.selectedDate, '');
     expect(vm.bookings, isEmpty);
     expect(vm.bookedDates, isEmpty);
+  });
+
+  test('past visits: only this customer\'s earlier, not cancelled bookings', () async {
+    final now = booking('now', '2026-12-20', 600);
+    final repo = FakeBookingRepo()..saved = [
+      booking('old', '2026-11-02', 600),
+      booking('sameDayEarlier', '2026-12-20', 540),
+      booking('cancelled', '2026-11-10', 600, status: 'cancelled'),
+      booking('later', '2026-12-28', 600),
+      booking('other', '2026-11-01', 600, customerId: 'c2'),
+      now,
+    ];
+    final vm = BarberBookingViewModel(bookingRepo: repo);
+    await vm.loadVisits(now);
+    expect(vm.pastVisits(now).map((b) => b.id).toSet(), {'old', 'sameDayEarlier'});
+    expect(vm.loadingVisits, isFalse);
+  });
+
+  test('walk-ins have no history and failures are kept as an error', () async {
+    final repo = FakeBookingRepo()..saved = [booking('w0', '2026-11-02', 600, customerId: 's1', walkIn: true)];
+    final vm = BarberBookingViewModel(bookingRepo: repo);
+    final walkIn = booking('w1', '2026-12-20', 600, customerId: 's1', walkIn: true);
+    await vm.loadVisits(walkIn);
+    expect(vm.pastVisits(walkIn), isEmpty);
+
+    repo.failVisits = true;
+    final customer = booking('c', '2026-12-20', 600);
+    await vm.loadVisits(customer);
+    expect(vm.visitsError, contains('unavailable'));
+    expect(vm.loadingVisits, isFalse);
+  });
+
+  test('phone and notes are read from the booking', () {
+    final b = BarberBookingModel.fromMap('x', {'barberId': 's1', 'customerId': 'c1',
+      'customerPhone': '+9779800000000', 'notes': 'Short on the sides'});
+    expect([b.customerId, b.customerPhone, b.notes], ['c1', '+9779800000000', 'Short on the sides']);
+    final old = BarberBookingModel.fromMap('y', {});
+    expect([old.customerPhone, old.notes], ['', '']);
   });
 }

@@ -7,8 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import '../constants/barber_theme.dart';
 import '../repo/shop_photo_repo.dart';
 import '../widgets/barber_button.dart';
-import '../widgets/shop_model.dart';
-import '../widgets/shop_photo.dart';
+import '../model/shared/shop_model.dart';
+import '../widgets/shared/shop_photo.dart';
 
 // A separate page for the public shop photo, not the personal profile photo.
 class BarberShopPhotoScreen extends StatefulWidget {

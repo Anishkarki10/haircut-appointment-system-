@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../model/admin_stats.dart';
 import '../model/barber_schedule_model.dart';
-import '../model/customer_booking_slot.dart';
+import '../model/shared/booking_slot.dart';
 import '../repo/admin_repo.dart';
 
 // Admin overview: platform figures for the dashboard.

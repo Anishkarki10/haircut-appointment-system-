@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
-import 'package:haircut_appointment_booking_system/model/user_model.dart';
-import 'package:haircut_appointment_booking_system/repo/user_repo.dart';
+import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
+import 'package:haircut_appointment_booking_system/repo/shared/user_repo.dart';
 import 'package:haircut_appointment_booking_system/screens/admin_review_registrations_screen.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/registration_review_view_model.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/user_view_model.dart';
-import 'package:haircut_appointment_booking_system/widgets/app_message.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
+import 'package:haircut_appointment_booking_system/widgets/shared/app_message.dart';
 
 UserModel barber(String id, String first, {String? status}) => UserModel(
       id: id,

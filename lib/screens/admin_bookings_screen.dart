@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import '../constants/admin_colors.dart';
 import '../model/admin_booking.dart';
 import '../viewmodel/admin_bookings_view_model.dart';
-import '../widgets/app_message.dart';
+import '../widgets/shared/app_message.dart';
 
 class AdminBookingsScreen extends StatefulWidget {
   const AdminBookingsScreen({super.key});

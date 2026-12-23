@@ -3,10 +3,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../model/barber_booking_model.dart';
 import '../model/barber_schedule_model.dart';
-import '../model/customer_booking_slot.dart';
-import '../widgets/shop_model.dart';
+import '../model/shared/booking_slot.dart';
+import '../model/shared/shop_model.dart';
 import 'barber_booking_repo.dart';
-import 'customer_availability_repo.dart';
+import 'shared/availability_repo.dart';
 
 class BarberBookingRepoImpl implements BarberBookingRepo {
   final db = FirebaseFirestore.instance;
@@ -54,6 +54,27 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
     });
     return allBookings;
   }
+  // Equality on two fields needs no extra index.
+  @override
+  Future<List<BarberBookingModel>> getCustomerVisits(String barberId, String customerId) async {
+    final res = await collection
+        .where('barberId', isEqualTo: barberId)
+        .where('customerId', isEqualTo: customerId)
+        .get();
+    final List<BarberBookingModel> visits = [];
+
+    for (int i = 0; i < res.docs.length; i++) {
+      visits.add(BarberBookingModel.fromMap(res.docs[i].id, res.docs[i].data()));
+    }
+
+    // Newest first.
+    visits.sort((a, b) {
+      final byDate = b.date.compareTo(a.date);
+      return byDate != 0 ? byDate : b.startMinute.compareTo(a.startMinute);
+    });
+    return visits;
+  }
+
   // Check the latest booking in a transaction before changing its status.
   @override
   Future<void> updateStatus(BarberBookingModel booking, String status) async {
@@ -178,7 +199,9 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
       saved = BarberBookingModel(
         id: ref.id,
         barberId: barberId,
+        customerId: uid,
         customerName: customerName,
+        customerPhone: customerPhone,
         service: draft.services.map((s) => s.name).join(', '),
         price: draft.price,
         date: dateKey,

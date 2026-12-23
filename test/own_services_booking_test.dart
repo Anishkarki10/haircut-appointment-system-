@@ -2,13 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/constants/service_catalog.dart';
-import 'package:haircut_appointment_booking_system/model/customer_appointment.dart';
-import 'package:haircut_appointment_booking_system/model/customer_booking_selection.dart';
-import 'package:haircut_appointment_booking_system/model/customer_booking_slot.dart';
+import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/model/shared/appointment.dart';
+import 'package:haircut_appointment_booking_system/model/customer/customer_booking_selection.dart';
+import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
 import 'package:haircut_appointment_booking_system/widgets/barber_button.dart';
 import 'package:haircut_appointment_booking_system/widgets/barber_walk_in_sheet.dart';
-import 'package:haircut_appointment_booking_system/widgets/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 
 const keratin = CatalogService('custom_a1', 'Keratin treatment', 90, 3500);
 const fade = CatalogService('custom_b2', 'Skin fade', 40, 450);
@@ -66,7 +66,15 @@ void main() {
     s.toggleService('custom_e5');
     expect(s.toggleService('custom_a1'), isTrue); // exactly 270
     expect(s.blockedReason('haircut'), contains('4 hr 30 min'));
-    expect(File('firestore.rules').readAsStringSync(), contains('a.blocks.size() <= ${maxBookingMinutes ~/ 30}\n'));
+    final rules = File('firestore.rules')
+        .readAsStringSync()
+        .replaceAll('\r\n', '\n');
+
+    expect(
+      rules,
+      contains('a.blocks.size() <= ${maxBookingMinutes ~/ 30}\n'),
+    );
+
   });
 
   test('booking again needs the own service to still be offered', () {

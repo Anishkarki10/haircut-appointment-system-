@@ -4,8 +4,8 @@
 import 'package:flutter/material.dart';
 
 import '../constants/admin_colors.dart';
-import '../constants/service_catalog.dart';
-import '../model/user_model.dart';
+import '../constants/shared/service_catalog.dart';
+import '../model/shared/user_model.dart';
 
 class AdminApplicationScreen extends StatelessWidget {
   const AdminApplicationScreen({super.key, required this.barber});

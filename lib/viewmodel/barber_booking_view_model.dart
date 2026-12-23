@@ -124,6 +124,44 @@ class BarberBookingViewModel extends ChangeNotifier {
     }
   }
 
+  // Past visits of the customer whose appointment is open.
+  List<BarberBookingModel> _visits = [];
+  bool _loadingVisits = false;
+  bool get loadingVisits => _loadingVisits;
+  String? _visitsError;
+  String? get visitsError => _visitsError;
+
+  // Earlier visits only: not this booking, and nothing cancelled.
+  List<BarberBookingModel> pastVisits(BarberBookingModel current) => _visits
+      .where((b) => b.id != current.id && b.status != 'cancelled' &&
+          (b.date.compareTo(current.date) < 0 ||
+              (b.date == current.date && b.startMinute < current.startMinute)))
+      .toList();
+
+  // Walk-ins have no customer account, so they have no history.
+  Future<void> loadVisits(BarberBookingModel booking) async {
+    _visits = [];
+    _visitsError = null;
+    if (booking.walkIn || booking.customerId.isEmpty) {
+      notifyListeners();
+      return;
+    }
+    final session = _session;
+    _loadingVisits = true;
+    notifyListeners();
+    try {
+      final res = await _bookingRepo.getCustomerVisits(booking.barberId, booking.customerId);
+      if (session == _session) _visits = res;
+    } catch (e) {
+      if (session == _session) _visitsError = e.toString();
+    } finally {
+      if (session == _session) {
+        _loadingVisits = false;
+        notifyListeners();
+      }
+    }
+  }
+
   bool _addingWalkIn = false;
   bool get addingWalkIn => _addingWalkIn;
   String? _walkInError;

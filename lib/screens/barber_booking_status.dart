@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
-import '../constants/service_catalog.dart';
+import '../constants/shared/service_catalog.dart';
 import '../model/barber_booking_model.dart';
 import '../model/barber_schedule_model.dart';
 import '../utils/barber_date_format.dart';
 import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
-import '../viewmodel/user_view_model.dart';
-import '../widgets/app_message.dart';
+import '../viewmodel/shared/user_view_model.dart';
+import '../widgets/shared/app_message.dart';
 import '../widgets/barber_badge.dart';
 import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_button.dart';
@@ -17,7 +17,7 @@ import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/barber_walk_in_sheet.dart';
 
-import 'barber_view_appointment.dart';
+import 'barber_appointment_details_screen.dart';
 
 
 class BarberBookingStatusScreen extends StatefulWidget {
@@ -135,23 +135,14 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
   /// US71 – open the appointment details; it can return a new status.
   Future<void> _openAppointment(BarberBookingModel b) async {
     final result = await Navigator.of(context).push<String>(MaterialPageRoute(
-      builder: (_) => BarberViewAppointmentScreen(
-        customerName: b.customerName,
-        time: bookingTime(b),
-        service: b.service,
-        price: b.price,
-        status: statusLabel(b.status),
-        allowStatusUpdate: _canUpdate(b) && !context.read<BarberBookingViewModel>().savingStatus,
+      builder: (_) => BarberAppointmentDetailsScreen(
+        booking: b,
+        canUpdate: _canUpdate(b) && !context.read<BarberBookingViewModel>().savingStatus,
       ),
     ));
-    if (!mounted || result == null) return;
-    // The details screen returns a label such as "Completed".
-    for (final status in ['completed', 'noShow']) {
-      if (statusLabel(status) == result && status != b.status) {
-        await _setStatus(b, status);
-        break;
-      }
-    }
+    // The details screen returns 'completed' or 'noShow'.
+    if (!mounted || result == null || result == b.status) return;
+    await _setStatus(b, result);
   }
 
   // Used until the saved schedule has loaded.
