@@ -1,5 +1,6 @@
 // Login and registration share this layout.
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../constants/shared/app_colors.dart';
 import 'app_logo.dart';
 import 'role_card.dart';
@@ -85,38 +86,7 @@ class AuthLayout extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const AppLogo(),
-                const SizedBox(height: 40),
-                const Text(
-                  'WELCOME',
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  isRegister
-                      ? 'Create your account.'
-                      : 'Good to see you.',
-                  style: const TextStyle(
-                    color: AppColors.text,
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  isRegister
-                      ? "A few details and you're ready to get started."
-                      : 'Choose your role, then sign in.',
-                  style: const TextStyle(
-                    color: AppColors.secondary,
-                    fontSize: 15,
-                  ),
-                ),
+                _AuthHeader(isRegister: isRegister),
                 const SizedBox(height: 24),
                 // Login and Register tabs
                 Container(
@@ -157,6 +127,88 @@ class AuthLayout extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+// Only Login and Register use this header.
+class _AuthHeader extends StatelessWidget {
+  const _AuthHeader({required this.isRegister});
+
+  final bool isRegister;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const AppLogo(size: 38, showText: false),
+            const SizedBox(width: 10),
+            Flexible(
+              child: FittedBox(
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 3),
+                  child: Text(
+                    'KapalTime',
+                    style: GoogleFonts.playfairDisplay(
+                      color: AppColors.primary,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      fontStyle: FontStyle.italic,
+                      letterSpacing: -0.8,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            const SizedBox(
+              width: 78,
+              child: Divider(
+                height: 1,
+                thickness: 1,
+                color: Color(0xFFB69558),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 28),
+        const Text(
+          'WELCOME',
+          style: TextStyle(
+            color: AppColors.primary,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.8,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          isRegister ? 'Create your account.' : 'Good to see you.',
+          style: GoogleFonts.playfairDisplay(
+            color: AppColors.text,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.45,
+            height: 1.3,
+          ),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          isRegister
+              ? "A few details and you're ready to get started."
+              : 'Choose your role, then sign in.',
+          style: const TextStyle(
+            color: AppColors.secondary,
+            fontSize: 14,
+            height: 1.4,
+          ),
+        ),
+      ],
     );
   }
 }
