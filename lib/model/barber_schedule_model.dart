@@ -14,11 +14,13 @@ class BarberScheduleModel {
     this.teamSize = 1,
     Map<String, int>? dayBarbers,
     List<StaffChange>? staffChanges,
+    List<SalonBarber>? barbers,
   })  : weeklyHours = weeklyHours ?? defaultWeeklyHours(),
         breaks = breaks ?? [],
         daysOff = daysOff ?? [],
         dayBarbers = dayBarbers ?? {},
-        staffChanges = staffChanges ?? [];
+        staffChanges = staffChanges ?? [],
+        barbers = barbers ?? [];
 
   final String barberId;
 
@@ -41,6 +43,13 @@ class BarberScheduleModel {
 
   /// Fewer barbers on specific dates (holiday, sick, training), oldest first.
   final List<StaffChange> staffChanges;
+
+  /// Named barbers, each on their own chair, ordered by chair. When the salon
+  /// has named barbers they decide who works each day, and [teamSize],
+  /// [dayBarbers] and [staffChanges] are no longer used.
+  final List<SalonBarber> barbers;
+
+  bool get hasNamedBarbers => barbers.isNotEmpty;
 
   static const minTeam = 1;
   static const maxTeam = 10;
@@ -84,8 +93,37 @@ class BarberScheduleModel {
   /// How many customers can book the same slot on [date]: 0 when the salon
   /// is closed or the day is blocked, otherwise any staff change for that
   /// date, else the weekday's number, else [teamSize].
-  int barbersOn(DateTime date) {
-    if (hoursOn(date) == null) return 0;
+  int barbersOn(DateTime date) => chairsOn(date).length;
+
+  /// The chairs customers can book on [date], lowest first. Named barbers
+  /// work unless it is one of their days off; otherwise chairs 0 to
+  /// [_countOn] - 1 work.
+  List<int> chairsOn(DateTime date) {
+    if (hoursOn(date) == null) return [];
+    if (!hasNamedBarbers) return [for (var i = 0; i < _countOn(date); i++) i];
+    return [
+      for (final b in barbers)
+        if (b.worksOn(date)) b.chair,
+    ];
+  }
+
+  /// The named barber on [chair], or null.
+  SalonBarber? barberOnChair(int chair) {
+    for (final b in barbers) {
+      if (b.chair == chair) return b;
+    }
+    return null;
+  }
+
+  /// The lowest chair no named barber uses yet, or null when all are taken.
+  int? get freeChair {
+    for (var chair = 0; chair < maxTeam; chair++) {
+      if (barberOnChair(chair) == null) return chair;
+    }
+    return null;
+  }
+
+  int _countOn(DateTime date) {
     final key = dateKey(date);
     for (final change in staffChanges) {
       if (change.date == key) return change.barbers;
@@ -94,7 +132,9 @@ class BarberScheduleModel {
   }
 
   /// Barbers on a weekday when no date-specific change applies.
-  int barbersOnWeekday(String dayKey) => dayBarbers[dayKey] ?? teamSize;
+  int barbersOnWeekday(String dayKey) => hasNamedBarbers
+      ? barbers.where((b) => !b.offDays.contains(dayKey)).length
+      : dayBarbers[dayKey] ?? teamSize;
 
   List<ScheduleBreak> breaksOn(String dayKey) => [
         for (final b in breaks)
@@ -108,6 +148,7 @@ class BarberScheduleModel {
     int? teamSize,
     Map<String, int>? dayBarbers,
     List<StaffChange>? staffChanges,
+    List<SalonBarber>? barbers,
   }) {
     return BarberScheduleModel(
       barberId: barberId,
@@ -117,6 +158,7 @@ class BarberScheduleModel {
       teamSize: teamSize ?? this.teamSize,
       dayBarbers: dayBarbers ?? Map.of(this.dayBarbers),
       staffChanges: staffChanges ?? List.of(this.staffChanges),
+      barbers: barbers ?? List.of(this.barbers),
     );
   }
 
@@ -180,6 +222,8 @@ class BarberScheduleModel {
       'staffChanges': {
         for (final c in staffChanges) c.date: c.toMap()..remove('date'),
       },
+      // Left out when there are none; firestore.rules then skips the checks.
+      if (barbers.isNotEmpty) 'staff': SalonBarber.toStaffMap(barbers),
     };
   }
 
@@ -210,12 +254,82 @@ class BarberScheduleModel {
             if (e.value is Map)
               if (StaffChange.fromMap({...e.value as Map, 'date': e.key}) case final StaffChange parsed) parsed,
       ]..sort((a, b) => a.date.compareTo(b.date)),
+      barbers: SalonBarber.readStaff(map['staff']),
     );
   }
 
   // A barber count in range, or null for missing or bad data.
   static int? _readTeam(dynamic value) =>
       value is int && value >= minTeam && value <= maxTeam ? value : null;
+}
+
+/// One named barber in the salon. Each barber has their own chair (0-9), so
+/// the salon can take one booking per working barber in each time slot.
+class SalonBarber {
+  const SalonBarber({required this.chair, required this.name, this.offDays = const [], this.offDates = const []});
+
+  final int chair; // never reused while the barber is listed
+  final String name;
+  final List<String> offDays; // weekday keys, e.g. ['sun']
+  final List<String> offDates; // 'yyyy-MM-dd', e.g. a holiday
+
+  static const maxName = 40;
+  static const maxOffDates = 30;
+
+  bool worksOn(DateTime date) =>
+      !offDays.contains(BarberScheduleModel.keyForDate(date)) &&
+      !offDates.contains(BarberScheduleModel.dateKey(date));
+
+  SalonBarber copyWith({String? name, List<String>? offDays, List<String>? offDates}) => SalonBarber(
+        chair: chair,
+        name: name ?? this.name,
+        offDays: offDays ?? this.offDays,
+        offDates: offDates ?? this.offDates,
+      );
+
+  /// Saved as three maps keyed by chair, with text values, so
+  /// firestore.rules can check all barbers with one pattern each:
+  /// {names: {'0': 'Ram'}, offDays: {'0': 'sat,sun'}, offDates: {'0': '2026-12-25'}}.
+  static Map<String, dynamic> toStaffMap(List<SalonBarber> barbers) => {
+        'names': {for (final b in barbers) '${b.chair}': b.name},
+        'offDays': {
+          for (final b in barbers)
+            '${b.chair}': BarberScheduleModel.weekdayKeys.where(b.offDays.contains).join(','),
+        },
+        'offDates': {for (final b in barbers) '${b.chair}': (List.of(b.offDates)..sort()).join(',')},
+      };
+
+  /// Barbers from the saved maps, ordered by chair. Bad entries are skipped.
+  static List<SalonBarber> readStaff(dynamic staff) {
+    if (staff is! Map) return [];
+    final names = staff['names'], offDays = staff['offDays'], offDates = staff['offDates'];
+    if (names is! Map) return [];
+    final result = <SalonBarber>[];
+    for (final e in names.entries) {
+      final chair = int.tryParse('${e.key}');
+      final name = e.value;
+      if (chair == null || chair < 0 || chair >= BarberScheduleModel.maxTeam) continue;
+      if (name is! String || name.trim().isEmpty) continue;
+      final days = offDays is Map ? offDays[e.key] : null;
+      final dates = offDates is Map ? offDates[e.key] : null;
+      result.add(SalonBarber(
+        chair: chair,
+        name: name,
+        offDays: [
+          if (days is String)
+            for (final d in days.split(','))
+              if (BarberScheduleModel.weekdayKeys.contains(d)) d,
+        ],
+        offDates: [
+          if (dates is String)
+            for (final d in dates.split(','))
+              if (DateTime.tryParse(d) != null) d,
+        ],
+      ));
+    }
+    result.sort((a, b) => a.chair.compareTo(b.chair));
+    return result;
+  }
 }
 
 /// Opening and closing time on one day, in minutes after midnight.
