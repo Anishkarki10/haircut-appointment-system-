@@ -54,6 +54,27 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
     });
     return allBookings;
   }
+  // Equality on two fields needs no extra index.
+  @override
+  Future<List<BarberBookingModel>> getCustomerVisits(String barberId, String customerId) async {
+    final res = await collection
+        .where('barberId', isEqualTo: barberId)
+        .where('customerId', isEqualTo: customerId)
+        .get();
+    final List<BarberBookingModel> visits = [];
+
+    for (int i = 0; i < res.docs.length; i++) {
+      visits.add(BarberBookingModel.fromMap(res.docs[i].id, res.docs[i].data()));
+    }
+
+    // Newest first.
+    visits.sort((a, b) {
+      final byDate = b.date.compareTo(a.date);
+      return byDate != 0 ? byDate : b.startMinute.compareTo(a.startMinute);
+    });
+    return visits;
+  }
+
   // Check the latest booking in a transaction before changing its status.
   @override
   Future<void> updateStatus(BarberBookingModel booking, String status) async {
@@ -178,7 +199,9 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
       saved = BarberBookingModel(
         id: ref.id,
         barberId: barberId,
+        customerId: uid,
         customerName: customerName,
+        customerPhone: customerPhone,
         service: draft.services.map((s) => s.name).join(', '),
         price: draft.price,
         date: dateKey,
