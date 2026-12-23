@@ -10,7 +10,7 @@ import 'barber_booking_view_model_test.dart' show FakeBookingRepo, booking;
 // Opens the details page from a button, so the test can read what it returns.
 Future<List<String?>> pumpDetails(WidgetTester tester, BarberBookingModel b,
     {bool canUpdate = false, List<BarberBookingModel> history = const [], bool failVisits = false,
-    double width = 360, FakeBookingRepo? fake}) async {
+    double width = 360, FakeBookingRepo? fake, String? barberName}) async {
   tester.view.physicalSize = Size(width, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -28,7 +28,7 @@ Future<List<String?>> pumpDetails(WidgetTester tester, BarberBookingModel b,
         builder: (context) => TextButton(
           child: const Text('open'),
           onPressed: () async => results.add(await Navigator.of(context).push<String>(MaterialPageRoute(
-            builder: (_) => BarberAppointmentDetailsScreen(booking: b, canUpdate: canUpdate),
+            builder: (_) => BarberAppointmentDetailsScreen(booking: b, canUpdate: canUpdate, barberName: barberName),
           ))),
         ),
       ),
@@ -211,5 +211,16 @@ void main() {
     for (final s in ['cancelled', 'completed', 'noShow']) {
       expect(BarberBookingViewModel.canCancel(later(status: s), now), isFalse);
     }
+  });
+
+  testWidgets('shows the barber when the salon has named barbers', (tester) async {
+    await pumpDetails(tester, sita(), barberName: 'Ram');
+    expect(find.text('BARBER'), findsOneWidget);
+    expect(find.text('Ram'), findsOneWidget);
+  });
+
+  testWidgets('no barber row without named barbers', (tester) async {
+    await pumpDetails(tester, sita());
+    expect(find.text('BARBER'), findsNothing);
   });
 }

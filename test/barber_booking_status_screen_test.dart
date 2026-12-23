@@ -29,6 +29,8 @@ class FakeUserRepo implements UserRepo {
 }
 
 class FakeScheduleRepo implements ScheduleRepo {
+  FakeScheduleRepo({this.barbers = const []});
+  final List<SalonBarber> barbers; // named barbers, if any
   @override
   // Open 09:00-18:00 every day, so the tests pass on any weekday.
   Future<BarberScheduleModel?> getSchedule(String barberId) async => BarberScheduleModel(
@@ -37,6 +39,7 @@ class FakeScheduleRepo implements ScheduleRepo {
           for (final day in ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])
             day: const DayHours(9 * 60, 18 * 60),
         },
+        barbers: barbers,
       );
   @override
   Future<void> saveSchedule(BarberScheduleModel schedule) async {}
@@ -61,7 +64,7 @@ BarberBookingModel booking(String name, int day, int start, {String status = 'co
 }
 
 Future<FakeBookingRepo> pumpToday(WidgetTester tester, List<BarberBookingModel> bookings,
-    {double width = 360, FakeBookingRepo? fake}) async {
+    {double width = 360, FakeBookingRepo? fake, List<SalonBarber> barbers = const []}) async {
   tester.view.physicalSize = Size(width, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -73,7 +76,7 @@ Future<FakeBookingRepo> pumpToday(WidgetTester tester, List<BarberBookingModel> 
   await tester.pumpWidget(MultiProvider(
     providers: [
       ChangeNotifierProvider.value(value: userVm),
-      ChangeNotifierProvider(create: (_) => ScheduleViewModel(scheduleRepo: FakeScheduleRepo())),
+      ChangeNotifierProvider(create: (_) => ScheduleViewModel(scheduleRepo: FakeScheduleRepo(barbers: barbers))),
       ChangeNotifierProvider(create: (_) => BarberBookingViewModel(bookingRepo: repo)),
       ChangeNotifierProvider(create: (_) => BarberAlertsViewModel(bookingRepo: repo)),
     ],
@@ -285,5 +288,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('9+'), findsOneWidget);
     expect(find.bySemanticsLabel('Alerts, 12 new'), findsOneWidget);
+  });
+
+  // ---- Named barbers on the Today tab ----
+  const ram = SalonBarber(chair: 0, name: 'Ram');
+  const sita = SalonBarber(chair: 2, name: 'Sita');
+
+  testWidgets('each booking shows its barber', (tester) async {
+    await pumpToday(tester, [booking('Gita', 0, 1000)..chair = 2, booking('Hari', 0, 1060)..chair = 5],
+        barbers: [ram, sita]);
+    expect(find.text('with Sita'), findsOneWidget);
+    expect(find.text('with No barber listed'), findsOneWidget); // chair 5 has nobody now
+  });
+
+  testWidgets('salons without named barbers show no barber line', (tester) async {
+    await pumpToday(tester, [booking('Gita', 0, 1000)]);
+    expect(find.textContaining('with '), findsNothing);
+  });
+
+  testWidgets('a walk-in can be given to a barber free at that time', (tester) async {
+    final repo = await pumpToday(tester, [booking('Gita', 2, 540)..chair = 0, booking('Hari', 2, 660)..chair = 2],
+        barbers: [ram, sita]);
+    await openFreeOnDayTwo(tester);
+    await tester.tap(find.text('09:00'));
+    await tester.pumpAndSettle();
+    // Ram is busy with Gita at 09:00, so only Sita is offered.
+    expect(find.text('Any free'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Sita'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Ram'), findsNothing);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Sita'));
+    await tester.pump();
+    await tester.tap(find.text('Add walk-in'));
+    await tester.pumpAndSettle();
+    expect(repo.saved.last.chair, 2);
+    expect(repo.walkInChair, 2);
   });
 }
