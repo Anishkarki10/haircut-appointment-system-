@@ -182,6 +182,7 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
     required List<String> serviceIds,
     String name = '',
     String phone = '',
+    int? chair,
   }) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null || uid != barberId) {
@@ -217,7 +218,11 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
       ).minutes;
       // Read every chair, then take the first one free at this time.
       // A walk-in may start in the half hour already running.
-      final chairs = days.chairsOn(schedule, date);
+      // Only the picked barber's chair, if the owner picked one.
+      final chairs = days.chairsOn(schedule, date).where((c) => chair == null || c == chair).toList();
+      if (chair != null && chairs.isEmpty) {
+        throw StateError("That barber isn't working then. Pick another barber.");
+      }
       final occupiedByChair = <Set<int>>[];
       for (final chair in chairs) {
         occupiedByChair.add(days.readOccupied((await tx.get(days.dayRef(barberId, date, chair))).data()));
@@ -275,6 +280,7 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
         durationMinutes: draft.minutes,
         status: 'confirmed',
         walkIn: true,
+        chair: free.chair,
       );
     });
     return saved;

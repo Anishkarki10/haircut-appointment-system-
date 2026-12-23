@@ -225,6 +225,7 @@ class BarberBookingViewModel extends ChangeNotifier {
     required List<String> serviceIds,
     String name = '',
     String phone = '',
+    int? chair,
   }) async {
     if (_addingWalkIn || _savingStatus || _loading) return false;
     final session = _session;
@@ -239,6 +240,7 @@ class BarberBookingViewModel extends ChangeNotifier {
         serviceIds: serviceIds,
         name: name,
         phone: phone,
+        chair: chair,
       );
       if (session != _session) return false;
       _bookings = [..._bookings, booking];
