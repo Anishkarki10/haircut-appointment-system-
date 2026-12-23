@@ -78,6 +78,15 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
   final search = TextEditingController();
   _Show show = _Show.all;
 
+  // Titles of the groups the owner has folded shut. Searching opens them all.
+  final Set<String> closed = {};
+
+  bool _isOpen(_ServiceGroup group) => _filtering || !closed.contains(group.title);
+
+  void _toggleOpen(_ServiceGroup group) => setState(() {
+        if (!closed.remove(group.title)) closed.add(group.title);
+      });
+
   String get _query => search.text.trim().toLowerCase();
   bool get _filtering => _query.isNotEmpty || show != _Show.all;
 
@@ -408,36 +417,65 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     );
   }
 
+  // Group title with its count. Tap it to fold the group open or shut.
   Widget _groupHeader(_ServiceGroup group, List<CatalogService> items, List<String> offered) {
     final on = items.where((s) => offered.contains(s.id)).length;
     final allOn = on == items.length;
+    final open = _isOpen(group);
+    final count = items.isEmpty ? '' : '$on of ${items.length} offered';
     return Padding(
-      padding: const EdgeInsets.only(top: 22, bottom: 8),
+      padding: const EdgeInsets.only(top: 14, bottom: 4),
       child: Row(
         children: [
-          Icon(group.icon, size: 16, color: BarberColors.green),
-          const SizedBox(width: 7),
-          // Title and count shrink with "..." on very narrow screens.
           Expanded(
-            child: Text.rich(
-              TextSpan(children: [
-                TextSpan(
-                  text: group.title.toUpperCase(),
-                  style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.3),
+            child: Semantics(
+              button: true,
+              expanded: open,
+              label: '${group.title}${count.isEmpty ? '' : ', $count'}',
+              excludeSemantics: true,
+              child: InkWell(
+                // Searching shows every match, so folding is off meanwhile.
+                onTap: _filtering ? null : () => _toggleOpen(group),
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      Icon(group.icon, size: 16, color: BarberColors.green),
+                      const SizedBox(width: 7),
+                      // Title and count shrink with "..." on very narrow screens.
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(
+                              text: group.title.toUpperCase(),
+                              style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.3),
+                            ),
+                            if (count.isNotEmpty)
+                              TextSpan(text: '   $count', style: barberText(11.5, color: BarberColors.muted)),
+                          ]),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (!_filtering)
+                        AnimatedRotation(
+                          turns: open ? 0.5 : 0,
+                          duration: const Duration(milliseconds: 180),
+                          child: const Icon(Icons.expand_more, size: 22, color: BarberColors.muted),
+                        ),
+                    ],
+                  ),
                 ),
-                if (items.isNotEmpty)
-                  TextSpan(text: '   $on of ${items.length}', style: barberText(11.5, color: BarberColors.muted)),
-              ]),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
-          if (items.length > 1 && !_filtering)
+          if (open && items.length > 1 && !_filtering)
             InkWell(
               onTap: _busy ? null : () => _toggleGroup(items),
               borderRadius: BorderRadius.circular(8),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                 child: Text(allOn ? 'Clear' : 'Select all',
                     style: barberText(12, weight: FontWeight.w700,
                         color: _busy ? BarberColors.muted : BarberColors.green)),
@@ -861,6 +899,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
             for (final (group, items, shown) in groups)
               if (shown.isNotEmpty || (!_filtering && group == _ownGroup)) ...[
               _groupHeader(group, items, offered),
+              if (_isOpen(group))
               for (final s in shown)
                 _serviceTile(
                   s,
@@ -871,7 +910,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                   // when the barber offers more than one).
                   setsPrice: offered.length > 1 && offered.contains(s.id) && priceFor(s, prices) == cheapest,
                 ),
-              if (group == _ownGroup && !_filtering) _addOwnService(own.length),
+              if (group == _ownGroup && !_filtering && _isOpen(group)) _addOwnService(own.length),
             ],
 
             // Shop profile (mini-shop)

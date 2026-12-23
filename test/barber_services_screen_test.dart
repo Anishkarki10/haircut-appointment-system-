@@ -80,6 +80,7 @@ void main() {
       expect(find.text(s.name), findsOneWidget);
     }
     expect(find.text('2/${serviceCatalog.length}'), findsOneWidget);
+    expect(find.text('Haircut'), findsOneWidget);
     expect(find.text('Rs. 250'), findsWidgets); // starting price = beard
     expect(find.text('Live for customers'), findsOneWidget);
     expect(find.text('Starting price'), findsOneWidget);
@@ -413,5 +414,43 @@ void main() {
     await tester.pump();
     expect(find.text('Haircut'), findsOneWidget);
     expect(find.textContaining('No services match'), findsNothing);
+  });
+
+  // ---- Folding groups ----
+  testWidgets('tapping a group title folds it shut and open again', (tester) async {
+    await pumpScreen(tester, ['haircut', 'styling']);
+    final hair = find.bySemanticsLabel(RegExp('^Hair, 2 of 4 offered'));
+    expect(hair, findsOneWidget);
+    await tester.tap(hair);
+    await tester.pumpAndSettle();
+    expect(find.text('Haircut'), findsNothing);
+    expect(find.text('Select all'), findsNWidgets(2)); // Beard and Face still open; Hair's is hidden
+    expect(find.text('Shaving'), findsOneWidget);
+
+    await tester.tap(hair);
+    await tester.pumpAndSettle();
+    expect(find.text('Haircut'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('searching opens folded groups; clearing folds them again', (tester) async {
+    await pumpScreen(tester, ['haircut']);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Hair, 1 of 4 offered')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hair wash'), findsNothing);
+    await tester.enterText(find.byKey(const Key('service-search')), 'wash');
+    await tester.pump();
+    expect(find.text('Hair wash'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pump();
+    expect(find.text('Hair wash'), findsNothing);
+  });
+
+  testWidgets('folding Your services hides the Add button too', (tester) async {
+    await pumpScreen(tester, ['haircut'], own: [keratin]);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Your services, 0 of 1 offered')));
+    await tester.pumpAndSettle();
+    expect(find.text('Keratin treatment'), findsNothing);
+    expect(find.text('Add service'), findsNothing);
   });
 }
