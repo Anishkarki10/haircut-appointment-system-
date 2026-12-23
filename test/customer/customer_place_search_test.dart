@@ -95,6 +95,26 @@ void main() {
     expect(requests.single.queryParameters['q'], 'boudha');
   });
 
+  test('submitting a Photon suggestion reuses the same lookup', () async {
+    final service = fakeSearch({'features': [boudha]}, key: '');
+    final results = await service.search('Boudha');
+    results.clear();
+    expect((await service.searchSubmitted('BOUDHA')).single.name, 'Boudha');
+    expect(requests.length, 1);
+  });
+
+  test('ignore missing location placeholders and non-point shapes', () {
+    expect(CustomerPlaceSearch.parseGeoapifyPlaces({
+      'results': [{'name': 'Unknown', 'lat': 0, 'lon': 0}],
+    }), isEmpty);
+    expect(CustomerPlaceSearch.parsePlaces({
+      'features': [
+        {'geometry': {'coordinates': [0, 0]}, 'properties': {'name': 'Unknown'}},
+        {'geometry': {'type': 'Polygon', 'coordinates': [85, 27]}, 'properties': {'name': 'Bad'}},
+      ],
+    }), isEmpty);
+  });
+
   test('a request limit returns an error', () async {
     final service = fakeSearch('Unavailable', key: '', status: 429);
 
