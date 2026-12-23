@@ -54,6 +54,19 @@ class BarberBookingRepoImpl implements BarberBookingRepo {
     });
     return allBookings;
   }
+  // Same query as getBookingsForDates, but live.
+  @override
+  Stream<List<BarberBookingModel>> watchBookingsForDates(String barberId, List<String> dates) {
+    if (dates.isEmpty) return Stream.value([]);
+    return collection
+        .where('barberId', isEqualTo: barberId)
+        .where('date', whereIn: dates.take(30).toList())
+        .snapshots()
+        .map((res) => [
+              for (final doc in res.docs) BarberBookingModel.fromMap(doc.id, doc.data()),
+            ]);
+  }
+
   // Equality on two fields needs no extra index.
   @override
   Future<List<BarberBookingModel>> getCustomerVisits(String barberId, String customerId) async {
