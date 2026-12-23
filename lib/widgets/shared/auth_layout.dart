@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../constants/shared/app_colors.dart';
-import 'app_logo.dart';
+import 'kapal_brand.dart';
 import 'role_card.dart';
 
 class AuthLayout extends StatelessWidget {
@@ -72,56 +72,63 @@ class AuthLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return AuthPage(
       body: SafeArea(
+        top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            24, 20, 24, 32,
-          ),
+          padding: EdgeInsets.zero,
           keyboardDismissBehavior:
           ScrollViewKeyboardDismissBehavior.onDrag,
-          child: Form(
-            key: formKey,
-            autovalidateMode: autovalidateMode,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _AuthHeader(isRegister: isRegister),
-                const SizedBox(height: 24),
-                // Login and Register tabs
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: AppColors.muted,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
+          child: Column(
+            children: [
+              KapalBrand.header(top: MediaQuery.paddingOf(context).top),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 6, 24, 32),
+                child: Form(
+                  key: formKey,
+                  autovalidateMode: autovalidateMode,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      tab('Log in', !isRegister),
-                      tab('Register', isRegister),
+                      _AuthHeader(isRegister: isRegister),
+                      const SizedBox(height: 24),
+                      // Login and Register tabs
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: AppColors.muted,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            tab('Log in', !isRegister),
+                            tab('Register', isRegister),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      // Role selection. Admin is only for logging in:
+                      // the super admin account is made by the team.
+                      Row(
+                        children: [
+                          for (int i = 0; i < (isRegister ? 2 : roles.length); i++) ...[
+                            if (i > 0)
+                              const SizedBox(width: 10),
+                            RoleCard(
+                              label: roles[i],
+                              icon: roleIcons[i],
+                              selected: selectedRole == i,
+                              onTap: () => onRoleChanged(i),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      // Individual page content
+                      ...children,
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                // Role selection. Admin is only for logging in:
-                // the super admin account is made by the team.
-                Row(
-                  children: [
-                    for (int i = 0; i < (isRegister ? 2 : roles.length); i++) ...[
-                      if (i > 0)
-                        const SizedBox(width: 10),
-                      RoleCard(
-                        label: roles[i],
-                        icon: roleIcons[i],
-                        selected: selectedRole == i,
-                        onTap: () => onRoleChanged(i),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 20),
-                // Individual page content
-                ...children,
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -158,36 +165,7 @@ class AuthBrand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Row(
-          children: [
-            const AppLogo(size: 38, showText: false),
-            const SizedBox(width: 10),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.60),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 3),
-                  child: Text(
-                    'KapalTime',
-                    style: GoogleFonts.playfairDisplay(
-                      color: AppColors.primary,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                      fontStyle: FontStyle.italic,
-                      letterSpacing: -0.8,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-          ],
-        );
-      },
-    );
+    return const KapalBrand.compact();
   }
 }
 
@@ -221,8 +199,6 @@ class _AuthHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AuthBrand(),
-        const SizedBox(height: 28),
         const Text(
           'WELCOME',
           style: TextStyle(
