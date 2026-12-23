@@ -70,9 +70,7 @@ class AuthLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.authBackground,
-      resizeToAvoidBottomInset: true,
+    return AuthPage(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -131,24 +129,44 @@ class AuthLayout extends StatelessWidget {
   }
 }
 
-// Only Login and Register use this header.
-class _AuthHeader extends StatelessWidget {
-  const _AuthHeader({required this.isRegister});
+// Only authentication pages override the app's Inter text theme.
+class AuthPage extends StatelessWidget {
+  const AuthPage({super.key, required this.body});
 
-  final bool isRegister;
+  final Widget body;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        textTheme: theme.textTheme.apply(
+          fontFamily: GoogleFonts.dmSans().fontFamily,
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.authBackground,
+        resizeToAvoidBottomInset: true,
+        body: body,
+      ),
+    );
+  }
+}
+
+class AuthBrand extends StatelessWidget {
+  const AuthBrand({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Row(
           children: [
             const AppLogo(size: 38, showText: false),
             const SizedBox(width: 10),
-            Flexible(
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.60),
               child: FittedBox(
-                alignment: Alignment.centerLeft,
                 fit: BoxFit.scaleDown,
                 child: Padding(
                   padding: const EdgeInsets.only(right: 3),
@@ -165,17 +183,45 @@ class _AuthHeader extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 14),
-            const SizedBox(
-              width: 78,
-              child: Divider(
-                height: 1,
-                thickness: 1,
-                color: Color(0xFFB69558),
-              ),
-            ),
+
           ],
-        ),
+        );
+      },
+    );
+  }
+}
+
+class AuthTitle extends StatelessWidget {
+  const AuthTitle(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      title,
+      style: GoogleFonts.playfairDisplay(
+        color: AppColors.text,
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.45,
+        height: 1.3,
+      ),
+    );
+  }
+}
+
+class _AuthHeader extends StatelessWidget {
+  const _AuthHeader({required this.isRegister});
+
+  final bool isRegister;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const AuthBrand(),
         const SizedBox(height: 28),
         const Text(
           'WELCOME',
@@ -187,16 +233,7 @@ class _AuthHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 5),
-        Text(
-          isRegister ? 'Create your account.' : 'Good to see you.',
-          style: GoogleFonts.playfairDisplay(
-            color: AppColors.text,
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.45,
-            height: 1.3,
-          ),
-        ),
+        AuthTitle(isRegister ? 'Create your account.' : 'Good to see you.'),
         const SizedBox(height: 7),
         Text(
           isRegister
