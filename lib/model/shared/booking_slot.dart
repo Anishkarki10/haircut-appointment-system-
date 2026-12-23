@@ -115,24 +115,29 @@ List<CustomerBookingSlot> availableBookingSlots({
   return slots;
 }
 // Combine each chair's free times into one list. [occupiedByChair] has one
-// set of taken blocks per chair (index = chair number). A time is offered
-// while at least one chair is free, and books the lowest free chair.
+// set of taken blocks per chair. [chairs] gives each set's chair number
+// (named barbers can use chairs like 0, 2, 3); by default index = chair.
+// A time is offered while at least one chair is free, and books the lowest
+// free chair.
 List<CustomerBookingSlot> availableChairSlots({
   required ShopModel barber,
   required BarberScheduleModel schedule,
   required DateTime date,
   required int serviceMinutes,
   required List<Set<int>> occupiedByChair,
+  List<int>? chairs,
   DateTime? now,
 }) {
+  final numbers = chairs ?? [for (var i = 0; i < occupiedByChair.length; i++) i];
+  if (numbers.length != occupiedByChair.length) throw ArgumentError('One chair number per chair.');
   final firstChair = <int, int>{};
   final freeCount = <int, int>{};
   final sample = <int, CustomerBookingSlot>{};
-  for (int chair = 0; chair < occupiedByChair.length; chair++) {
+  for (int i = 0; i < occupiedByChair.length; i++) {
     final slots = availableBookingSlots(barber: barber, schedule: schedule, date: date,
-        serviceMinutes: serviceMinutes, occupied: occupiedByChair[chair], now: now);
+        serviceMinutes: serviceMinutes, occupied: occupiedByChair[i], now: now);
     for (final slot in slots) {
-      firstChair.putIfAbsent(slot.startMinute, () => chair);
+      firstChair.putIfAbsent(slot.startMinute, () => numbers[i]);
       freeCount[slot.startMinute] = (freeCount[slot.startMinute] ?? 0) + 1;
       sample.putIfAbsent(slot.startMinute, () => slot);
     }
