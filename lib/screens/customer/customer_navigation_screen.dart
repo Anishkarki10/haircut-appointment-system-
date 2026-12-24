@@ -6,20 +6,17 @@ import 'package:provider/provider.dart';
 import '../../constants/shared/app_colors.dart';
 import '../../model/shared/shop_model.dart';
 import '../../model/shared/user_model.dart';
-import '../../repo/customer/customer_workspace_check.dart';
-import '../../screens/admin_home_screen.dart';
 import '../../screens/authentication/login_screen.dart';
-import '../../screens/barber_home_screen.dart';
 import '../../utils/customer/customer_location.dart';
-import '../../utils/shared/app_validators.dart';
 import '../../viewmodel/customer/customer_discover_view_model.dart';
-import '../../viewmodel/registration_review_view_model.dart';
 import '../../viewmodel/shared/shop_view_model.dart';
 import '../../viewmodel/shared/user_view_model.dart';
 import '../../widgets/customer/customer_custom_appbar.dart';
 import '../../widgets/customer/customer_custom_bottom_navbar.dart';
 import '../../widgets/customer/customer_map_search_sheet.dart';
-import '../../widgets/customer/customer_workplace_signin_sheet.dart';
+import '../../widgets/customer/customer_discover_home.dart';
+import '../../widgets/customer/customer_password_dialog.dart';
+import '../../widgets/customer/customer_workspace_switcher.dart';
 import '../../widgets/shared/app_message.dart';
 import 'customer_appointments_screen.dart';
 import 'customer_barber_details_screen.dart';
@@ -31,18 +28,15 @@ import 'customer_profile_screen.dart';
 
 // Keep each customer tab alive after its first visit.
 class CustomerNavigationScreen extends StatefulWidget {
-  const CustomerNavigationScreen({
-    super.key, required this.discoverBuilder, required this.customerHome,
-  });
+  const CustomerNavigationScreen({super.key, required this.customerHome});
 
-  final Widget Function(CustomerNavigationState) discoverBuilder;
-  final WidgetBuilder customerHome;
+  final Widget customerHome;
 
   @override
-  CustomerNavigationState createState() => CustomerNavigationState();
+  State<CustomerNavigationScreen> createState() => _CustomerNavigationState();
 }
 
-class CustomerNavigationState extends State<CustomerNavigationScreen>
+class _CustomerNavigationState extends State<CustomerNavigationScreen>
     with WidgetsBindingObserver {
   late final CustomerDiscoverViewModel discover;
   Timer? _discoveryClock;
@@ -142,99 +136,11 @@ class CustomerNavigationState extends State<CustomerNavigationScreen>
     AppMessage.show(context, title: title, message: message, type: type);
   }
 
-  // Reuse the original workspace sheet with real Firebase sign-in.
   Future<void> openWorkspaceSwitcher() async {
-    final vm = context.read<UserViewModel>();
-    final shops = context.read<ShopViewModel>();
-    final reviews = context.read<RegistrationReviewViewModel>();
-    final navigator = Navigator.of(context);
-    if (vm.loading || switchingWorkspace) return;
-    FocusScope.of(context).unfocus();
-
-    String? signedInRole;
-    bool signedOut = false;
-
-    await WorkspaceSignInSheet.show(
-      context,
-      initialRole: 'Customer',
-      onSignIn: (role, email, password) async {
-        if (!mounted || vm.loading) return 'Please try again shortly.';
-
-        // Complete pending favourite writes before leaving the old account.
-        if (!signedOut) {
-          try {
-            await WorkspaceCheck.verify(email, password, role.toLowerCase());
-          } catch (error) {
-            if (error.toString().contains('email-not-verified')) {
-              return 'Verify the new email before switching. Your current account is still active.';
-            }
-            return AppMessage.friendlyError(error.toString(),
-                fallback: 'Could not verify this workspace. Your current account is still active.');
-          }
-          if (!mounted) return 'Please reopen the workspace switcher.';
-          await discover.favouriteWrites;
-          if (!mounted || vm.loading) return 'Please try again shortly.';
-          if (shops.loading || shops.saving || reviews.loading) {
-            return 'Account data is still loading. Please try again shortly.';
-          }
-
-          // Cover the old profile while the accounts are changing.
-          setState(() => switchingWorkspace = true);
-          if (!await vm.signOut()) {
-            if (mounted) setState(() => switchingWorkspace = false);
-            return AppMessage.friendlyError(vm.error,
-                fallback: 'Could not sign out. Please try again.');
-          }
-          signedOut = true;
-          shops.clear();
-          reviews.clear();
-        }
-
-        // The same ViewModel enforces verification, roles and approval.
-        final targetRole = role.toLowerCase();
-        final success = targetRole == 'admin'
-            ? await vm.adminLogin(email, password)
-            : await vm.login(email, password, role: targetRole);
-        if (!success) {
-          if ((vm.error ?? '').contains('email-not-verified')) {
-            return 'Verify your email, then retry or return to Login.';
-          }
-          return 'The previous session ended. Retry or close to log in. '
-              '${AppMessage.friendlyError(vm.error)}';
-        }
-
-        signedInRole = targetRole;
-        return null;
-      },
-    );
-
-    if (!mounted || !navigator.mounted || !signedOut) return;
-
-    // Closing after a failed login must not reopen a signed-out profile.
-    Widget home = const LoginScreen();
-    Future<void> logout() async {
-      if (await vm.signOut() && navigator.mounted) {
-        shops.clear();
-        reviews.clear();
-        navigator.pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
-              (route) => false,
-        );
-      }
-    }
-
-    if (signedInRole == 'customer') {
-      home = widget.customerHome(context);
-    } else if (signedInRole == 'barber') {
-      home = BarberHomeScreen(onLogout: logout);
-    } else if (signedInRole == 'admin') {
-      home = AdminHomeScreen(onLogout: logout);
-    }
-
-    navigator.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => home),
-          (route) => false,
-    );
+    if (switchingWorkspace) return;
+    await switchCustomerWorkspace(context, widget.customerHome, (busy) {
+      if (mounted) setState(() => switchingWorkspace = busy);
+    });
   }
 
   // Profile Navigation
@@ -247,58 +153,6 @@ class CustomerNavigationState extends State<CustomerNavigationScreen>
     if (isSavingProfile || context.read<UserViewModel>().loading) return;
     FocusScope.of(context).unfocus();
     setState(() => isEditingProfile = false);
-  }
-
-  Future<String?> askCurrentPassword() {
-    String password = '';
-    final formKey = GlobalKey<FormState>();
-    return showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        backgroundColor: AppColors.surface,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Confirm your password'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Enter your current password to change your email address.'),
-              const SizedBox(height: 16),
-              TextFormField(
-                obscureText: true,
-                autocorrect: false,
-                enableSuggestions: false,
-                keyboardType: TextInputType.visiblePassword,
-                onChanged: (value) => password = value,
-                validator: AppValidators.currentPassword,
-                decoration: InputDecoration(
-                  labelText: 'Current password',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white),
-            onPressed: () {
-              if (formKey.currentState?.validate() ?? false) {
-                Navigator.pop(dialogContext, password);
-              }
-            },
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
-    );
   }
 
   // Both profile edits and reminder settings keep the verified email.
@@ -337,7 +191,7 @@ class CustomerNavigationState extends State<CustomerNavigationScreen>
     bool emailChangeRequested = false;
     try {
       if (edited.email.toLowerCase() != user.email.toLowerCase()) {
-        final password = await askCurrentPassword();
+        final password = await askCurrentPassword(context);
         if (!mounted || password == null) return;
         final success = await userViewModel.requestEmailChange(
           user.id, edited.email, password,
@@ -498,9 +352,13 @@ class CustomerNavigationState extends State<CustomerNavigationScreen>
   }
 
   // Keep each tab's original header and safe area, even when it is hidden.
-  Widget tabPage(Widget page, {required int index, required bool active,
-    bool isMap = false,
-    bool editing = false}) {
+  Widget tabPage(Widget page, int index, int activePage) {
+    final active = index == activePage;
+    if (!active && !visitedTabs.contains(index)) {
+      return SizedBox.shrink(key: ValueKey(index));
+    }
+    final isMap = index == 1;
+    final editing = index == 5;
     return TickerMode(
       key: ValueKey(index),
       enabled: active,
@@ -565,11 +423,26 @@ class CustomerNavigationState extends State<CustomerNavigationScreen>
     final isFavouritesPage = selectedIndex == 0 && showFavourites;
     // Favourites and Edit Profile are temporary pages, separate from the
     // four main tabs, so opening them does not discard the main pages.
-    final activePage = isEditingProfile ? 5 : (isFavouritesPage ? 4 : selectedIndex);
+    var activePage = selectedIndex;
+    if (isFavouritesPage) activePage = 4;
+    if (isEditingProfile) activePage = 5;
 
     final pages = <Widget>[
       // Discover
-      widget.discoverBuilder(this),
+      CustomerDiscoverHome(
+        refreshKey: discoverRefreshKey,
+        onFavourites: openFavourites,
+        onOpen: openShopDetails,
+        onHeart: toggleFavourite,
+        onLocation: (result) => setMapSearch(result),
+        onMap: (result) {
+          if (result == null) {
+            changeTab(1);
+          } else {
+            setMapSearch(result, open: true);
+          }
+        },
+      ),
       // Map uses the same shop data as Discover.
       CustomerMapScreen(
         key: ValueKey(mapSearchVersion),
@@ -665,16 +538,7 @@ class CustomerNavigationState extends State<CustomerNavigationScreen>
             sizing: StackFit.expand,
             children: [
               for (var index = 0; index < pages.length; index++)
-                if (index < 4 ? visitedTabs.contains(index) : index == activePage)
-                  tabPage(
-                    pages[index],
-                    index: index,
-                    active: index == activePage,
-                    isMap: index == 1,
-                    editing: index == 5,
-                  )
-                else
-                  SizedBox.shrink(key: ValueKey(index)),
+                tabPage(pages[index], index, activePage),
             ],
           ),
         ),
