@@ -46,12 +46,17 @@ class AdminBooking {
   bool get isActive => status == 'confirmed' || status == 'pending';
 
   // 780 -> 1:00 PM
-  String get startLabel {
-    final hour = startMinute ~/ 60;
-    final minute = (startMinute % 60).toString().padLeft(2, '0');
+  static String timeLabel(int minutes) {
+    final hour = (minutes ~/ 60) % 24;
+    final minute = (minutes % 60).toString().padLeft(2, '0');
     final shown = hour % 12 == 0 ? 12 : hour % 12;
     return '$shown:$minute ${hour < 12 ? 'AM' : 'PM'}';
   }
+
+  String get startLabel => timeLabel(startMinute);
+
+  // 1:00 PM – 1:45 PM
+  String get timeRange => '${timeLabel(startMinute)} – ${timeLabel(endMinute)}';
 
   String get statusLabel => switch (status) {
         'pending' => 'Pending',
