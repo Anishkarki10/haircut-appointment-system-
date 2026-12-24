@@ -84,6 +84,30 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   }
 
   // Pending tasks and alerts, or an all clear message when there are none.
+  // US #86: say so when nothing clashes, and keep the check one tap away.
+  Widget buildConflictCheck(int conflicts) {
+    final checked = context.select<AdminConflictsViewModel, bool>((c) => c.loaded);
+    if (!checked || conflicts > 0) return const SizedBox.shrink();
+    return InkWell(
+      onTap: openConflicts,
+      borderRadius: BorderRadius.circular(12),
+      child: const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Icon(Icons.event_available_outlined, size: 18, color: AdminColors.green),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text('No booking conflicts in the next 30 days',
+                  style: TextStyle(fontSize: 13, color: AdminColors.text)),
+            ),
+            Icon(Icons.chevron_right, size: 20, color: AdminColors.secondary),
+          ],
+        ),
+      ),
+    );
+  }
+
   void openConflicts() {
     Navigator.push(
       context,
@@ -342,6 +366,8 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                     const SizedBox(height: 6),
 
                     buildAttention(vm, pending, conflicts),
+
+                    buildConflictCheck(conflicts),
 
                     const SizedBox(height: 24),
 
