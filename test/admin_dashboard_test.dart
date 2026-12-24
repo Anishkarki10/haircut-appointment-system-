@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'package:haircut_appointment_booking_system/model/admin_booking.dart';
 import 'package:haircut_appointment_booking_system/model/admin_stats.dart';
+import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
 import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
 import 'package:haircut_appointment_booking_system/repo/admin_repo.dart';
 import 'package:haircut_appointment_booking_system/repo/shared/user_repo.dart';
@@ -56,6 +57,12 @@ class FakeAdminRepo implements AdminRepo {
     activeDates = dates;
     return active;
   }
+
+  Map<String, BarberScheduleModel> schedules = {};
+
+  @override
+  Future<Map<String, BarberScheduleModel>> schedulesFor(Set<String> barberIds) async =>
+      {for (final id in barberIds) if (schedules[id] != null) id: schedules[id]!};
 }
 
 // Only the pending list is needed for the approvals tab.

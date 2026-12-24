@@ -1,5 +1,6 @@
 import '../model/admin_booking.dart';
 import '../model/admin_stats.dart';
+import '../model/barber_schedule_model.dart';
 
 /// Admin panel: read-only figures across every salon.
 abstract class AdminRepo {
@@ -20,4 +21,8 @@ abstract class AdminRepo {
 
   // US #44: confirmed or pending bookings on these dates, every salon.
   Future<List<AdminBooking>> activeBookingsOn(List<String> dates);
+
+  // Current hours, days off and barbers of these salons, keyed by barberId.
+  // A salon that never saved a schedule is left out.
+  Future<Map<String, BarberScheduleModel>> schedulesFor(Set<String> barberIds);
 }

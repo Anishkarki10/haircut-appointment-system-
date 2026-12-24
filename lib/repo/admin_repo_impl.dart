@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../model/admin_booking.dart';
 import '../model/admin_stats.dart';
+import '../model/barber_schedule_model.dart';
 import 'admin_repo.dart';
 
 // firestore.rules lets admins list users and bookings, and any signed in
@@ -89,5 +90,18 @@ class AdminRepoImpl implements AdminRepo {
       }
     }
     return bookings;
+  }
+
+  // Any signed in user may read schedules (firestore.rules).
+  @override
+  Future<Map<String, BarberScheduleModel>> schedulesFor(Set<String> barberIds) async {
+    final docs = await Future.wait([
+      for (final id in barberIds)
+        db.collection('schedules').doc(id).get(const GetOptions(source: Source.server)),
+    ]);
+    return {
+      for (final doc in docs)
+        if (doc.data() != null) doc.id: BarberScheduleModel.fromMap(doc.id, doc.data()!),
+    };
   }
 }
