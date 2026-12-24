@@ -8,7 +8,7 @@ import '../../model/shared/booking_slot.dart';
 import '../../model/shared/appointment.dart';
 import '../../repo/shared/availability_repo.dart';
 import '../../utils/customer/customer_booking_calendar.dart';
-import '../../widgets/shared/app_logo.dart';
+import '../../widgets/customer/customer_page_header.dart';
 import '../../widgets/shared/primary_button.dart';
 
 class CustomerBookingConfirmationScreen extends StatefulWidget {
@@ -399,13 +399,7 @@ class _CustomerBookingConfirmationScreenState
         margin: const EdgeInsets.symmetric(horizontal: 2),
         decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(4)),
       )))),
-      const SizedBox(height: 16),
-      const Text('STEP 3 OF 3', style: TextStyle(color: AppColors.primary,
-          fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 8),
-      Text(widget.editing == null ? 'Review appointment' : 'Review changes',
-          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.text)),
-      const SizedBox(height: 6),
+      const SizedBox(height: 12),
       const Text('Check your details before confirming.', style: TextStyle(color: AppColors.secondary)),
     ],
   );
@@ -477,52 +471,51 @@ class _CustomerBookingConfirmationScreenState
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(
-          backgroundColor: AppColors.background,
-          surfaceTintColor: Colors.transparent,
-          centerTitle: true,
-          foregroundColor: AppColors.text,
-          automaticallyImplyLeading: false,
-          leading: saving || openingCalendar ? null : IconButton(
-            tooltip: confirmed ? 'Done' : 'Back',
-            icon: const Icon(Icons.arrow_back),
-            onPressed: leaveReview,
+        body: CustomerPageBody(
+          header: CustomerPageHeader(
+            title: confirmed
+                ? 'Booking summary'
+                : widget.editing == null ? 'Review appointment' : 'Review changes',
+            eyebrow: confirmed ? null : 'STEP 3 OF 3',
+            showBack: !saving && !openingCalendar,
+            backTooltip: confirmed ? 'Done' : 'Back',
+            backIcon: confirmed ? Icons.check_rounded : Icons.arrow_back_rounded,
+            onBack: leaveReview,
           ),
-          title: const AppLogo(size: 34, showText: false),
-        ),
-        body: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-          children: [
-            if (confirmed) successHeader() else reviewHeader(),
-            const SizedBox(height: 18),
-            appointmentDetails(),
-            const SizedBox(height: 12),
-            serviceDetails(),
-            const SizedBox(height: 12),
-            if (!confirmed) notesPanel()
-            else if (submittedNotes?.isNotEmpty == true) panel(Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                sectionHeading('Your notes'),
-                const SizedBox(height: 8),
-                Text(submittedNotes!),
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+            children: [
+              if (confirmed) successHeader() else reviewHeader(),
+              const SizedBox(height: 18),
+              appointmentDetails(),
+              const SizedBox(height: 12),
+              serviceDetails(),
+              const SizedBox(height: 12),
+              if (!confirmed) notesPanel()
+              else if (submittedNotes?.isNotEmpty == true) panel(Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  sectionHeading('Your notes'),
+                  const SizedBox(height: 8),
+                  Text(submittedNotes!),
+                ],
+              )),
+              if (error != null) ...[
+                const SizedBox(height: 12),
+                errorPanel(),
               ],
-            )),
-            if (error != null) ...[
               const SizedBox(height: 12),
-              errorPanel(),
+              if (!confirmed) const Text(
+                'Confirm to reserve your appointment. Availability is checked again before saving.',
+                style: TextStyle(fontSize: 12, color: AppColors.secondary),
+              ),
+              if (scrollActions) ...[
+                const SizedBox(height: 12),
+                actions,
+              ],
             ],
-            const SizedBox(height: 12),
-            if (!confirmed) const Text(
-              'Confirm to reserve your appointment. Availability is checked again before saving.',
-              style: TextStyle(fontSize: 12, color: AppColors.secondary),
-            ),
-            if (scrollActions) ...[
-              const SizedBox(height: 12),
-              actions,
-            ],
-          ],
+          ),
         ),
         bottomNavigationBar: scrollActions ? null : actions,
       ),
