@@ -225,7 +225,7 @@ void main() {
       await tester.scrollUntilVisible(find.text('1 booking cancelled or missed today'), 200);
       await tester.tap(find.text('1 booking cancelled or missed today'));
       await tester.pumpAndSettle();
-      expect(find.text('Today\'s bookings'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
       expect(find.text('Fade Lab'), findsOneWidget);
       expect(find.text('Cancelled'), findsOneWidget);
     });
