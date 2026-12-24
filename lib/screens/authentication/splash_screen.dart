@@ -114,7 +114,7 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     final insets = MediaQuery.paddingOf(context);
     return Scaffold(
-      backgroundColor: const Color(0xFF073E36),
+      backgroundColor: KapalBrand.splashBackground,
       body: SafeArea(
         top: false,
         bottom: false,
