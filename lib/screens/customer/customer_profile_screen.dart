@@ -8,6 +8,7 @@ import '../../constants/shared/app_images.dart';
 import '../../model/shared/user_model.dart';
 import '../../utils/shared/app_validators.dart';
 import '../../widgets/shared/app_message.dart';
+import '../../widgets/customer/customer_page_header.dart';
 import '../../viewmodel/shared/user_view_model.dart';
 import '../authentication/login_screen.dart';
 
@@ -333,15 +334,13 @@ class CustomerProfileScreen extends StatelessWidget {
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + bottomPadding),
+      padding: EdgeInsets.fromLTRB(18, 14, 18, 24 + bottomPadding),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('ACCOUNT', style: TextStyle(fontSize: 12,
-            fontWeight: FontWeight.w600, color: AppColors.primary, letterSpacing: 1.6)),
-        const SizedBox(height: 10),
-        const Text('Your profile', style: TextStyle(fontSize: 34,
-            fontWeight: FontWeight.w700, color: AppColors.text,
-            letterSpacing: -1, height: 1.1)),
-        const SizedBox(height: 26),
+        const CustomerPageHeader(
+          title: 'Your profile',
+          eyebrow: 'ACCOUNT',
+        ),
+        const SizedBox(height: 18),
         profileCard(loading),
         if (loading) ...[
           const SizedBox(height: 12),
