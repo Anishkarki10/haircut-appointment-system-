@@ -17,4 +17,7 @@ abstract class AdminRepo {
 
   // US38: bookings marked as no-shows on these dates (at most 30).
   Future<List<AdminBooking>> noShowsOn(List<String> dates);
+
+  // US #44: confirmed or pending bookings on these dates, every salon.
+  Future<List<AdminBooking>> activeBookingsOn(List<String> dates);
 }

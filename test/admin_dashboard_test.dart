@@ -47,6 +47,15 @@ class FakeAdminRepo implements AdminRepo {
     noShowDates = dates;
     return noShows;
   }
+
+  List<AdminBooking> active = [];
+  List<String> activeDates = [];
+
+  @override
+  Future<List<AdminBooking>> activeBookingsOn(List<String> dates) async {
+    activeDates = dates;
+    return active;
+  }
 }
 
 // Only the pending list is needed for the approvals tab.

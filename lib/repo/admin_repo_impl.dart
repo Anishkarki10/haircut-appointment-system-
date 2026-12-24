@@ -71,4 +71,23 @@ class AdminRepoImpl implements AdminRepo {
         .get(const GetOptions(source: Source.server));
     return [for (final doc in res.docs) AdminBooking.fromMap(doc.id, doc.data())];
   }
+
+  // Firestore takes at most 30 values in whereIn, so ask 30 dates at a time.
+  // Status is filtered here: a second whereIn would go past Firestore's
+  // 30 combined values per query.
+  @override
+  Future<List<AdminBooking>> activeBookingsOn(List<String> dates) async {
+    final bookings = <AdminBooking>[];
+    for (var i = 0; i < dates.length; i += 30) {
+      final res = await db
+          .collection('bookings')
+          .where('date', whereIn: dates.skip(i).take(30).toList())
+          .get(const GetOptions(source: Source.server));
+      for (final doc in res.docs) {
+        final booking = AdminBooking.fromMap(doc.id, doc.data());
+        if (booking.isActive) bookings.add(booking);
+      }
+    }
+    return bookings;
+  }
 }
