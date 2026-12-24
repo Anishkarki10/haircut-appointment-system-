@@ -49,6 +49,8 @@ class CustomerAppointment {
           notes == other.notes && serviceIds.join(',') == other.serviceIds.join(',');
 
   bool get cancelledBySalon => status == 'cancelled' && cancelledBy == 'salon';
+  // US #85: KapalTime cancelled it to resolve a booking conflict.
+  bool get cancelledByAdmin => status == 'cancelled' && cancelledBy == 'admin';
   final List<String> serviceIds;
   final int price, durationMinutes;
   final DateTime startTime, endTime;
