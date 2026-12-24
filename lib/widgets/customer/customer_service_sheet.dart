@@ -154,16 +154,29 @@ class CustomerServiceGuide extends StatelessWidget {
       if (entries.isNotEmpty) ...[
         Row(children: [
           const Expanded(child: Text('Explore by price', style: TextStyle(
-            fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.text,
+            fontWeight: FontWeight.w700, fontSize: 18, color: AppColors.text,
           ))),
           TextButton(onPressed: onViewAll, child: const Text('View all')),
         ]),
-        for (final entry in entries.take(3))
-          _ServiceRow(
-            service: entry.key,
-            price: entry.value,
-            onTap: () => onSelect(entry.key.id),
-          ),
+        LayoutBuilder(builder: (context, constraints) {
+          final compact = constraints.maxWidth < 310 ||
+              MediaQuery.textScalerOf(context).scale(14) > 18;
+          final width = compact || entries.length == 1
+              ? constraints.maxWidth : (constraints.maxWidth - 10) / 2;
+          return Wrap(spacing: 10, runSpacing: 10, children: [
+            for (var i = 0; i < entries.length && i < 4; i++)
+              SizedBox(
+                width: entries.length == 3 && i == 2 ? constraints.maxWidth : width,
+                child: _PriceTile(
+                  service: entries[i].key,
+                  amount: entries[i].value,
+                  index: i,
+                  onTap: () => onSelect(entries[i].key.id),
+                ),
+              ),
+          ]);
+        }),
+        const SizedBox(height: 8),
       ],
       TextButton.icon(
         onPressed: onMap,
@@ -186,20 +199,6 @@ class _ServiceRow extends StatelessWidget {
   final int? price;
   final bool? checked;
   final VoidCallback onTap;
-
-  IconData get icon {
-    switch (service.id) {
-      case 'haircut': return Icons.content_cut_rounded;
-      case 'beard': return Icons.face_rounded;
-      case 'colouring': return Icons.palette_outlined;
-      case 'hair_wash': return Icons.shower_outlined;
-      case 'facial_wash': return Icons.water_drop_outlined;
-      case 'facial_treatment': return Icons.spa_outlined;
-      case 'styling': return Icons.auto_awesome_outlined;
-      case 'shaving': return Icons.face_retouching_natural;
-      default: return Icons.brush_outlined;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -224,7 +223,7 @@ class _ServiceRow extends StatelessWidget {
             leading: CircleAvatar(
               radius: 18,
               backgroundColor: AppColors.selected,
-              child: Icon(icon, size: 19, color: AppColors.primary),
+              child: Icon(_serviceIcon(service), size: 19, color: AppColors.primary),
             ),
             title: Text(service.name, style: const TextStyle(
               fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text,
@@ -238,6 +237,86 @@ class _ServiceRow extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+IconData _serviceIcon(CatalogService service) {
+  switch (service.id) {
+    case 'haircut': return Icons.content_cut_rounded;
+    case 'beard': return Icons.face_rounded;
+    case 'colouring': return Icons.palette_outlined;
+    case 'hair_wash': return Icons.shower_outlined;
+    case 'facial_wash': return Icons.water_drop_outlined;
+    case 'facial_treatment': return Icons.spa_outlined;
+    case 'styling': return Icons.auto_awesome_outlined;
+    case 'shaving': return Icons.face_retouching_natural;
+    default: return Icons.brush_outlined;
+  }
+}
+
+class _PriceTile extends StatelessWidget {
+  const _PriceTile({
+    required this.service,
+    required this.amount,
+    required this.index,
+    required this.onTap,
+  });
+
+  final CatalogService service;
+  final int amount;
+  final int index;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const colors = [
+      Color(0xFF165942), Color(0xFFE0F3EF),
+      Color(0xFFEDF3DE), Color(0xFFE2EEE7),
+    ];
+    final dark = index == 0;
+    final ink = dark ? Colors.white : AppColors.primary;
+    return Material(
+      color: colors[index],
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Stack(children: [
+          Positioned(
+            right: -24, bottom: -34,
+            child: IgnorePointer(child: Icon(
+              _serviceIcon(service), size: 108, color: ink.withAlpha(16),
+            )),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                CircleAvatar(
+                  radius: 17,
+                  backgroundColor: dark ? Colors.white24 : Colors.white70,
+                  child: Icon(_serviceIcon(service), color: ink, size: 18),
+                ),
+                const Spacer(),
+                Icon(Icons.north_east_rounded, size: 17, color: ink),
+              ]),
+              const SizedBox(height: 10),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: MediaQuery.textScalerOf(context).scale(14) * 2.4,
+                ),
+                child: Text(service.name, style: TextStyle(
+                  color: ink, fontWeight: FontWeight.w600, height: 1.2, fontSize: 14,
+                )),
+              ),
+              const SizedBox(height: 6),
+              Text('From ${formatRupees(amount)}',
+                  style: TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+        ]),
       ),
     );
   }
