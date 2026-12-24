@@ -177,7 +177,11 @@ class UserRepoImpl implements UserRepo {
   @override
   Future<void> editProfile(String id, UserModel model) async {
     prepareModel(id, model);
-    await collection.doc(id).update(model.toMap());
+    await collection.doc(id).update({
+      ...model.toMap(),
+      // Back to standard times: remove the old ones too.
+      if (model.durations.isEmpty) 'durations': FieldValue.delete(),
+    });
   }
 
   // Remove the customer document.

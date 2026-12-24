@@ -89,6 +89,15 @@ int priceFor(CatalogService service, Map<String, int> prices) {
   return prices[service.id] ?? service.price;
 }
 
+/// How long the salon takes for a service, or the standard time when it
+/// has not changed it. [durations] is {serviceId: minutes}.
+int minutesFor(CatalogService service, Map<String, int> durations) {
+  return durations[service.id] ?? service.minutes;
+}
+
+/// The lengths a salon can pick for a service: 5 to 180 minutes.
+bool validServiceMinutes(int minutes) => minutes >= minServiceMinutes && minutes <= maxServiceMinutes;
+
 /// "Rs. 1,000" style price.
 String formatRupees(int amount) {
   final digits = amount.toString();

@@ -25,6 +25,8 @@ class ShopRepoImpl implements ShopRepo {
     'services': barber.services,
     // The barber's own prices, so customers see and pay the right amount.
     'prices': barber.prices,
+    // The salon's own service times; removed when all are standard again.
+    'durations': barber.durations.isEmpty ? FieldValue.delete() : barber.durations,
     // Only the salon's own services it offers now; the rules require this.
     'ownServices': ownServicesToMap([
       for (final s in barber.ownServices)

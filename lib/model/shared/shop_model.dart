@@ -28,6 +28,8 @@ class ShopModel {
   List<String> services;
   // The barber's own prices, e.g. {'haircut': 800}. Others use the catalog price.
   Map<String, int> prices;
+  // The salon's own times, e.g. {'haircut': 45}. Others take the standard time.
+  Map<String, int> durations;
   // Services the salon added itself and offers now.
   List<CatalogService> ownServices;
   bool acceptingClients;
@@ -51,6 +53,7 @@ class ShopModel {
     this.isFavourite = false,
     this.services = const [],
     this.prices = const {},
+    this.durations = const {},
     this.ownServices = const [],
     this.acceptingClients = true,
   });
@@ -68,6 +71,7 @@ class ShopModel {
       shopPhoto: readShopPhoto(map['shopPhoto']),
       services: readServices(map['services']),
       prices: readPrices(map['prices']),
+      durations: readPrices(map['durations']),
       ownServices: readOwnServices(map['ownServices']),
       acceptingClients: map['acceptingClients'] == true,
     );
@@ -106,7 +110,16 @@ class ShopModel {
     for (final own in ownServices) {
       if (own.id == service.id) return own.minutes;
     }
-    return service.minutes;
+    return minutesFor(service, durations);
+  }
+
+  // How long these services take here, at this salon's own times.
+  int totalMinutesFor(List<String> serviceIds) {
+    var total = 0;
+    for (final service in [...serviceCatalog, ...ownServices]) {
+      if (serviceIds.contains(service.id)) total += minutesOf(service);
+    }
+    return total;
   }
 
   // Show this barber's haircut price only if this shop offers haircuts.
