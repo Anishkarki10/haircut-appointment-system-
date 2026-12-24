@@ -6,15 +6,20 @@ import '../model/admin_stats.dart';
 // Bookings per day for the last week. The busiest day fills the chart.
 class AdminBookingsChart extends StatelessWidget {
   final List<AdminDayCount> days;
+  // US #81: open that day's bookings.
+  final ValueChanged<AdminDayCount>? onDayTap;
 
-  const AdminBookingsChart({super.key, required this.days});
+  const AdminBookingsChart({super.key, required this.days, this.onDayTap});
 
   static const maxBarHeight = 96.0;
 
-  Widget buildBar(AdminDayCount day, int busiest) {
+  Widget buildBar(AdminDayCount day, int busiest, {bool today = false}) {
     // Keep a thin bar on empty days so the week still reads as a chart.
     final height = busiest == 0 ? 4.0 : (day.count / busiest * maxBarHeight).clamp(4.0, maxBarHeight);
     return Expanded(
+      child: InkWell(
+      onTap: onDayTap == null ? null : () => onDayTap!(day),
+      borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: 4,
@@ -36,9 +41,10 @@ class AdminBookingsChart extends StatelessWidget {
             Container(
               height: height,
               width: double.infinity,
-              decoration: const BoxDecoration(
-                color: AdminColors.primary,
-                borderRadius: BorderRadius.vertical(
+              // Today stands out from the rest of the week.
+              decoration: BoxDecoration(
+                color: today ? AdminColors.darkBlue : AdminColors.primary,
+                borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(5),
                   bottom: Radius.circular(2),
                 ),
@@ -56,6 +62,7 @@ class AdminBookingsChart extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -75,7 +82,8 @@ class AdminBookingsChart extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          for (final day in days) buildBar(day, busiest),
+          for (var i = 0; i < days.length; i++)
+            buildBar(days[i], busiest, today: i == days.length - 1),
         ],
       ),
     );

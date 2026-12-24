@@ -36,12 +36,20 @@ class AdminBookingsViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> loadToday() async {
+  bool get isToday => _day == nepalToday();
+
+  Future<bool> loadToday() => loadDay(nepalToday());
+
+  // The day before or after the one shown.
+  Future<bool> moveDays(int days) => loadDay(_day.add(Duration(days: days)));
+
+  // US #81: any day's bookings, e.g. a bar tapped on the weekly chart.
+  Future<bool> loadDay(DateTime day) async {
     if (loading) return false;
+    _day = DateTime.utc(day.year, day.month, day.day);
     setLoading(true);
     setError(null);
     try {
-      _day = nepalToday();
       _bookings = await _adminRepo.bookingsOn(BarberScheduleModel.dateKey(_day));
       _loaded = true;
       return true;

@@ -23,7 +23,41 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
     });
   }
 
-  Future<void> refresh() => context.read<AdminBookingsViewModel>().loadToday();
+  Future<void> refresh() {
+    final vm = context.read<AdminBookingsViewModel>();
+    return vm.loadDay(vm.day);
+  }
+
+  static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  String dayLabel(AdminBookingsViewModel vm) => vm.isToday
+      ? 'Today'
+      : '${_days[vm.day.weekday - 1]} ${vm.day.day} ${_months[vm.day.month - 1]}';
+
+  // Previous day, the date, next day.
+  Widget dayPicker(AdminBookingsViewModel vm) {
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Previous day',
+          onPressed: vm.loading ? null : () => vm.moveDays(-1),
+          icon: const Icon(Icons.chevron_left, color: AdminColors.primary),
+        ),
+        Expanded(
+          child: Text(dayLabel(vm),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 15, fontWeight: FontWeight.w700, color: AdminColors.text)),
+        ),
+        IconButton(
+          tooltip: 'Next day',
+          onPressed: vm.loading ? null : () => vm.moveDays(1),
+          icon: const Icon(Icons.chevron_right, color: AdminColors.primary),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +67,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
       backgroundColor: AdminColors.background,
       appBar: AppBar(
         backgroundColor: AdminColors.background,
-        title: const Text('Today\'s bookings',
+        title: const Text('Bookings',
             style: TextStyle(fontWeight: FontWeight.w700, color: AdminColors.text)),
         actions: [
           IconButton(
@@ -70,12 +104,15 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
       onRefresh: refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
+          dayPicker(vm),
+          if (vm.loading) const LinearProgressIndicator(minHeight: 2, color: AdminColors.primary),
+          const SizedBox(height: 8),
           Text(
             vm.bookings.isEmpty
-                ? 'No bookings today'
-                : '${vm.bookings.length} booking${vm.bookings.length == 1 ? '' : 's'} today',
+                ? 'No bookings on this day'
+                : '${vm.bookings.length} booking${vm.bookings.length == 1 ? '' : 's'}',
             style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
           ),
           const SizedBox(height: 12),

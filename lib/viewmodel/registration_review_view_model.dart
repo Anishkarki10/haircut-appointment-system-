@@ -21,6 +21,10 @@ class RegistrationReviewViewModel extends ChangeNotifier {
   List<UserModel> _pending = [];
   List<UserModel> get pending => _pending;
 
+  // When the pending list was last read, for the "All caught up" message.
+  DateTime? _checkedAt;
+  DateTime? get checkedAt => _checkedAt;
+
   // Barbers being approved or rejected right now, so their buttons can spin.
   final Set<String> _busyIds = {};
   bool isBusy(String id) => _busyIds.contains(id);
@@ -43,6 +47,7 @@ class RegistrationReviewViewModel extends ChangeNotifier {
       final barbers = await _userRepo.getPendingBarbers();
       barbers.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       _pending = barbers;
+      _checkedAt = DateTime.now();
       _loaded = true;
       return true;
     } catch (e) {
@@ -78,6 +83,7 @@ class RegistrationReviewViewModel extends ChangeNotifier {
 
   void clear() {
     _pending = [];
+    _checkedAt = null;
     _loaded = false;
     _busyIds.clear();
     _error = null;

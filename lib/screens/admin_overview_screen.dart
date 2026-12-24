@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/admin_colors.dart';
+import '../viewmodel/admin_conflicts_view_model.dart';
 import '../viewmodel/admin_dashboard_view_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/admin_attention_tile.dart';
 import '../widgets/admin_bookings_chart.dart';
 import '../widgets/admin_header.dart';
+import 'admin_conflicts_screen.dart';
 import 'admin_no_shows_screen.dart';
 import '../widgets/admin_stat_card.dart';
 
@@ -16,6 +18,7 @@ class AdminOverviewScreen extends StatefulWidget {
     super.key,
     this.onOpenApprovals,
     this.onOpenBookings,
+    this.onOpenBookingsOn,
     this.onLogout,
   });
 
@@ -24,6 +27,7 @@ class AdminOverviewScreen extends StatefulWidget {
   // Switch the admin home to another tab.
   final VoidCallback? onOpenApprovals;
   final VoidCallback? onOpenBookings;
+  final ValueChanged<DateTime>? onOpenBookingsOn;
 
   @override
   State<AdminOverviewScreen> createState() => _AdminOverviewScreenState();
@@ -34,16 +38,20 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<AdminDashboardViewModel>().load();
+      if (!mounted) return;
+      context.read<AdminDashboardViewModel>().load();
+      context.read<AdminConflictsViewModel>().load();
     });
   }
 
   // Reload the figures and the pending list behind the approvals badge.
   Future<void> refresh() async {
     final reviews = context.read<RegistrationReviewViewModel>();
+    final conflicts = context.read<AdminConflictsViewModel>();
     await Future.wait([
       context.read<AdminDashboardViewModel>().load(),
       reviews.loadPending(),
+      conflicts.load(),
     ]);
   }
 
@@ -78,10 +86,68 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   }
 
   // Pending tasks and alerts, or an all clear message when there are none.
-  Widget buildAttention(AdminDashboardViewModel vm, int pending) {
+  // US #81: the week's total and its busiest day under the chart.
+  Widget buildWeekSummary(AdminDashboardViewModel vm) {
+    if (vm.week.isEmpty) return const SizedBox.shrink();
+    final total = vm.week.fold<int>(0, (sum, d) => sum + d.count);
+    final busiest = vm.week.reduce((a, b) => b.count > a.count ? b : a);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Text(
+        total == 0
+            ? 'No bookings in the last 7 days'
+            : '${formatCount(total)} booking${total == 1 ? '' : 's'} in the last 7 days'
+                ' · busiest on ${busiest.weekdayName}',
+        style: const TextStyle(fontSize: 12, color: AdminColors.secondary),
+      ),
+    );
+  }
+
+  // US #86: say so when nothing clashes, and keep the check one tap away.
+  Widget buildConflictCheck(int conflicts) {
+    final checked = context.select<AdminConflictsViewModel, bool>((c) => c.loaded);
+    if (!checked || conflicts > 0) return const SizedBox.shrink();
+    return InkWell(
+      onTap: openConflicts,
+      borderRadius: BorderRadius.circular(12),
+      child: const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Icon(Icons.event_available_outlined, size: 18, color: AdminColors.green),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text('No booking conflicts in the next 30 days',
+                  style: TextStyle(fontSize: 13, color: AdminColors.text)),
+            ),
+            Icon(Icons.chevron_right, size: 20, color: AdminColors.secondary),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void openConflicts() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AdminConflictsScreen()),
+    );
+  }
+
+  Widget buildAttention(AdminDashboardViewModel vm, int pending, int conflicts) {
     final attention = vm.attention;
     String plural(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
     final tiles = [
+      // US #44: clashing bookings first, they affect customers soonest.
+      if (conflicts > 0)
+        AdminAttentionTile(
+          icon: Icons.layers_outlined,
+          title: '${plural(conflicts, 'booking conflict')} to resolve',
+          subtitle: 'Overlapping or outside salon hours',
+          iconColor: AdminColors.danger,
+          backgroundColor: AdminColors.dangerBackground,
+          onTap: openConflicts,
+        ),
       if (pending > 0)
         AdminAttentionTile(
           icon: Icons.how_to_reg_outlined,
@@ -242,6 +308,9 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AdminDashboardViewModel>();
+    final conflicts = context.select<AdminConflictsViewModel, int>(
+      (c) => c.conflicts.length,
+    );
     final pending = context.select<RegistrationReviewViewModel, int>(
       (reviews) => reviews.pending.length,
     );
@@ -315,7 +384,9 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
 
                     const SizedBox(height: 6),
 
-                    buildAttention(vm, pending),
+                    buildAttention(vm, pending, conflicts),
+
+                    buildConflictCheck(conflicts),
 
                     const SizedBox(height: 24),
 
@@ -323,7 +394,14 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
 
                     const SizedBox(height: 10),
 
-                    AdminBookingsChart(days: vm.week),
+                    AdminBookingsChart(
+                      days: vm.week,
+                      onDayTap: widget.onOpenBookingsOn == null
+                          ? null
+                          : (day) => widget.onOpenBookingsOn!(day.date),
+                    ),
+
+                    buildWeekSummary(vm),
 
                     const SizedBox(height: 24),
                   ],

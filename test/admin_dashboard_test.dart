@@ -4,11 +4,13 @@ import 'package:provider/provider.dart';
 
 import 'package:haircut_appointment_booking_system/model/admin_booking.dart';
 import 'package:haircut_appointment_booking_system/model/admin_stats.dart';
+import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
 import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
 import 'package:haircut_appointment_booking_system/repo/admin_repo.dart';
 import 'package:haircut_appointment_booking_system/repo/shared/user_repo.dart';
 import 'package:haircut_appointment_booking_system/screens/admin_home_screen.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/admin_bookings_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/admin_conflicts_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/admin_dashboard_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/registration_review_view_model.dart';
 import 'package:haircut_appointment_booking_system/widgets/admin_bottom_navbar.dart';
@@ -47,6 +49,32 @@ class FakeAdminRepo implements AdminRepo {
     noShowDates = dates;
     return noShows;
   }
+
+  List<AdminBooking> active = [];
+  List<String> activeDates = [];
+
+  @override
+  Future<List<AdminBooking>> activeBookingsOn(List<String> dates) async {
+    activeDates = dates;
+    return active;
+  }
+
+  Map<String, BarberScheduleModel> schedules = {};
+
+  // Cancelled booking id -> reason, and the blocks kept for it.
+  Map<String, String> cancelled = {};
+  Map<String, Set<int>> kept = {};
+
+  @override
+  Future<void> cancelBooking(AdminBooking booking, String reason, {Set<int> keepBlocks = const {}}) async {
+    if (fail) throw Exception('permission-denied');
+    cancelled[booking.id] = reason;
+    kept[booking.id] = keepBlocks;
+  }
+
+  @override
+  Future<Map<String, BarberScheduleModel>> schedulesFor(Set<String> barberIds) async =>
+      {for (final id in barberIds) if (schedules[id] != null) id: schedules[id]!};
 }
 
 // Only the pending list is needed for the approvals tab.
@@ -154,6 +182,7 @@ void main() {
         providers: [
           ChangeNotifierProvider(create: (_) => AdminDashboardViewModel(adminRepo: admin)),
           ChangeNotifierProvider(create: (_) => AdminBookingsViewModel(adminRepo: admin)),
+          ChangeNotifierProvider(create: (_) => AdminConflictsViewModel(adminRepo: admin)),
           ChangeNotifierProvider(create: (_) => RegistrationReviewViewModel(userRepo: users)),
         ],
         child: const MaterialApp(home: AdminHomeScreen()),
@@ -196,7 +225,7 @@ void main() {
       await tester.scrollUntilVisible(find.text('1 booking cancelled or missed today'), 200);
       await tester.tap(find.text('1 booking cancelled or missed today'));
       await tester.pumpAndSettle();
-      expect(find.text('Today\'s bookings'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
       expect(find.text('Fade Lab'), findsOneWidget);
       expect(find.text('Cancelled'), findsOneWidget);
     });
