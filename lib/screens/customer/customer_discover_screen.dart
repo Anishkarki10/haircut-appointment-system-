@@ -3,7 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:provider/provider.dart';
 
 import '../../model/shared/user_model.dart';
@@ -26,10 +26,11 @@ import '../../utils/shared/app_preferences.dart';
 
 import '../../widgets/customer/customer_custom_appbar.dart';
 import '../../widgets/customer/customer_custom_bottom_navbar.dart';
-import '../../widgets/customer/customer_shop_card.dart';
+import '../../widgets/shared/review_widgets.dart';
 import '../../widgets/shared/shop_photo.dart';
 import '../../widgets/customer/customer_loading_shimmer.dart';
 import '../../model/shared/shop_model.dart';
+import '../../widgets/customer/customer_service_sheet.dart';
 import '../../widgets/customer/customer_shop_filter_sheet.dart';
 import '../../widgets/customer/customer_map_search_sheet.dart';
 import '../../widgets/customer/customer_workplace_signin_sheet.dart';
@@ -85,6 +86,13 @@ class _CustomerDiscoverScreenState
   // Start loading before the first frame, not after it.
   bool initialLoading = true;
   bool browseAll = false;
+  double _radius = nearbyRadiusKm;
+  int _radiusVersion = 0;
+  bool _recommended = false;
+  bool get _ranked => _recommended || (!browseAll && currentLocation == null && !locating && !initialLoading);
+  bool get _all => browseAll || currentLocation == null || searchController.text.trim().isNotEmpty;
+  String get _km => '${_radius == _radius.roundToDouble() ? _radius.toInt() : _radius} km';
+
   String? locationMessage;
   ShopFilters filters = const ShopFilters();
   final _reviewRepo = CustomerReviewRepo();
@@ -116,7 +124,7 @@ class _CustomerDiscoverScreenState
     _ratingErrors.clear();
   }
 
-  // Only load extra rating queries while rating filters are in use. Cards
+  // Load extra review data for filters and recommendations. Cards
   // share these subscriptions through CustomerReviewRepo.
   void scheduleRatingSync() {
     if (_ratingSyncScheduled) return;
@@ -125,8 +133,8 @@ class _CustomerDiscoverScreenState
       _ratingSyncScheduled = false;
       if (!mounted) return;
       final uid = favouriteAccountId;
-      final wanted = filters.needsRatings && uid != null
-          ? publishedShops.where((s) => s.acceptingClients).map((s) => s.placeId).toSet()
+      final wanted = (filters.needsRatings || _ranked) && uid != null
+          ? (filters.needsRatings ? publishedShops : shops).where((s) => s.acceptingClients).map((s) => s.placeId).toSet()
           : <String>{};
       for (final id in _ratingSubscriptions.keys.toList()) {
         if (wanted.contains(id)) continue;
@@ -256,12 +264,12 @@ class _CustomerDiscoverScreenState
 
   Widget personalSections() {
     final history = _history;
+    final byId = {for (final shop in publishedShops) shop.placeId: shop};
     final past = history == null || history.isCached ? <CustomerAppointment>[] :
     appointmentsForTab(history.appointments, past: true, now: DateTime.now())
-        .where((b) => b.canRepeat).toList();
+        .where((b) => b.canRepeat && byId[b.barberId]?.acceptingClients == true).toList();
     final upcoming = history == null || history.isCached ? <CustomerAppointment>[] :
     appointmentsForTab(history.appointments, past: false, now: DateTime.now());
-    final byId = {for (final shop in publishedShops) shop.placeId: shop};
     final recent = _recentIds.map((id) => byId[id]).whereType<ShopModel>().take(10).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (upcoming.isNotEmpty)
@@ -286,7 +294,7 @@ class _CustomerDiscoverScreenState
                 builder: (_) => CustomerAppointmentDetailsScreen(appointment: upcoming.first))),
           ),
         ),
-      if (past.isNotEmpty) bookAgainRow(past.first),
+      if (past.isNotEmpty) bookAgainRow(past.first, byId[past.first.barberId]!),
       if (recent.isNotEmpty) ...[
         Row(children: [
           const Expanded(child: Padding(
@@ -296,25 +304,25 @@ class _CustomerDiscoverScreenState
               letterSpacing: -0.2,
             )),
           )),
-          if (recent.length > 3)
+          if (recent.length > 2)
             TextButton(onPressed: () => showRecentShops(recent),
                 child: const Text('See all', style: TextStyle(color: AppColors.primary))),
         ]),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
-            for (final shop in recent.take(3)) recentShopTile(shop),
+            for (final shop in recent) recentShopTile(shop),
           ]),
         ),
       ],
     ]);
   }
 
-  Widget bookAgainRow(CustomerAppointment visit) {
+  Widget bookAgainRow(CustomerAppointment visit, ShopModel shop) {
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Material(
-        color: AppColors.selected,
+        color: const Color(0xFFE3F7EE),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: const BorderSide(color: AppColors.avatar),
@@ -330,7 +338,7 @@ class _CustomerDiscoverScreenState
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: Row(children: [
-              const Icon(Icons.replay_rounded, size: 19, color: AppColors.primary),
+              ClipOval(child: SizedBox.square(dimension: 40, child: ShopPhoto(shop: shop))),
               const SizedBox(width: 10),
               Expanded(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,7 +353,12 @@ class _CustomerDiscoverScreenState
                 ],
               )),
               const SizedBox(width: 6),
-              const Icon(Icons.arrow_forward_rounded, size: 17, color: AppColors.primary),
+              const DecoratedBox(
+                decoration: ShapeDecoration(color: AppColors.primary, shape: StadiumBorder()),
+                child: Padding(padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Text('Rebook', style: TextStyle(color: Colors.white,
+                        fontWeight: FontWeight.w600, fontSize: 12))),
+              ),
             ]),
           ),
         ),
@@ -355,93 +368,191 @@ class _CustomerDiscoverScreenState
 
   Widget recentShopTile(ShopModel shop) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Material(
-        color: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(15),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.only(right: 10),
+      child: InkWell(
+        onTap: () => openShopDetails(shop),
+        child: SizedBox(width: 126, child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(borderRadius: BorderRadius.circular(14),
+                child: SizedBox(width: 126, height: 82, child: ShopPhoto(shop: shop))),
+            const SizedBox(height: 6),
+            Text(shop.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+            Text(shopDistanceLabel(currentLocation, shop) ?? shop.priceLabel,
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+          ],
+        )),
+      ),
+    );
+  }
+
+  void _service(String id) {
+    final selected = filters.serviceIds.length == 1 && filters.serviceIds.first == id;
+    _applyServices(selected ? const [] : [id]);
+  }
+
+  Future<void> _openServices() async {
+    final uid = favouriteAccountId;
+    FocusScope.of(context).unfocus();
+    final ids = await CustomerServiceSheet.show(
+      context,
+      shops: shops.where((shop) => shop.acceptingClients).toList(),
+      initialIds: filters.serviceIds,
+    );
+    if (!mounted || uid != favouriteAccountId || ids == null) return;
+    _applyServices(ids);
+  }
+
+  void _applyServices(List<String> ids) {
+    setState(() => filters = ShopFilters(
+      sort: filters.sort,
+      serviceIds: ids,
+      maxPrice: filters.maxPrice,
+      favouritesOnly: filters.favouritesOnly,
+      minimumRating: filters.minimumRating,
+    ));
+  }
+
+  Widget quickFilters() {
+    Widget chip(String name, IconData icon, String id) {
+      final active = id.isEmpty
+          ? filters.serviceIds.isNotEmpty
+          : filters.serviceIds.contains(id);
+      return ActionChip(
+        onPressed: id.isEmpty ? (discoverLoading || shopDataError ? null : _openServices) : () => _service(id),
+        avatar: Icon(icon, size: 17, color: active ? Colors.white : AppColors.primary),
+        label: Text(name),
+        labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
+            color: active ? Colors.white : AppColors.text),
+        shape: const StadiumBorder(),
+        side: const BorderSide(color: AppColors.avatar),
+        backgroundColor: active ? AppColors.primary : AppColors.selected,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 5),
+      );
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        chip(filters.serviceIds.isEmpty ? 'All services' : 'All services (${filters.serviceIds.length})',
+            Icons.grid_view_rounded, ''),
+        const SizedBox(width: 8),
+        chip('Haircut', Icons.content_cut_rounded, 'haircut'),
+        const SizedBox(width: 8),
+        chip('Beard', Icons.face_rounded, 'beard'),
+      ]),
+    );
+  }
+
+  Widget _tabs() {
+    Widget tab(String name, bool selected, VoidCallback onTap) {
+      return Semantics(
+        selected: selected, button: true,
         child: InkWell(
-          onTap: () => openShopDetails(shop),
-          child: SizedBox(
-            width: 172,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Row(children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox.square(dimension: 36, child: ShopPhoto(shop: shop)),
-                ),
-                const SizedBox(width: 9),
-                Expanded(child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(shop.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
-                            color: AppColors.text)),
-                    const SizedBox(height: 2),
-                    Text(shop.priceLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11, color: AppColors.primary)),
-                  ],
-                )),
-              ]),
-            ),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(
+              width: 3, color: selected ? AppColors.primary : Colors.transparent,
+            ))),
+            child: Text(name, style: TextStyle(fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: selected ? AppColors.primary : AppColors.secondary)),
+          ),
+        ),
+      );
+    }
+    return Row(children: [
+      Expanded(child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          tab(browseAll || searchController.text.isNotEmpty ? 'All shops' : 'Nearby', !_ranked, () {
+            if (currentLocation == null && !browseAll) {
+              unawaited(locateCustomer());
+            }
+            setState(() => _recommended = false);
+          }),
+          const SizedBox(width: 18),
+          tab('Recommended', _ranked, () => setState(() => _recommended = true)),
+        ]),
+      )),
+      filterButton(),
+    ]);
+  }
+
+  Widget _faceCard() {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.avatar),
+        gradient: const LinearGradient(colors: [
+          Color(0xFFD9F5E8), Color(0xFFF5FCF9), Color(0xFFE2F6EE),
+        ]),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: _styleGuide,
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(children: [
+              _ScanBadge(),
+              SizedBox(width: 14),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Face Scan', style: TextStyle(color: AppColors.primary,
+                      fontSize: 17, fontWeight: FontWeight.w700)),
+                  Text('Explore styles by face shape',
+                      style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+                ],
+              )),
+              SizedBox(width: 6),
+              CircleAvatar(radius: 17, backgroundColor: AppColors.primary,
+                  child: Icon(Icons.north_east_rounded, size: 18, color: Colors.white)),
+            ]),
           ),
         ),
       ),
     );
   }
 
-  void changeShopSort(ShopSort sort) {
-    if (filters.sort == sort) return;
-
-    setState(() {
-      filters = ShopFilters(
-        sort: sort,
-        serviceIds: filters.serviceIds,
-        maxPrice: filters.maxPrice,
-        favouritesOnly: filters.favouritesOnly,
-        minimumRating: filters.minimumRating,
-      );
-    });
-  }
-
-  Widget sortChip(String label, ShopSort sort) {
-    final active = filters.sort == sort;
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: active,
-        onSelected: (_) => changeShopSort(sort),
-        showCheckmark: false,
-        shape: const StadiumBorder(),
-        backgroundColor: AppColors.surface,
-        selectedColor: AppColors.primary,
-        side: BorderSide(color: active ? AppColors.primary : AppColors.border),
-        labelPadding: const EdgeInsets.symmetric(horizontal: 10),
-        padding: EdgeInsets.zero,
-        labelStyle: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: active ? AppColors.surface : AppColors.primary,
-        ),
-      ),
+  Future<void> _styleGuide() async {
+    const styles = {
+      'Oval': 'Try a textured crop or a side part.',
+      'Round': 'Try a high fade with a little height on top.',
+      'Square': 'Try a soft taper with a layered top.',
+      'Heart': 'Try a side-swept fringe with fuller sides.',
+      'Long': 'Try a short fringe and keep some width at the sides.',
+    };
+    final chosen = await showModalBottomSheet<bool>(
+      context: context, useSafeArea: true, showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('Face shape guide', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          const Text('Camera scanning is not available yet. Choose a shape to see style ideas.'),
+          for (final item in styles.entries)
+            ExpansionTile(title: Text(item.key), children: [
+              Padding(padding: const EdgeInsets.all(14), child: Text(item.value)),
+            ]),
+          FilledButton(
+            onPressed: () => Navigator.pop(sheet, true),
+            child: const Text('Explore haircuts'),
+          ),
+        ]),
+      )),
     );
-  }
-
-  Widget quickFilters() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(children: [
-        sortChip('Recommended', ShopSort.recommended),
-        sortChip('Top rated', ShopSort.highestRated),
-        sortChip('Most reviewed', ShopSort.mostReviewed),
-        sortChip('Lowest price', ShopSort.lowestPrice),
-      ]),
-    );
+    if (mounted && chosen == true && !(filters.serviceIds.length == 1 &&
+        filters.serviceIds.contains('haircut'))) {
+      _service('haircut');
+    }
   }
 
   // Keep the last successful shop list visible during a refresh.
@@ -476,12 +587,9 @@ class _CustomerDiscoverScreenState
   List<ShopModel> get shops {
     final location = currentLocation;
     final results = publishedShops;
-    // All shops are shown only if the customer explicitly chooses them or searches.
-    if (location == null) {
-      return browseAll || searchController.text.trim().isNotEmpty ? results : [];
-    }
-    if (!browseAll && searchController.text.trim().isEmpty) {
-      results.removeWhere((shop) => shopDistanceKm(location, shop)! > nearbyRadiusKm);
+    if (location == null) return results;
+    if (!_all) {
+      results.removeWhere((shop) => shopDistanceKm(location, shop)! > _radius);
     }
     results.sort((a, b) => shopDistanceKm(location, a)!
         .compareTo(shopDistanceKm(location, b)!));
@@ -493,7 +601,31 @@ class _CustomerDiscoverScreenState
 
   List<ShopModel> get searchableShops => filters.apply(publishedShops, '', ratings: _ratings);
 
-  List<ShopModel> get filteredShops => filters.apply(shops, searchController.text, ratings: _ratings);
+  List<ShopModel> get filteredShops {
+    final results = filters.apply(shops, searchController.text, ratings: _ratings);
+    if (!_ranked || filters.sort != ShopSort.recommended) return results;
+    final position = {for (var i = 0; i < results.length; i++) results[i].placeId: i};
+    final visits = _history?.appointments;
+    final preferred = <String>{
+      if (visits != null)
+        for (final visit in visits)
+          if (visit.canRepeat) ...visit.serviceIds,
+    };
+    // A first visit needs no history. Shrink tiny samples towards 3.5 stars.
+    double score(ShopModel shop) {
+      final feed = _ratings[shop.placeId];
+      final count = feed?.count ?? 0;
+      final rating = ((feed?.average ?? 0) * count + 10.5) / (count + 3);
+      return rating + (shop.isFavourite ? 0.15 : 0) +
+          (shop.services.any(preferred.contains) ? 0.2 : 0);
+    }
+    final scores = {for (final shop in results) shop.placeId: score(shop)};
+    results.sort((a, b) {
+      final order = scores[b.placeId]!.compareTo(scores[a.placeId]!);
+      return order != 0 ? order : position[a.placeId]!.compareTo(position[b.placeId]!);
+    });
+    return results;
+  }
 
   @override
   void initState() {
@@ -566,6 +698,10 @@ class _CustomerDiscoverScreenState
     // Start each account on Nearby without the previous customer's search.
     searchController.clear();
     browseAll = false;
+    _recommended = false;
+    _radius = nearbyRadiusKm;
+    _radiusVersion++;
+    if (userId != null) unawaited(_restoreRadius(userId, _radiusVersion));
 
     unawaited(_historySubscription?.cancel());
     _history = null;
@@ -1187,7 +1323,7 @@ class _CustomerDiscoverScreenState
             bottom: editing,
             child: Column(
               children: [
-                if (!isMap) const CustomAppBar(),
+                if (!isMap && index != 0) const CustomAppBar(),
                 Expanded(child: page),
               ],
             ),
@@ -1371,7 +1507,7 @@ class _CustomerDiscoverScreenState
     final loading = discoverLoading;
     final error = shopDataError;
     final results = loading || error ? <ShopModel>[] : filteredShops;
-    final ratingIds = filters.needsRatings && !loading && !error
+    final ratingIds = (filters.needsRatings || _ranked) && !loading && !error
         ? shops.where((shop) => shop.acceptingClients).map((shop) => shop.placeId).toList()
         : const <String>[];
     final waiting = ratingIds.any((id) =>
@@ -1404,44 +1540,17 @@ class _CustomerDiscoverScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Keep the heading, favourites and notifications on the same row.
-            Row(
-              children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('DISCOVER', style: TextStyle(
-                        color: AppColors.primary, fontSize: 10,
-                        fontWeight: FontWeight.w600, letterSpacing: 1.5,
-                      )),
-                      SizedBox(height: 5),
-                      Text('Find your next cut.', style: TextStyle(
-                        color: AppColors.text, fontSize: 25,
-                        fontWeight: FontWeight.w700, letterSpacing: -1,
-                        height: 1.16,
-                      )),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 6),
-                circleButton(
-                  Icons.favorite_border_rounded,
-                  openFavourites,
-                  tooltip: 'Favourites',
-                ),
-                const SizedBox(width: 6),
-                circleButton(
-                  Icons.notifications_none_rounded,
-                  _noticeReadReady ? openNotifications : null,
-                  tooltip: 'Notifications',
-                  showBadge: _noticeReadReady && notices.any((n) => !_readNotices.contains(n.id)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Search and filters are now closer to the heading.
+            locationPanel(),
+            const SizedBox(height: 10),
             searchRow(),
+            const SizedBox(height: 22),
+            quickFilters(),
+            if (searchController.text.trim().isEmpty) ...[
+              const SizedBox(height: 14),
+              _faceCard(),
+            ],
+            const SizedBox(height: 12),
+            _tabs(),
             if (vm.loaded && !vm.loading && vm.error != null)
               Row(children: [
                 const Expanded(
@@ -1452,12 +1561,7 @@ class _CustomerDiscoverScreenState
                 ),
                 TextButton(onPressed: refreshDiscover, child: const Text('Retry')),
               ]),
-            const SizedBox(height: 10),
-            locationPanel(),
             if (!loading && !error) ...[
-              const SizedBox(height: 3),
-              quickFilters(),
-              if (searchController.text.trim().isEmpty && onlySorting) personalSections(),
               if (waiting)
                 const Text('Checking ratings…'),
               if (cached)
@@ -1470,44 +1574,19 @@ class _CustomerDiscoverScreenState
                 ),
             ],
             const SizedBox(height: 10),
-            // Nearby shops heading
-            Row(
-              mainAxisAlignment:
-              MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    searchController.text.trim().isNotEmpty ? 'Search results' :
-                    !browseAll ? 'Nearby shops' : 'Available shops',
-                    style: const TextStyle(
-                      color: AppColors.text,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.6,
-                    ),
-                  ),
-                ),
+            if (searchController.text.trim().isNotEmpty)
+              Row(children: [
+                const Expanded(child: Text('Search results · all areas')),
                 TextButton.icon(
                   onPressed: () {
-                    final text = searchController.text.trim();
-                    initialMapSearch = text.isEmpty ? null : MapSearchResult(query: text);
+                    initialMapSearch = MapSearchResult(query: searchController.text.trim());
                     mapSearchVersion++;
                     changeTab(1);
                   },
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    backgroundColor: AppColors.selected,
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(horizontal: 13),
-                  ),
-                  icon: const Icon(
-                    Icons.map_outlined,
-                    size: 18,
-                  ),
+                  icon: const Icon(Icons.map_outlined),
                   label: const Text('Map'),
                 ),
-              ],
-            ),
+              ]),
             const SizedBox(height: 4),
             if (!loading && !error && (filters.activeCount > 0 ||
                 searchController.text.trim().isNotEmpty)) ...[
@@ -1548,13 +1627,23 @@ class _CustomerDiscoverScreenState
                   padding: EdgeInsets.all(24),
                   child: Center(child: CircularProgressIndicator()),
                 )
-              else if (results.isEmpty && (failed || cached))
+              else if (results.isEmpty && filters.minimumRating != null && (failed || cached))
                   const Padding(
                     padding: EdgeInsets.all(16),
                     child: Text('Reconnect to check all shops or clear the rating filter.'),
                   )
                 else
                   shopList(results),
+            if (!loading && !error && searchController.text.trim().isEmpty && onlySorting) ...[
+              personalSections(),
+              const SizedBox(height: 12),
+              CustomerServiceGuide(
+                shops: results,
+                onSelect: _service,
+                onViewAll: _openServices,
+                onMap: () => changeTab(1),
+              ),
+            ],
           ],
         ),
       ),
@@ -1606,157 +1695,126 @@ class _CustomerDiscoverScreenState
     }
   }
 
-  Widget locationPanel() {
-    final hasLocation = currentLocation != null;
-    final findingLocation = !hasLocation && (locating ||
-        (initialLoading && locationMessage == null));
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.82),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.my_location_rounded,
-                  color: AppColors.primary, size: 19),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      findingLocation ? 'Finding location…'
-                          : usingLastKnownLocation && locating ? 'Updating location…'
-                          : usingLastKnownLocation ? 'Last known location'
-                          : hasLocation ? (areaLabel ?? 'Current location') : 'Location unavailable',
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.text,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (hasLocation || browseAll || searchController.text.trim().isNotEmpty)
-                      Text(
-                        searchController.text.trim().isNotEmpty ? 'Searching all published shops'
-                            : browseAll ? 'All published shops'
-                            : 'Within ${nearbyRadiusKm.toInt()} km${locating ? ' · Updating…' : ''}',
-                        style: const TextStyle(
-                          fontSize: 11, color: AppColors.secondary,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              if (hasLocation && !locating && !usingLastKnownLocation && areaLabel == null)
-                TextButton(
-                  onPressed: lookingUpArea ? null : showAreaName,
-                  child: Text(lookingUpArea ? 'Finding…' : 'Show area',
-                      style: const TextStyle(fontSize: 12, color: AppColors.primary)),
-                ),
-              if (locating || findingLocation)
-                const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: SizedBox(width: 18, height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2)),
-                )
-              else
-                IconButton(
-                  tooltip: 'Refresh location',
-                  onPressed: locateCustomer,
-                  icon: const Icon(Icons.refresh_rounded,
-                      color: AppColors.primary, size: 19),
-                ),
-            ],
-          ),
-          if (searchController.text.trim().isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(right: 8, bottom: 6),
-              child: Row(children: [
-                for (final all in [false, true])
-                  Expanded(child: Semantics(
-                    selected: browseAll == all,
-                    child: TextButton(
-                      style: TextButton.styleFrom(
-                        backgroundColor: browseAll == all ? AppColors.selected : AppColors.surface,
-                        foregroundColor: browseAll == all ? AppColors.primary : AppColors.secondary,
-                        minimumSize: const Size(0, 36),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: () => setState(() => browseAll = all),
-                      child: Text(all ? 'All shops' : 'Nearby · 10 km',
-                          textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
-                    ),
-                  )),
-              ]),
-            ),
-          if (!locating && !findingLocation && locationMessage != null) ...[
-            Padding(
-              padding: const EdgeInsets.only(left: 4, right: 8),
-              child: Text(locationMessage!, style: const TextStyle(
-                  fontSize: 12, color: AppColors.secondary)),
-            ),
-            if (!hasLocation)
-              TextButton(
-                onPressed: openLocationSettings,
-                style: TextButton.styleFrom(foregroundColor: AppColors.primary),
-                child: const Text('Location settings'),
-              ),
-          ],
-        ],
-      ),
-    );
+  Future<void> _restoreRadius(String uid, int version) async {
+    try {
+      final prefs = await AppPreferences.getPreferences();
+      final value = prefs.getDouble('discover.radius.$uid');
+      if (!mounted || version != _radiusVersion || favouriteAccountId != uid ||
+          value == null || !value.isFinite || value <= 0) {
+        return;
+      }
+      setState(() => _radius = value);
+    } catch (_) {
+      // Keep the standard distance if local preferences are unavailable.
+    }
   }
 
-  // Search and filter use matching white surfaces and subtle borders.
-  Widget searchRow() {
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            controller: searchController,
-            readOnly: true,
-            showCursor: false,
-            onTap: discoverLoading ? null : openDiscoverSearch,
-            style: const TextStyle(fontSize: 14, color: AppColors.text),
-            decoration: InputDecoration(
-              hintText: 'Shop or area',
-              suffixIcon: searchController.text.isEmpty ? null : IconButton(
-                tooltip: 'Clear search',
-                onPressed: () => setState(searchController.clear),
-                icon: const Icon(Icons.close_rounded, size: 18),
-              ),
-              hintStyle: const TextStyle(fontSize: 14, color: AppColors.secondary),
-              prefixIcon: const Icon(Icons.search_rounded,
-                  size: 20, color: AppColors.secondary),
-              prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 48),
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              filled: true,
-              fillColor: AppColors.surface.withValues(alpha: 0.94),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(color: AppColors.primary),
-              ),
-            ),
+  Future<void> _chooseRadius() async {
+    final uid = favouriteAccountId;
+    final result = await showModalBottomSheet<double>(
+      context: context, isScrollControlled: true,
+      useSafeArea: true, showDragHandle: true,
+      builder: (_) => _RadiusSheet(initial: _km.split(' ').first),
+    );
+    if (!mounted || uid != favouriteAccountId || result == null) return;
+    final version = ++_radiusVersion;
+    setState(() {
+      searchController.clear();
+      browseAll = result == 0;
+      if (!browseAll) _radius = result;
+    });
+    if (!browseAll && currentLocation == null && !locating) unawaited(locateCustomer());
+    if (uid == null || browseAll) return;
+    try {
+      final prefs = await AppPreferences.getPreferences();
+      if (version != _radiusVersion) return;
+      final saved = await prefs.setDouble('discover.radius.$uid', result);
+      if (!saved) throw StateError('Distance not saved');
+    } catch (_) {
+      if (mounted && uid == favouriteAccountId) {
+        showMessage('Distance updated for this session only.');
+      }
+    }
+  }
+
+  Widget locationPanel() {
+    final label = currentLocation == null
+        ? (locating || initialLoading ? 'Locating…' : 'Set location')
+        : lookingUpArea ? 'Finding area…' : areaLabel ?? 'Current location';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: InkWell(
+          onTap: currentLocation == null ? () => locateCustomer() : showAreaName,
+          child: SizedBox(height: 48, child: Row(children: [
+            const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 19),
+            const SizedBox(width: 4),
+            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+            const Icon(Icons.expand_more, size: 16),
+          ])),
+        )),
+        TextButton(
+          onPressed: _chooseRadius,
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            foregroundColor: AppColors.text, backgroundColor: AppColors.surface,
+            side: const BorderSide(color: AppColors.border),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 86),
+            child: FittedBox(fit: BoxFit.scaleDown,
+                child: Text(browseAll || searchController.text.isNotEmpty ? 'All ▾' : '$_km ▾',
+                    style: const TextStyle(fontSize: 13))),
           ),
         ),
-        const SizedBox(width: 8),
-        filterButton(),
+        circleButton(Icons.favorite_border_rounded, openFavourites, tooltip: 'Favourites'),
+        circleButton(Icons.notifications_none_rounded, _noticeReadReady ? openNotifications : null,
+            tooltip: 'Notifications', showBadge: _noticeReadReady &&
+                notices.any((n) => !_readNotices.contains(n.id))),
+      ]),
+      if (locationMessage != null) ...[
+        Text(locationMessage!, style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+        Wrap(children: [
+          TextButton(onPressed: locating ? null : locateCustomer, child: const Text('Retry')),
+          TextButton(onPressed: openLocationSettings, child: const Text('Location settings')),
+        ]),
       ],
+    ]);
+  }
+
+  Widget searchRow() {
+    return CustomPaint(
+      painter: const _MintWaves(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .94),
+          borderRadius: BorderRadius.circular(32),
+          border: Border.all(color: AppColors.avatar),
+          boxShadow: const [BoxShadow(color: Color(0x15235F46), blurRadius: 15, offset: Offset(0, 5))],
+        ),
+        child: Row(children: [
+          Expanded(child: TextField(
+            readOnly: true, controller: searchController,
+            onTap: discoverLoading ? null : openDiscoverSearch,
+            style: const TextStyle(fontSize: 14),
+            decoration: InputDecoration(
+              border: InputBorder.none, hintText: 'Shop or area',
+              prefixIcon: const Icon(Icons.search_rounded, size: 21),
+              suffixIcon: searchController.text.isEmpty ? null : IconButton(
+                onPressed: () => setState(searchController.clear),
+                icon: const Icon(Icons.close, size: 17), tooltip: 'Clear search',
+              ),
+            ),
+          )),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 16)),
+            onPressed: discoverLoading ? null : openDiscoverSearch,
+            child: const Text('Search'),
+          ),
+        ]),
+      ),
     );
   }
 
@@ -1860,34 +1918,6 @@ class _CustomerDiscoverScreenState
 
   // Shop List
   Widget shopList(List<ShopModel> filtered) {
-    // Do not label all shops as nearby when the device has no GPS reading.
-    if (currentLocation == null && !browseAll &&
-        searchController.text.trim().isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-        child: Center(
-          child: Column(
-            children: [
-              const CircleAvatar(radius: 24, backgroundColor: AppColors.selected,
-                  child: Icon(Icons.location_off_outlined, size: 24, color: AppColors.primary)),
-              const SizedBox(height: 12),
-              const Text('Location needed for nearby shops',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600,
-                      color: AppColors.text)),
-              const SizedBox(height: 6),
-              const Text('Allow location and try again to find shops within 10 km.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: AppColors.secondary)),
-              TextButton(onPressed: locateCustomer,
-                  child: const Text('Retry location')),
-              TextButton(onPressed: () => setState(() => browseAll = true),
-                  child: const Text('Show all shops')),
-            ],
-          ),
-        ),
-      );
-    }
     if (filtered.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
@@ -1910,7 +1940,7 @@ class _CustomerDiscoverScreenState
                 publishedShops.isEmpty
                     ? 'No barber shops have published a location yet.'
                     : shops.isEmpty && currentLocation != null && !browseAll
-                    ? 'No published shops within ${nearbyRadiusKm.toInt()} km of you.'
+                    ? 'No published shops within $_km of you.'
                     : 'Try a different search or change your filters.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13, color: AppColors.secondary),
@@ -1937,21 +1967,284 @@ class _CustomerDiscoverScreenState
       );
     }
 
-    return Column(
-      children: [
-        for (final shop in filtered)
-          ShopCard(
-            key: ValueKey(shop.placeId),
-            shop: shop,
-            distanceLabel: shopDistanceLabel(currentLocation, shop),
-            onTap: () {
-              openShopDetails(shop);
-            },
-            onFavouriteTap: () {
-              toggleFavourite(shop);
-            },
-          ),
-      ],
+    return _ShopCarousel(
+      key: ValueKey((_ranked, browseAll, _radius, filters, searchController.text, filtered.length)),
+      shops: filtered,
+      location: currentLocation,
+      onOpen: openShopDetails,
+      onHeart: toggleFavourite,
     );
   }
+}
+
+class _ShopCarousel extends StatefulWidget {
+  const _ShopCarousel({super.key, required this.shops, required this.location,
+    required this.onOpen, required this.onHeart});
+  final List<ShopModel> shops;
+  final LatLng? location;
+  final ValueChanged<ShopModel> onOpen;
+  final ValueChanged<ShopModel> onHeart;
+
+  @override
+  State<_ShopCarousel> createState() => _ShopCarouselState();
+}
+
+class _ShopCarouselState extends State<_ShopCarousel> {
+  final _pages = PageController(viewportFraction: .93, keepPage: false);
+  int _index = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  Widget card(ShopModel shop, double height) {
+    final distance = shopDistanceLabel(widget.location, shop);
+    return Material(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: AppColors.border)),
+      child: InkWell(
+        onTap: () => widget.onOpen(shop),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(height: height, child: Stack(fit: StackFit.expand, children: [
+            ShopPhoto(shop: shop),
+            Positioned(top: 10, right: 10, child: IconButton(
+              tooltip: shop.isFavourite ? 'Remove favourite' : 'Add favourite',
+              style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: .90)),
+              onPressed: () => widget.onHeart(shop),
+              icon: AnimatedSwitcher(duration: const Duration(milliseconds: 180),
+                  child: Icon(shop.isFavourite ? Icons.favorite : Icons.favorite_border_rounded,
+                      key: ValueKey(shop.isFavourite),
+                      color: shop.isFavourite ? AppColors.danger : AppColors.text)),
+            )),
+            if (distance != null)
+              Positioned(left: 10, top: 13, child: DecoratedBox(
+                decoration: const ShapeDecoration(color: Color(0xEDFFFFFF), shape: StadiumBorder()),
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                    child: Text(distance, style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary))),
+              )),
+          ])),
+          Expanded(child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Row(children: [
+                Expanded(flex: 3, child: Text(shop.name, maxLines: 1,
+                    overflow: TextOverflow.ellipsis, style: const TextStyle(
+                        fontSize: 17, color: AppColors.text, fontWeight: FontWeight.w700))),
+                const SizedBox(width: 6),
+                Expanded(flex: 2, child: Align(alignment: Alignment.centerRight,
+                  child: ClipRect(child: SizedBox(
+                    height: MediaQuery.textScalerOf(context).scale(13) * 1.6 + 4,
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+                        child: ShopRatingRow(barberId: shop.placeId, fontSize: 13)),
+                  )),
+                )),
+              ]),
+              const SizedBox(height: 4),
+              Row(children: [
+                const Icon(Icons.location_on_outlined, size: 15, color: AppColors.secondary),
+                Expanded(child: Text(shop.address.isEmpty ? 'Address not listed' : shop.address,
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: AppColors.secondary))),
+                const SizedBox(width: 6),
+                Flexible(child: Text(shop.priceLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700,
+                        color: AppColors.primary))),
+              ]),
+            ]),
+          )),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.shops.length;
+    final index = _index.clamp(0, count - 1);
+    return LayoutBuilder(builder: (context, box) {
+      final height = (box.maxWidth * .48).clamp(135.0, 245.0).toDouble();
+      final caption = 24 + MediaQuery.textScalerOf(context).scale(17) * 3.25;
+      return Column(children: [
+        SizedBox(height: height + caption,
+          child: count == 1 ? card(widget.shops.first, height) : PageView.builder(
+            controller: _pages, padEnds: false, itemCount: count,
+            onPageChanged: (page) => setState(() => _index = page),
+            itemBuilder: (_, i) => Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: card(widget.shops[i], height),
+            ),
+          ),
+        ),
+        if (count > 1)
+          Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+            child: count > 6 ? Text('${index + 1} / $count',
+                style: const TextStyle(color: AppColors.secondary, fontSize: 12))
+                : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 0; i < count; i++)
+                AnimatedContainer(duration: const Duration(milliseconds: 180),
+                    width: index == i ? 16 : 7, height: 7,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(10),
+                        color: index == i ? AppColors.primary : AppColors.avatar)),
+            ]),
+          )
+        else
+          const SizedBox(height: 12),
+      ]);
+    });
+  }
+}
+
+class _RadiusSheet extends StatefulWidget {
+  const _RadiusSheet({required this.initial});
+  final String initial;
+
+  @override
+  State<_RadiusSheet> createState() => _RadiusSheetState();
+}
+
+class _RadiusSheetState extends State<_RadiusSheet> {
+  late final _field = TextEditingController(text: widget.initial);
+  String? _error;
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  void _apply() {
+    final text = _field.text.trim().replaceAll(',', '.');
+    final km = double.tryParse(text);
+    if (!RegExp(r'^\d*\.?\d+$').hasMatch(text) || km == null ||
+        !km.isFinite || km <= 0) {
+      setState(() => _error = 'Enter a positive distance in km.');
+      return;
+    }
+    Navigator.pop(context, km);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(child: SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('Search radius', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _field, onSubmitted: (_) => _apply(),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: 'Show shops within', suffixText: 'km',
+              errorText: _error, border: const OutlineInputBorder()),
+        ),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, children: [
+          for (final km in [2, 5, 10, 20])
+            ActionChip(label: Text('$km km'), onPressed: () => setState(() {
+              _field.text = '$km';
+              _error = null;
+            })),
+        ]),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: _apply, child: const Text('Apply distance')),
+        TextButton(onPressed: () => Navigator.pop(context, 0.0), child: const Text('All shops')),
+      ]),
+    ));
+  }
+}
+
+class _MintWaves extends CustomPainter {
+  const _MintWaves();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    for (var i = 0; i < 3; i++) {
+      final shift = 9.0 * i;
+      final band = Path()
+        ..moveTo(-18, h * .45 + shift)
+        ..cubicTo(w * .35, h + 42, w * .66, h - shift, w + 18, -14 + shift)
+        ..lineTo(w + 18, 24 + shift)
+        ..cubicTo(w * .55, h + 50 - shift, w * .25, h - 8, -18, h + shift)
+        ..close();
+      canvas.drawPath(band, Paint()..color = const Color(0x2636D99B));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MintWaves oldDelegate) => false;
+}
+
+// A sculpted glass mask. The gradients, facets and rim use no portrait assets.
+class _ScanBadge extends StatelessWidget {
+  const _ScanBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.0, end: 1.0),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero : const Duration(milliseconds: 1450),
+        curve: Curves.easeInOut,
+        builder: (_, value, _) => CustomPaint(
+          size: const Size.square(50),
+          painter: _ScanIcon(value),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScanIcon extends CustomPainter {
+  const _ScanIcon(this.progress);
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 50, size.height / 50);
+    final mask = Path()
+      ..moveTo(25, 4)
+      ..cubicTo(9, 4, 8, 15, 11, 29)
+      ..quadraticBezierTo(12, 39, 25, 46)
+      ..quadraticBezierTo(38, 39, 39, 29)
+      ..cubicTo(42, 15, 41, 4, 25, 4);
+    canvas.drawShadow(mask, const Color(0xFF095444), 3, false);
+    canvas.drawPath(mask, Paint()..shader = const RadialGradient(
+      center: Alignment(-.42, -.55), radius: .88,
+      colors: [Color(0xFFEDFFF9), Color(0xFF75E4C0), Color(0xFF13856C), Color(0xFF063D37)],
+      stops: [0, .34, .75, 1],
+    ).createShader(const Rect.fromLTWH(9, 4, 32, 42)));
+    canvas.drawPath(Path()..moveTo(25, 14)..lineTo(25, 30)..lineTo(20, 29)..close(),
+        Paint()..color = const Color(0x99FFFFFF));
+    canvas.drawPath(Path()..moveTo(25, 14)..lineTo(25, 30)..lineTo(30, 29)..close(),
+        Paint()..color = const Color(0x55245249));
+    final pen = Paint()..style = PaintingStyle.stroke..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round..color = const Color(0xFF064F43);
+    for (final x in [1.0, -1.0]) {
+      canvas.save();
+      canvas.translate(25, 25);
+      canvas.scale(x, 1);
+      canvas.drawPath(Path()..moveTo(4, -4)..quadraticBezierTo(7, -1, 10, -4), pen);
+      for (final y in [1.0, -1.0]) {
+        canvas.drawPath(Path()..moveTo(15, 21*y)..lineTo(19, 21*y)
+          ..quadraticBezierTo(22, 21*y, 22, 18*y)..lineTo(22, 14*y), pen);
+      }
+      canvas.restore();
+    }
+    final y = 9 + 17 * progress + 19 * (1 - (progress * 2 - 1).abs());
+    canvas.drawLine(Offset(4, y), Offset(46, y),
+        Paint()..color = const Color(0xFFD9FFF6)..strokeWidth = 1.4);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ScanIcon oldDelegate) => progress != oldDelegate.progress;
 }
