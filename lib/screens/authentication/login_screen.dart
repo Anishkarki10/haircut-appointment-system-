@@ -1,6 +1,4 @@
 // Use the ViewModel for sign-in and shared widgets for the form.
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -9,17 +7,16 @@ import '../../utils/shared/app_validators.dart';
 import 'google_profile_screen.dart';
 import '../../widgets/shared/app_message.dart';
 import '../../constants/shared/app_images.dart';
-import '../../widgets/shared/auth_layout.dart';
+import '../../widgets/authentication/auth_layout.dart';
+import '../../widgets/authentication/auth_verification_panel.dart';
+import '../../utils/authentication/auth_cooldown.dart';
+import '../../utils/authentication/auth_navigation.dart';
 import '../../widgets/shared/custom_text_field.dart';
 import '../../widgets/shared/validated_fields.dart';
 import '../../widgets/shared/primary_button.dart';
-import '../../widgets/shared/social_media_card.dart';
+import '../../widgets/authentication/auth_social_button.dart';
 import '../../viewmodel/shared/user_view_model.dart';
-import '../../viewmodel/registration_review_view_model.dart';
-import '../admin_home_screen.dart';
 import 'register_screen.dart';
-import '../customer/customer_discover_screen.dart';
-import '../barber_home_screen.dart';
 import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -34,11 +31,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final passwordController = TextEditingController();
   final formKey = GlobalKey<FormState>();
   int selectedRole = 0;
-  static const resendCooldown = Duration(seconds: 60);
   String? verificationEmail;
-  final attempts = <String, DateTime>{};
+  final cooldown = AuthCooldown();
   String get emailKey => emailController.text.trim().toLowerCase();
-  Timer? resendTimer;
   bool resendingVerification = false;
 
   bool get isBarber => selectedRole == 1;
@@ -47,13 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
       verificationEmail != null &&
       verificationEmail == emailKey;
 
-  int get resendSecondsLeft {
-    final attempt = attempts[emailKey];
-    if (attempt == null) return 0;
-    final remaining = attempt.add(resendCooldown).difference(DateTime.now());
-    if (remaining.inMilliseconds <= 0) return 0;
-    return (remaining.inMilliseconds / 1000).ceil().clamp(0, resendCooldown.inSeconds).toInt();
-  }
+  int get resendSecondsLeft => cooldown.remaining(emailKey);
 
   @override
   void initState() {
@@ -70,26 +59,19 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void startResendCooldown() {
-    setState(() => attempts[emailKey] = DateTime.now());
+    setState(() => cooldown.start(emailKey));
     watchCooldown();
   }
 
   void watchCooldown() {
-    resendTimer?.cancel();
-    if (resendSecondsLeft == 0) return;
-    resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      setState(() {});
-      if (resendSecondsLeft == 0) timer.cancel();
+    cooldown.watch(() => emailKey, () {
+      if (mounted) setState(() {});
     });
   }
 
   @override
   void dispose() {
-    resendTimer?.cancel();
+    cooldown.dispose();
     emailController.removeListener(onEmailChanged);
     emailController.dispose();
     passwordController.dispose();
@@ -167,25 +149,15 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       return;
     }
-    final navigator = Navigator.of(context);
-    final reviews = context.read<RegistrationReviewViewModel>();
     AppMessage.show(context,
       title: 'Logged in successfully',
       message: 'Welcome back, admin.',
       type: MessageType.success,
     );
-    navigator.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => AdminHomeScreen(
-        onLogout: () async {
-          if (await vm.signOut() && navigator.mounted) {
-            reviews.clear();
-            navigator.pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  (route) => false,
-            );
-          }
-        },
-      )),
+    final home = AuthNavigation.home(context, 'admin', const LoginScreen());
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => home),
           (route) => false,
     );
   }
@@ -219,72 +191,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // Keep the verification action in the existing scrollable login form.
-  Widget verificationPanel(bool loading) {
-    final seconds = resendSecondsLeft;
-    final disabled = loading || resendingVerification || seconds > 0;
-    String buttonLabel = 'Resend verification email';
-    if (seconds > 0) buttonLabel = 'Resend in ${seconds}s';
-    if (resendingVerification) buttonLabel = 'Sending verification email...';
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.surface, AppColors.selected, AppColors.avatar],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.mark_email_unread_outlined,
-                  color: AppColors.primary, size: 22),
-              SizedBox(width: 10),
-              Expanded(child: Text('Verify your email',
-                  style: TextStyle(color: AppColors.text,
-                      fontWeight: FontWeight.w600))),
-            ],
-          ),
-          const SizedBox(height: 6),
-          const Text('Check your inbox and spam folder before logging in.',
-              style: TextStyle(color: AppColors.secondary, fontSize: 13)),
-          const SizedBox(height: 8),
-          if (seconds > 0) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: seconds / resendCooldown.inSeconds,
-                minHeight: 3,
-                backgroundColor: AppColors.border,
-                color: AppColors.primary,
-              ),
-            ),
-            const SizedBox(height: 4),
-          ],
-          SizedBox(
-            width: double.infinity,
-            child: TextButton(
-              onPressed: disabled ? null : resendVerification,
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                disabledForegroundColor: AppColors.secondary,
-              ),
-              child: Text(buttonLabel, textAlign: TextAlign.center),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> loginWithGoogle() async {
     final vm = context.read<UserViewModel>();
     if (vm.loading) return;
@@ -308,20 +214,6 @@ class _LoginScreenState extends State<LoginScreen> {
     openHome();
   }
 
-  // Return to login when the barber signs out.
-  Widget buildBarberHome() {
-    final navigator = Navigator.of(context);
-    final vm = context.read<UserViewModel>();
-    return BarberHomeScreen(onLogout: () async {
-      if (await vm.signOut() && navigator.mounted) {
-        navigator.pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
-              (route) => false,
-        );
-      }
-    });
-  }
-
   // Both sign-in methods use the same success message and navigation.
   void openHome({bool isBarber = false}) {
     AppMessage.show(
@@ -330,7 +222,9 @@ class _LoginScreenState extends State<LoginScreen> {
       message: 'Welcome back to KapalTime.',
       type: MessageType.success,
     );
-    final home = isBarber ? buildBarberHome() : const CustomerDiscoverScreen();
+    final home = AuthNavigation.home(
+      context, isBarber ? 'barber' : 'customer', const LoginScreen(),
+    );
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => home),
@@ -389,7 +283,12 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             if (showResend) ...[
               const SizedBox(height: 8),
-              verificationPanel(loading),
+              AuthLoginVerificationPanel(
+                loading: loading,
+                resending: resendingVerification,
+                seconds: resendSecondsLeft,
+                onResend: resendVerification,
+              ),
             ],
             const SizedBox(height: 16),
             const Row(children: [
@@ -399,7 +298,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Expanded(child: Divider(color: AppColors.border)),
             ]),
             const SizedBox(height: 16),
-            SocialMediaCard(
+            AuthSocialButton(
               image: AppImages.google,
               label: 'Continue with Google',
               onTap: loading ? null : loginWithGoogle,
