@@ -8,6 +8,7 @@ import '../widgets/shared/app_message.dart';
 import '../widgets/admin_attention_tile.dart';
 import '../widgets/admin_bookings_chart.dart';
 import '../widgets/admin_header.dart';
+import 'admin_no_shows_screen.dart';
 import '../widgets/admin_stat_card.dart';
 
 class AdminOverviewScreen extends StatefulWidget {
@@ -98,6 +99,20 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
           iconColor: AdminColors.danger,
           backgroundColor: AdminColors.dangerBackground,
           onTap: widget.onOpenBookings,
+        ),
+      // US38: customers who missed bookings this month.
+      if (vm.noShowCount > 0)
+        AdminAttentionTile(
+          icon: Icons.person_off_outlined,
+          title: '${plural(vm.noShowCount, 'no-show')} in the last 30 days',
+          subtitle: vm.repeatNoShows > 0
+              ? '${plural(vm.repeatNoShows, 'customer')} missed more than once'
+              : 'See who missed their booking',
+          iconColor: AdminColors.danger,
+          backgroundColor: AdminColors.dangerBackground,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const AdminNoShowsScreen()),
+          ),
         ),
       if (attention.pausedShops > 0)
         AdminAttentionTile(
