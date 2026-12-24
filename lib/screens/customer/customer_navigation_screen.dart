@@ -385,7 +385,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
   @override
   Widget build(BuildContext context) {
     final userViewModel = context.watch<UserViewModel>();
-    context.watch<ShopViewModel>(); // rebuild when published shops load
+    final shopViewModel = context.watch<ShopViewModel>(); // rebuild when published shops load
     context.watch<CustomerDiscoverViewModel>();
     discover.scheduleRatingSync();
     if (switchingWorkspace) {
@@ -485,6 +485,8 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
           savedCount: discover.favouriteIds.length,
           loading: discover.favouritesLoading || discover.shopDataLoading,
           error: discover.shopDataError,
+          shopError: shopViewModel.error,
+          refreshing: shopViewModel.loading,
           onBack: closeFavourites,
           onRefresh: refreshFavouriteShops,
           onShopTap: openShopDetails,
