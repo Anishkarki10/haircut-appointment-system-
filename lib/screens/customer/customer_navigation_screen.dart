@@ -14,7 +14,7 @@ import '../../viewmodel/shared/user_view_model.dart';
 import '../../widgets/customer/customer_custom_appbar.dart';
 import '../../widgets/customer/customer_custom_bottom_navbar.dart';
 import '../../widgets/customer/customer_map_search_sheet.dart';
-import '../../widgets/customer/customer_discover_home.dart';
+import 'discover/customer_discover_tab_screen.dart';
 import '../../widgets/customer/customer_password_dialog.dart';
 import '../../widgets/customer/customer_workspace_switcher.dart';
 import '../../widgets/shared/app_message.dart';
@@ -22,7 +22,7 @@ import 'customer_appointments_screen.dart';
 import 'customer_barber_details_screen.dart';
 import 'customer_booking_screen.dart';
 import 'customer_edit_profile_screen.dart';
-import 'customer_favourites_screen.dart';
+import 'discover/customer_favourites_screen.dart';
 import 'customer_map_screen.dart';
 import 'customer_profile_screen.dart';
 
@@ -429,7 +429,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
 
     final pages = <Widget>[
       // Discover
-      CustomerDiscoverHome(
+      CustomerDiscoverTabScreen(
         refreshKey: discoverRefreshKey,
         onFavourites: openFavourites,
         onOpen: openShopDetails,
