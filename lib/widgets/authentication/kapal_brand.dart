@@ -20,7 +20,7 @@ class KapalBrand extends StatelessWidget {
   final double fold;
   final bool compact;
   static const headerHeight = 108.0;
-  static const splashBackground = Color(0xFF090A0C);
+  static const splashBackground = Color(0xFF0C4A40);
 
   @override
   Widget build(BuildContext context) {
@@ -60,9 +60,7 @@ class _BrandPainter extends CustomPainter {
     canvas.clipRect(Offset.zero & size);
     if (!compact) _background(canvas, w, h);
 
-    final ink = compact
-        ? const Color(0xFF095444)
-        : Color.lerp(const Color(0xFFFFF7EA), Colors.white, fold)!;
+    final ink = compact ? const Color(0xFF095444) : Colors.white;
     final scale = math.min(1.0, math.min(w / 280, (h - top).abs() / 320));
     final left = compact ? 0.0 : 24.0;
     final small = unit((w - left * 2) / 174);
@@ -106,12 +104,7 @@ class _BrandPainter extends CustomPainter {
     _arm(canvas, -1, close, color);
     canvas.drawCircle(Offset.zero, 9, Paint()..color = color);
     canvas.drawCircle(Offset.zero, 2.5,
-        Paint()
-          ..color = compact
-              ? Colors.white
-              : Color.lerp(
-            const Color(0xFF30281F), const Color(0xFF126250), fold,
-          )!);
+        Paint()..color = compact ? Colors.white : const Color(0xFF126250));
     canvas.restore();
 
     canvas.translate(word.dx, word.dy);
@@ -128,102 +121,130 @@ class _BrandPainter extends CustomPainter {
     canvas.restore();
   }
 
-  // Keep the intro dark and reveal the existing green header as it folds.
+  // One emerald surface that folds into the authentication header.
   void _background(Canvas canvas, double w, double h) {
     final y = mix(h + 6, top + 98);
     final depth = mix(h * 0.21, 22);
     final drift = math.sin(intro * math.pi) * depth * 0.22;
+    final progress = Curves.easeInOut.transform(fold);
     final edge = Path()
       ..lineTo(w, 0)
       ..lineTo(w, y - 24 * fold)
       ..cubicTo(w * .66, y - 46 * fold, w * .44, y + 26 * fold, 0, y - 4 * fold)
       ..close();
+    final bounds = Rect.fromLTWH(0, 0, w, y);
 
     canvas.save();
     canvas.clipPath(edge);
 
-    if (fold < 1) {
-      _cinematicLight(canvas, w, h);
-    }
+    // Brighter jade on the splash, the original colours on the header.
+    final base = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Color.lerp(KapalBrand.splashBackground, const Color(0xFF042F2B), progress)!,
+          Color.lerp(const Color(0xFF166956), const Color(0xFF10604E), progress)!,
+          Color.lerp(const Color(0xFF258B73), const Color(0xFF19856B), progress)!,
+        ],
+      ).createShader(bounds);
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), base);
 
-    // Fade the original waves in only when moving into Login.
+    if (fold < 1) {
+      _splashAtmosphere(canvas, w, h, 1 - progress);
+    }
     if (fold > 0) {
-      final opacity = Curves.easeInOut.transform(fold);
-      _headerWaves(canvas, w, h, y, depth, drift, opacity);
+      _headerWaves(canvas, w, h, y, depth, drift, progress);
     }
 
     canvas.restore();
   }
 
-  // Soft studio lighting gives the logo depth without images or extra assets.
-  void _cinematicLight(Canvas canvas, double w, double h) {
+  // Soft mint reflections and a flowing glass ribbon frame the logo.
+  void _splashAtmosphere(Canvas canvas, double w, double h, double opacity) {
     final frame = Rect.fromLTWH(0, 0, w, h);
     final light = Curves.easeInOut.transform(intro);
     canvas.drawRect(
       frame,
       Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF171B20),
-            KapalBrand.splashBackground,
-            Color(0xFF15110F),
-          ],
-          stops: [0, 0.48, 1],
-        ).createShader(frame),
-    );
-
-    // A wide, slowly moving warm reflection behind the wordmark.
-    canvas.drawRect(
-      frame,
-      Paint()
         ..shader = RadialGradient(
-          center: Alignment(-0.65 + 1.30 * light, -0.30),
-          radius: 1.08,
-          colors: const [
-            Color(0x705D5240),
-            Color(0x263F352B),
-            Color(0x003F352B),
+          center: Alignment(0.95 - light * 0.35, -0.85 + light * 0.20),
+          radius: 1.10,
+          colors: [
+            const Color(0xFF9FE9D1).withValues(alpha: 0.42 * opacity),
+            const Color(0xFF6ECDB3).withValues(alpha: 0.14 * opacity),
+            const Color(0x006ECDB3),
           ],
           stops: const [0, 0.48, 1],
         ).createShader(frame),
     );
 
-    // A soft pool of light keeps the center visible and the edges quiet.
+    // The low mint glow balances the upper light without distracting from the logo.
     canvas.drawRect(
       frame,
       Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(0, -0.08),
-          radius: 0.76,
+        ..shader = RadialGradient(
+          center: Alignment(-0.90 + light * 0.22, 0.92),
+          radius: 1.08,
           colors: [
-            Color(0x406F5B42),
-            Color(0x1F574737),
-            Color(0x00574737),
+            const Color(0xFF7DDFC0).withValues(alpha: 0.36 * opacity),
+            const Color(0xFF48B696).withValues(alpha: 0.12 * opacity),
+            const Color(0x0048B696),
           ],
-          stops: [0, 0.50, 1],
+          stops: const [0, 0.50, 1],
         ).createShader(frame),
     );
 
-    // A vignette gives the splash the feel of a dark studio scene.
+    // Keep the center richer and darker so the white wordmark stands out.
     canvas.drawRect(
       frame,
       Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(0, -0.10),
-          radius: 1.22,
+        ..shader = RadialGradient(
+          center: const Alignment(0, -0.08),
+          radius: 0.84,
           colors: [
-            Color(0x00000000),
-            Color(0x00000000),
-            Color(0xB8000000),
+            const Color(0xFF06483E).withValues(alpha: 0.32 * opacity),
+            const Color(0x0006483E),
           ],
-          stops: [0, 0.35, 1],
         ).createShader(frame),
+    );
+
+    final rise = math.sin(intro * math.pi) * h * 0.018;
+    final ribbon = Path()
+      ..moveTo(-w * .12, h * .84 + rise)
+      ..cubicTo(w * .25, h * .92, w * .70, h * .65, w * 1.12, h * .77)
+      ..lineTo(w * 1.12, h * .88)
+      ..cubicTo(w * .70, h * .78, w * .30, h * 1.02, -w * .12, h * .96)
+      ..close();
+
+    // A translucent curved band, like light passing through jade glass.
+    canvas.drawPath(
+      ribbon,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            const Color(0xFFCBF7E9).withValues(alpha: 0.26 * opacity),
+            const Color(0xFF70D9BC).withValues(alpha: 0.12 * opacity),
+            const Color(0x0070D9BC),
+          ],
+        ).createShader(frame),
+    );
+
+    final edge = Path()
+      ..moveTo(-w * .12, h * .84 + rise)
+      ..cubicTo(w * .25, h * .92, w * .70, h * .65, w * 1.12, h * .77);
+    canvas.drawPath(
+      edge,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = const Color(0xFFC6F5E5).withValues(alpha: 0.28 * opacity),
     );
   }
 
-  // The same waves are still used in the Login and Register header.
+  // Original curves and waves from the Login and Register header.
   void _headerWaves(
       Canvas canvas,
       double w,
@@ -233,19 +254,6 @@ class _BrandPainter extends CustomPainter {
       double drift,
       double opacity,
       ) {
-    final bounds = Rect.fromLTWH(0, 0, w, y);
-    final base = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          const Color(0xFF042F2B).withValues(alpha: opacity),
-          const Color(0xFF10604E).withValues(alpha: opacity),
-          const Color(0xFF19856B).withValues(alpha: opacity),
-        ],
-      ).createShader(bounds);
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), base);
-
     const lineColor = Color(0x24D9FFF1);
     final line = Paint()
       ..style = PaintingStyle.stroke
