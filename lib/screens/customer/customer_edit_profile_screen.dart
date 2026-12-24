@@ -15,6 +15,7 @@ import '../../utils/shared/app_validators.dart';
 import '../../widgets/shared/validated_fields.dart';
 import '../../widgets/shared/app_message.dart';
 import '../../widgets/shared/primary_button.dart';
+import '../../widgets/customer/customer_page_header.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({
@@ -280,49 +281,6 @@ class EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  // Page Header
-  Widget pageHeader() {
-    return Row(
-      children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: AppColors.border,
-            ),
-          ),
-          child: IconButton(
-            onPressed: isBusy ? null : confirmBack,
-            tooltip: 'Back',
-            padding: EdgeInsets.zero,
-            icon: const Icon(
-              LucideIcons.arrowLeft,
-              size: 20,
-              color: AppColors.text,
-            ),
-          ),
-        ),
-        const Expanded(
-          child: Text(
-            'Edit profile',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.text,
-              letterSpacing: -0.3,
-            ),
-          ),
-        ),
-        const SizedBox(width: 44),
-      ],
-    );
-  }
-
   // Profile Photo
   Widget photoCard() {
     return Container(
@@ -445,7 +403,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
       color: AppColors.background,
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
-          20, 20, 20, 32,
+          18, 14, 18, 32,
         ),
         keyboardDismissBehavior:
         ScrollViewKeyboardDismissBehavior.onDrag,
@@ -456,32 +414,22 @@ class EditProfileScreenState extends State<EditProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                pageHeader(),
-                const SizedBox(height: 24),
-                const Text(
-                  'Keep your details\ncurrent.',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 34,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.text,
-                    letterSpacing: -0.8,
-                    height: 1.06,
-                  ),
+                CustomerPageHeader(
+                  title: 'Edit profile',
+                  showBack: true,
+                  onBack: isBusy ? null : confirmBack,
                 ),
                 const SizedBox(height: 12),
                 const Text(
                   'Shops use these details for booking updates and appointment reminders.',
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 15,
-                    fontWeight: FontWeight.w400,
+                    fontSize: 13,
                     color: AppColors.secondary,
                     height: 1.5,
-                    letterSpacing: -0.1,
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 18),
                 photoCard(),
                 const SizedBox(height: 26),
                 // First name and Last name
