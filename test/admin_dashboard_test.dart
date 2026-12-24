@@ -61,6 +61,17 @@ class FakeAdminRepo implements AdminRepo {
 
   Map<String, BarberScheduleModel> schedules = {};
 
+  // Cancelled booking id -> reason, and the blocks kept for it.
+  Map<String, String> cancelled = {};
+  Map<String, Set<int>> kept = {};
+
+  @override
+  Future<void> cancelBooking(AdminBooking booking, String reason, {Set<int> keepBlocks = const {}}) async {
+    if (fail) throw Exception('permission-denied');
+    cancelled[booking.id] = reason;
+    kept[booking.id] = keepBlocks;
+  }
+
   @override
   Future<Map<String, BarberScheduleModel>> schedulesFor(Set<String> barberIds) async =>
       {for (final id in barberIds) if (schedules[id] != null) id: schedules[id]!};

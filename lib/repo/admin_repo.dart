@@ -25,4 +25,9 @@ abstract class AdminRepo {
   // Current hours, days off and barbers of these salons, keyed by barberId.
   // A salon that never saved a schedule is left out.
   Future<Map<String, BarberScheduleModel>> schedulesFor(Set<String> barberIds);
+
+  // US #85: cancel an upcoming booking with a reason the customer and salon
+  // see. [keepBlocks] are blocks other active bookings on the same chair
+  // still hold (an overlap), so they stay taken.
+  Future<void> cancelBooking(AdminBooking booking, String reason, {Set<int> keepBlocks = const {}});
 }

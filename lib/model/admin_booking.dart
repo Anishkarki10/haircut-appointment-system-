@@ -38,6 +38,10 @@ class AdminBooking {
 
   int get endMinute => startMinute + durationMinutes;
 
+  // Same limits as a salon's cancel reason (firestore.rules).
+  static const minCancelReason = 3;
+  static const maxCancelReason = 200;
+
   // Still taking up the chair: not cancelled, missed or finished.
   bool get isActive => status == 'confirmed' || status == 'pending';
 
