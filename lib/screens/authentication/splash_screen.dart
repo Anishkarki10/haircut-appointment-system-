@@ -2,13 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../viewmodel/shared/user_view_model.dart';
-import '../../viewmodel/registration_review_view_model.dart';
-import '../../viewmodel/shared/shop_view_model.dart';
-import '../customer/customer_discover_screen.dart';
-import '../barber_home_screen.dart';
-import '../admin_home_screen.dart';
 
-import '../../widgets/shared/kapal_brand.dart';
+import '../../widgets/authentication/kapal_brand.dart';
+import '../../utils/authentication/auth_navigation.dart';
+import '../../constants/shared/app_colors.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -56,29 +53,7 @@ class _SplashScreenState extends State<SplashScreen>
     final role = await session;
     if (!mounted) return;
     final navigator = Navigator.of(context);
-    final reviews = context.read<RegistrationReviewViewModel>();
-    final shops = context.read<ShopViewModel>();
-
-    // Use the same logout flow as the normal login screen.
-    Future<void> logout() async {
-      if (await vm.signOut() && navigator.mounted) {
-        reviews.clear();
-        shops.clear();
-        navigator.pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
-              (route) => false,
-        );
-      }
-    }
-
-    Widget home = const LoginScreen();
-    if (role == 'customer') {
-      home = const CustomerDiscoverScreen();
-    } else if (role == 'barber') {
-      home = BarberHomeScreen(onLogout: logout);
-    } else if (role == 'admin') {
-      home = AdminHomeScreen(onLogout: logout);
-    }
+    final home = AuthNavigation.home(context, role, const LoginScreen());
 
     final login = home is LoginScreen;
     final reduced = MediaQuery.disableAnimationsOf(context);
@@ -104,7 +79,7 @@ class _SplashScreenState extends State<SplashScreen>
               fit: StackFit.expand,
               children: [
                 ColoredBox(
-                  color: const Color(0xFFFCFDFB),
+                  color: AppColors.authBackground,
                   child: Transform.translate(
                     offset: Offset(0, 42 * (1 - t)),
                     child: Opacity(opacity: t, child: child),
