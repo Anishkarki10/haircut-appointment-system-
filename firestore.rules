@@ -507,7 +507,31 @@ service cloud.firestore {
         && after.status == 'cancelled' && after.cancelledAt == request.time
         && ((before.customerId == request.auth.uid
             && after.diff(before).affectedKeys().hasOnly(['status', 'cancelledAt']))
-          || validSalonCancellation(before, after));
+          || validSalonCancellation(before, after)
+          || validAdminCancellation(before, after));
+    }
+    // US #85: an admin resolving a booking conflict cancels with a reason
+    // the customer and salon can read.
+    function validAdminCancellation(before, after) {
+      return isAdmin()
+        && after.diff(before).affectedKeys().hasOnly(['status', 'cancelledAt', 'cancelledBy', 'cancelReason'])
+        && after.get('cancelledBy', '') == 'admin'
+        && after.get('cancelReason', null) is string
+        && after.cancelReason.trim().size() >= 3 && after.cancelReason.size() <= 200;
+    }
+    function adminCancelled(after) {
+      return after.get('cancelledBy', '') == 'admin';
+    }
+    // When bookings overlap they share blocks, so the admin frees only the
+    // blocks no other active booking still holds: nothing else may change.
+    function validAdminSlotRelease(before, after, b, bookingId) {
+      return after.keys().hasOnly(['occupied', 'lastBookingId'])
+        && after.keys().size() == 2 && after.lastBookingId == bookingId
+        && b.blocks is list && b.blocks.size() > 0
+        && after.occupied is list
+        && after.occupied.size() == after.occupied.toSet().size()
+        && before.occupied.toSet().hasAll(after.occupied.toSet())
+        && after.occupied.toSet().hasAll(before.occupied.toSet().difference(b.blocks.toSet()));
     }
     function validSalonCancellation(before, after) {
       return before.barberId == request.auth.uid
@@ -530,14 +554,18 @@ service cloud.firestore {
     function validCancelledDay(barberId, dateId, b, changed, bookingId) {
       return b.barberId == barberId && chairDayId(b) == dateId
         && validCancellation(b, changed)
-        && validSlotRelease(resource.data, request.resource.data, b, bookingId);
+        && (adminCancelled(changed)
+          ? validAdminSlotRelease(resource.data, request.resource.data, b, bookingId)
+          : validSlotRelease(resource.data, request.resource.data, b, bookingId));
     }
     // The booking update must also see the same exact slot release.
     function validCancelledBooking(bookingId) {
       let b = resource.data;
       let dayPath = /databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(chairDayId(b));
       return validCancellation(b, request.resource.data)
-        && validSlotRelease(get(dayPath).data, getAfter(dayPath).data, b, bookingId);
+        && (adminCancelled(request.resource.data)
+          ? validAdminSlotRelease(get(dayPath).data, getAfter(dayPath).data, b, bookingId)
+          : validSlotRelease(get(dayPath).data, getAfter(dayPath).data, b, bookingId));
     }
     // US27: validate the booking's fields and the exact lock changes once.
     function futureOwner(b) {
