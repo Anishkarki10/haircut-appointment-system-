@@ -17,7 +17,7 @@ import '../../viewmodel/shared/user_view_model.dart';
 import '../../viewmodel/registration_review_view_model.dart';
 
 import '../../constants/shared/app_colors.dart';
-import '../../constants/shared/service_catalog.dart' show serviceCatalog, formatRupees;
+import '../../constants/shared/service_catalog.dart' show serviceCatalog;
 import '../../utils/shared/app_validators.dart';
 import '../../widgets/shared/app_message.dart';
 import '../../utils/customer/customer_location.dart';
@@ -496,8 +496,8 @@ class _CustomerDiscoverScreenState
 
   Widget _shopHeading() {
     final searching = searchController.text.trim().isNotEmpty;
-    final title = searching ? 'Search results' :
-    browseAll || currentLocation == null ? 'All shops' : 'Nearby';
+    final showAll = browseAll || (currentLocation == null && !discoverLoading);
+    final title = searching ? 'Search results' : (showAll ? 'All shops' : 'Nearby');
     return Row(children: [
       Expanded(child: Text(title, style: const TextStyle(
         fontWeight: FontWeight.w700, fontSize: 19, color: AppColors.text,
@@ -507,7 +507,7 @@ class _CustomerDiscoverScreenState
   }
 
   Widget _picks(List<ShopModel> shops) {
-    final picks = _rankShops(shops).take(3);
+    final picks = _rankShops(shops).take(3).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: 6),
       const Row(children: [
@@ -518,65 +518,8 @@ class _CustomerDiscoverScreenState
         ))),
       ]),
       const SizedBox(height: 12),
-      for (final shop in picks) _pickCard(shop, shops.length == 1),
+      shopList(picks),
     ]);
-  }
-
-  Widget _pickCard(ShopModel shop, bool singleShop) {
-    final feed = _ratings[shop.placeId];
-    final distance = shopDistanceLabel(currentLocation, shop);
-    // With one shop, highlight an actual service instead of repeating the hero.
-    final menu = shop.offeredServices;
-    final service = singleShop && menu.isNotEmpty
-        ? menu.firstWhere((item) => item.id == 'haircut', orElse: () => menu.first)
-        : null;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: Colors.white,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        child: InkWell(
-          onTap: () => openShopDetails(shop),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Row(children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(13),
-                child: SizedBox.square(dimension: 68, child: ShopPhoto(shop: shop)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(service?.name ?? shop.name, maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                  const SizedBox(height: 3),
-                  Text(service != null ? shop.name : distance ?? shop.address,
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
-                  const SizedBox(height: 5),
-                  Wrap(spacing: 10, runSpacing: 3, children: [
-                    Text(service == null ? shop.priceLabel : formatRupees(shop.priceOf(service)),
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
-                            color: AppColors.primary)),
-                    if (feed != null && feed.count > 0)
-                      Text('★ ${feed.label}', style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.text,
-                      )),
-                  ]),
-                ],
-              )),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.primary, size: 20),
-            ]),
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _faceCard() {
@@ -1815,9 +1758,8 @@ class _CustomerDiscoverScreenState
   }
 
   Widget locationPanel() {
-    final label = currentLocation == null
-        ? (locating || initialLoading ? 'Locating…' : 'Set location')
-        : _pin?.name ?? (usingLastKnownLocation ? 'Last known location' : 'Current location');
+    final needsLocation = currentLocation == null && !locating && !initialLoading;
+    final label = _pin?.name ?? (needsLocation ? 'Set location' : 'Current location');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Expanded(child: InkWell(
