@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/admin_colors.dart';
+import '../viewmodel/admin_conflicts_view_model.dart';
 import '../viewmodel/admin_dashboard_view_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/admin_attention_tile.dart';
 import '../widgets/admin_bookings_chart.dart';
 import '../widgets/admin_header.dart';
+import 'admin_conflicts_screen.dart';
 import 'admin_no_shows_screen.dart';
 import '../widgets/admin_stat_card.dart';
 
@@ -34,16 +36,20 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<AdminDashboardViewModel>().load();
+      if (!mounted) return;
+      context.read<AdminDashboardViewModel>().load();
+      context.read<AdminConflictsViewModel>().load();
     });
   }
 
   // Reload the figures and the pending list behind the approvals badge.
   Future<void> refresh() async {
     final reviews = context.read<RegistrationReviewViewModel>();
+    final conflicts = context.read<AdminConflictsViewModel>();
     await Future.wait([
       context.read<AdminDashboardViewModel>().load(),
       reviews.loadPending(),
+      conflicts.load(),
     ]);
   }
 
@@ -78,10 +84,27 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   }
 
   // Pending tasks and alerts, or an all clear message when there are none.
-  Widget buildAttention(AdminDashboardViewModel vm, int pending) {
+  void openConflicts() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AdminConflictsScreen()),
+    );
+  }
+
+  Widget buildAttention(AdminDashboardViewModel vm, int pending, int conflicts) {
     final attention = vm.attention;
     String plural(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
     final tiles = [
+      // US #44: clashing bookings first, they affect customers soonest.
+      if (conflicts > 0)
+        AdminAttentionTile(
+          icon: Icons.layers_outlined,
+          title: '${plural(conflicts, 'booking conflict')} to resolve',
+          subtitle: 'Overlapping or outside salon hours',
+          iconColor: AdminColors.danger,
+          backgroundColor: AdminColors.dangerBackground,
+          onTap: openConflicts,
+        ),
       if (pending > 0)
         AdminAttentionTile(
           icon: Icons.how_to_reg_outlined,
@@ -242,6 +265,9 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AdminDashboardViewModel>();
+    final conflicts = context.select<AdminConflictsViewModel, int>(
+      (c) => c.conflicts.length,
+    );
     final pending = context.select<RegistrationReviewViewModel, int>(
       (reviews) => reviews.pending.length,
     );
@@ -315,7 +341,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
 
                     const SizedBox(height: 6),
 
-                    buildAttention(vm, pending),
+                    buildAttention(vm, pending, conflicts),
 
                     const SizedBox(height: 24),
 
