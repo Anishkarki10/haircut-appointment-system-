@@ -76,7 +76,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             },
             onLogout: widget.onLogout,
           ),
-          AdminReviewRegistrationsScreen(onLogout: widget.onLogout),
+          AdminReviewRegistrationsScreen(
+            onLogout: widget.onLogout,
+            onBackToOverview: () => openTab(AdminHomeScreen.overviewTab),
+          ),
           const AdminBookingsScreen(),
         ],
       ),

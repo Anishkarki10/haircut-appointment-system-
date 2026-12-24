@@ -11,9 +11,11 @@ import '../widgets/shared/app_message.dart';
 import 'admin_application_screen.dart';
 
 class AdminReviewRegistrationsScreen extends StatefulWidget {
-  const AdminReviewRegistrationsScreen({super.key, this.onLogout});
+  const AdminReviewRegistrationsScreen({super.key, this.onLogout, this.onBackToOverview});
 
   final VoidCallback? onLogout;
+  // US #84: from "All caught up" back to the dashboard.
+  final VoidCallback? onBackToOverview;
 
   @override
   State<AdminReviewRegistrationsScreen> createState() =>
@@ -156,11 +158,7 @@ class _AdminReviewRegistrationsScreenState
             pendingSummary(vm.pending.length),
           const SizedBox(height: 12),
           if (vm.pending.isEmpty)
-            messageState(
-              icon: Icons.verified_outlined,
-              title: 'All caught up',
-              message: 'New salon sign ups will show up here.',
-            )
+            allCaughtUp(vm)
           else
             for (final barber in vm.pending)
               RegistrationCard(
@@ -170,6 +168,64 @@ class _AdminReviewRegistrationsScreenState
                 onApprove: () => review(barber, approve: true),
                 onReject: () => review(barber, approve: false),
               ),
+        ],
+      ),
+    );
+  }
+
+  // 9:05 AM
+  String timeLabel(DateTime t) {
+    final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    return '$hour:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  // US #84: every application has been reviewed.
+  Widget allCaughtUp(RegistrationReviewViewModel vm) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 76,
+            height: 76,
+            decoration: const BoxDecoration(
+              color: AdminColors.chartBackground,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.verified_outlined, size: 38, color: AdminColors.green),
+          ),
+          const SizedBox(height: 16),
+          const Text('All caught up',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AdminColors.text)),
+          const SizedBox(height: 6),
+          const Text('Every salon application has been reviewed. New sign ups will show up here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: AdminColors.secondary)),
+          if (vm.checkedAt != null) ...[
+            const SizedBox(height: 8),
+            Text('Last checked at ${timeLabel(vm.checkedAt!)}',
+                style: const TextStyle(fontSize: 12, color: AdminColors.secondary)),
+          ],
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              OutlinedButton.icon(
+                onPressed: vm.loading ? null : refresh,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Check again'),
+                style: OutlinedButton.styleFrom(foregroundColor: AdminColors.primary),
+              ),
+              if (widget.onBackToOverview != null)
+                FilledButton(
+                  onPressed: widget.onBackToOverview,
+                  style: FilledButton.styleFrom(backgroundColor: AdminColors.primary),
+                  child: const Text('Back to overview'),
+                ),
+            ],
+          ),
         ],
       ),
     );
