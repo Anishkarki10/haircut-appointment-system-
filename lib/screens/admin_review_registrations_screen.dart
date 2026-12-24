@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/admin_colors.dart';
+import '../constants/shared/service_catalog.dart';
 import '../model/shared/user_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/admin_reject_sheet.dart';
@@ -10,9 +11,11 @@ import '../widgets/shared/app_message.dart';
 import 'admin_application_screen.dart';
 
 class AdminReviewRegistrationsScreen extends StatefulWidget {
-  const AdminReviewRegistrationsScreen({super.key, this.onLogout});
+  const AdminReviewRegistrationsScreen({super.key, this.onLogout, this.onBackToOverview});
 
   final VoidCallback? onLogout;
+  // US #84: from "All caught up" back to the dashboard.
+  final VoidCallback? onBackToOverview;
 
   @override
   State<AdminReviewRegistrationsScreen> createState() =>
@@ -146,19 +149,16 @@ class _AdminReviewRegistrationsScreenState
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Text(
-            vm.pending.isEmpty
-                ? 'No salons waiting'
-                : '${vm.pending.length} salon${vm.pending.length == 1 ? '' : 's'} waiting for review',
-            style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
-          ),
+          if (vm.pending.isEmpty)
+            const Text(
+              'No salons waiting',
+              style: TextStyle(fontSize: 13, color: AdminColors.secondary),
+            )
+          else
+            pendingSummary(vm.pending.length),
           const SizedBox(height: 12),
           if (vm.pending.isEmpty)
-            messageState(
-              icon: Icons.verified_outlined,
-              title: 'All caught up',
-              message: 'New salon sign ups will show up here.',
-            )
+            allCaughtUp(vm)
           else
             for (final barber in vm.pending)
               RegistrationCard(
@@ -168,6 +168,100 @@ class _AdminReviewRegistrationsScreenState
                 onApprove: () => review(barber, approve: true),
                 onReject: () => review(barber, approve: false),
               ),
+        ],
+      ),
+    );
+  }
+
+  // 9:05 AM
+  String timeLabel(DateTime t) {
+    final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    return '$hour:${t.minute.toString().padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  // US #84: every application has been reviewed.
+  Widget allCaughtUp(RegistrationReviewViewModel vm) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 76,
+            height: 76,
+            decoration: const BoxDecoration(
+              color: AdminColors.chartBackground,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.verified_outlined, size: 38, color: AdminColors.green),
+          ),
+          const SizedBox(height: 16),
+          const Text('All caught up',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AdminColors.text)),
+          const SizedBox(height: 6),
+          const Text('Every salon application has been reviewed. New sign ups will show up here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: AdminColors.secondary)),
+          if (vm.checkedAt != null) ...[
+            const SizedBox(height: 8),
+            Text('Last checked at ${timeLabel(vm.checkedAt!)}',
+                style: const TextStyle(fontSize: 12, color: AdminColors.secondary)),
+          ],
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              OutlinedButton.icon(
+                onPressed: vm.loading ? null : refresh,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Check again'),
+                style: OutlinedButton.styleFrom(foregroundColor: AdminColors.primary),
+              ),
+              if (widget.onBackToOverview != null)
+                FilledButton(
+                  onPressed: widget.onBackToOverview,
+                  style: FilledButton.styleFrom(backgroundColor: AdminColors.primary),
+                  child: const Text('Back to overview'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // US #83: how many salons are waiting, at a glance.
+  Widget pendingSummary(int count) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AdminColors.warningBackground,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Text('$count',
+              style: const TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -1,
+                color: AdminColors.warning,
+              )),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('salon${count == 1 ? '' : 's'} waiting for review',
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w700, color: AdminColors.text)),
+                const SizedBox(height: 2),
+                const Text('Open an application to check every detail.',
+                    style: TextStyle(fontSize: 12, color: AdminColors.secondary)),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -217,6 +311,44 @@ class RegistrationCard extends StatelessWidget {
   final VoidCallback onApprove;
   final VoidCallback onReject;
   final bool busy;
+
+  // "3 services · from Rs. 250", or empty when none are chosen yet.
+  String get servicesSummary {
+    final count = barber.services.length;
+    if (count == 0) return '';
+    final from = startingPriceFor(barber.services, barber.prices, barber.ownServices);
+    final services = '$count service${count == 1 ? '' : 's'}';
+    return from == null ? services : '$services · from ${formatRupees(from)}';
+  }
+
+  // Details the owner left out, worth checking before approving.
+  List<String> get missing => [
+        if (barber.contact.trim().isEmpty) 'phone',
+        if (barber.address.trim().isEmpty) 'address',
+        if (barber.services.isEmpty) 'services',
+        if (barber.profilePhoto == null) 'photo',
+      ];
+
+  Widget missingWarning() {
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AdminColors.warningBackground,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.info_outline, size: 16, color: AdminColors.warning),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text('Missing: ${missing.join(', ')}',
+                style: const TextStyle(fontSize: 12, color: AdminColors.text)),
+          ),
+        ],
+      ),
+    );
+  }
 
   String get initials {
     final first = barber.firstName.isEmpty ? '' : barber.firstName[0];
@@ -280,7 +412,7 @@ class RegistrationCard extends StatelessWidget {
                         style: const TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w700, color: AdminColors.text)),
                     const SizedBox(height: 2),
-                    Text(barber.name,
+                    Text(barber.title.trim().isEmpty ? barber.name : '${barber.name} · ${barber.title.trim()}',
                         style: const TextStyle(fontSize: 13, color: AdminColors.secondary)),
                   ],
                 ),
@@ -300,6 +432,9 @@ class RegistrationCard extends StatelessWidget {
           detail(Icons.mail_outline, barber.email),
           detail(Icons.phone_outlined, barber.contact),
           detail(Icons.location_on_outlined, barber.address),
+          // US #83: what the salon will offer, without opening it.
+          detail(Icons.content_cut_outlined, servicesSummary),
+          if (missing.isNotEmpty) missingWarning(),
           if (onView != null)
             Align(
               alignment: Alignment.centerLeft,
