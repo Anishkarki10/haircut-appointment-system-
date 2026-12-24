@@ -53,6 +53,7 @@ dependencies:
   add_2_calendar:
   shimmer:
   google_fonts:
+  smooth_page_indicator:
 
 
 dev_dependencies:
