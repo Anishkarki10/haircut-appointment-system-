@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../constants/shared/app_colors.dart';
+import '../../utils/customer/customer_connection.dart';
+import '../../widgets/customer/customer_connection_card.dart';
 import '../../widgets/customer/customer_loading_shimmer.dart';
 import '../../widgets/customer/customer_shop_card.dart';
 import '../../model/shared/shop_model.dart';
@@ -13,6 +15,8 @@ class CustomerFavouritesScreen extends StatelessWidget {
     required this.savedCount,
     required this.loading,
     required this.error,
+    this.shopError,
+    this.refreshing = false,
     required this.onBack,
     required this.onRefresh,
     required this.onShopTap,
@@ -24,6 +28,8 @@ class CustomerFavouritesScreen extends StatelessWidget {
   final int savedCount;
   final bool loading;
   final bool error;
+  final String? shopError;
+  final bool refreshing;
   final VoidCallback onBack;
   final Future<void> Function() onRefresh;
   final ValueChanged<ShopModel> onShopTap;
@@ -92,18 +98,35 @@ class CustomerFavouritesScreen extends StatelessWidget {
           const Text('Keep your favourite barber shops in one place.',
               style: TextStyle(fontSize: 13, color: AppColors.secondary)),
           const SizedBox(height: 18),
-          if (loading)
+          if (loading || (refreshing && shops.isEmpty))
             const LoadingShimmer()
-          else if (error)
-            emptyState(
-              icon: Icons.cloud_off_rounded,
-              title: 'Could not load shops',
-              message: 'Your saved favourites are still kept on this device.',
-              action: 'Retry',
-              onAction: () { onRefresh(); },
-            )
           else ...[
-              if (shops.isEmpty)
+            if (refreshing) ...[
+              const LinearProgressIndicator(color: AppColors.primary),
+              const SizedBox(height: 12),
+            ],
+            if (CustomerConnection.isConnectionError(shopError)) ...[
+              CustomerConnectionCard(
+                message: shops.isEmpty
+                    ? 'Check your connection to load your saved favourites.'
+                    : 'Showing previously loaded favourites. Reconnect to update them.',
+                retrying: refreshing,
+                onRetry: onRefresh,
+              ),
+              const SizedBox(height: 12),
+            ] else if (error || shopError != null) ...[
+              emptyState(
+                icon: Icons.cloud_off_rounded,
+                title: 'Could not load shops',
+                message: 'Try refreshing your saved favourites.',
+                action: 'Retry',
+                onAction: () { onRefresh(); },
+              ),
+              const SizedBox(height: 12),
+            ],
+            // Preserve previously loaded shops when a refresh fails.
+            if (!error) ...[
+              if (shops.isEmpty && shopError == null)
                 emptyState(
                   icon: Icons.favorite_border_rounded,
                   title: savedCount == 0 ? 'No favourites yet' : 'No saved shops available',
@@ -132,6 +155,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
                   ),
                 ),
             ],
+          ],
         ],
       ),
     );
