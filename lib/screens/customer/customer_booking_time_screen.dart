@@ -71,7 +71,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
   }
 
   Future<void> refreshSlots({bool returning = false}) async {
-    if (!mounted || !foreground || loading || (refreshing && !returning) ||
+    if (!mounted || !foreground || loading || error != null || (refreshing && !returning) ||
         ModalRoute.of(context)?.isCurrent != true) {
       return;
     }
@@ -85,7 +85,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     try {
       final fresh = await repo.getSlots(barbers: widget.barbers,
           serviceIds: widget.serviceIds, serviceMinutes: widget.totalMinutes,
-          date: date, editing: widget.editing);
+          date: date, editing: widget.editing, chosen: chosenBarber);
       if (!mounted || id != loadId) return;
       final problem = menuError(fresh);
       if (problem != null) {
@@ -130,19 +130,36 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     refreshTimer = Timer.periodic(const Duration(minutes: 1), (_) => refreshSlots());
-    loadSlots();
-    loadTeam();
+    loadSlots(reloadTeam: true);
   }
 
-  // Named barbers are shown only when booking one salon. If they can't be
-  // loaded, the customer simply books any free barber.
-  Future<void> loadTeam() async {
+  bool teamReady = false;
+  bool restoreChoice = true;
+
+  Future<void> loadTeam(int id) async {
     if (widget.barbers.length != 1) return;
-    try {
-      final barbers = await repo.getBarbers(widget.barbers.single.placeId);
-      if (mounted) setState(() => team = barbers);
-    } catch (e) {
-      debugPrint('Barber list: $e');
+    final shop = widget.barbers.single;
+    final members = await repo.getBarbers(shop.placeId);
+    if (!mounted || id != loadId) return;
+    team = members;
+    final original = widget.editing;
+    if (restoreChoice && original != null && original.barberId == shop.placeId) {
+      for (final member in members) {
+        if (member.chair == original.chair && member.name == original.assignedBarberName) {
+          chosenBarber = member;
+          break;
+        }
+      }
+      if (chosenBarber == null && (original.assignedBarberName ?? '').isNotEmpty) {
+        error = 'Your previous barber is no longer listed. Choose a barber or retry for any free barber.';
+      }
+    }
+    restoreChoice = false;
+    teamReady = true;
+    final choice = chosenBarber;
+    if (choice != null && !members.any((m) => m.chair == choice.chair && m.name == choice.name)) {
+      chosenBarber = null;
+      error = 'The team changed. Check the barber options and retry.';
     }
   }
 
@@ -189,7 +206,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
   }
 
   // Ignore older requests if the customer changes the date quickly.
-  Future<void> loadSlots({DateTime? newDate}) async {
+  Future<void> loadSlots({DateTime? newDate, bool reloadTeam = false}) async {
     final id = ++loadId;
     setState(() {
       if (newDate != null) date = bookingDay(newDate);
@@ -199,6 +216,11 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
       slots = [];
     });
     try {
+      if (widget.barbers.length == 1 && (reloadTeam || !teamReady)) {
+        teamReady = false;
+        await loadTeam(id);
+        if (!mounted || id != loadId || error != null) return;
+      }
       final results = await repo.getSlots(barbers: widget.barbers,
           serviceIds: widget.serviceIds, serviceMinutes: widget.totalMinutes, date: date, editing: widget.editing,
           chosen: chosenBarber);
@@ -214,7 +236,9 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     } catch (e) {
       debugPrint('Booking availability: $e');
       if (mounted && id == loadId) {
-        setState(() => error = 'Could not check availability. Please try again.');
+        setState(() => error = widget.barbers.length == 1 && !teamReady
+            ? 'Could not load the barber list. Check your connection and retry.'
+            : 'Could not check availability. Please try again.');
       }
     } finally {
       if (mounted && id == loadId) setState(() => loading = false);
@@ -269,6 +293,17 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     if (prices.isEmpty) return formatRupees(widget.totalPrice);
     final lowest = prices.reduce((a, b) => a < b ? a : b);
     return prices.length > 1 ? 'From ${formatRupees(lowest)}' : formatRupees(lowest);
+  }
+
+  // The chosen time's length at its salon; "From" the shortest while
+  // salons with different times are listed.
+  String get minutesLabel {
+    final chosen = selected;
+    if (chosen != null) return '${chosen.serviceMinutes} min';
+    final all = {for (final slot in slots) slot.serviceMinutes};
+    if (all.isEmpty) return '${widget.totalMinutes} min';
+    final shortest = all.reduce((a, b) => a < b ? a : b);
+    return all.length > 1 ? 'From $shortest min' : '$shortest min';
   }
 
   Widget panel(Widget child) => Container(
@@ -383,6 +418,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
                           const SizedBox(height: 4),
                           Text(slot.chosenBarber != null
                               ? 'with ${slot.chosenBarber!.name} · ${slot.barber.name}'
+                              : slot.namedTeam ? 'Any free barber · ${slot.barber.name}'
                               : '${barberLabel(slot.barber)} · ${slot.barber.name}',
                               style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
                           if (slot.totalChairs > 1) ...[
@@ -504,7 +540,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
         }
       }
       if (match == null) {
-        await loadSlots();
+        await loadSlots(reloadTeam: true);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('That time is no longer available. Choose another slot.')),
@@ -573,7 +609,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
       appBar: AppBar(backgroundColor: AppColors.background, surfaceTintColor: Colors.transparent,
           centerTitle: true, foregroundColor: AppColors.text,
           title: const AppLogo(size: 34, showText: false),
-          actions: [IconButton(tooltip: 'Refresh availability', onPressed: loading ? null : () => loadSlots(),
+          actions: [IconButton(tooltip: 'Refresh availability', onPressed: loading ? null : () => loadSlots(reloadTeam: true),
               icon: const Icon(Icons.refresh, color: AppColors.primary))]),
       body: ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, padding: const EdgeInsets.fromLTRB(18, 12, 18, 24), children: [
         const Text('STEP 2 OF 3', style: TextStyle(color: AppColors.primary, fontSize: 11,
@@ -605,14 +641,14 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
         ])),
         const SizedBox(height: 18),
         panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${widget.totalMinutes} min of services · $priceLabel',
+          Text('$minutesLabel of services · $priceLabel',
               style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
           const SizedBox(height: 4),
-          Text('${reservedMinutesFor(widget.totalMinutes)} min reserved on confirmation (30-minute blocks)',
+          Text('${reservedMinutesFor(selected?.serviceMinutes ?? widget.totalMinutes)} min reserved on confirmation (30-minute blocks)',
               style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
         ])),
         const SizedBox(height: 20),
-        if (team.isNotEmpty) barberChips(),
+        if (teamReady && team.isNotEmpty) barberChips(),
         Text('Available times${loading || error != null ? '' : ' · ${slots.length}'}',
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text)),
         const SizedBox(height: 12),
@@ -625,7 +661,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
           loadingSlots(),
         ]
         else if (error != null) panel(Column(children: [Text(error!),
-          TextButton(onPressed: () => loadSlots(), child: const Text('Retry'))]))
+          TextButton(onPressed: () => loadSlots(reloadTeam: true), child: const Text('Retry'))]))
         else if (slots.isEmpty) panel(Text(chosenBarber != null
               ? '${chosenBarber!.name} has no free times this day. Try another date, or Any barber.'
               : 'No available times. The barber may be closed, fully booked, or have no saved hours. Try another date or barber.',

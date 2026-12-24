@@ -36,7 +36,8 @@ class _LoginScreenState extends State<LoginScreen> {
   int selectedRole = 0;
   static const resendCooldown = Duration(seconds: 60);
   String? verificationEmail;
-  DateTime? lastResendAttempt;
+  final attempts = <String, DateTime>{};
+  String get emailKey => emailController.text.trim().toLowerCase();
   Timer? resendTimer;
   bool resendingVerification = false;
 
@@ -44,14 +45,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool get showResend => selectedRole != 2 &&
       verificationEmail != null &&
-      verificationEmail == emailController.text.trim();
+      verificationEmail == emailKey;
 
   int get resendSecondsLeft {
-    final attempt = lastResendAttempt;
+    final attempt = attempts[emailKey];
     if (attempt == null) return 0;
     final remaining = attempt.add(resendCooldown).difference(DateTime.now());
     if (remaining.inMilliseconds <= 0) return 0;
-    return (remaining.inMilliseconds / 1000).ceil();
+    return (remaining.inMilliseconds / 1000).ceil().clamp(0, resendCooldown.inSeconds).toInt();
   }
 
   @override
@@ -63,14 +64,19 @@ class _LoginScreenState extends State<LoginScreen> {
   // Do not show a verification prompt belonging to another email address.
   void onEmailChanged() {
     if (verificationEmail != null &&
-        verificationEmail != emailController.text.trim()) {
+        verificationEmail != emailKey) {
       setState(() => verificationEmail = null);
     }
   }
 
   void startResendCooldown() {
+    setState(() => attempts[emailKey] = DateTime.now());
+    watchCooldown();
+  }
+
+  void watchCooldown() {
     resendTimer?.cancel();
-    setState(() => lastResendAttempt = DateTime.now());
+    if (resendSecondsLeft == 0) return;
     resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
         timer.cancel();
@@ -95,13 +101,15 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void goToRegister() {
-    if (context.read<UserViewModel>().loading) return;
+    if (context.read<UserViewModel>().loading || resendingVerification) return;
+    passwordController.clear();
     Navigator.push(context,
         MaterialPageRoute(builder: (_) => const RegisterScreen()));
   }
 
   void goToForgotPassword() {
-    if (context.read<UserViewModel>().loading) return;
+    if (context.read<UserViewModel>().loading || resendingVerification) return;
+    passwordController.clear();
     Navigator.push(context, MaterialPageRoute(
       builder: (_) => ForgotPasswordScreen(initialEmail: emailController.text.trim()),
     ));
@@ -109,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> login() async {
     final userViewModel = context.read<UserViewModel>();
-    if (userViewModel.loading) return;
+    if (userViewModel.loading || resendingVerification) return;
     if (!(formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
     if (selectedRole == 2) {
@@ -131,9 +139,9 @@ class _LoginScreenState extends State<LoginScreen> {
     } else {
       final unverified = (userViewModel.error ?? '').contains('email-not-verified');
       setState(() {
-        verificationEmail = unverified && emailController.text.trim() == email
-            ? email : null;
+        verificationEmail = unverified && emailKey == email.toLowerCase() ? emailKey : null;
       });
+      if (showResend) watchCooldown();
       AppMessage.show(context,
         title: unverified ? 'Verify your email' : 'Unable to log in',
         message: AppMessage.friendlyError(userViewModel.error),
@@ -198,7 +206,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final success = await vm.resendVerification(email, password);
       if (!mounted) return;
       if ((vm.error ?? '').contains('email-already-verified') &&
-          verificationEmail == email) {
+          verificationEmail == email.toLowerCase()) {
         setState(() => verificationEmail = null);
       }
       AppMessage.show(context,

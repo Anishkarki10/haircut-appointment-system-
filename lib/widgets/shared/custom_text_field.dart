@@ -60,7 +60,6 @@ class CustomTextField extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            fontFamily: 'Inter',
             fontSize: 12,
             fontWeight: FontWeight.w600,
             color: AppColors.secondary,
@@ -84,7 +83,6 @@ class CustomTextField extends StatelessWidget {
           onFieldSubmitted: onSubmitted,
           cursorColor: AppColors.primary,
           style: const TextStyle(
-            fontFamily: 'Inter',
             fontSize: 16,
             fontWeight: FontWeight.w400,
             color: AppColors.text,
@@ -95,7 +93,6 @@ class CustomTextField extends StatelessWidget {
             // Placeholder
             hintText: hintText,
             hintStyle: const TextStyle(
-              fontFamily: 'Inter',
               fontSize: 14,
               fontWeight: FontWeight.w400,
               color: AppColors.secondary,
@@ -138,7 +135,6 @@ class CustomTextField extends StatelessWidget {
             ),
             errorMaxLines: 3,
             errorStyle: const TextStyle(
-              fontFamily: 'Inter',
               fontSize: 11,
               color: AppColors.danger,
               letterSpacing: 0,

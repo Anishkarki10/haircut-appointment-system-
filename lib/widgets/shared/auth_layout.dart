@@ -1,7 +1,8 @@
 // Login and registration share this layout.
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../constants/shared/app_colors.dart';
-import 'app_logo.dart';
+import 'kapal_brand.dart';
 import 'role_card.dart';
 
 class AuthLayout extends StatelessWidget {
@@ -69,94 +70,158 @@ class AuthLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.authBackground,
-      resizeToAvoidBottomInset: true,
+    return AuthPage(
       body: SafeArea(
+        top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            24, 20, 24, 32,
-          ),
+          padding: EdgeInsets.zero,
           keyboardDismissBehavior:
           ScrollViewKeyboardDismissBehavior.onDrag,
-          child: Form(
-            key: formKey,
-            autovalidateMode: autovalidateMode,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const AppLogo(),
-                const SizedBox(height: 40),
-                const Text(
-                  'WELCOME',
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  isRegister
-                      ? 'Create your account.'
-                      : 'Good to see you.',
-                  style: const TextStyle(
-                    color: AppColors.text,
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  isRegister
-                      ? "A few details and you're ready to get started."
-                      : 'Choose your role, then sign in.',
-                  style: const TextStyle(
-                    color: AppColors.secondary,
-                    fontSize: 15,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                // Login and Register tabs
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: AppColors.muted,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
+          child: Column(
+            children: [
+              KapalBrand.header(top: MediaQuery.paddingOf(context).top),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 6, 24, 32),
+                child: Form(
+                  key: formKey,
+                  autovalidateMode: autovalidateMode,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      tab('Log in', !isRegister),
-                      tab('Register', isRegister),
+                      _AuthHeader(isRegister: isRegister),
+                      const SizedBox(height: 24),
+                      // Login and Register tabs
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: AppColors.muted,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            tab('Log in', !isRegister),
+                            tab('Register', isRegister),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      // Role selection. Admin is only for logging in:
+                      // the super admin account is made by the team.
+                      Row(
+                        children: [
+                          for (int i = 0; i < (isRegister ? 2 : roles.length); i++) ...[
+                            if (i > 0)
+                              const SizedBox(width: 10),
+                            RoleCard(
+                              label: roles[i],
+                              icon: roleIcons[i],
+                              selected: selectedRole == i,
+                              onTap: () => onRoleChanged(i),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      // Individual page content
+                      ...children,
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                // Role selection. Admin is only for logging in:
-                // the super admin account is made by the team.
-                Row(
-                  children: [
-                    for (int i = 0; i < (isRegister ? 2 : roles.length); i++) ...[
-                      if (i > 0)
-                        const SizedBox(width: 10),
-                      RoleCard(
-                        label: roles[i],
-                        icon: roleIcons[i],
-                        selected: selectedRole == i,
-                        onTap: () => onRoleChanged(i),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 20),
-                // Individual page content
-                ...children,
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+// Only authentication pages override the app's Inter text theme.
+class AuthPage extends StatelessWidget {
+  const AuthPage({super.key, required this.body});
+
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        textTheme: theme.textTheme.apply(
+          fontFamily: GoogleFonts.dmSans().fontFamily,
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.authBackground,
+        resizeToAvoidBottomInset: true,
+        body: body,
+      ),
+    );
+  }
+}
+
+class AuthBrand extends StatelessWidget {
+  const AuthBrand({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const KapalBrand.compact();
+  }
+}
+
+class AuthTitle extends StatelessWidget {
+  const AuthTitle(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      title,
+      style: GoogleFonts.playfairDisplay(
+        color: AppColors.text,
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.45,
+        height: 1.3,
+      ),
+    );
+  }
+}
+
+class _AuthHeader extends StatelessWidget {
+  const _AuthHeader({required this.isRegister});
+
+  final bool isRegister;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'WELCOME',
+          style: TextStyle(
+            color: AppColors.primary,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.8,
+          ),
+        ),
+        const SizedBox(height: 5),
+        AuthTitle(isRegister ? 'Create your account.' : 'Good to see you.'),
+        const SizedBox(height: 7),
+        Text(
+          isRegister
+              ? "A few details and you're ready to get started."
+              : 'Choose your role, then sign in.',
+          style: const TextStyle(
+            color: AppColors.secondary,
+            fontSize: 14,
+            height: 1.4,
+          ),
+        ),
+      ],
     );
   }
 }

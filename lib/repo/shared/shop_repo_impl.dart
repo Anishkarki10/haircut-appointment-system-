@@ -25,6 +25,8 @@ class ShopRepoImpl implements ShopRepo {
     'services': barber.services,
     // The barber's own prices, so customers see and pay the right amount.
     'prices': barber.prices,
+    // The salon's own service times; removed when all are standard again.
+    'durations': barber.durations.isEmpty ? FieldValue.delete() : barber.durations,
     // Only the salon's own services it offers now; the rules require this.
     'ownServices': ownServicesToMap([
       for (final s in barber.ownServices)
@@ -185,6 +187,13 @@ class ShopRepoImpl implements ShopRepo {
   }
 
   @override
-  Future<void> deleteMyShop(String barberId) =>
-      collection.doc(barberId).delete();
+  Future<void> deleteMyShop(String barberId) async {
+    // US33: remove the extra photos too, so none are left behind.
+    final batch = db.batch();
+    for (final slot in ['1', '2', '3', '4', '5']) {
+      batch.delete(collection.doc(barberId).collection('photos').doc(slot));
+    }
+    batch.delete(collection.doc(barberId));
+    await batch.commit();
+  }
 }

@@ -52,6 +52,7 @@ dependencies:
   http:
   add_2_calendar:
   shimmer:
+  google_fonts:
 
 
 dev_dependencies:

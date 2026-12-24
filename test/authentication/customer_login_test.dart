@@ -42,6 +42,16 @@ void main() {
     expect(auth.currentUser, isNull);
   });
 
+  test('resending for a verified email closes the temporary login', () async {
+    await expectLater(
+      repo.resendVerification(email, password),
+      throwsA(isA<FirebaseAuthException>().having(
+            (error) => error.code, 'code', 'email-already-verified',
+      )),
+    );
+    expect(auth.currentUser, isNull);
+  });
+
   test('signOut clears the signed-in customer', () async {
     await repo.login(email, password);
 

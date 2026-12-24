@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/model/barber_booking_model.dart';
+import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
+import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
 import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
 import 'package:haircut_appointment_booking_system/repo/shared/shop_repo.dart';
 import 'package:haircut_appointment_booking_system/repo/shared/user_repo.dart';
 import 'package:haircut_appointment_booking_system/screens/barber_edit_services.dart';
@@ -10,6 +14,8 @@ import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_mo
 import 'package:haircut_appointment_booking_system/widgets/barber_button.dart';
 import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 import 'package:provider/provider.dart';
+
+import 'barber_booking_view_model_test.dart' show FakeBookingRepo;
 
 // In-memory repos so the screen runs without Firebase.
 class FakeUserRepo implements UserRepo {
@@ -26,6 +32,7 @@ class FakeShopRepo implements ShopRepo {
   ShopModel? shop;
   List<String> published = [];
   Map<String, int> publishedPrices = {};
+  Map<String, int> publishedDurations = {};
   List<CatalogService> publishedOwn = [];
   @override
   Future<ShopModel?> getMyShop(String id) async => shop;
@@ -33,6 +40,7 @@ class FakeShopRepo implements ShopRepo {
   Future<void> syncProfile(UserModel b) async {
     published = b.services;
     publishedPrices = b.prices;
+    publishedDurations = b.durations;
     publishedOwn = b.ownServices;
     shop?.services = b.services;
   }
@@ -41,19 +49,21 @@ class FakeShopRepo implements ShopRepo {
 }
 
 UserModel barber(List<String> services,
-        {Map<String, int> prices = const {}, List<CatalogService> own = const []}) => UserModel(
+        {Map<String, int> prices = const {}, List<CatalogService> own = const [],
+        Map<String, int> durations = const {}}) => UserModel(
       id: 'b1', firstName: 'Ram', lastName: 'Shrestha', contact: '', email: 'b1@test.com',
       role: 'barber', shopName: 'KapalTime Test Shop', services: services, prices: prices, ownServices: own,
-      approvalStatus: UserModel.approvedStatus,
+      durations: durations, approvalStatus: UserModel.approvedStatus,
     );
 
 Future<(FakeUserRepo, FakeShopRepo)> pumpScreen(WidgetTester tester, List<String> services,
-    {bool published = true, Map<String, int> prices = const {}, List<CatalogService> own = const []}) async {
+    {bool published = true, Map<String, int> prices = const {}, List<CatalogService> own = const [],
+    Map<String, int> durations = const {}, List<BarberBookingModel> bookings = const []}) async {
   tester.view.physicalSize = const Size(360, 3200); // a small phone's width; tall so the whole list is built
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  final users = FakeUserRepo()..users['b1'] = barber(services, prices: prices, own: own);
+  final users = FakeUserRepo()..users['b1'] = barber(services, prices: prices, own: own, durations: durations);
   final shops = FakeShopRepo()
     ..shop = published
         ? ShopModel(placeId: 'b1', name: 'KapalTime Test Shop', address: 'Boudha, Kathmandu',
@@ -66,6 +76,7 @@ Future<(FakeUserRepo, FakeShopRepo)> pumpScreen(WidgetTester tester, List<String
     providers: [
       ChangeNotifierProvider.value(value: userVm),
       ChangeNotifierProvider(create: (_) => ShopViewModel(shopRepo: shops)),
+      ChangeNotifierProvider(create: (_) => BarberBookingViewModel(bookingRepo: FakeBookingRepo()..saved = bookings)),
     ],
     child: const MaterialApp(home: BarberEditServicesScreen()),
   ));
@@ -113,7 +124,7 @@ void main() {
 
   // Tap the price button of one service.
   Future<void> openPrice(WidgetTester tester, String serviceName) async {
-    await tester.tap(find.bySemanticsLabel(RegExp('^Change price for $serviceName,')));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Change price or time for $serviceName,')));
     await tester.pumpAndSettle();
   }
 
@@ -121,11 +132,11 @@ void main() {
     final (users, shops) = await pumpScreen(tester, ['haircut', 'beard']);
     await openPrice(tester, 'Haircut');
     expect(find.text('Haircut'), findsWidgets);
-    expect(find.text('30 min · Standard price Rs. 500'), findsOneWidget);
+    expect(find.text('Standard Rs. 500 · 30 min'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('price-field')), '800');
     await tester.pump();
     expect(find.text('Rs. 300 more than standard'), findsOneWidget);
-    await tester.tap(find.text('Save price'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(users.users['b1']!.prices, {'haircut': 800});
     expect(shops.publishedPrices, {'haircut': 800});
@@ -142,7 +153,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('price-field')), '150');
     await tester.pump();
     expect(find.text('Rs. 350 less than standard'), findsOneWidget);
-    await tester.tap(find.text('Save price'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(users.users['b1']!.prices, {'haircut': 150});
     expect(find.text('Rs. 150'), findsNWidgets(2)); // summary + Haircut button
@@ -151,7 +162,7 @@ void main() {
   testWidgets('prices outside Rs. 50 to Rs. 20,000 cannot be saved', (tester) async {
     final (users, _) = await pumpScreen(tester, ['haircut']);
     await openPrice(tester, 'Haircut');
-    FilledButton save() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save price'));
+    FilledButton save() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'));
     expect(save().onPressed, isNull); // unchanged
     for (final bad in ['', '0', '49', '20001']) {
       await tester.enterText(find.byKey(const Key('price-field')), bad);
@@ -172,7 +183,7 @@ void main() {
     await tester.tap(find.text('+ 50'));
     await tester.tap(find.text('− 50'));
     await tester.pump();
-    await tester.tap(find.text('Save price'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(users.users['b1']!.prices, {'beard': 300});
   });
@@ -181,7 +192,7 @@ void main() {
     final (users, shops) = await pumpScreen(tester, ['haircut', 'beard'], prices: {'haircut': 800, 'beard': 300});
     expect(find.text('Rs. 800'), findsOneWidget);
     await openPrice(tester, 'Haircut');
-    await tester.tap(find.text('Use standard price (Rs. 500)'));
+    await tester.tap(find.text('Use standard (Rs. 500 · 30 min)'));
     await tester.pumpAndSettle();
     expect(users.users['b1']!.prices, {'beard': 300});
     expect(shops.publishedPrices, {'beard': 300});
@@ -195,7 +206,7 @@ void main() {
     expect(find.text("You don't offer this yet. Customers see the price once you tick it."), findsOneWidget);
     await tester.enterText(find.byKey(const Key('price-field')), '2500');
     await tester.pump();
-    await tester.tap(find.text('Save price'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(users.users['b1']!.prices, {'colouring': 2500});
     expect(users.users['b1']!.services, ['haircut']);
@@ -220,7 +231,7 @@ void main() {
         prices: {for (final s in serviceCatalog) s.id: 20000});
     // The price sheet at its largest price.
     await openPrice(tester, 'Haircut');
-    expect(find.text('30 min · Standard price Rs. 500'), findsOneWidget);
+    expect(find.text('Standard Rs. 500 · 30 min'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
@@ -230,6 +241,76 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
     }
+  });
+
+  // ---- US74: the salon's own time per service ----
+  Future<void> tapTimes(WidgetTester tester, String label, int times) async {
+    for (var i = 0; i < times; i++) {
+      await tester.tap(find.text(label));
+      await tester.pump();
+    }
+  }
+
+  String sheetMinutes(WidgetTester tester) =>
+      tester.widget<Text>(find.byKey(const Key('minutes-value'))).data!;
+
+  testWidgets('a salon makes a haircut take 45 minutes', (tester) async {
+    final (users, shops) = await pumpScreen(tester, ['haircut', 'beard']);
+    await openPrice(tester, 'Haircut');
+    expect(sheetMinutes(tester), '30 min');
+    await tapTimes(tester, '+ 5', 3);
+    expect(sheetMinutes(tester), '45 min');
+    expect(find.text('15 min longer than standard'), findsOneWidget);
+    expect(find.textContaining('Booked appointments keep theirs'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(users.users['b1']!.durations, {'haircut': 45});
+    expect(users.users['b1']!.prices, isEmpty);
+    expect(shops.publishedDurations, {'haircut': 45});
+    expect(find.text('Haircut now takes 45 min'), findsOneWidget);
+    expect(find.text('Standard 30 min'), findsOneWidget); // under Haircut's new 45 min
+  });
+
+  testWidgets('time stays between 5 and 180 minutes, and standard resets both', (tester) async {
+    final (users, _) = await pumpScreen(tester, ['haircut'],
+        prices: {'haircut': 800}, durations: {'haircut': 180});
+    await openPrice(tester, 'Haircut');
+    await tapTimes(tester, '+ 5', 1);
+    expect(sheetMinutes(tester), '180 min');
+    await tester.tap(find.text('Use standard (Rs. 500 · 30 min)'));
+    await tester.pumpAndSettle();
+    expect(users.users['b1']!.durations, isEmpty);
+    expect(users.users['b1']!.prices, isEmpty);
+
+    await openPrice(tester, 'Haircut');
+    await tapTimes(tester, '− 5', 6);
+    expect(sheetMinutes(tester), '5 min');
+    expect(find.text('25 min shorter than standard'), findsOneWidget);
+  });
+
+  testWidgets('price and time change together in one save', (tester) async {
+    final (users, _) = await pumpScreen(tester, ['haircut']);
+    await openPrice(tester, 'Haircut');
+    await tester.enterText(find.byKey(const Key('price-field')), '700');
+    await tapTimes(tester, '+ 5', 2);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(users.users['b1']!.prices, {'haircut': 700});
+    expect(users.users['b1']!.durations, {'haircut': 40});
+    expect(find.text('Haircut is now Rs. 700 · 40 min'), findsOneWidget);
+  });
+
+  testWidgets('the price and time sheet fits a small phone', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpScreen(tester, ['haircut']);
+    await openPrice(tester, 'Haircut');
+    tester.view.physicalSize = const Size(320, 568);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('Save'), 100,
+        scrollable: find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)).first);
+    expect(find.text('Save'), findsOneWidget);
   });
 
   // ---- Services the salon adds itself ----
@@ -489,5 +570,53 @@ void main() {
     await pumpScreen(tester, [for (final s in own) s.id], own: own);
     await openPreview(tester);
     expect(find.textContaining('up to 3 of your own services'), findsOneWidget);
+  });
+
+  // ---- US73: removing a service customers have booked ----
+  // 45 days ahead: past the first 30 dates, so the later lookup is checked too.
+  BarberBookingModel bookedFor(String id, {int days = 45, String status = 'confirmed'}) => BarberBookingModel(
+        id: 'bk$id', barberId: 'b1', customerName: 'Sita', service: id, serviceIds: [id], price: 500,
+        date: BarberScheduleModel.dateKey(nepalToday().add(Duration(days: days))),
+        startMinute: 600, durationMinutes: 30, status: status,
+      );
+
+  testWidgets('stopping a booked service asks first', (tester) async {
+    final (users, _) = await pumpScreen(tester, ['haircut', 'beard'], bookings: [bookedFor('haircut')]);
+    await tester.tap(find.text('Haircut'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 customer is booked'), findsOneWidget);
+    expect(find.textContaining("you'll still need to do it"), findsOneWidget);
+    await tester.tap(find.text('Go back'));
+    await tester.pumpAndSettle();
+    expect(users.users['b1']!.services, ['haircut', 'beard']);
+
+    await tester.tap(find.text('Haircut'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop anyway'));
+    await tester.pumpAndSettle();
+    expect(users.users['b1']!.services, ['beard']);
+  });
+
+  testWidgets('services nobody booked stop without asking; cancelled bookings do not count', (tester) async {
+    final (users, _) = await pumpScreen(tester, ['haircut', 'beard'],
+        bookings: [bookedFor('haircut', status: 'cancelled'), bookedFor('beard', days: 80)]);
+    await tester.tap(find.text('Haircut'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 customer is booked'), findsNothing);
+    expect(users.users['b1']!.services, ['beard']);
+  });
+
+  testWidgets('deleting a booked own service asks first', (tester) async {
+    final (users, _) = await pumpScreen(tester, ['haircut', 'custom_a1'], own: [keratin],
+        bookings: [bookedFor('custom_a1', days: 1)]);
+    await openEdit(tester, 'Keratin treatment');
+    await tester.tap(find.text('Delete service'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 customer is booked'), findsOneWidget);
+    await tester.tap(find.text('Delete anyway'));
+    await tester.pumpAndSettle();
+    expect(users.users['b1']!.ownServices, isEmpty);
   });
 }

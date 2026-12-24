@@ -14,4 +14,7 @@ abstract class AdminRepo {
 
   // Every salon's bookings on one date, earliest first.
   Future<List<AdminBooking>> bookingsOn(String date);
+
+  // US38: bookings marked as no-shows on these dates (at most 30).
+  Future<List<AdminBooking>> noShowsOn(List<String> dates);
 }

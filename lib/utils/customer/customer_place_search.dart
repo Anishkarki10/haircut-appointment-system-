@@ -77,7 +77,9 @@ class CustomerPlaceSearch {
           return seen.add(key);
         }).take(20).toList();
       } catch (_) {
-        // Keep valid autocomplete results even if the extra lookup fails.
+        if (suggestions.isEmpty) rethrow;
+        // Return useful results, but retry the failed lookup on the next search.
+        return suggestions;
       }
     }
     _remember(key, results);
@@ -88,7 +90,7 @@ class CustomerPlaceSearch {
   Future<List<CustomerPlace>> searchSubmitted(String text) async {
     final query = normaliseSearch(text);
     if (query.isEmpty) return [];
-    final key = 'submitted:$query';
+    final key = usesGeoapify ? 'submitted:$query' : 'suggest:$query';
     if (_cache.containsKey(key)) return _cache[key]!;
     final results = await _request(query, submitted: true);
     _remember(key, results);
@@ -98,7 +100,7 @@ class CustomerPlaceSearch {
   void _remember(String key, List<CustomerPlace> result) {
     if (result.isEmpty) return;
     if (_cache.length >= 60) _cache.remove(_cache.keys.first);
-    _cache[key] = result;
+    _cache[key] = List<CustomerPlace>.unmodifiable(result);
   }
 
   Future<List<CustomerPlace>> _request(String query, {bool submitted = false}) {
@@ -177,7 +179,7 @@ class CustomerPlaceSearch {
       if (item is! Map || item['lat'] is! num || item['lon'] is! num) continue;
       final lat = (item['lat'] as num).toDouble();
       final lon = (item['lon'] as num).toDouble();
-      if (!lat.isFinite || !lon.isFinite || lat.abs() > 85.05112878 || lon.abs() > 180) continue;
+      if ((lat == 0 && lon == 0) || !lat.isFinite || !lon.isFinite || lat.abs() > 85.05112878 || lon.abs() > 180) continue;
       String field(String key) => item[key] is String ? (item[key] as String).trim() : '';
       final name = [field('name'), field('address_line1'), field('suburb'), field('city'), field('formatted')]
           .firstWhere((value) => value.isNotEmpty, orElse: () => '');
@@ -200,6 +202,7 @@ class CustomerPlaceSearch {
       final geometry = feature['geometry'];
       final properties = feature['properties'];
       if (geometry is! Map || properties is! Map) continue;
+      if (geometry['type'] != null && geometry['type'] != 'Point') continue;
       final coordinates = geometry['coordinates'];
       if (coordinates is! List || coordinates.length < 2 ||
           coordinates[0] is! num || coordinates[1] is! num) {
@@ -208,7 +211,7 @@ class CustomerPlaceSearch {
       // GeoJSON coordinates are longitude first, latitude second.
       final lon = (coordinates[0] as num).toDouble();
       final lat = (coordinates[1] as num).toDouble();
-      if (!lat.isFinite || !lon.isFinite || lat.abs() > 85.05112878 ||
+      if ((lat == 0 && lon == 0) || !lat.isFinite || !lon.isFinite || lat.abs() > 85.05112878 ||
           lon.abs() > 180) {
         continue;
       }

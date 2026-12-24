@@ -88,11 +88,11 @@ class EditProfileScreenState extends State<EditProfileScreen> {
     String initials = '';
 
     if (first.isNotEmpty) {
-      initials += first[0];
+      initials += first.characters.first;
     }
 
     if (last.isNotEmpty) {
-      initials += last[0];
+      initials += last.characters.first;
     }
 
     return initials.isEmpty
@@ -111,12 +111,19 @@ class EditProfileScreenState extends State<EditProfileScreen> {
         imageQuality: 70,
         requestFullMetadata: false,
       );
-      if (image == null) return;
+      if (image == null || !mounted || widget.user.id != accountId) return;
+      final size = await image.length();
+      if (!mounted || widget.user.id != accountId) return;
+      if (size <= 0 || size > 384 * 1024) {
+        AppMessage.show(context, title: 'Photo not supported',
+            message: 'Choose a non-empty photo up to 384 KiB.', type: MessageType.error);
+        return;
+      }
       final bytes = await image.readAsBytes();
-      if (!mounted) return;
+      if (!mounted || widget.user.id != accountId) return;
       if (bytes.isEmpty || bytes.lengthInBytes > 384 * 1024) {
         AppMessage.show(context, title: 'Photo not supported',
-            message: 'Choose a valid photo smaller than 384 KiB.', type: MessageType.error);
+            message: 'Choose a non-empty photo up to 384 KiB.', type: MessageType.error);
         return;
       }
       setState(() {

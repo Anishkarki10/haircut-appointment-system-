@@ -32,8 +32,8 @@ class CustomerProfileScreen extends StatelessWidget {
     final first = user.firstName.trim();
     final last = user.lastName.trim();
     String result = '';
-    if (first.isNotEmpty) result += first[0];
-    if (last.isNotEmpty) result += last[0];
+    if (first.isNotEmpty) result += first.characters.first;
+    if (last.isNotEmpty) result += last.characters.first;
     return result.isEmpty ? '?' : result.toUpperCase();
   }
 

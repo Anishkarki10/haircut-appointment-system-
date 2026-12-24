@@ -28,6 +28,7 @@ class BarberWalkInSheet extends StatefulWidget {
     required this.services,
     required this.prices,
     this.barbers = const [],
+    this.durations = const {},
   });
 
   final String timeLabel; // "10:30"
@@ -41,6 +42,8 @@ class BarberWalkInSheet extends StatefulWidget {
   final Map<String, int> prices;
   // Named barbers free at this time. Empty when the salon has none.
   final List<SalonBarber> barbers;
+  // The salon's own service times, if it set any.
+  final Map<String, int> durations;
 
   @override
   State<BarberWalkInSheet> createState() => _BarberWalkInSheetState();
@@ -67,11 +70,11 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
   }
 
   List<CatalogService> get _chosen => widget.services.where((s) => picked.contains(s.id)).toList();
-  int get _minutes => _chosen.fold(0, (int sum, s) => sum + s.minutes);
+  int get _minutes => _chosen.fold(0, (int sum, s) => sum + minutesFor(s, widget.durations));
   int get _total => _chosen.fold(0, (int sum, s) => sum + priceFor(s, widget.prices));
   bool get _fits => reservedMinutesFor(_minutes) <= widget.freeMinutes;
   // Too many own services, or too long for one booking.
-  String? get _limit => serviceLimitMessage(_chosen);
+  String? get _limit => serviceLimitMessage(_chosen, durations: widget.durations);
   bool get _canSave => picked.isNotEmpty && _fits && _limit == null;
 
   Widget _barberChip(String label, int? value) {
@@ -282,7 +285,7 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
               Expanded(
                 child: Text(s.name, style: barberText(14, weight: FontWeight.w700)),
               ),
-              Text('${s.minutes} min', style: barberText(12, color: BarberColors.muted)),
+              Text('${minutesFor(s, widget.durations)} min', style: barberText(12, color: BarberColors.muted)),
               const SizedBox(width: 10),
               Text(formatRupees(priceFor(s, widget.prices)), style: barberText(13.5, weight: FontWeight.w800)),
             ],

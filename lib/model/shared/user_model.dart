@@ -29,6 +29,9 @@ class UserModel {
   // The barber's own price per service in rupees, e.g. {'haircut': 800}.
   // A service missing here uses its standard catalog price.
   Map<String, int> prices;
+  // The salon's own length per standard service, e.g. {'haircut': 45}.
+  // A service missing here takes its standard time.
+  Map<String, int> durations;
   // Services the salon added itself, offered or not.
   List<CatalogService> ownServices;
 
@@ -66,6 +69,7 @@ class UserModel {
     this.acceptingClients = true,
     this.services = const [],
     this.prices = const {},
+    this.durations = const {},
     this.ownServices = const [],
     String? approvalStatus,
     this.rejectionReason = '',
@@ -88,6 +92,7 @@ class UserModel {
     bool? acceptingClients,
     List<String>? services,
     Map<String, int>? prices,
+    Map<String, int>? durations,
     List<CatalogService>? ownServices,
     String? approvalStatus,
     String? rejectionReason,
@@ -111,6 +116,7 @@ class UserModel {
       acceptingClients: acceptingClients ?? this.acceptingClients,
       services: services ?? this.services,
       prices: prices ?? this.prices,
+      durations: durations ?? this.durations,
       ownServices: ownServices ?? this.ownServices,
       approvalStatus: approvalStatus ?? this.approvalStatus,
       rejectionReason: rejectionReason ?? this.rejectionReason,
@@ -143,6 +149,8 @@ class UserModel {
       'acceptingClients': acceptingClients,
       'services': services,
       'prices': prices,
+      // Left out until the salon changes a time, like older profiles.
+      if (durations.isNotEmpty) 'durations': durations,
       'ownServices': ownServicesToMap(ownServices),
       'approvalStatus': approvalStatus,
     };
@@ -196,6 +204,7 @@ class UserModel {
       acceptingClients: map['acceptingClients'] as bool? ?? true,
       services: [for (final s in (map['services'] as List? ?? const [])) s.toString()],
       prices: readPrices(map['prices']),
+      durations: readPrices(map['durations']),
       ownServices: readOwnServices(map['ownServices']),
       // Accounts saved before approvals existed count as approved.
       approvalStatus: map['approvalStatus'] as String? ?? approvedStatus,

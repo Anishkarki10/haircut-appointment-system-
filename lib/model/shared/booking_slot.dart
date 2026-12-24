@@ -88,7 +88,8 @@ class CustomerSlotDraft {
   // The salon's own prices (catalog price where it has none). The rules
   // check this total against the salon's published prices.
   int get price => services.fold(0, (int sum, s) => sum + slot.barber.priceOf(s));
-  int get minutes => bookedMinutes ?? services.fold(0, (int sum, s) => sum + s.minutes);
+  // At the salon's own times; the rules check this against its listing.
+  int get minutes => bookedMinutes ?? services.fold(0, (int sum, s) => sum + slot.barber.minutesOf(s));
   bool get valid => serviceIds.isNotEmpty && services.length == serviceIds.length
       && serviceIds.toSet().length == serviceIds.length
       && minutes == slot.serviceMinutes;

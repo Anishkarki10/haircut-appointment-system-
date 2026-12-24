@@ -6,6 +6,7 @@ class CustomerAppointment {
   CustomerAppointment.fromMap(this.id, Map<String, dynamic> data)
       : customerId = data['customerId'] as String,
         barberId = data['barberId'] as String,
+        assignedBarberName = data['assignedBarberName'] as String?,
         barberName = data['barberName'] as String? ?? '',
         shopName = data['shopName'] as String? ?? '',
         serviceIds = List<String>.unmodifiable((data['serviceIds'] as List?)?.whereType<String>() ?? const <String>[]),
@@ -30,6 +31,23 @@ class CustomerAppointment {
   final String cancelledBy, cancelReason;
   // The salon chair (named barber) this booking uses.
   final int chair;
+  final String? assignedBarberName;
+
+  // Older bookings only recorded the shop contact. Chairs can be reassigned.
+  String get barberLabel {
+    final name = assignedBarberName?.trim() ?? '';
+    if (name.isNotEmpty) return name;
+    return barberName.trim().isEmpty ? 'Barber not recorded' : 'Shop contact · ${barberName.trim()}';
+  }
+
+  bool sameBooking(CustomerAppointment other) =>
+      id == other.id && customerId == other.customerId && status == other.status &&
+          barberId == other.barberId && chair == other.chair &&
+          assignedBarberName == other.assignedBarberName &&
+          startTime == other.startTime && endTime == other.endTime &&
+          durationMinutes == other.durationMinutes && price == other.price &&
+          notes == other.notes && serviceIds.join(',') == other.serviceIds.join(',');
+
   bool get cancelledBySalon => status == 'cancelled' && cancelledBy == 'salon';
   final List<String> serviceIds;
   final int price, durationMinutes;

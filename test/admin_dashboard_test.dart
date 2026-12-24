@@ -38,6 +38,15 @@ class FakeAdminRepo implements AdminRepo {
 
   @override
   Future<List<AdminBooking>> bookingsOn(String date) async => today;
+
+  // US38: no-shows the dashboard loads, and the dates it asked for.
+  List<AdminBooking> noShows = [];
+  List<String> noShowDates = [];
+  @override
+  Future<List<AdminBooking>> noShowsOn(List<String> dates) async {
+    noShowDates = dates;
+    return noShows;
+  }
 }
 
 // Only the pending list is needed for the approvals tab.

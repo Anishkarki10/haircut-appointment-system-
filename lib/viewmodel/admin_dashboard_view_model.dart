@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../model/admin_booking.dart';
+import '../model/admin_no_show.dart';
 import '../model/admin_stats.dart';
 import '../model/barber_schedule_model.dart';
 import '../model/shared/booking_slot.dart';
@@ -26,6 +28,12 @@ class AdminDashboardViewModel extends ChangeNotifier {
   AdminAttention _attention = AdminAttention.none;
   AdminAttention get attention => _attention;
 
+  // US38: customers who missed bookings in the last 30 days, most first.
+  List<AdminNoShowCustomer> _noShows = [];
+  List<AdminNoShowCustomer> get noShows => _noShows;
+  int get noShowCount => _noShows.fold(0, (sum, c) => sum + c.missed.length);
+  int get repeatNoShows => _noShows.where((c) => c.repeat).length;
+
   // The last 7 days in Nepal, oldest first, ending today.
   List<AdminDayCount> _week = [];
   List<AdminDayCount> get week => _week;
@@ -51,10 +59,14 @@ class AdminDashboardViewModel extends ChangeNotifier {
         _adminRepo.getStats(),
         _adminRepo.bookingsPerDay([for (final d in days) BarberScheduleModel.dateKey(d)]),
         _adminRepo.getAttention(BarberScheduleModel.dateKey(today)),
+        _adminRepo.noShowsOn([
+          for (int i = 0; i < 30; i++) BarberScheduleModel.dateKey(today.subtract(Duration(days: i))),
+        ]),
       ]);
       _stats = results[0] as AdminStats;
       final counts = results[1] as List<int>;
       _attention = results[2] as AdminAttention;
+      _noShows = groupNoShows(results[3] as List<AdminBooking>);
       _week = [
         for (int i = 0; i < days.length; i++) AdminDayCount(date: days[i], count: counts[i]),
       ];
@@ -72,6 +84,7 @@ class AdminDashboardViewModel extends ChangeNotifier {
     _stats = AdminStats.empty;
     _week = [];
     _attention = AdminAttention.none;
+    _noShows = [];
     _loaded = false;
     _error = null;
   }
