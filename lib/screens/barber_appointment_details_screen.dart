@@ -365,9 +365,10 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
     );
   }
 
-  // Who cancelled, and the salon's reason.
+  // Who cancelled, and the salon's or KapalTime's reason (US #85).
   Widget _cancellation() {
     final bySalon = b.cancelledBy == 'salon';
+    final byAdmin = b.cancelledBy == 'admin';
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -383,9 +384,14 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(bySalon ? 'You cancelled this booking' : 'The customer cancelled this booking',
+                Text(
+                    bySalon
+                        ? 'You cancelled this booking'
+                        : byAdmin
+                            ? 'KapalTime cancelled this booking'
+                            : 'The customer cancelled this booking',
                     style: barberText(13.5, weight: FontWeight.w800)),
-                if (bySalon && b.cancelReason.isNotEmpty) ...[
+                if ((bySalon || byAdmin) && b.cancelReason.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text('Reason: ${b.cancelReason}', style: barberText(13, color: BarberColors.muted, height: 1.4)),
                 ],
