@@ -1,14 +1,18 @@
 // US74: a salon sets its own time for standard services.
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
 import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
+import 'package:haircut_appointment_booking_system/model/customer/customer_booking_selection.dart';
 import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
 import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
 import 'package:haircut_appointment_booking_system/repo/shared/availability_repo.dart';
 import 'package:haircut_appointment_booking_system/repo/shared/shop_repo_impl.dart';
+import 'package:haircut_appointment_booking_system/widgets/barber_button.dart';
+import 'package:haircut_appointment_booking_system/widgets/barber_walk_in_sheet.dart';
 
 CatalogService service(String id) => serviceCatalog.firstWhere((s) => s.id == id);
 
@@ -113,5 +117,54 @@ void main() {
     await db.collection('users').doc('b1').set(standard.toMap());
     await shops.syncProfile(standard);
     expect((await db.collection('shops').doc('b1').get()).data()!.containsKey('durations'), isFalse);
+  });
+
+  group('what customers see', () {
+    ShopModel salon(String id, Map<String, int> durations) => ShopModel.fromFirestore(id, {
+          'shopName': 'Shop $id', 'address': 'Boudha', 'acceptingClients': true,
+          'services': [for (final s in serviceCatalog) s.id], 'durations': durations,
+        });
+    CustomerBookingSelection select({String? at}) =>
+        CustomerBookingSelection(preferredBarberId: at)..replaceShops([salon('a', {'haircut': 45}), salon('b', {})]);
+
+    test('with any salon, a service shows the shortest to longest time', () {
+      final any = select();
+      expect(any.serviceMinutes(service('haircut')), (30, 45));
+      expect(any.serviceMinutes(service('beard')), (15, 15));
+      any.toggleService('haircut');
+      expect(any.totalMinutesRange, (30, 45));
+      expect(any.totalMinutes, 30);
+    });
+
+    test('with a chosen salon, its own times are shown', () {
+      final atA = select(at: 'a');
+      expect(atA.serviceMinutes(service('haircut')), (45, 45));
+      atA.toggleService('haircut');
+      atA.toggleService('hair_wash');
+      expect(atA.totalMinutesRange, (60, 60));
+    });
+
+    test('the 4 hr 30 min limit uses the salon\'s own times', () {
+      final long = CustomerBookingSelection(preferredBarberId: 'a')
+        ..replaceShops([salon('a', {'colouring': 180, 'facial_treatment': 120})]);
+      expect(long.toggleService('colouring'), isTrue);
+      expect(long.blockedReason('facial_treatment'), contains('4 hr 30 min'));
+      // At standard times (60 + 45 min) the same pair fits.
+      expect(serviceLimitMessage([service('colouring'), service('facial_treatment')]), isNull);
+    });
+
+    testWidgets('a walk-in uses the salon\'s own times to check it fits', (tester) async {
+      tester.view.physicalSize = const Size(360, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: BarberWalkInSheet(
+        timeLabel: '10:30', dayLabel: 'Today', freeChairs: 1, totalChairs: 1, freeMinutes: 30,
+        services: [service('haircut')], prices: const {}, durations: const {'haircut': 45},
+      ))));
+      await tester.pumpAndSettle();
+      expect(find.text('45 min'), findsWidgets);
+      expect(find.textContaining('need 60 min'), findsOneWidget);
+      expect(tester.widget<BarberButton>(find.byType(BarberButton)).onPressed, isNull);
+    });
   });
 }
