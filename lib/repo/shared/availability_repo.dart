@@ -64,6 +64,8 @@ class CustomerAvailabilityRepo {
   }
 
   // [chosen]: only that barber's free times. Null means any free barber.
+  // Each salon's times use its own service lengths; [serviceMinutes] is only
+  // used when moving a confirmed booking, which keeps its booked length.
   Future<List<CustomerBookingSlot>> getSlots({required List<ShopModel> barbers,
     required List<String> serviceIds, required int serviceMinutes,
     required DateTime date, CustomerAppointment? editing, SalonBarber? chosen}) async {
@@ -103,8 +105,10 @@ class CustomerAvailabilityRepo {
           occupiedByChair[chairs.indexOf(chair)].removeAll((original['blocks'] as List).cast<int>());
         }
       }
+      final keepLength = editing != null && editing.status != 'pending';
+      final minutes = keepLength ? serviceMinutes : shop.totalMinutesFor(serviceIds);
       final free = availableChairSlots(barber: shop, schedule: schedule,
-          date: date, serviceMinutes: serviceMinutes, occupiedByChair: occupiedByChair, chairs: chairs);
+          date: date, serviceMinutes: minutes, occupiedByChair: occupiedByChair, chairs: chairs);
       slots.addAll(chosen != null
           ? free.map((s) => s.withBarber(chosen))
           : schedule.hasNamedBarbers ? free.map((s) => s.withAnyBarber()) : free);
@@ -152,7 +156,7 @@ class CustomerAvailabilityRepo {
         if (draft.services.any((service) => shop.priceOf(service) != slot.barber.priceOf(service))) {
           throw StateError('Service prices changed. Return to Discover, refresh shops and review the new prices before booking.');
         }
-        if (draft.services.any((service) => shop.minutesOf(service) != service.minutes)) {
+        if (draft.services.any((service) => shop.minutesOf(service) != slot.barber.minutesOf(service))) {
           throw StateError('A service now takes a different time. Go back and choose your time again.');
         }
         // Read every chair, then take the first one free at this time.
@@ -280,7 +284,7 @@ class CustomerAvailabilityRepo {
         throw StateError('Shop details changed. Check the listing again.');
       }
       if (current.status == 'pending' &&
-          draft.services.any((service) => shop.minutesOf(service) != service.minutes)) {
+          draft.services.any((service) => shop.minutesOf(service) != slot.barber.minutesOf(service))) {
         throw StateError('Service duration changed. Choose a new time.');
       }
       if (!draft.serviceIds.every(shop.services.contains)) {
