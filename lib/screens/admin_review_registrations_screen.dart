@@ -265,6 +265,35 @@ class RegistrationCard extends StatelessWidget {
     return from == null ? services : '$services · from ${formatRupees(from)}';
   }
 
+  // Details the owner left out, worth checking before approving.
+  List<String> get missing => [
+        if (barber.contact.trim().isEmpty) 'phone',
+        if (barber.address.trim().isEmpty) 'address',
+        if (barber.services.isEmpty) 'services',
+        if (barber.profilePhoto == null) 'photo',
+      ];
+
+  Widget missingWarning() {
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AdminColors.warningBackground,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.info_outline, size: 16, color: AdminColors.warning),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text('Missing: ${missing.join(', ')}',
+                style: const TextStyle(fontSize: 12, color: AdminColors.text)),
+          ),
+        ],
+      ),
+    );
+  }
+
   String get initials {
     final first = barber.firstName.isEmpty ? '' : barber.firstName[0];
     final last = barber.lastName.isEmpty ? '' : barber.lastName[0];
@@ -349,6 +378,7 @@ class RegistrationCard extends StatelessWidget {
           detail(Icons.location_on_outlined, barber.address),
           // US #83: what the salon will offer, without opening it.
           detail(Icons.content_cut_outlined, servicesSummary),
+          if (missing.isNotEmpty) missingWarning(),
           if (onView != null)
             Align(
               alignment: Alignment.centerLeft,
