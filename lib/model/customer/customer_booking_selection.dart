@@ -70,7 +70,7 @@ class CustomerBookingSelection {
       message = 'The offered services changed. Please select your services again.';
     }
     // A salon may have made its own service longer since it was selected.
-    final limit = serviceLimitMessage(selectedServices);
+    final limit = serviceLimitMessage(selectedServices, durations: _durations);
     if (limit != null) {
       _serviceIds.clear();
       message = '$limit. Please select your services again.';
@@ -98,7 +98,7 @@ class CustomerBookingSelection {
     final limit = serviceLimitMessage([
       for (final service in _allServices)
         if (unique.contains(service.id)) service,
-    ]);
+    ], durations: _durations);
     if (limit != null) return '$limit. Choose your services again.';
     String? message;
     if (_barberId != null && !compatible.any((b) => b.placeId == _barberId)) {
@@ -137,7 +137,7 @@ class CustomerBookingSelection {
     if (matches.isEmpty || !candidateBarbers.any((barber) => barber.services.contains(id))) {
       return 'No barber offers this combination';
     }
-    return serviceLimitMessage([...selectedServices, matches.first]);
+    return serviceLimitMessage([...selectedServices, matches.first], durations: _durations);
   }
 
   bool canToggleService(String id) => blockedReason(id) == null;
@@ -220,13 +220,40 @@ class CustomerBookingSelection {
     return totals.length > 1;
   }
 
-  int get totalMinutes {
-    int total = 0;
-    for (final service in selectedServices) {
-      total += service.minutes;
+  // The chosen salon's own service times (none when any salon is fine).
+  Map<String, int> get _durations => selectedBarber?.durations ?? const {};
+
+  // How long a service takes: at the chosen salon, or the shortest and
+  // longest among salons offering it when any salon is fine.
+  (int, int) serviceMinutes(CatalogService service) {
+    final chosen = selectedBarber;
+    if (chosen != null) {
+      final minutes = chosen.minutesOf(service);
+      return (minutes, minutes);
     }
-    return total;
+    final all = [
+      for (final barber in _barbers)
+        if (barber.services.contains(service.id)) barber.minutesOf(service),
+    ]..sort();
+    if (all.isEmpty) return (service.minutes, service.minutes);
+    return (all.first, all.last);
   }
+
+  // The same for all selected services together.
+  (int, int) get totalMinutesRange {
+    final chosen = selectedBarber;
+    if (chosen != null) {
+      final minutes = chosen.totalMinutesFor(serviceIds);
+      return (minutes, minutes);
+    }
+    final all = [for (final barber in candidateBarbers) barber.totalMinutesFor(serviceIds)]..sort();
+    if (all.isNotEmpty) return (all.first, all.last);
+    final standard = selectedServices.fold(0, (int sum, s) => sum + s.minutes);
+    return (standard, standard);
+  }
+
+  // The shortest total; each time slot then shows its own salon's length.
+  int get totalMinutes => totalMinutesRange.$1;
 
   bool get canContinue => _serviceIds.isNotEmpty && candidateBarbers.isNotEmpty;
 }

@@ -49,6 +49,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
   late final address = TextEditingController(text: widget.barber.address);
 
   LatLng? pin; // the shop pin the barber chose
+  bool draggingPin = false; // a finger is moving the pin
   LatLng? savedPin; // what is published now, to spot unsaved changes
   _DeviceFix? device; // last GPS reading, shown as a blue dot and circle
   bool locating = false;
@@ -283,6 +284,15 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
 
   // ---- UI ---------------------------------------------------------------
 
+  // Move the pin by how far the finger moved on screen.
+  void _dragPin(PointerMoveEvent details) {
+    final current = pin;
+    if (current == null || !draggingPin) return;
+    final camera = mapController.camera;
+    final moved = camera.screenOffsetToLatLng(camera.latLngToScreenOffset(current) + details.delta);
+    setState(() => pin = moved);
+  }
+
   Widget _mapButton(IconData icon, String tooltip, VoidCallback onTap) {
     return Material(
       color: Colors.white,
@@ -312,8 +322,9 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                 minZoom: 3,
                 maxZoom: 19,
                 backgroundColor: const Color(0xFFEAF0E9),
-                interactionOptions: const InteractionOptions(
-                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                // While the pin is held, the map stays still so the pin moves.
+                interactionOptions: InteractionOptions(
+                  flags: draggingPin ? InteractiveFlag.none : InteractiveFlag.all & ~InteractiveFlag.rotate,
                 ),
                 // Tap (or long-press) exactly where the shop is to move the pin.
                 onTap: (_, point) => setState(() => pin = point),
@@ -360,7 +371,25 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                       width: 48,
                       height: 48,
                       alignment: Alignment.topCenter, // the tip of the pin is the spot
-                      child: const Icon(Icons.location_on, size: 48, color: BarberColors.green),
+                      // US33: drag the pin to fine-tune it.
+                      child: Semantics(
+                        label: 'Shop pin. Drag to move it.',
+                        // Raw finger events: the map's own drag would win
+                        // over a normal drag gesture.
+                        child: Listener(
+                          key: const Key('shop-pin'),
+                          onPointerDown: (_) => setState(() => draggingPin = true),
+                          onPointerMove: _dragPin,
+                          onPointerUp: (_) => setState(() => draggingPin = false),
+                          onPointerCancel: (_) => setState(() => draggingPin = false),
+                          child: AnimatedScale(
+                            scale: draggingPin ? 1.2 : 1,
+                            alignment: Alignment.bottomCenter,
+                            duration: const Duration(milliseconds: 120),
+                            child: const Icon(Icons.location_on, size: 48, color: BarberColors.green),
+                          ),
+                        ),
+                      ),
                     ),
                 ]),
                 // OpenStreetMap requires visible attribution.
@@ -415,6 +444,8 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
         Icons.place_outlined,
         pin == null
             ? 'No pin yet — tap your salon on the map, or use your location.'
+            : draggingPin
+            ? 'Moving the pin…'
             : 'Pin: ${pin!.latitude.toStringAsFixed(6)}, ${pin!.longitude.toStringAsFixed(6)}'
                 '${savedPin != null && pin != savedPin ? '  ·  not saved yet' : ''}',
         BarberColors.muted,
@@ -427,12 +458,12 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
         lines.add(line(
           Icons.gps_not_fixed,
           '$where is approximate ($accuracy${fix.reduced ? ', precise location is off' : ''}). '
-              'Zoom in and tap your exact salon entrance.',
+              'Zoom in and drag the pin to your exact salon entrance.',
           BarberColors.amber,
         ));
       } else {
         lines.add(line(Icons.gps_fixed,
-            '$where: $accuracy. Check the pin is on your salon, then tap to adjust.', BarberColors.green));
+            '$where: $accuracy. Check the pin is on your salon, then drag it or tap to adjust.', BarberColors.green));
       }
     }
     if (tileError) {

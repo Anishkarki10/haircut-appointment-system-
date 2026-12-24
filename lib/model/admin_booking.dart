@@ -10,9 +10,13 @@ class AdminBooking {
     required this.startMinute,
     required this.status,
     this.walkIn = false,
+    this.customerId = '',
+    this.customerPhone = '',
   });
 
   final String id;
+  final String customerId;
+  final String customerPhone;
   final String shopName;
   final String customerName;
   final String service;
@@ -49,6 +53,8 @@ class AdminBooking {
       startMinute: (map['startMinute'] as num?)?.toInt() ?? 0,
       status: map['status'] as String? ?? 'confirmed',
       walkIn: map['walkIn'] == true,
+      customerId: map['customerId'] as String? ?? '',
+      customerPhone: map['customerPhone'] as String? ?? '',
     );
   }
 }

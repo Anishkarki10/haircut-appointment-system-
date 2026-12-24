@@ -166,7 +166,11 @@ class BarberBookingViewModel extends ChangeNotifier {
   Future<List<BarberBookingModel>?> activeBookingsOn(String barberId, List<String> dates) async {
     if (dates.isEmpty) return [];
     try {
-      final res = await _bookingRepo.getBookingsForDates(barberId, dates);
+      // Firestore takes at most 30 dates per query, so ask 30 at a time.
+      final res = <BarberBookingModel>[];
+      for (var i = 0; i < dates.length; i += 30) {
+        res.addAll(await _bookingRepo.getBookingsForDates(barberId, dates.skip(i).take(30).toList()));
+      }
       return res.where((b) => b.status == 'confirmed' || b.status == 'pending').toList();
     } catch (_) {
       return null;

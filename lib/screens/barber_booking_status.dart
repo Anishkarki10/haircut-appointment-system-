@@ -803,6 +803,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
         freeMinutes: freeMinutes,
         services: services,
         prices: user.prices,
+        durations: user.durations,
       ),
     );
     if (!mounted || request == null) return;

@@ -39,11 +39,12 @@ const maxBookingMinutes = 270;
 bool isOwnService(String id) => id.startsWith('custom_');
 
 /// Why these services can't go in one booking, or null when they can.
-String? serviceLimitMessage(List<CatalogService> services) {
+/// [durations] is the salon's own times, if it set any.
+String? serviceLimitMessage(List<CatalogService> services, {Map<String, int> durations = const {}}) {
   if (services.where((s) => isOwnService(s.id)).length > maxOwnServicesPerBooking) {
     return 'Choose up to $maxOwnServicesPerBooking of the salon\'s own services per booking';
   }
-  final minutes = services.fold(0, (int sum, s) => sum + s.minutes);
+  final minutes = services.fold(0, (int sum, s) => sum + minutesFor(s, durations));
   if (minutes > maxBookingMinutes) return 'One booking can be up to 4 hr 30 min long';
   return null;
 }
@@ -88,6 +89,15 @@ List<CatalogService> readOwnServices(Object? saved) {
 int priceFor(CatalogService service, Map<String, int> prices) {
   return prices[service.id] ?? service.price;
 }
+
+/// How long the salon takes for a service, or the standard time when it
+/// has not changed it. [durations] is {serviceId: minutes}.
+int minutesFor(CatalogService service, Map<String, int> durations) {
+  return durations[service.id] ?? service.minutes;
+}
+
+/// The lengths a salon can pick for a service: 5 to 180 minutes.
+bool validServiceMinutes(int minutes) => minutes >= minServiceMinutes && minutes <= maxServiceMinutes;
 
 /// "Rs. 1,000" style price.
 String formatRupees(int amount) {

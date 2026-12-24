@@ -18,20 +18,22 @@ Future<bool> confirmAffectedBookings(
   BuildContext context, {
   required List<BarberBookingModel>? bookings,
   required String confirmLabel,
+  String? message, // what happens to them, if not the usual schedule note
 }) async {
   if (bookings != null && bookings.isEmpty) return true;
   final answer = await showDialog<bool>(
     context: context,
-    builder: (context) => BarberBookingWarning(bookings: bookings, confirmLabel: confirmLabel),
+    builder: (context) => BarberBookingWarning(bookings: bookings, confirmLabel: confirmLabel, message: message),
   );
   return answer == true;
 }
 
 class BarberBookingWarning extends StatelessWidget {
-  const BarberBookingWarning({super.key, required this.bookings, required this.confirmLabel});
+  const BarberBookingWarning({super.key, required this.bookings, required this.confirmLabel, this.message});
 
   final List<BarberBookingModel>? bookings;
   final String confirmLabel;
+  final String? message;
 
   static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -54,7 +56,7 @@ class BarberBookingWarning extends StatelessWidget {
             : '${list.length} customers are booked';
     final message = list == null
         ? "We couldn't check if customers are booked then. Any bookings stay confirmed."
-        : "Their bookings stay confirmed, so you'll need to tell them or keep the time free for them.";
+        : this.message ?? "Their bookings stay confirmed, so you'll need to tell them or keep the time free for them.";
 
     return AlertDialog(
       backgroundColor: Colors.white,

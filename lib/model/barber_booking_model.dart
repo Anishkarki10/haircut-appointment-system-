@@ -9,6 +9,7 @@ class BarberBookingModel {
   String customerName;
   String customerPhone;
   String service;
+  List<String> serviceIds; // the services booked, for checks (read only)
   int price;
   String date; // 'yyyy-MM-dd' in Nepal time
   int startMinute; // minutes after midnight, e.g. 13:00 = 780
@@ -35,6 +36,7 @@ class BarberBookingModel {
     required this.customerName,
     this.customerPhone = '',
     required this.service,
+    this.serviceIds = const [],
     required this.price,
     required this.date,
     required this.startMinute,
@@ -76,6 +78,7 @@ class BarberBookingModel {
       customerName: map['customerName'] as String? ?? 'Customer',
       customerPhone: map['customerPhone'] as String? ?? '',
       service: map['service'] as String? ?? '',
+      serviceIds: [for (final id in (map['serviceIds'] as List? ?? const [])) id.toString()],
       price: map['price'] as int? ?? 0,
       date: map['date'] as String? ?? '',
       startMinute: map['startMinute'] as int? ?? 0,
