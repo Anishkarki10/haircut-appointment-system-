@@ -86,6 +86,23 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   }
 
   // Pending tasks and alerts, or an all clear message when there are none.
+  // US #81: the week's total and its busiest day under the chart.
+  Widget buildWeekSummary(AdminDashboardViewModel vm) {
+    if (vm.week.isEmpty) return const SizedBox.shrink();
+    final total = vm.week.fold<int>(0, (sum, d) => sum + d.count);
+    final busiest = vm.week.reduce((a, b) => b.count > a.count ? b : a);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Text(
+        total == 0
+            ? 'No bookings in the last 7 days'
+            : '${formatCount(total)} booking${total == 1 ? '' : 's'} in the last 7 days'
+                ' · busiest on ${busiest.weekdayName}',
+        style: const TextStyle(fontSize: 12, color: AdminColors.secondary),
+      ),
+    );
+  }
+
   // US #86: say so when nothing clashes, and keep the check one tap away.
   Widget buildConflictCheck(int conflicts) {
     final checked = context.select<AdminConflictsViewModel, bool>((c) => c.loaded);
@@ -383,6 +400,8 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                           ? null
                           : (day) => widget.onOpenBookingsOn!(day.date),
                     ),
+
+                    buildWeekSummary(vm),
 
                     const SizedBox(height: 24),
                   ],

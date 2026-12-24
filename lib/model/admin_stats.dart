@@ -38,6 +38,9 @@ class AdminDayCount {
   final DateTime date;
   final int count;
 
+  static const _names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  String get weekdayName => _names[date.weekday - 1];
+
   // M T W T F S S
   String get label => const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][date.weekday - 1];
 }
