@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../constants/shared/app_colors.dart';
 import '../../constants/shared/service_catalog.dart';
 import 'customer_booking_screen.dart';
+import '../../widgets/shared/shop_gallery_row.dart';
 import '../../widgets/shared/app_logo.dart';
 import '../../widgets/shared/app_message.dart';
 import '../../model/shared/shop_model.dart';
@@ -251,6 +252,8 @@ class _BarberDetailsScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             photoSection(),
+            // US33: the salon's extra photos, if it added any.
+            ShopGalleryRow(shopId: shop.placeId),
             const SizedBox(height: 20),
             shopInformation(),
             const SizedBox(height: 24),
