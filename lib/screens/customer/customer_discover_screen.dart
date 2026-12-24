@@ -34,6 +34,7 @@ import '../../model/shared/shop_model.dart';
 import '../../widgets/customer/customer_service_sheet.dart';
 import '../../widgets/customer/customer_shop_filter_sheet.dart';
 import '../../widgets/customer/customer_map_search_sheet.dart';
+import '../../widgets/customer/customer_location_picker.dart';
 import '../../widgets/customer/customer_workplace_signin_sheet.dart';
 
 import 'customer_edit_profile_screen.dart';
@@ -80,8 +81,10 @@ class _CustomerDiscoverScreenState
   bool favouritesReady = false;
   Future<void> favouriteWrites = Future<void>.value();
 
-  // Both tabs share the same device location and published shops.
-  LatLng? currentLocation;
+  // Keep the browsing pin separate from the GPS origin used for directions.
+  LatLng? _deviceLocation;
+  CustomerPlace? _pin;
+  LatLng? get currentLocation => _pin?.point ?? _deviceLocation;
   bool locating = false;
   bool usingLastKnownLocation = false;
   // Start loading before the first frame, not after it.
@@ -702,7 +705,7 @@ class _CustomerDiscoverScreenState
   Future<void> refreshDiscover() async {
     final vm = context.read<ShopViewModel>();
     if (initialLoading || vm.loading || switchingWorkspace) return;
-    if (!browseAll && !locating && searchController.text.trim().isEmpty) {
+    if (_pin == null && !browseAll && !locating && searchController.text.trim().isEmpty) {
       unawaited(locateCustomer());
     }
     await vm.loadShops();
@@ -728,7 +731,7 @@ class _CustomerDiscoverScreenState
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted &&
-        !locating && (currentLocation == null || usingLastKnownLocation)) {
+        _pin == null && !locating && (currentLocation == null || usingLastKnownLocation)) {
       unawaited(locateCustomer());
     }
   }
@@ -742,6 +745,7 @@ class _CustomerDiscoverScreenState
     if (userId == favouriteAccountId) return;
 
     // Start each account on Nearby without the previous customer's search.
+    _pin = null;
     searchController.clear();
     browseAll = false;
     _recommended = false;
@@ -823,21 +827,20 @@ class _CustomerDiscoverScreenState
 
   // Use a recent reading immediately, then request a fresh GPS position.
   Future<LatLng?> locateCustomer() async {
-    if (!mounted || locating) return currentLocation;
+    if (!mounted || locating) return _deviceLocation;
     setState(() {
       locating = true;
       locationMessage = null;
       // Keep the last list on screen until this request resolves.
-      usingLastKnownLocation = currentLocation != null;
+      usingLastKnownLocation = _deviceLocation != null;
     });
     LatLng? recent;
     try {
       recent = await recentDeviceLocation();
       if (!mounted) return null;
-      if (recent != null && currentLocation == null) {
+      if (recent != null && _deviceLocation == null) {
         setState(() {
-          areaLabel = null;
-          currentLocation = recent;
+          _deviceLocation = recent;
           usingLastKnownLocation = true;
         });
       }
@@ -849,13 +852,12 @@ class _CustomerDiscoverScreenState
         // On a cold emulator boot, GPS may not be ready on the first attempt.
         // Retry once if we still have no position. Never retry permission errors.
         if (!mounted) return null;
-        if (currentLocation != null) rethrow;
+        if (_deviceLocation != null) rethrow;
         location = await requestCustomerLocation();
       }
       if (!mounted) return null;
       setState(() {
-        if (currentLocation != location) areaLabel = null;
-        currentLocation = location;
+        _deviceLocation = location;
         usingLastKnownLocation = false;
       });
       return location;
@@ -864,21 +866,19 @@ class _CustomerDiscoverScreenState
       setState(() {
         // Retain the recent reading only for a GPS timeout, not denied access.
         if (error is TimeoutException && recent != null) {
-          if (currentLocation != recent) areaLabel = null;
-          currentLocation = recent;
+          _deviceLocation = recent;
           usingLastKnownLocation = true;
         } else {
-          areaLabel = null;
-          currentLocation = null;
+          _deviceLocation = null;
           usingLastKnownLocation = false;
         }
-        locationMessage = currentLocation != null
+        locationMessage = _deviceLocation != null
             ? 'Could not refresh GPS. Using your last known location.'
             : error is StateError
             ? error.message.toString()
             : 'Could not get your location. Tap refresh or check GPS.';
       });
-      return currentLocation;
+      return _deviceLocation;
     } finally {
       if (mounted) setState(() => locating = false);
     }
@@ -1432,7 +1432,7 @@ class _CustomerDiscoverScreenState
         shops: searchableShops,
         initialSearch: initialMapSearch,
         isDemo: false,
-        currentLocation: currentLocation,
+        currentLocation: _deviceLocation,
         locating: locating,
         locationMessage: locationMessage,
         onLocate: locateCustomer,
@@ -1696,49 +1696,32 @@ class _CustomerDiscoverScreenState
     );
   }
 
-  // Keep location controls compact without hiding GPS errors or settings.
-  String? areaLabel;
-  bool lookingUpArea = false;
-
-  Future<void> showAreaName() async {
-    final point = currentLocation;
-    if (point == null || lookingUpArea) return;
-    final lookup = CustomerPlaceSearch();
-    if (!lookup.usesGeoapify) {
-      lookup.dispose();
-      showMessage('An area lookup key is required. Nearby shops still work.');
-      return;
-    }
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Show your area?'),
-        content: const Text('Send your approximate coordinates to Geoapify once to find the area name.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Show area')),
-        ],
+  Future<void> _chooseLocation() async {
+    final uid = favouriteAccountId;
+    FocusScope.of(context).unfocus();
+    final choice = await Navigator.push<CustomerLocationChoice>(
+      context,
+      MaterialPageRoute<CustomerLocationChoice>(
+        builder: (_) => CustomerLocationPicker(
+          shops: publishedShops,
+          deviceLocation: _deviceLocation,
+          pin: _pin,
+        ),
       ),
     );
-    if (!mounted || accepted != true || point != currentLocation) {
-      lookup.dispose();
-      return;
-    }
-    setState(() => lookingUpArea = true);
-    try {
-      final label = await lookup.areaName(point);
-      if (!mounted || point != currentLocation) return;
-      if (label == null) {
-        showMessage('Area name unavailable. Try again later.');
-      } else {
-        setState(() => areaLabel = label);
-      }
-    } catch (_) {
-      if (mounted) showMessage('Could not look up your area. Check your connection.');
-    } finally {
-      lookup.dispose();
-      if (mounted) setState(() => lookingUpArea = false);
-    }
+    if (!mounted || choice == null || uid != favouriteAccountId) return;
+
+    final pin = choice.pin;
+    setState(() {
+      _pin = pin;
+      // A text search spans all areas. Return to the chosen radius.
+      searchController.clear();
+      browseAll = false;
+      _recommended = false;
+      initialMapSearch = pin == null ? null : MapSearchResult(query: '', place: pin);
+      mapSearchVersion++;
+    });
+    if (pin == null && !locating) await locateCustomer();
   }
 
   Future<void> _restoreRadius(String uid, int version) async {
@@ -1786,11 +1769,11 @@ class _CustomerDiscoverScreenState
   Widget locationPanel() {
     final label = currentLocation == null
         ? (locating || initialLoading ? 'Locating…' : 'Set location')
-        : lookingUpArea ? 'Finding area…' : areaLabel ?? 'Current location';
+        : _pin?.name ?? (usingLastKnownLocation ? 'Last known location' : 'Current location');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Expanded(child: InkWell(
-          onTap: currentLocation == null ? () => locateCustomer() : showAreaName,
+          onTap: _chooseLocation,
           child: SizedBox(height: 48, child: Row(children: [
             const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 19),
             const SizedBox(width: 4),
@@ -1818,7 +1801,7 @@ class _CustomerDiscoverScreenState
             tooltip: 'Notifications', showBadge: _noticeReadReady &&
                 notices.any((n) => !_readNotices.contains(n.id))),
       ]),
-      if (locationMessage != null) ...[
+      if (_pin == null && locationMessage != null) ...[
         Text(locationMessage!, style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
         Wrap(children: [
           TextButton(onPressed: locating ? null : locateCustomer, child: const Text('Retry')),
@@ -2014,7 +1997,7 @@ class _CustomerDiscoverScreenState
     }
 
     return _ShopCarousel(
-      key: ValueKey((_ranked, browseAll, _radius, filters, searchController.text, filtered.length)),
+      key: ValueKey((_ranked, browseAll, _radius, _pin?.point, filters, searchController.text, filtered.length)),
       shops: filtered,
       location: currentLocation,
       onOpen: openShopDetails,
