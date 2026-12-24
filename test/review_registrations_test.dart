@@ -202,6 +202,25 @@ void main() {
       expect(find.text('All caught up'), findsOneWidget);
     });
 
+    testWidgets('all caught up shows when it last checked (US #84)', (tester) async {
+      await pumpScreen(tester, []);
+      expect(find.textContaining('Last checked at'), findsOneWidget);
+      expect(find.text('Check again'), findsOneWidget);
+    });
+
+    testWidgets('pending count summary and card details (US #83)', (tester) async {
+      await pumpScreen(tester, [
+        barber('a', 'Anil').copyWith(services: ['haircut', 'beard'], prices: {'beard': 300}),
+        barber('b', 'Bina'),
+      ]);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('salons waiting for review'), findsOneWidget);
+      expect(find.text('2 services · from Rs. 300'), findsOneWidget);
+      // Bina chose no services and neither uploaded a photo.
+      expect(find.text('Missing: services, photo'), findsOneWidget);
+      expect(find.text('Missing: photo'), findsOneWidget);
+    });
+
     testWidgets('approving a barber asks first, then removes the card', (tester) async {
       final repo = await pumpScreen(tester, [barber('a', 'Anil')]);
       expect(find.text('Anil Cuts'), findsOneWidget);
