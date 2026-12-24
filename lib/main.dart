@@ -19,6 +19,7 @@ import 'repo/shared/shop_repo_impl.dart';
 import 'repo/shared/user_repo.dart';
 import 'repo/shared/user_repo_impl.dart';
 import 'viewmodel/admin_bookings_view_model.dart';
+import 'viewmodel/admin_conflicts_view_model.dart';
 import 'viewmodel/admin_dashboard_view_model.dart';
 import 'viewmodel/barber_alerts_view_model.dart';
 import 'viewmodel/barber_booking_view_model.dart';
@@ -79,6 +80,12 @@ class MyApp extends StatelessWidget {
         ),
         ChangeNotifierProvider<AdminBookingsViewModel>(
           create: (context) => AdminBookingsViewModel(
+            adminRepo: context.read<AdminRepo>(),
+          ),
+        ),
+        // US #44: overlapping bookings and schedule clashes.
+        ChangeNotifierProvider<AdminConflictsViewModel>(
+          create: (context) => AdminConflictsViewModel(
             adminRepo: context.read<AdminRepo>(),
           ),
         ),
