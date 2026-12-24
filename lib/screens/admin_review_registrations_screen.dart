@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/admin_colors.dart';
+import '../constants/shared/service_catalog.dart';
 import '../model/shared/user_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/admin_reject_sheet.dart';
@@ -255,6 +256,15 @@ class RegistrationCard extends StatelessWidget {
   final VoidCallback onReject;
   final bool busy;
 
+  // "3 services · from Rs. 250", or empty when none are chosen yet.
+  String get servicesSummary {
+    final count = barber.services.length;
+    if (count == 0) return '';
+    final from = startingPriceFor(barber.services, barber.prices, barber.ownServices);
+    final services = '$count service${count == 1 ? '' : 's'}';
+    return from == null ? services : '$services · from ${formatRupees(from)}';
+  }
+
   String get initials {
     final first = barber.firstName.isEmpty ? '' : barber.firstName[0];
     final last = barber.lastName.isEmpty ? '' : barber.lastName[0];
@@ -317,7 +327,7 @@ class RegistrationCard extends StatelessWidget {
                         style: const TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w700, color: AdminColors.text)),
                     const SizedBox(height: 2),
-                    Text(barber.name,
+                    Text(barber.title.trim().isEmpty ? barber.name : '${barber.name} · ${barber.title.trim()}',
                         style: const TextStyle(fontSize: 13, color: AdminColors.secondary)),
                   ],
                 ),
@@ -337,6 +347,8 @@ class RegistrationCard extends StatelessWidget {
           detail(Icons.mail_outline, barber.email),
           detail(Icons.phone_outlined, barber.contact),
           detail(Icons.location_on_outlined, barber.address),
+          // US #83: what the salon will offer, without opening it.
+          detail(Icons.content_cut_outlined, servicesSummary),
           if (onView != null)
             Align(
               alignment: Alignment.centerLeft,
