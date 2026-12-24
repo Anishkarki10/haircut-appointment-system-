@@ -146,12 +146,13 @@ class _AdminReviewRegistrationsScreenState
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Text(
-            vm.pending.isEmpty
-                ? 'No salons waiting'
-                : '${vm.pending.length} salon${vm.pending.length == 1 ? '' : 's'} waiting for review',
-            style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
-          ),
+          if (vm.pending.isEmpty)
+            const Text(
+              'No salons waiting',
+              style: TextStyle(fontSize: 13, color: AdminColors.secondary),
+            )
+          else
+            pendingSummary(vm.pending.length),
           const SizedBox(height: 12),
           if (vm.pending.isEmpty)
             messageState(
@@ -168,6 +169,42 @@ class _AdminReviewRegistrationsScreenState
                 onApprove: () => review(barber, approve: true),
                 onReject: () => review(barber, approve: false),
               ),
+        ],
+      ),
+    );
+  }
+
+  // US #83: how many salons are waiting, at a glance.
+  Widget pendingSummary(int count) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AdminColors.warningBackground,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Text('$count',
+              style: const TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -1,
+                color: AdminColors.warning,
+              )),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('salon${count == 1 ? '' : 's'} waiting for review',
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w700, color: AdminColors.text)),
+                const SizedBox(height: 2),
+                const Text('Open an application to check every detail.',
+                    style: TextStyle(fontSize: 12, color: AdminColors.secondary)),
+              ],
+            ),
+          ),
         ],
       ),
     );
