@@ -4,11 +4,15 @@ import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
 import '../constants/shared/service_catalog.dart';
+import '../model/barber_schedule_model.dart';
+import '../model/shared/booking_slot.dart';
 import '../model/shared/user_model.dart';
+import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/shared/shop_view_model.dart';
 import '../viewmodel/shared/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/barber_brand_header.dart';
+import '../widgets/barber_booking_warning.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_menu_preview_sheet.dart';
@@ -157,7 +161,25 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
   Future<void> _save(List<String> services, Set<String> changed) async {
     final user = context.read<UserViewModel>().users;
     if (user == null) return;
+    final stopped = {for (final id in _known(user)) if (!services.contains(id)) id};
+    if (stopped.isNotEmpty && !await _okToStop(user.id, stopped, 'Stop anyway')) return;
     await _saveProfile(user.copyWith(services: services), changed);
+  }
+
+  // Asks first if customers have upcoming bookings for any of [ids].
+  Future<bool> _okToStop(String salonId, Set<String> ids, String confirmLabel) async {
+    final today = nepalToday();
+    final dates = [
+      for (var i = 0; i <= bookingHorizonDays; i++) BarberScheduleModel.dateKey(today.add(Duration(days: i))),
+    ];
+    final booked = await context.read<BarberBookingViewModel>().activeBookingsOn(salonId, dates);
+    if (!mounted) return false;
+    return confirmAffectedBookings(
+      context,
+      bookings: booked?.where((b) => b.serviceIds.any(ids.contains)).toList(),
+      confirmLabel: confirmLabel,
+      message: "Their bookings stay confirmed with this service, so you'll still need to do it or tell them.",
+    );
   }
 
   /// Save the profile (services or prices), then copy it to the listing.
@@ -262,6 +284,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     if (result == null || !mounted) return;
 
     final saved = result.service;
+    if (result.delete && !await _okToStop(user.id, {saved.id}, 'Delete anyway')) return;
+    if (!mounted) return;
     final others = [for (final s in user.ownServices) if (s.id != saved.id) s];
     final offered = _known(user);
     final UserModel updated;

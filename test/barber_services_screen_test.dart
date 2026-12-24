@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/model/barber_booking_model.dart';
+import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
+import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
 import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
 import 'package:haircut_appointment_booking_system/repo/shared/shop_repo.dart';
 import 'package:haircut_appointment_booking_system/repo/shared/user_repo.dart';
 import 'package:haircut_appointment_booking_system/screens/barber_edit_services.dart';
@@ -10,6 +14,8 @@ import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_mo
 import 'package:haircut_appointment_booking_system/widgets/barber_button.dart';
 import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 import 'package:provider/provider.dart';
+
+import 'barber_booking_view_model_test.dart' show FakeBookingRepo;
 
 // In-memory repos so the screen runs without Firebase.
 class FakeUserRepo implements UserRepo {
@@ -52,7 +58,7 @@ UserModel barber(List<String> services,
 
 Future<(FakeUserRepo, FakeShopRepo)> pumpScreen(WidgetTester tester, List<String> services,
     {bool published = true, Map<String, int> prices = const {}, List<CatalogService> own = const [],
-    Map<String, int> durations = const {}}) async {
+    Map<String, int> durations = const {}, List<BarberBookingModel> bookings = const []}) async {
   tester.view.physicalSize = const Size(360, 3200); // a small phone's width; tall so the whole list is built
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -70,6 +76,7 @@ Future<(FakeUserRepo, FakeShopRepo)> pumpScreen(WidgetTester tester, List<String
     providers: [
       ChangeNotifierProvider.value(value: userVm),
       ChangeNotifierProvider(create: (_) => ShopViewModel(shopRepo: shops)),
+      ChangeNotifierProvider(create: (_) => BarberBookingViewModel(bookingRepo: FakeBookingRepo()..saved = bookings)),
     ],
     child: const MaterialApp(home: BarberEditServicesScreen()),
   ));
@@ -563,5 +570,53 @@ void main() {
     await pumpScreen(tester, [for (final s in own) s.id], own: own);
     await openPreview(tester);
     expect(find.textContaining('up to 3 of your own services'), findsOneWidget);
+  });
+
+  // ---- US73: removing a service customers have booked ----
+  // 45 days ahead: past the first 30 dates, so the later lookup is checked too.
+  BarberBookingModel bookedFor(String id, {int days = 45, String status = 'confirmed'}) => BarberBookingModel(
+        id: 'bk$id', barberId: 'b1', customerName: 'Sita', service: id, serviceIds: [id], price: 500,
+        date: BarberScheduleModel.dateKey(nepalToday().add(Duration(days: days))),
+        startMinute: 600, durationMinutes: 30, status: status,
+      );
+
+  testWidgets('stopping a booked service asks first', (tester) async {
+    final (users, _) = await pumpScreen(tester, ['haircut', 'beard'], bookings: [bookedFor('haircut')]);
+    await tester.tap(find.text('Haircut'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 customer is booked'), findsOneWidget);
+    expect(find.textContaining("you'll still need to do it"), findsOneWidget);
+    await tester.tap(find.text('Go back'));
+    await tester.pumpAndSettle();
+    expect(users.users['b1']!.services, ['haircut', 'beard']);
+
+    await tester.tap(find.text('Haircut'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop anyway'));
+    await tester.pumpAndSettle();
+    expect(users.users['b1']!.services, ['beard']);
+  });
+
+  testWidgets('services nobody booked stop without asking; cancelled bookings do not count', (tester) async {
+    final (users, _) = await pumpScreen(tester, ['haircut', 'beard'],
+        bookings: [bookedFor('haircut', status: 'cancelled'), bookedFor('beard', days: 80)]);
+    await tester.tap(find.text('Haircut'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 customer is booked'), findsNothing);
+    expect(users.users['b1']!.services, ['beard']);
+  });
+
+  testWidgets('deleting a booked own service asks first', (tester) async {
+    final (users, _) = await pumpScreen(tester, ['haircut', 'custom_a1'], own: [keratin],
+        bookings: [bookedFor('custom_a1', days: 1)]);
+    await openEdit(tester, 'Keratin treatment');
+    await tester.tap(find.text('Delete service'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 customer is booked'), findsOneWidget);
+    await tester.tap(find.text('Delete anyway'));
+    await tester.pumpAndSettle();
+    expect(users.users['b1']!.ownServices, isEmpty);
   });
 }
