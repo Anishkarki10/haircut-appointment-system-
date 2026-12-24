@@ -12,16 +12,23 @@ import '../widgets/shared/shop_photo.dart';
 
 // A separate page for the public shop photo, not the personal profile photo.
 class BarberShopPhotoScreen extends StatefulWidget {
-  const BarberShopPhotoScreen({super.key});
+  const BarberShopPhotoScreen({super.key, this.repo, this.pickImage});
+
+  // Tests pass in their own repo and photo picker.
+  final ShopPhotoRepo? repo;
+  final Future<Uint8List?> Function()? pickImage;
 
   @override
   State<BarberShopPhotoScreen> createState() => _BarberShopPhotoScreenState();
 }
 
 class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
-  final repo = ShopPhotoRepo();
+  late final repo = widget.repo ?? ShopPhotoRepo();
   final picker = ImagePicker();
   ShopModel? shop;
+  // US33: the extra photos, and the slot being saved right now.
+  List<ShopGalleryPhoto> gallery = [];
+  String? savingSlot;
   Uint8List? chosenPhoto;
   bool loading = true;
   bool saving = false;
@@ -38,8 +45,9 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
     setState(() { loading = true; error = null; });
     try {
       final result = await repo.getShop();
+      final photos = result == null ? <ShopGalleryPhoto>[] : await repo.getGallery(result.placeId);
       if (!mounted) return;
-      setState(() { shop = result; chosenPhoto = null; });
+      setState(() { shop = result; chosenPhoto = null; gallery = photos; });
     } catch (e) {
       if (mounted) setState(() => error = 'Could not load your salon. Please retry.');
       debugPrint('Shop photo load: $e');
@@ -48,23 +56,29 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
     }
   }
 
+  // Pick an image from the gallery and shrink it to fit Firestore.
+  // Null when the barber closes the picker.
+  Future<Uint8List?> choosePhoto() async {
+    final testPick = widget.pickImage;
+    if (testPick != null) return testPick();
+    final file = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 640,
+      maxHeight: 640,
+      imageQuality: 55,
+      requestFullMetadata: false,
+    );
+    if (file == null) return null;
+    return compressPhoto(await file.readAsBytes());
+  }
+
   // Resize the chosen image before saving it in Firestore.
   Future<void> pickPhoto() async {
     if (saving) return;
     setState(() { saving = true; error = null; });
     try {
-      final file = await picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 640,
-        maxHeight: 640,
-        imageQuality: 55,
-        requestFullMetadata: false,
-      );
-      if (file == null || !mounted) return;
-      final bytes = await file.readAsBytes();
-      if (!mounted) return;
-      final compressed = await compressPhoto(bytes);
-      if (mounted) setState(() => chosenPhoto = compressed);
+      final compressed = await choosePhoto();
+      if (compressed != null && mounted) setState(() => chosenPhoto = compressed);
     } catch (e) {
       if (mounted) setState(() => error = 'Could not prepare this photo. Try a different image.');
       debugPrint('Shop photo pick: $e');
@@ -135,13 +149,143 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
     }
   }
 
+  // US33: pick a photo for [slot] and save it straight away.
+  Future<void> addGalleryPhoto(String slot) async {
+    if (saving || savingSlot != null) return;
+    setState(() { savingSlot = slot; error = null; });
+    try {
+      final bytes = await choosePhoto();
+      if (bytes == null || !mounted) return;
+      await repo.saveGalleryPhoto(slot, bytes);
+      if (!mounted) return;
+      setState(() {
+        gallery = [
+          for (final p in gallery) if (p.slot != slot) p,
+          ShopGalleryPhoto(slot: slot, bytes: bytes),
+        ]..sort((a, b) => a.slot.compareTo(b.slot));
+      });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Photo saved')));
+    } catch (e) {
+      if (mounted) setState(() => error = 'Could not save the photo. Check your connection and try again.');
+      debugPrint('Gallery save: $e');
+    } finally {
+      if (mounted) setState(() => savingSlot = null);
+    }
+  }
+
+  Future<void> removeGalleryPhoto(String slot) async {
+    if (saving || savingSlot != null) return;
+    setState(() { savingSlot = slot; error = null; });
+    try {
+      await repo.deleteGalleryPhoto(slot);
+      if (!mounted) return;
+      setState(() => gallery = [for (final p in gallery) if (p.slot != slot) p]);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Photo removed')));
+    } catch (e) {
+      if (mounted) setState(() => error = 'Could not remove the photo. Check your connection and try again.');
+      debugPrint('Gallery remove: $e');
+    } finally {
+      if (mounted) setState(() => savingSlot = null);
+    }
+  }
+
+  // Replace or remove a saved extra photo.
+  Future<void> openGalleryPhoto(ShopGalleryPhoto photo) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined, color: BarberColors.green),
+              title: Text('Replace photo', style: barberText(15, weight: FontWeight.w700)),
+              onTap: () => Navigator.pop(sheet, 'replace'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: BarberColors.red),
+              title: Text('Remove photo', style: barberText(15, weight: FontWeight.w700, color: BarberColors.red)),
+              onTap: () => Navigator.pop(sheet, 'remove'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'replace') await addGalleryPhoto(photo.slot);
+    if (choice == 'remove') await removeGalleryPhoto(photo.slot);
+  }
+
+  // The 5 extra photo slots: saved photos first, then one "Add" box.
+  Widget galleryGrid() {
+    final free = [
+      for (final slot in ShopPhotoRepo.gallerySlots)
+        if (!gallery.any((p) => p.slot == slot)) slot,
+    ];
+    Widget box({required Widget child, VoidCallback? onTap, String? label}) => Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(14),
+            child: ClipRRect(borderRadius: BorderRadius.circular(14), child: child),
+          ),
+        );
+    Widget busy() => const ColoredBox(
+          color: Colors.black26,
+          child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))),
+        );
+    return GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      children: [
+        for (final (i, photo) in gallery.indexed)
+          box(
+            label: 'Photo ${i + 1}. Replace or remove',
+            onTap: savingSlot == null ? () => openGalleryPhoto(photo) : null,
+            child: Stack(fit: StackFit.expand, children: [
+              Image.memory(photo.bytes, fit: BoxFit.cover, key: Key('gallery-${photo.slot}')),
+              if (savingSlot == photo.slot) busy(),
+            ]),
+          ),
+        if (free.isNotEmpty)
+          box(
+            label: 'Add a photo',
+            onTap: savingSlot == null ? () => addGalleryPhoto(free.first) : null,
+            child: Container(
+              decoration: BoxDecoration(
+                color: BarberColors.soft,
+                border: Border.all(color: BarberColors.line),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: savingSlot == free.first
+                  ? const Center(child: CircularProgressIndicator(strokeWidth: 2.5))
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.add_a_photo_outlined, color: BarberColors.green),
+                        const SizedBox(height: 4),
+                        Text('Add', style: barberText(12.5, weight: FontWeight.w700, color: BarberColors.green)),
+                      ],
+                    ),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentShop = shop;
     final chosen = chosenPhoto;
     return Scaffold(
       backgroundColor: BarberColors.paper,
-      appBar: AppBar(title: const Text('Salon photo'), backgroundColor: BarberColors.paper),
+      appBar: AppBar(title: const Text('Salon photos'), backgroundColor: BarberColors.paper),
       body: SafeArea(
         child: loading
             ? const Center(child: CircularProgressIndicator())
@@ -186,6 +330,20 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
               if (currentShop.shopPhoto != null)
                 TextButton(onPressed: saving ? null : () => savePhoto(null),
                     child: const Text('Remove saved photo')),
+              // US33: more photos, shown on the salon's page.
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(child: Text('More photos', style: barberText(17, weight: FontWeight.w800))),
+                  Text('${gallery.length} of ${ShopPhotoRepo.gallerySlots.length}',
+                      style: barberText(12.5, color: BarberColors.muted)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text('Show your chairs, your work or the street outside. Customers see these when they open your salon.',
+                  style: barberText(13, color: BarberColors.muted, height: 1.35)),
+              const SizedBox(height: 12),
+              galleryGrid(),
             ],
           ],
         ),
