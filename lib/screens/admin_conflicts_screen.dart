@@ -55,6 +55,47 @@ class _AdminConflictsScreenState extends State<AdminConflictsScreen> {
     );
   }
 
+  // 9:05 AM, for "Last checked at".
+  String checkedLabel(DateTime time) =>
+      AdminBooking.timeLabel(time.hour * 60 + time.minute);
+
+  // US #86: nothing overlaps and every booking fits its salon's schedule.
+  Widget noConflicts(AdminConflictsViewModel vm) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 56, horizontal: 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: const BoxDecoration(
+              color: AdminColors.chartBackground,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.event_available_outlined, size: 36, color: AdminColors.green),
+          ),
+          const SizedBox(height: 16),
+          const Text('No booking conflicts',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AdminColors.text)),
+          const SizedBox(height: 6),
+          Text(
+            'No bookings overlap, and every booking in the next '
+            '${AdminConflictsViewModel.days} days fits its salon\'s hours.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
+          ),
+          if (vm.checkedAt != null) ...[
+            const SizedBox(height: 10),
+            Text('Last checked at ${checkedLabel(vm.checkedAt!)}',
+                style: const TextStyle(fontSize: 12, color: AdminColors.secondary)),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AdminConflictsViewModel>();
@@ -91,12 +132,14 @@ class _AdminConflictsScreenState extends State<AdminConflictsScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Text(
-            '${vm.conflicts.length} conflict${vm.conflicts.length == 1 ? '' : 's'} '
-            'in the next ${AdminConflictsViewModel.days} days',
-            style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
-          ),
+          if (vm.conflicts.isNotEmpty)
+            Text(
+              '${vm.conflicts.length} conflict${vm.conflicts.length == 1 ? '' : 's'} '
+              'in the next ${AdminConflictsViewModel.days} days',
+              style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
+            ),
           const SizedBox(height: 4),
+          if (vm.conflicts.isEmpty) noConflicts(vm),
           for (var i = 0; i < vm.conflicts.length; i++) ...[
             if (i == 0 || vm.conflicts[i].date != vm.conflicts[i - 1].date)
               Padding(
