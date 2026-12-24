@@ -12,7 +12,7 @@ import '../../utils/customer/customer_location.dart';
 import '../../utils/customer/customer_place_search.dart';
 import '../../utils/shared/app_preferences.dart';
 import '../../viewmodel/shared/shop_view_model.dart';
-import '../../widgets/customer/customer_shop_filter_sheet.dart';
+import '../../model/customer/discover/customer_shop_filters.dart';
 
 class CustomerDiscoverViewModel extends ChangeNotifier {
   CustomerDiscoverViewModel(this.shopModel);
