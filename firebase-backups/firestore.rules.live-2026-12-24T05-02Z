@@ -1,0 +1,690 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return verified() && (request.auth.token.get('admin', false) == true
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+    // Service ids from lib/constants/service_catalog.dart. Keep both lists in step.
+    function catalogIds() {
+      return ['haircut', 'beard', 'hair_wash', 'facial_wash', 'facial_treatment',
+              'colouring', 'styling', 'other_grooming', 'shaving'];
+    }
+    // A list of known service ids, each at most once.
+    function validServices(services) {
+      return services is list && services.size() <= 9
+        && services.hasOnly(catalogIds())
+        && services.toSet().size() == services.size();
+    }
+    // Services a salon adds itself, at most 20:
+    // {names: {id: text}, minutes: {id: 5-180}, prices: {id: rupees}}.
+    // Rules can't loop, so each map is joined into one text and checked with
+    // one pattern. That costs the same for 1 or 20 services.
+    function noOwnServices() {
+      return {'names': {}, 'minutes': {}, 'prices': {}};
+    }
+    function validOwnServices(own) {
+      return own.keys().hasOnly(['names', 'minutes', 'prices'])
+        && own.names.size() <= 20
+        && own.minutes.keys().toSet() == own.names.keys().toSet()
+        && own.prices.keys().toSet() == own.names.keys().toSet()
+        && (own.names.size() == 0 || (
+          own.names.keys().join('|').matches('^custom_[a-z0-9]{1,20}([|]custom_[a-z0-9]{1,20})*$')
+          // A name containing '|' would look like two names.
+          && own.names.values().join('|').split('[|]').size() == own.names.size()
+          && own.names.values().join('|').matches('^[^|]{1,40}([|][^|]{1,40})*$')
+          && own.minutes.values().join('|').matches('^([5-9]|[1-9][0-9]|1[0-7][0-9]|180)([|]([5-9]|[1-9][0-9]|1[0-7][0-9]|180))*$')
+          && own.prices.values().join('|').matches('^([5-9][0-9]|[1-9][0-9]{2,3}|1[0-9]{4}|20000)([|]([5-9][0-9]|[1-9][0-9]{2,3}|1[0-9]{4}|20000))*$')));
+    }
+    // Offered services: shared menu ids plus this salon's own services.
+    function validOffered(services, own) {
+      return services is list && services.size() <= 29
+        && services.hasOnly(catalogIds().concat(own.names.keys()))
+        && services.toSet().size() == services.size();
+    }
+    // A barber's own price for one service: whole rupees, Rs. 50 to Rs. 20,000.
+    // Services without a saved price use the catalog price.
+    function validPrice(prices, id) {
+      let price = prices.get(id, 50);
+      return price is int && price >= 50 && price <= 20000;
+    }
+    // The optional 'prices' map on a barber profile and shop: {serviceId: rupees}.
+    function validPrices(prices) {
+      return prices is map && prices.keys().hasOnly(catalogIds())
+        && validPrice(prices, 'haircut') && validPrice(prices, 'beard')
+        && validPrice(prices, 'hair_wash') && validPrice(prices, 'facial_wash')
+        && validPrice(prices, 'facial_treatment') && validPrice(prices, 'colouring')
+        && validPrice(prices, 'styling') && validPrice(prices, 'other_grooming')
+        && validPrice(prices, 'shaving');
+    }
+    // The barber's price for one chosen service, or -1 when it is not chosen.
+    function chosenPrice(services, prices, id, catalogPrice) {
+      return id in services ? prices.get(id, catalogPrice) : -1;
+    }
+    // startingPrice is the cheapest chosen service, or null when none are chosen.
+    // Mirrors startingPriceFor() in service_catalog.dart. It may also be the
+    // price of one of the salon's own offered services ([ownPrices]).
+    function validStartingPrice(price, services, prices, ownPrices) {
+      let all = [chosenPrice(services, prices, 'haircut', 500), chosenPrice(services, prices, 'beard', 250),
+        chosenPrice(services, prices, 'hair_wash', 200), chosenPrice(services, prices, 'facial_wash', 350),
+        chosenPrice(services, prices, 'facial_treatment', 1000), chosenPrice(services, prices, 'colouring', 1500),
+        chosenPrice(services, prices, 'styling', 400), chosenPrice(services, prices, 'other_grooming', 350),
+        chosenPrice(services, prices, 'shaving', 300)];
+      return services.size() == 0 ? price == null
+        : price is int && (price in all || price in ownPrices)
+          && (all[0] < 0 || price <= all[0]) && (all[1] < 0 || price <= all[1])
+          && (all[2] < 0 || price <= all[2]) && (all[3] < 0 || price <= all[3])
+          && (all[4] < 0 || price <= all[4]) && (all[5] < 0 || price <= all[5])
+          && (all[6] < 0 || price <= all[6]) && (all[7] < 0 || price <= all[7])
+          && (all[8] < 0 || price <= all[8]);
+    }
+    function validUser(userId) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+        'id', 'firstName', 'lastName', 'name', 'contact', 'email',
+        'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
+        'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients',
+        'services'
+      ]) && data.keys().hasOnly([
+        'id', 'firstName', 'lastName', 'name', 'contact', 'email',
+        'address', 'profilePhoto', 'appointmentReminders', 'bookingChanges',
+        'role', 'shopName', 'title', 'about', 'specialties', 'acceptingClients',
+        'services', 'approvalStatus', 'prices', 'ownServices', 'rejectionReason'
+      ])
+      && data.id == userId
+      && data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 80
+      && data.lastName is string && data.lastName.size() > 0 && data.lastName.size() <= 80
+      && data.name is string && data.name == data.firstName + ' ' + data.lastName
+      && data.contact is string && data.contact.size() <= 30
+      && data.email is string && data.email == request.auth.token.email
+      && data.address is string && data.address.size() <= 500
+      && data.appointmentReminders is bool && data.bookingChanges is bool
+      && data.role in ['customer', 'barber']
+      && data.shopName is string && data.shopName.size() <= 100
+      && (data.role == 'customer' || data.shopName.size() > 0)
+      && data.title is string && data.title.size() <= 60
+      && data.about is string && data.about.size() <= 180
+      && data.specialties is string && data.specialties.size() <= 200
+      && data.acceptingClients is bool
+      && validOwnServices(data.get('ownServices', noOwnServices()))
+      && validOffered(data.services, data.get('ownServices', noOwnServices()))
+      && validPrices(data.get('prices', {}))
+      && (data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 524288));
+    }
+    // New barbers must start as pending, customers are approved straight away.
+    function validNewStatus() {
+      let data = request.resource.data;
+      return !('rejectionReason' in data)
+        && ((data.role == 'barber' && data.get('approvalStatus', '') == 'pending')
+        || (data.role == 'customer' && data.get('approvalStatus', 'approved') == 'approved'));
+    }
+    // Users can't change their own approval status or rejection reason.
+    function sameStatus() {
+      return request.resource.data.get('approvalStatus', 'approved')
+        == resource.data.get('approvalStatus', 'approved')
+        && request.resource.data.get('rejectionReason', '') == resource.data.get('rejectionReason', '');
+    }
+    // Admins can only set a barber's status to approved or rejected, nothing else.
+    // A rejection needs a reason (1-300 characters), an approval has none.
+    function validReview() {
+      let data = request.resource.data;
+      return resource.data.get('role', 'customer') == 'barber'
+        && data.diff(resource.data).affectedKeys().hasOnly(['approvalStatus', 'rejectionReason'])
+        && data.approvalStatus in ['approved', 'rejected']
+        && (data.approvalStatus == 'rejected'
+          ? data.get('rejectionReason', '') is string
+            && data.get('rejectionReason', '').size() > 0 && data.get('rejectionReason', '').size() <= 300
+          : !('rejectionReason' in data));
+    }
+    // Only approved barbers can publish a shop.
+    function isBarber() {
+      let me = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return me.get('role', 'customer') == 'barber'
+        && me.get('approvalStatus', 'approved') == 'approved';
+    }
+    function validShop(barberId) {
+      let data = request.resource.data;
+      let keys = ['barberId', 'barberName', 'shopName', 'title', 'specialties',
+                  'acceptingClients', 'address', 'latitude', 'longitude',
+                  'services', 'startingPrice'];
+      let own = data.get('ownServices', noOwnServices());
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys.concat(['shopPhoto', 'prices', 'ownServices']))
+      && (data.get('shopPhoto', null) == null
+        || (data.shopPhoto is string && data.shopPhoto.size() > 0 && data.shopPhoto.size() <= 218456))
+      && data.barberId == barberId
+      && data.barberName is string && data.barberName.size() <= 161
+      && data.shopName is string && data.shopName.size() > 0 && data.shopName.size() <= 100
+      && data.title is string && data.title.size() <= 60
+      && data.specialties is string && data.specialties.size() <= 200
+      && data.acceptingClients is bool
+      && data.address is string && data.address.size() > 0 && data.address.size() <= 500
+      // Same range the customer map accepts (Web Mercator); 0,0 means "no location".
+      && data.latitude is number && data.latitude >= -85.05112878 && data.latitude <= 85.05112878
+      && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+      && !(data.latitude == 0 && data.longitude == 0)
+      && validOwnServices(own) && validOffered(data.services, own)
+      // Only offered services are listed, so every price here is a real one.
+      && data.services.hasAll(own.names.keys())
+      && validPrices(data.get('prices', {}))
+      && validStartingPrice(data.startingPrice, data.services, data.get('prices', {}), own.prices.values());
+    }
+    // Public barber shop listings for the customer map. Each barber owns one.
+    match /shops/{barberId} {
+      allow read: if verified();
+      allow create, update: if isOwner(barberId) && verified() && isBarber() && validShop(barberId);
+      allow delete: if isOwner(barberId);
+    }
+    // One day's hours in minutes after midnight, or null when closed.
+    function validDay(day) {
+      return day == null || (day is map
+        && day.keys().hasAll(['open', 'close']) && day.keys().hasOnly(['open', 'close'])
+        && day.open is int && day.close is int
+        && day.open >= 0 && day.close <= 1440 && day.open < day.close);
+    }
+    // Weekly hours, recurring breaks and days off (see barber_schedule_model.dart).
+    // The owner publishes blockedBlocks as the authoritative booking availability.
+    // Raw breaks are display metadata; the app computes both together.
+    // Older schedules must be saved again before new bookings are allowed.
+    // Each weekday's blocked half-hours: a list of at most 48, no repeats.
+    // Values are not range-checked one by one: a number outside 0-47 can
+    // never match a booking's blocks, and that check alone cost so much that
+    // named barbers did not fit under the 1000-expression limit.
+    function validBlockedList(blocks) {
+      return blocks is list && blocks.size() <= 48 && blocks.toSet().size() == blocks.size();
+    }
+    function validBlockedWeek(week) {
+      let days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+      return week is map && week.keys().hasAll(days) && week.keys().hasOnly(days)
+        && validBlockedList(week.mon) && validBlockedList(week.tue)
+        && validBlockedList(week.wed) && validBlockedList(week.thu)
+        && validBlockedList(week.fri) && validBlockedList(week.sat)
+        && validBlockedList(week.sun);
+    }
+    // Salon capacity: barbers (chairs) working, 1-10.
+    function validTeam(n) {
+      return n is int && n >= 1 && n <= 10;
+    }
+    // Barbers on specific weekdays; weekdays not listed use teamSize.
+    // Two list checks instead of one per weekday, to stay inside the
+    // 1000-expression budget that the schedule rules already come close to.
+    function validDayBarbers(d) {
+      return d is map && d.keys().hasOnly(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])
+        && d.values().hasOnly([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    }
+    // Fewer barbers on dates, keyed by 'yyyy-MM-dd'. Entries can't be looped
+    // over here; booking rules check the one date they need.
+    function validStaffChanges(c) {
+      return c is map && c.size() <= 60;
+    }
+    // Named barbers, one per chair (0-9), saved as three maps keyed by chair:
+    // {names: {'0': 'Ram'}, offDays: {'0': 'sat,sun'}, offDates: {'0': '2026-12-25'}}.
+    // Like ownServices, each map is joined and checked with one pattern. The
+    // app leaves 'staff' out when there are no named barbers, so salons
+    // without them pay nothing here (schedule saves are near the 1000-
+    // expression limit with 35 breaks).
+    function validStaff(s) {
+      return s is map && s.keys().hasOnly(['names', 'offDays', 'offDates'])
+        && s.names is map && s.names.size() > 0 && s.names.size() <= 10
+        && s.names.keys().hasOnly(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'])
+        && s.offDays.keys().toSet() == s.names.keys().toSet()
+        && s.offDates.keys().toSet() == s.names.keys().toSet()
+        // A name containing '|' would look like two names.
+        && s.names.values().join('|').split('[|]').size() == s.names.size()
+        && s.names.values().join('|').matches('^[^|]{1,40}([|][^|]{1,40})*$')
+        && s.offDays.values().join('|').matches('^((mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun)){0,6})?([|]((mon|tue|wed|thu|fri|sat|sun)(,(mon|tue|wed|thu|fri|sat|sun)){0,6})?){0,9}$')
+        && s.offDates.values().join('|').matches('^([0-9]{4}-[0-9]{2}-[0-9]{2}(,[0-9]{4}-[0-9]{2}-[0-9]{2}){0,29})?([|]([0-9]{4}-[0-9]{2}-[0-9]{2}(,[0-9]{4}-[0-9]{2}-[0-9]{2}){0,29})?){0,9}$');
+    }
+    function validSchedule(barberId) {
+      let data = request.resource.data;
+      let keys = ['barberId', 'weeklyHours', 'breaks', 'daysOff', 'blockedBlocks',
+                  'teamSize', 'dayBarbers', 'staffChanges'];
+      let days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+      let week = data.weeklyHours;
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys.concat(['staff']))
+      && data.barberId == barberId
+      && (!('staff' in data) || validStaff(data.staff))
+      && week is map && week.keys().hasAll(days) && week.keys().hasOnly(days)
+      && validDay(week.mon) && validDay(week.tue) && validDay(week.wed) && validDay(week.thu)
+      && validDay(week.fri) && validDay(week.sat) && validDay(week.sun)
+      && data.breaks is list && data.breaks.size() <= 35
+      && data.daysOff is list && data.daysOff.size() <= 366
+      && validBlockedWeek(data.blockedBlocks)
+      && validTeam(data.teamSize) && validDayBarbers(data.dayBarbers)
+      && validStaffChanges(data.staffChanges);
+    }
+    // Barber working schedules. Customers read them to offer only open times.
+    match /schedules/{barberId} {
+      allow read: if verified();
+      allow create, update: if isOwner(barberId) && verified() && isBarber() && validSchedule(barberId);
+      allow delete: if isOwner(barberId);
+    }
+    match /users/{userId} {
+      allow get: if (isOwner(userId) && verified()) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && validUser(userId) && validNewStatus();
+      // Role and approval status can't be changed by the user.
+      // Admins can only review barbers (approve/reject).
+      allow update: if (isOwner(userId) && verified() && validUser(userId)
+          && request.resource.data.role == resource.data.get('role', 'customer')
+          && sameStatus())
+        || (isAdmin() && validReview());
+      allow delete: if isOwner(userId);
+    }
+    // Admins are added by hand in the Firebase console.
+    // A user can only check whether they are an admin themselves.
+    match /admins/{userId} {
+      allow get: if isOwner(userId) && verified();
+      allow write: if false;
+    }
+
+    // US24: confirmation writes the private appointment and public occupancy together.
+    // Total price of the chosen services at this barber's prices (catalog
+    // price when the barber has not set one).
+    function bookingPrice(ids, prices) {
+      return ('haircut' in ids ? prices.get('haircut', 500) : 0)
+        + ('beard' in ids ? prices.get('beard', 250) : 0)
+        + ('hair_wash' in ids ? prices.get('hair_wash', 200) : 0)
+        + ('facial_wash' in ids ? prices.get('facial_wash', 350) : 0)
+        + ('facial_treatment' in ids ? prices.get('facial_treatment', 1000) : 0)
+        + ('colouring' in ids ? prices.get('colouring', 1500) : 0)
+        + ('styling' in ids ? prices.get('styling', 400) : 0)
+        + ('other_grooming' in ids ? prices.get('other_grooming', 350) : 0)
+        + ('shaving' in ids ? prices.get('shaving', 300) : 0);
+    }
+    function bookingMinutes(ids) {
+      return ('haircut' in ids ? 30 : 0)
+        + ('beard' in ids ? 15 : 0)
+        + ('hair_wash' in ids ? 15 : 0)
+        + ('facial_wash' in ids ? 20 : 0)
+        + ('facial_treatment' in ids ? 45 : 0)
+        + ('colouring' in ids ? 60 : 0)
+        + ('styling' in ids ? 20 : 0)
+        + ('other_grooming' in ids ? 30 : 0)
+        + ('shaving' in ids ? 20 : 0);
+    }
+    // Adds up the prices or minutes of the salon's own services in a booking,
+    // at most 3 (more could pass the 1000-expression limit). An id the salon
+    // does not list makes this fail, so the booking is refused.
+    function ownTotal(ids, values) {
+      return ids.size() == 0 ? 0
+        : values[ids[0]] + (ids.size() < 2 ? 0 : values[ids[1]] + (ids.size() < 3 ? 0 : values[ids[2]]));
+    }
+    function twoDigits(n) {
+      return (n < 10 ? '0' : '') + string(n);
+    }
+    function bookingDateKey(day) {
+      return string(day.year()) + '-' + twoDigits(day.month()) + '-' + twoDigits(day.day());
+    }
+    function blockCount(minutes) {
+      return int((minutes + 29) / 30);
+    }
+    // Exact consecutive blocks, without evaluating nine separate comparisons.
+    function validBookingBlocks(b) {
+      let count = blockCount(b.durationMinutes);
+      let first = int(b.startMinute / 30);
+      let all = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
+                 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
+                 32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47];
+      return b.startMinute is int && b.startMinute >= 0 && b.startMinute % 30 == 0
+        && count >= 1 && count <= 9 && first + count <= 48
+        && b.blocks is list && b.blocks == all[first:first + count];
+    }
+    function bookingWeekday(day) {
+      return ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][(int(day.toMillis() / 86400000) + 3) % 7];
+    }
+    // Salon capacity: each barber working that day is one "chair". Chair 0
+    // uses the original day document ('2026-12-18'), so bookings made before
+    // chairs existed (no 'chair' field) keep working. Chair 1 is
+    // '2026-12-18_1', and so on.
+    function bookingChair(b) {
+      return b.get('chair', 0);
+    }
+    function chairDayId(b) {
+      let chair = bookingChair(b);
+      return chair == 0 ? b.date : b.date + '_' + string(chair);
+    }
+    // Barbers that day: a staff change for the date, else the weekday's
+    // number, else the team size (older schedules count as 1). Chair 0 only
+    // needs the short check (is the day closed by a staff change?), which
+    // keeps the 35-break reschedule test inside the expression budget.
+    // With named barbers, the chair must be a barber who works that day
+    // (not one of their days off or dates off).
+    function chairFits(b, schedule, weekday) {
+      let chair = bookingChair(b);
+      let changes = schedule.get('staffChanges', {});
+      return 'staff' in schedule
+        ? (chair is int && string(chair) in schedule.staff.names
+          && (!('assignedBarberName' in b) || b.assignedBarberName == schedule.staff.names[string(chair)])
+          && !schedule.staff.offDays[string(chair)].split(',').hasAny([weekday])
+          && !schedule.staff.offDates[string(chair)].split(',').hasAny([b.date]))
+        : (b.get('assignedBarberName', '') == '' && (chair == 0
+          ? (!(b.date in changes) || changes[b.date].barbers > 0)
+          : (chair is int && chair > 0 && chair < (b.date in changes ? changes[b.date].barbers
+              : schedule.get('dayBarbers', {}).get(weekday, schedule.get('teamSize', 1))))));
+    }
+    // A single list intersection replaces all per-break rule expressions.
+    // A missing slot map fails closed; a barber must save their schedule again.
+    function fitsSchedule(b) {
+      let schedule = get(/databases/$(database)/documents/schedules/$(b.barberId)).data;
+      let weekday = bookingWeekday(b.day);
+      let hours = schedule.weeklyHours[weekday];
+      let end = b.startMinute + blockCount(b.durationMinutes) * 30;
+      let blocked = schedule.get('blockedBlocks', {});
+      return schedule.barberId == b.barberId && hours != null && validDay(hours)
+        && b.startMinute >= hours.open && end <= hours.close
+        && !schedule.daysOff.hasAny([b.date])
+        // A missing or malformed map makes this an error, which denies.
+        && !blocked[weekday].hasAny(b.blocks)
+        && chairFits(b, schedule, weekday);
+    }
+    // [earliest]: the booking must start after this time (ms).
+    function validBookingDates(b, earliest) {
+      let today = (request.time + duration.time(5, 45, 0, 0)).date();
+      return b.day is timestamp && b.day == b.day.date()
+        && b.day >= today && b.day <= today + duration.value(60, 'd')
+        && b.date == bookingDateKey(b.day)
+        && b.startTime is int && b.startTime == b.day.toMillis() - 20700000 + b.startMinute * 60000
+        && b.startTime > earliest
+        && b.endTime == b.startTime + b.durationMinutes * 60000
+        && b.reservedUntil == b.startTime + blockCount(b.durationMinutes) * 1800000;
+    }
+    // A walk-in: the salon books its own chair for someone at the door.
+    // The salon is the booking's owner; name and phone are optional text.
+    function validWalkIn(b) {
+      return b.customerId == b.barberId
+        && b.customerName is string && b.customerName.size() > 0 && b.customerName.size() <= 60
+        && b.customerPhone is string && b.customerPhone.size() <= 20;
+    }
+    function validNewBooking(b, bookingId) {
+      let customer = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let barber = get(/databases/$(database)/documents/users/$(b.barberId)).data;
+      let shop = get(/databases/$(database)/documents/shops/$(b.barberId)).data;
+      let day = getAfter(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(chairDayId(b))).data;
+      let keys = ['customerId','customerName','customerPhone','barberId','barberName','shopName',
+        'serviceIds','service','price','durationMinutes','date','day','startMinute','startTime',
+        'endTime','reservedUntil','blocks','status','notes','createdAt'];
+      let ownIds = b.serviceIds.removeAll(catalogIds());
+      let own = shop.get('ownServices', noOwnServices());
+      // 'chair' is optional: older app versions always book chair 0.
+      // 'walkIn' is only set (true) on a salon's walk-in booking.
+      return b.keys().hasOnly(keys.concat(['chair', 'walkIn', 'assignedBarberName'])) && b.keys().hasAll(keys)
+        && b.customerId == request.auth.uid
+        && (b.get('walkIn', false) == true ? validWalkIn(b)
+          : (b.get('walkIn', false) == false
+            && customer.get('role', 'customer') == 'customer'
+            && customer.get('approvalStatus', 'approved') == 'approved'
+            && b.customerName == customer.name && b.customerPhone == customer.contact))
+        && barber.get('role', 'customer') == 'barber' && barber.get('approvalStatus', 'approved') == 'approved'
+        && b.barberId == shop.barberId && b.barberName == shop.barberName && b.shopName == shop.shopName
+        && shop.acceptingClients == true
+        && b.serviceIds.size() > 0 && b.serviceIds.toSet().size() == b.serviceIds.size()
+        && ownIds.size() <= 3 && shop.services.hasAll(b.serviceIds)
+        && b['service'] is string && b['service'].size() > 0 && b['service'].size() <= 500
+        && b.price is int && b.price == bookingPrice(b.serviceIds, shop.get('prices', {})) + ownTotal(ownIds, own.prices)
+        && b.durationMinutes is int && b.durationMinutes == bookingMinutes(b.serviceIds) + ownTotal(ownIds, own.minutes)
+        // A salon's walk-in may start in the half hour already running.
+        && validBookingBlocks(b) && validBookingDates(b, request.time.toMillis()
+          - (b.get('walkIn', false) == true ? 1800000 : 0))
+        && b.status == 'confirmed' && b.notes is string && b.notes.size() <= 500
+        && b.createdAt == request.time
+        && day.lastBookingId == bookingId && day.occupied.hasAll(b.blocks)
+        && (!exists(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(chairDayId(b)))
+          || get(/databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(chairDayId(b))).data.lastBookingId != bookingId);
+    }
+    // Only add a previously free set of blocks, paired with a new booking.
+    // No client may remove or overwrite a reserved block in US24.
+    function validOccupiedChange(barberId, dateId, old) {
+      let data = request.resource.data;
+      let bookingId = data.lastBookingId;
+      let b = getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data;
+      return data.keys().hasOnly(['occupied', 'lastBookingId'])
+        && data.keys().size() == 2
+        && bookingId is string && bookingId.matches('^[A-Za-z0-9]{20}$')
+        && !exists(/databases/$(database)/documents/bookings/$(bookingId))
+        && b.customerId == request.auth.uid && b.barberId == barberId && chairDayId(b) == dateId
+        && b.status == 'confirmed' && b.createdAt == request.time
+        && data.occupied is list && data.occupied.size() <= 48
+        && data.occupied.toSet().size() == data.occupied.size()
+        && !old.hasAny(b.blocks) && data.occupied.hasAll(old) && data.occupied.hasAll(b.blocks)
+        && data.occupied.size() == old.size() + b.blocks.size()
+        && fitsSchedule(b);
+    }
+    // US26: cancel only an owner's future booking. A cancelled booking stays
+    // in history and can never be used to release the same blocks again.
+    // US37: the booking's own approved salon may also cancel, but must say
+    // why (3-200 characters) so the customer is told.
+    function validCancellation(before, after) {
+      return before.status in ['confirmed', 'pending']
+        && before.startTime > request.time.toMillis()
+        && after.status == 'cancelled' && after.cancelledAt == request.time
+        && ((before.customerId == request.auth.uid
+            && after.diff(before).affectedKeys().hasOnly(['status', 'cancelledAt']))
+          || validSalonCancellation(before, after));
+    }
+    function validSalonCancellation(before, after) {
+      return before.barberId == request.auth.uid
+        && after.diff(before).affectedKeys().hasOnly(['status', 'cancelledAt', 'cancelledBy', 'cancelReason'])
+        && after.get('cancelledBy', '') == 'salon'
+        && after.get('cancelReason', null) is string
+        && after.cancelReason.trim().size() >= 3 && after.cancelReason.size() <= 200
+        && isBarber();
+    }
+    function validSlotRelease(before, after, b, bookingId) {
+      return after.keys().hasOnly(['occupied', 'lastBookingId'])
+        && after.keys().size() == 2 && after.lastBookingId == bookingId
+        && b.blocks is list && b.blocks.size() > 0
+        && before.occupied.hasAll(b.blocks)
+        && after.occupied is list
+        && after.occupied.size() == after.occupied.toSet().size()
+        && after.occupied.toSet() == before.occupied.toSet().difference(b.blocks.toSet());
+    }
+    // Day update is allowed only with a matching booking cancellation.
+    function validCancelledDay(barberId, dateId, b, changed, bookingId) {
+      return b.barberId == barberId && chairDayId(b) == dateId
+        && validCancellation(b, changed)
+        && validSlotRelease(resource.data, request.resource.data, b, bookingId);
+    }
+    // The booking update must also see the same exact slot release.
+    function validCancelledBooking(bookingId) {
+      let b = resource.data;
+      let dayPath = /databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(chairDayId(b));
+      return validCancellation(b, request.resource.data)
+        && validSlotRelease(get(dayPath).data, getAfter(dayPath).data, b, bookingId);
+    }
+    // US27: validate the booking's fields and the exact lock changes once.
+    function futureOwner(b) {
+      return b.customerId == request.auth.uid && b.status in ['confirmed', 'pending']
+        && b.startTime > request.time.toMillis();
+    }
+    function validNotesEdit(b, a) {
+      return a.diff(b).affectedKeys().hasOnly(['notes'])
+        && a.notes is string && a.notes.size() <= 500;
+    }
+    function sameBookingDay(b, a) {
+      return b.barberId == a.barberId && chairDayId(b) == chairDayId(a);
+    }
+    function dayPath(b) {
+      return /databases/$(database)/documents/bookingDays/$(b.barberId)/dates/$(chairDayId(b));
+    }
+    // Only pending appointments may change their service combination or barber.
+    // Unchanged service totals were already validated when the booking was made.
+    function sameBookedServices(b, a) {
+      return a.serviceIds == b.serviceIds && a.price == b.price
+        && a.durationMinutes == b.durationMinutes;
+    }
+    function validPendingServices(a) {
+      return validServices(a.serviceIds) && a.serviceIds.size() > 0
+        && a.price is int && a.price == bookingPrice(a.serviceIds,
+          get(/databases/$(database)/documents/shops/$(a.barberId)).data.get('prices', {}))
+        && a.durationMinutes is int && a.durationMinutes == bookingMinutes(a.serviceIds);
+    }
+    function validMoveFields(b, a) {
+      // Confirmed-service restrictions are already checked in validMoveRequest.
+      return (b.status == 'confirmed' || (b.barberId == a.barberId && sameBookedServices(b, a)) || validPendingServices(a))
+        && a['service'] is string && a['service'].size() > 0 && a['service'].size() <= 500
+        && a.notes is string && a.notes.size() <= 500
+        && validBookingBlocks(a) && validBookingDates(a, request.time.toMillis());
+    }
+    // Validate the destination's eligibility only once. Normally this runs
+    // on the destination day write, rather than on the already busy booking rule.
+    function validMoveTarget(a) {
+      let customer = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let barber = get(/databases/$(database)/documents/users/$(a.barberId)).data;
+      let shop = get(/databases/$(database)/documents/shops/$(a.barberId)).data;
+      return customer.get('role','customer') == 'customer'
+        && customer.get('approvalStatus','approved') == 'approved'
+        && barber.get('role','customer') == 'barber'
+        && barber.get('approvalStatus','approved') == 'approved'
+        && a.barberId == shop.barberId && a.barberName == shop.barberName
+        && a.shopName == shop.shopName && shop.acceptingClients == true
+        && shop.services.hasAll(a.serviceIds) && fitsSchedule(a);
+    }
+    function exactDay(data, id, expected) {
+      return data.keys().hasOnly(['occupied','lastBookingId']) && data.keys().size() == 2
+        && data.lastBookingId == id && data.occupied is list && data.occupied.size() <= 48
+        && data.occupied.size() == data.occupied.toSet().size() && data.occupied.toSet() == expected;
+    }
+    function moveWithinDay(old, next, b, a, id) {
+      let remaining = old.occupied.toSet().difference(b.blocks.toSet());
+      // If the day has not changed, there is no destination write to validate
+      // its eligibility. Check it here instead (e.g. a pending service edit
+      // that still occupies exactly the same blocks).
+      return old.occupied.hasAll(b.blocks) && !remaining.hasAny(a.blocks)
+        && exactDay(next, id, remaining.union(a.blocks.toSet()))
+        && (old != next || validMoveTarget(a));
+    }
+    function moveIntoDay(old, next, a, id) {
+      return !old.hasAny(a.blocks) && exactDay(next, id, old.toSet().union(a.blocks.toSet()));
+    }
+    function dayPathFor(barberId, dayId) {
+      return /databases/$(database)/documents/bookingDays/$(barberId)/dates/$(dayId);
+    }
+    function moveAcrossDays(b, a, id, old, oldAfter, target) {
+      return validSlotRelease(old, oldAfter, b, id)
+        && existsAfter(target)
+        && moveIntoDay(exists(target) ? get(target).data.occupied : [],
+          getAfter(target).data, a, id);
+    }
+    function validMoveLocks(b, a, id) {
+      // Each chair document id is worked out once; moves are close to the
+      // 1000-expression budget (see the 35-break stress test).
+      let fromDay = chairDayId(b);
+      let toDay = chairDayId(a);
+      let source = dayPathFor(b.barberId, fromDay);
+      let old = get(source).data;
+      let oldAfter = getAfter(source).data;
+      // A missing source update is rejected before expensive catalog checks.
+      return oldAfter.lastBookingId == id
+        && ((b.barberId == a.barberId && fromDay == toDay) ? moveWithinDay(old, oldAfter, b, a, id)
+          : moveAcrossDays(b, a, id, old, oldAfter, dayPathFor(a.barberId, toDay)));
+    }
+    function validMoveRequest(b, a, id) {
+      let changed = a.diff(b).affectedKeys();
+      return changed.hasAny(['updatedAt'])
+        && a.get('updatedAt', null) == request.time
+        && changed.hasOnly(['barberId','barberName','shopName','serviceIds','service',
+          'price','durationMinutes','date','day','startMinute','startTime','endTime',
+          'reservedUntil','blocks','notes','updatedAt','chair','assignedBarberName'])
+        && a.barberId is string && a.date is string && a.blocks is list
+        && a.blocks.size() > 0 && a.blocks.size() <= 9
+        // Reject forbidden confirmed edits without reading any day documents.
+        && (b.status == 'pending' || (a.barberId == b.barberId && sameBookedServices(b, a)))
+        && validMoveLocks(b, a, id) && validMoveFields(b, a);
+    }
+    // Route each update through exactly one permission branch.
+    // Terminal outcomes are barber-only; cancellation is for the customer or,
+    // with a reason, the salon (US37); other edits are customer-only. Keep a single allow update to avoid duplicate evaluation.
+    function validBookingUpdate(id) {
+      let b = resource.data;
+      let a = request.resource.data;
+      return a.status in ['completed', 'noShow']
+        ? validBarberStatusUpdate(b, a)
+        : (a.status == 'cancelled'
+          ? validCancelledBooking(id)
+          : (futureOwner(b) && a.status == b.status && (validNotesEdit(b, a)
+            || validMoveRequest(b, a, id))));
+    }
+    // A day update must be paired with a real booking update in this batch.
+    // The booking rule verifies the exact before/after occupancy of BOTH days.
+    // No day may be modified independently or refer to a third, unrelated day.
+    function pairedMove(b, a) {
+      return futureOwner(b) && a.status == b.status
+        && a.get('updatedAt', null) == request.time
+        && a.get('updatedAt', null) != b.get('updatedAt', null);
+    }
+    function validMovedDay(barberId, dateId, b, a) {
+      return pairedMove(b, a)
+        && ((a.barberId == barberId && chairDayId(a) == dateId)
+          ? validMoveTarget(a) : (b.barberId == barberId && chairDayId(b) == dateId));
+    }
+    function validMovedDayCreate(barberId, dateId) {
+      let path = /databases/$(database)/documents/bookings/$(request.resource.data.lastBookingId);
+      let b = get(path).data;
+      let a = getAfter(path).data;
+      return pairedMove(b, a) && !sameBookingDay(b, a)
+        && a.barberId == barberId && chairDayId(a) == dateId && validMoveTarget(a);
+    }
+    function validExistingDayUpdate(barberId, dateId) {
+      let id = request.resource.data.lastBookingId;
+      let path = /databases/$(database)/documents/bookings/$(id);
+      let b = get(path).data;
+      let a = getAfter(path).data;
+      return a.status == 'cancelled'
+        ? validCancelledDay(barberId, dateId, b, a, id)
+        : (futureOwner(b) && validMovedDay(barberId, dateId, b, a));
+    }
+    match /bookingDays/{barberId}/dates/{dateId} {
+      // Public availability contains no personal booking details.
+      allow get: if verified();
+      allow create: if verified() && (exists(/databases/$(database)/documents/bookings/$(request.resource.data.lastBookingId))
+        ? validMovedDayCreate(barberId, dateId) : validOccupiedChange(barberId, dateId, []));
+      allow update: if verified() && (exists(/databases/$(database)/documents/bookings/$(request.resource.data.lastBookingId))
+        ? validExistingDayUpdate(barberId, dateId)
+        : validOccupiedChange(barberId, dateId, resource.data.occupied));
+      allow delete, list: if false;
+    }
+    // An assigned, approved barber may finish a started booking, but may
+    // not change its services, price, chair, owner or reserved time blocks.
+    function validBarberStatusUpdate(b, a) {
+      return b.barberId == request.auth.uid
+        && b.status == 'confirmed'
+        && b.startTime is int && b.startTime <= request.time.toMillis()
+        && a.diff(b).affectedKeys().hasOnly(['status'])
+        && isBarber();
+    }
+    // One public, immutable review per real completed booking. No private
+    // customer fields or client-editable rating totals are stored here.
+    function validCompletedBookingReview(bookingId) {
+      let booking = get(/databases/$(database)/documents/bookings/$(bookingId)).data;
+      let review = request.resource.data;
+      // A salon can't review itself through its own walk-ins.
+      return booking.customerId == request.auth.uid && booking.barberId != request.auth.uid
+        && booking.status == 'completed'
+        && review.keys().hasAll(['barberId', 'rating', 'comment', 'createdAt'])
+        && review.keys().hasOnly(['barberId', 'rating', 'comment', 'createdAt'])
+        && review.barberId is string && review.barberId == booking.barberId
+        && review.rating is int && review.rating >= 1 && review.rating <= 5
+        && review.comment is string && review.comment.size() <= 500
+        && review.createdAt == request.time;
+    }
+    match /verifiedReviews/{bookingId} {
+      allow read: if verified();
+      allow create: if verified() && validCompletedBookingReview(bookingId);
+      // A second write to the same booking is an update, and is denied.
+      allow update, delete: if false;
+    }
+    match /bookings/{bookingId} {
+      allow get, list: if verified() && (resource.data.customerId == request.auth.uid
+        || resource.data.barberId == request.auth.uid || isAdmin());
+      allow create: if verified() && validNewBooking(request.resource.data, bookingId);
+      allow update: if verified() && validBookingUpdate(bookingId);
+      allow delete: if false;
+    }
+  }
+}
