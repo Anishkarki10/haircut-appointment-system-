@@ -5,7 +5,9 @@ import 'package:shimmer/shimmer.dart';
 import '../../constants/shared/app_colors.dart';
 import '../../model/shared/appointment.dart';
 import '../../repo/customer/customer_appointments_repo.dart';
+import '../../utils/customer/customer_connection.dart';
 import '../../widgets/customer/customer_appointment_card.dart';
+import '../../widgets/customer/customer_connection_card.dart';
 import '../../widgets/shared/primary_button.dart';
 import 'customer_appointment_details_screen.dart';
 import 'customer_booking_screen.dart';
@@ -65,6 +67,8 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
 
   late Stream<CustomerAppointmentsResult> _bookings;
   late final Timer _clock;
+  Timer? _initialWait;
+  CustomerAppointmentsResult? _lastResult;
   bool showPast = false;
   Completer<void>? _refresh;
   bool _refreshTimedOut = false;
@@ -73,6 +77,10 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
   void initState() {
     super.initState();
     _bookings = widget.watchBookings();
+    // Avoid an endless shimmer if the first request never returns.
+    _initialWait = Timer(const Duration(seconds: 12), () {
+      if (mounted) setState(() => _refreshTimedOut = true);
+    });
     WidgetsBinding.instance.addObserver(this);
     _clock = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
@@ -83,6 +91,7 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _clock.cancel();
+    _initialWait?.cancel();
     final refresh = _refresh;
     if (refresh != null && !refresh.isCompleted) {
       refresh.complete();
@@ -98,6 +107,7 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
       return;
     }
     final refresh = Completer<void>();
+    _initialWait?.cancel();
     setState(() {
       _refresh = refresh;
       _refreshTimedOut = false;
@@ -156,10 +166,23 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
         child: StreamBuilder<CustomerAppointmentsResult>(
           stream: _bookings,
           builder: (context, snapshot) {
-            final result = snapshot.data;
             final waiting = snapshot.connectionState == ConnectionState.waiting;
             final hasError = !waiting && snapshot.hasError;
-            final fromServer = !waiting && result != null && !result.isCached;
+            final connectionError = hasError &&
+                CustomerConnection.isConnectionError(snapshot.error);
+            final received = snapshot.data;
+            // Retain the last list only for a connection failure or retry.
+            // Other errors (including permission errors) must not show old data.
+            if (!waiting) {
+              if (received != null) _lastResult = received;
+              if (hasError && !connectionError) _lastResult = null;
+              if (received != null || hasError) _initialWait?.cancel();
+            }
+            final result = received ??
+                (connectionError || waiting ? _lastResult : null);
+            final fromServer = !waiting && !hasError &&
+                received != null && !received.isCached;
+            final connectionIssue = connectionError || (_refreshTimedOut && !fromServer);
             final refresh = _refresh;
             if (refresh != null && !refresh.isCompleted && (fromServer || hasError)) {
               refresh.complete();
@@ -184,20 +207,32 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
                       borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
                       child: Row(children: [appointmentTab('Upcoming', false), appointmentTab('Past', true)])),
                   const SizedBox(height: 18),
-                  if (hasError || (_refreshTimedOut && result == null))
-                    messageCard(Icons.cloud_off_outlined, 'Could not load appointments', 'Check your connection and try again.', error: true)
+                  if (hasError && !connectionError)
+                    messageCard(Icons.error_outline, 'Could not load appointments',
+                        'Try refreshing your appointments.', error: true)
+                  else if (result == null && connectionIssue)
+                    CustomerConnectionCard(
+                      message: 'Check your connection to load your appointments.',
+                      onRetry: retry,
+                      retrying: _refresh != null,
+                    )
                   else if (result == null)
                     const _AppointmentShimmer()
                   else ...[
-                      if (_refreshTimedOut && !fromServer) ...[
-                        const Text('Could not confirm the latest appointments. Pull down to retry.', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+                      if (connectionIssue || result.isCached) ...[
+                        CustomerConnectionCard(
+                          title: connectionIssue
+                              ? 'Connection unavailable'
+                              : 'Appointments awaiting confirmation',
+                          message: appointments.isEmpty
+                              ? 'Connect to confirm your appointment history.'
+                              : 'Showing saved appointments. Reconnect to check for updates.',
+                          onRetry: retry,
+                          retrying: _refresh != null,
+                        ),
                         const SizedBox(height: 12),
                       ] else if (_refresh != null && !fromServer) ...[
                         const Text('Refreshing appointments…', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-                        const SizedBox(height: 12),
-                      ],
-                      if (result.isCached) ...[
-                        const Text('Showing saved data. Waiting for a connection to confirm the latest appointments.', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                         const SizedBox(height: 12),
                       ],
                       if (result.unreadable > 0 && appointments.isNotEmpty)
@@ -211,11 +246,11 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
                         messageCard(Icons.info_outline, 'Appointment list incomplete',
                             'Some appointments could not be displayed. Refresh before making another booking.',
                             error: true)
-                      else if (appointments.isEmpty)
+                      else if (appointments.isEmpty && fromServer)
                         messageCard(showPast ? Icons.history_rounded : Icons.calendar_month_outlined,
-                            result.isCached ? 'No cached appointments' : (showPast ? 'No past appointments' : 'No upcoming appointments'),
-                            result.isCached ? 'Connect to the internet to confirm your appointment history.' : (showPast ? 'Your previous visits will appear here.' : 'Choose a barber and book your next visit.'),
-                            allowBooking: !showPast && !result.isCached, error: result.isCached)
+                            showPast ? 'No past appointments' : 'No upcoming appointments',
+                            showPast ? 'Your previous visits will appear here.' : 'Choose a barber and book your next visit.',
+                            allowBooking: !showPast)
                       else ...[
                           for (final b in appointments) CustomerAppointmentCard(key: ValueKey(b.id), appointment: b,
                               onRepeat: fromServer && b.canRepeat ? () {
@@ -226,7 +261,7 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
                               onDetails: () {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerAppointmentDetailsScreen(appointment: b)));
                               }),
-                          if (!showPast && widget.onNewBooking != null) PrimaryButton(label: 'New booking', icon: Icons.add_rounded, onPressed: widget.onNewBooking),
+                          if (appointments.isNotEmpty && !showPast && fromServer && widget.onNewBooking != null) PrimaryButton(label: 'New booking', icon: Icons.add_rounded, onPressed: widget.onNewBooking),
                         ],
                     ],
                 ],

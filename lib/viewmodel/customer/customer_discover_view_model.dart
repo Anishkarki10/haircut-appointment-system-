@@ -1,0 +1,532 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show ChangeNotifier, ValueChanged;
+import 'package:flutter/widgets.dart' show TextEditingController, WidgetsBinding;
+import 'package:latlong2/latlong.dart' show LatLng;
+
+import '../../model/shared/shop_model.dart';
+import '../../repo/customer/customer_appointments_repo.dart';
+import '../../repo/customer/customer_discover_location_repo.dart';
+import '../../repo/customer/customer_discover_ratings_repo.dart';
+import '../../utils/customer/customer_location.dart';
+import '../../utils/customer/customer_place_search.dart';
+import '../../utils/shared/app_preferences.dart';
+import '../../viewmodel/shared/shop_view_model.dart';
+import '../../widgets/customer/customer_shop_filter_sheet.dart';
+
+class CustomerDiscoverViewModel extends ChangeNotifier {
+  CustomerDiscoverViewModel(this.shopModel);
+
+  final ShopViewModel shopModel;
+  final searchController = TextEditingController();
+  bool _disposed = false;
+  ValueChanged<String>? onMessage;
+
+  // Reset both shop lists when the customer changes the search.
+  int listVersion = 0;
+
+  bool get hasSearch => searchController.text.trim().isNotEmpty;
+  LatLng? get deviceLocation => _deviceLocation;
+  CustomerPlace? get pin => _pin;
+  double get radius => _radius;
+  CustomerAppointmentsResult? get history => _history;
+
+  // Save shop IDs separately for each customer on this device.
+  final Set<String> favouriteIds = {};
+  String? favouriteAccountId;
+  bool favouritesLoading = false;
+  bool favouritesReady = false;
+  Future<void> favouriteWrites = Future<void>.value();
+
+  // Keep the browsing pin separate from the GPS origin used for directions.
+  LatLng? _deviceLocation;
+  CustomerPlace? _pin;
+  LatLng? get currentLocation => _pin?.point ?? _deviceLocation;
+  bool locating = false;
+  bool usingLastKnownLocation = false;
+  // Show the shimmer on the first frame.
+  bool initialLoading = true;
+  bool browseAll = false;
+  double _radius = nearbyRadiusKm;
+  int _radiusVersion = 0;
+  bool get showPicks => !hasSearch && onlySorting;
+  String get kmLabel => '${_radius == _radius.roundToDouble() ? _radius.toInt() : _radius} km';
+
+  String? locationMessage;
+  ShopFilters filters = const ShopFilters();
+  final locationRepo = CustomerDiscoverLocationRepo();
+  final ratings = CustomerDiscoverRatingsRepo();
+  bool _ratingSyncScheduled = false;
+  final _recentIds = <String>[];
+  Future<void> _recentWrites = Future<void>.value();
+  Future<void> _noticeWrites = Future<void>.value();
+  final readNotices = <String>{};
+  CustomerAppointmentsResult? _history;
+  StreamSubscription<CustomerAppointmentsResult>? _historySubscription;
+  bool noticeReadReady = false;
+
+  // Both carousels use the same list of reviews.
+  void scheduleRatingSync() {
+    if (_ratingSyncScheduled) return;
+    _ratingSyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _ratingSyncScheduled = false;
+      if (_disposed) return;
+      _syncRatings();
+    });
+  }
+
+  void _syncRatings() {
+    final uid = favouriteAccountId;
+    final wanted = <String>{};
+    if (uid != null && (filters.needsRatings || showPicks)) {
+      final source = filters.needsRatings ? publishedShops : shops;
+      for (final shop in source) {
+        if (shop.acceptingClients) wanted.add(shop.placeId);
+      }
+    }
+    ratings.sync(wanted, notifyListeners);
+  }
+
+  void retryRatings() {
+    ratings.clear();
+    notifyListeners();
+  }
+
+  List<String> get ratingIds {
+    if ((!filters.needsRatings && !showPicks) || discoverLoading || shopDataError) {
+      return [];
+    }
+    return shops.where((shop) => shop.acceptingClients).map((shop) => shop.placeId).toList();
+  }
+
+  bool waitingFor(String id) => !ratings.feeds.containsKey(id) && !failedRating(id);
+  bool cachedRating(String id) => ratings.feeds[id]?.isCached == true;
+  bool failedRating(String id) => ratings.errors.contains(id);
+
+  String get sectionTitle {
+    if (hasSearch) return 'Search results';
+    if (browseAll) return 'All shops';
+    if (currentLocation == null && !discoverLoading) return 'All shops';
+    return 'Nearby';
+  }
+
+  // Reset account data before loading the next customer's saved shops.
+  void loadAccount(String? userId) {
+    if (userId == favouriteAccountId) return;
+    _pin = null;
+    searchController.clear();
+    browseAll = false;
+    _radius = nearbyRadiusKm;
+    _radiusVersion++;
+    if (userId != null) unawaited(_restoreRadius(userId, _radiusVersion));
+
+    unawaited(_historySubscription?.cancel());
+    _history = null;
+    ratings.clear();
+    filters = const ShopFilters();
+    _recentIds.clear();
+    readNotices.clear();
+    noticeReadReady = false;
+    favouriteAccountId = userId;
+    if (userId != null) {
+      watchHistory(userId);
+      unawaited(loadPersonalData(userId));
+    }
+    favouriteIds.clear();
+    favouritesReady = false;
+    favouritesLoading = userId != null;
+    if (userId != null) loadFavourites(userId);
+  }
+
+  Future<void> loadFavourites(String userId) async {
+    try {
+      // Finish any pending save before reading the saved list again.
+      await favouriteWrites;
+      final saved = await AppPreferences.getFavourites(userId);
+      if (_disposed || favouriteAccountId != userId) return;
+      favouritesReady = true;
+      favouriteIds.addAll(saved);
+      favouritesLoading = false;
+      notifyListeners();
+    } catch (_) {
+      if (_disposed || favouriteAccountId != userId) return;
+      favouritesLoading = false;
+      notifyListeners();
+      onMessage?.call('Favourites could not be loaded. New favourites will only '
+          'be available during this session.');
+    }
+  }
+
+  void toggleFavourite(ShopModel shop) {
+    final userId = favouriteAccountId;
+    if (userId == null || favouritesLoading) return;
+
+    if (favouriteIds.contains(shop.placeId)) {
+      favouriteIds.remove(shop.placeId);
+    } else {
+      favouriteIds.add(shop.placeId);
+    }
+    shop.isFavourite = favouriteIds.contains(shop.placeId);
+    notifyListeners();
+    if (!favouritesReady) return;
+    final saved = favouriteIds.toList();
+
+    // Save in tap order so quick taps cannot overwrite newer choices.
+    favouriteWrites = favouriteWrites.then((_) async {
+      try {
+        await AppPreferences.saveFavourites(userId, saved);
+      } catch (_) {
+        if (!_disposed && favouriteAccountId == userId) {
+          onMessage?.call('Your favourites changed for this session, but could '
+              'not be saved on this device.');
+        }
+      }
+    });
+  }
+
+  List<ShopModel> get recentShops {
+    final byId = {for (final shop in publishedShops) shop.placeId: shop};
+    return _recentIds.map((id) => byId[id]).whereType<ShopModel>().take(10).toList();
+  }
+
+  Future<void> loadPersonalData(String uid) async {
+    try {
+      await _recentWrites;
+      await _noticeWrites;
+      final recent = await AppPreferences.getRecentShops(uid);
+      final read = await AppPreferences.getReadNotices(uid);
+      if (_disposed || favouriteAccountId != uid) return;
+      // Preserve any new taps made while preferences were loading.
+      _recentIds.addAll(recent.where((id) => !_recentIds.contains(id)));
+      if (_recentIds.length > 10) _recentIds.removeRange(10, _recentIds.length);
+      readNotices.addAll(read);
+      noticeReadReady = true;
+      notifyListeners();
+    } catch (_) {
+      if (!_disposed && favouriteAccountId == uid) {
+        noticeReadReady = true;
+        notifyListeners();
+      }
+    }
+  }
+
+  void rememberShop(ShopModel shop) {
+    final uid = favouriteAccountId;
+    if (uid == null) return;
+    _recentIds.remove(shop.placeId);
+    _recentIds.insert(0, shop.placeId);
+    if (_recentIds.length > 10) _recentIds.removeLast();
+    notifyListeners();
+    final saved = [..._recentIds];
+    _recentWrites = _recentWrites.then((_) async {
+      try {
+        // Merge existing history if it had not finished loading yet.
+        final existing = await AppPreferences.getRecentShops(uid);
+        await AppPreferences.saveRecentShops(uid, [...saved, ...existing.where((id) => !saved.contains(id))]);
+      } catch (_) { /* Recent views are optional. */ }
+    });
+  }
+
+  void watchHistory(String uid) {
+    _historySubscription = CustomerAppointmentsRepo().watchMyAppointments(uid).listen((result) {
+      if (!_disposed && favouriteAccountId == uid) {
+        _history = result;
+        notifyListeners();
+      }
+    }, onError: (Object error) {
+      if (!_disposed && favouriteAccountId == uid) {
+        _history = null;
+        notifyListeners();
+      }
+    });
+  }
+
+  void markRead(Iterable<String> ids) {
+    final uid = favouriteAccountId;
+    if (uid == null) return;
+    readNotices.addAll(ids);
+    notifyListeners();
+    final saved = {...readNotices};
+    _noticeWrites = _noticeWrites.then((_) async {
+      try {
+        await AppPreferences.saveReadNotices(uid, saved);
+      } catch (_) {
+        // Keep read notices for this session.
+      }
+    });
+  }
+
+  void setSearch(String query) {
+    listVersion++;
+    searchController.text = query;
+    notifyListeners();
+  }
+
+  void setFilters(ShopFilters value) {
+    listVersion++;
+    filters = value;
+    notifyListeners();
+  }
+
+  void clearFilters() => setFilters(const ShopFilters());
+
+  void resetSearch() {
+    searchController.clear();
+    clearFilters();
+  }
+
+  void showAllShops() {
+    listVersion++;
+    browseAll = true;
+    notifyListeners();
+  }
+
+  void applyServices(List<String> ids) {
+    setFilters(ShopFilters(
+      sort: filters.sort,
+      serviceIds: ids,
+      maxPrice: filters.maxPrice,
+      favouritesOnly: filters.favouritesOnly,
+      minimumRating: filters.minimumRating,
+    ));
+  }
+
+  // Service selections have their own clear button beside the picker.
+  int get otherFilterCount =>
+      filters.activeCount - (filters.serviceIds.isEmpty ? 0 : 1);
+  // Keep the last successful shop list visible during a refresh.
+  bool get shopDataLoading {
+    return initialLoading || (shopModel.loading && !shopModel.loaded);
+  }
+
+  bool get shopDataError => !shopModel.loaded;
+
+  bool get discoverLoading => shopDataLoading || favouritesLoading ||
+      (locating && currentLocation == null && !browseAll &&
+          !hasSearch);
+
+  // Use the saved list only after the first successful request.
+  List<ShopModel> get publishedShops {
+    if (shopDataLoading || shopDataError) return [];
+    final results = shopModel.shops.where(hasShopLocation).toList();
+    // Reapply saved hearts whenever Firestore returns new shop objects.
+    for (final shop in results) {
+      shop.isFavourite = favouriteIds.contains(shop.placeId);
+    }
+    return results;
+  }
+
+  // Saved shops are not limited by the current search or nearby radius.
+  List<ShopModel> get favouriteShops => publishedShops
+      .where((shop) => favouriteIds.contains(shop.placeId)).toList();
+
+  // Sort by distance before applying the customer's chosen filters.
+  List<ShopModel> get shops {
+    final location = currentLocation;
+    final results = publishedShops;
+    if (location == null) return results;
+    // Calculate distance once for each shop.
+    final distances = <String, double>{};
+    final nearby = <ShopModel>[];
+    for (final shop in results) {
+      final distance = shopDistanceKm(location, shop);
+      if (distance == null) continue;
+      if (browseAll || hasSearch || distance <= radius) {
+        distances[shop.placeId] = distance;
+        nearby.add(shop);
+      }
+    }
+    nearby.sort((a, b) => distances[a.placeId]!.compareTo(distances[b.placeId]!));
+    return nearby;
+  }
+
+  bool get onlySorting => filters.serviceIds.isEmpty && filters.maxPrice == null &&
+      !filters.favouritesOnly && filters.minimumRating == null;
+
+  List<ShopModel> get searchableShops => filters.apply(publishedShops, '', ratings: ratings.feeds);
+
+  List<ShopModel> get filteredShops =>
+      filters.apply(shops, searchController.text, ratings: ratings.feeds);
+
+  // A completed booking tells us which services the customer likes.
+  List<ShopModel> rankShops(List<ShopModel> matches) {
+    final preferred = <String>{};
+    final visits = history?.appointments;
+    if (visits != null) {
+      for (final visit in visits) {
+        if (visit.canRepeat) {
+          preferred.addAll(visit.serviceIds);
+        }
+      }
+    }
+
+    final results = matches.toList();
+    final scores = <String, double>{};
+    final positions = <String, int>{};
+    for (var i = 0; i < results.length; i++) {
+      final shop = results[i];
+      positions[shop.placeId] = i;
+      scores[shop.placeId] = shopScore(shop, preferred);
+    }
+
+    // Keep the original order when two scores match.
+    results.sort((a, b) {
+      final order = scores[b.placeId]!.compareTo(scores[a.placeId]!);
+      if (order != 0) return order;
+      return positions[a.placeId]!.compareTo(positions[b.placeId]!);
+    });
+    return results;
+  }
+
+  double shopScore(ShopModel shop, Set<String> preferred) {
+    final feed = ratings.feeds[shop.placeId];
+    final count = feed?.count ?? 0;
+    final average = feed?.average ?? 0.0;
+    // Start new shops at 3.5 stars for sorting only.
+    var score = (average * count + 10.5) / (count + 3);
+    if (shop.isFavourite) score += 0.15;
+    if (shop.services.any(preferred.contains)) score += 0.2;
+    return score;
+  }
+
+  // Load GPS and shops together.
+  Future<void> loadDiscover() async {
+    unawaited(locateCustomer());
+    try {
+      await shopModel.loadShops();
+    } finally {
+      if (!_disposed) {
+        initialLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  // Pulling down and tapping Discover share this server request.
+  Future<void> refreshDiscover() async {
+    if (initialLoading || shopModel.loading) return;
+    if (_pin == null && !browseAll && !locating && !hasSearch) {
+      unawaited(locateCustomer());
+    }
+    await shopModel.loadShops();
+  }
+
+  // Use a recent reading immediately, then request a fresh GPS position.
+  Future<LatLng?> locateCustomer() async {
+    if (_disposed || locating) return _deviceLocation;
+    locating = true;
+    locationMessage = null;
+    // Keep the last list on screen until this request resolves.
+    usingLastKnownLocation = _deviceLocation != null;
+    notifyListeners();
+    LatLng? recent;
+    try {
+      recent = await locationRepo.recentDeviceLocation();
+      if (_disposed) return null;
+      if (recent != null && _deviceLocation == null) {
+        _deviceLocation = recent;
+        usingLastKnownLocation = true;
+        notifyListeners();
+      }
+
+      LatLng location;
+      try {
+        location = await requestCustomerLocation();
+      } on TimeoutException {
+        // On a cold emulator boot, GPS may not be ready on the first attempt.
+        // Retry once if we still have no position. Never retry permission errors.
+        if (_disposed) return null;
+        if (_deviceLocation != null) rethrow;
+        location = await requestCustomerLocation();
+      }
+      if (_disposed) return null;
+      _deviceLocation = location;
+      usingLastKnownLocation = false;
+      return location;
+    } catch (error) {
+      if (_disposed) return null;
+      // Retain the recent reading only for a GPS timeout, not denied access.
+      if (error is TimeoutException && recent != null) {
+        _deviceLocation = recent;
+        usingLastKnownLocation = true;
+      } else {
+        _deviceLocation = null;
+        usingLastKnownLocation = false;
+      }
+      if (_deviceLocation != null) {
+        locationMessage = 'Could not refresh GPS. Using your last known location.';
+      } else if (error is StateError) {
+        locationMessage = error.message.toString();
+      } else {
+        locationMessage = 'Could not get your location. Tap refresh or check GPS.';
+      }
+      return _deviceLocation;
+    } finally {
+      if (!_disposed) {
+        locating = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> openLocationSettings() => locationRepo.openLocationSettings();
+
+  // The map still uses device GPS for directions.
+  void chooseLocation(CustomerPlace? place) {
+    listVersion++;
+    _pin = place;
+    searchController.clear();
+    browseAll = false;
+    notifyListeners();
+    if (place == null && !locating) unawaited(locateCustomer());
+  }
+
+  Future<void> _restoreRadius(String uid, int version) async {
+    try {
+      final prefs = await AppPreferences.getPreferences();
+      final value = prefs.getDouble('discover.radius.$uid');
+      if (_disposed || version != _radiusVersion || favouriteAccountId != uid ||
+          value == null || !value.isFinite || value <= 0) {
+        return;
+      }
+      listVersion++;
+      _radius = value;
+      notifyListeners();
+    } catch (_) {
+      // Keep the standard distance if local preferences are unavailable.
+    }
+  }
+
+  Future<void> setRadius(double result) async {
+    final uid = favouriteAccountId;
+    final version = ++_radiusVersion;
+    searchController.clear();
+    listVersion++;
+    browseAll = result == 0;
+    if (!browseAll) _radius = result;
+    notifyListeners();
+    if (!browseAll && currentLocation == null && !locating) unawaited(locateCustomer());
+    if (uid == null || browseAll) return;
+    try {
+      final prefs = await AppPreferences.getPreferences();
+      if (version != _radiusVersion) return;
+      final saved = await prefs.setDouble('discover.radius.$uid', result);
+      if (!saved) throw StateError('Distance not saved');
+    } catch (_) {
+      if (!_disposed && uid == favouriteAccountId) {
+        onMessage?.call('Distance updated for this session only.');
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    onMessage = null;
+    unawaited(_historySubscription?.cancel());
+    ratings.clear();
+    searchController.dispose();
+    super.dispose();
+  }
+}
