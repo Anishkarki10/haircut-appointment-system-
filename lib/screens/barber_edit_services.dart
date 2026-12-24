@@ -197,33 +197,48 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     );
   }
 
-  // Open the price sheet for one service and save the new price.
+  // Open the sheet for one service and save its new price and time.
   Future<void> _editPrice(CatalogService service) async {
     final user = context.read<UserViewModel>().users;
     if (user == null || _busy) return;
-    final current = priceFor(service, user.prices);
-    final newPrice = await showModalBottomSheet<int>(
+    final price = priceFor(service, user.prices);
+    final minutes = minutesFor(service, user.durations);
+    final result = await showModalBottomSheet<(int, int)>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _PriceSheet(
         service: service,
-        price: current,
+        price: price,
+        minutes: minutes,
         offered: user.services.contains(service.id),
       ),
     );
-    if (newPrice == null || newPrice == current || !mounted) return;
+    if (result == null || !mounted) return;
+    final (newPrice, newMinutes) = result;
+    if (newPrice == price && newMinutes == minutes) return;
 
-    // The standard price is not stored, so the barber's list stays short.
+    // Standard values are not stored, so the salon's lists stay short.
     final prices = Map<String, int>.from(user.prices);
+    final durations = Map<String, int>.from(user.durations);
     if (newPrice == service.price) {
       prices.remove(service.id);
     } else {
       prices[service.id] = newPrice;
     }
-    final ok = await _saveProfile(user.copyWith(prices: prices), {service.id});
-    if (ok && mounted) {
+    if (newMinutes == service.minutes) {
+      durations.remove(service.id);
+    } else {
+      durations[service.id] = newMinutes;
+    }
+    final ok = await _saveProfile(user.copyWith(prices: prices, durations: durations), {service.id});
+    if (!ok || !mounted) return;
+    if (newMinutes == minutes) {
       showBarberToast(context, '${service.name} is now ${formatRupees(newPrice)}');
+    } else if (newPrice == price) {
+      showBarberToast(context, '${service.name} now takes $newMinutes min');
+    } else {
+      showBarberToast(context, '${service.name} is now ${formatRupees(newPrice)} · $newMinutes min');
     }
   }
 
@@ -513,8 +528,10 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     required bool busy,
     required bool setsPrice,
     required int price,
+    required int minutes,
   }) {
     final custom = price != s.price;
+    final ownTime = minutes != s.minutes;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: AnimatedContainer(
@@ -534,7 +551,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
             Semantics(
               button: true,
               checked: on,
-              label: '${on ? 'Stop offering' : 'Offer'} ${s.name}, ${s.minutes} minutes, ${formatRupees(price)}',
+              label: '${on ? 'Stop offering' : 'Offer'} ${s.name}, $minutes minutes, ${formatRupees(price)}',
               excludeSemantics: true,
               child: InkWell(
                 onTap: _busy ? null : () => _toggle(s),
@@ -570,9 +587,15 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                                   children: [
                                     const Icon(Icons.schedule, size: 13, color: BarberColors.muted),
                                     const SizedBox(width: 3),
-                                    Text('${s.minutes} min', style: barberText(12, color: BarberColors.muted)),
+                                    Text('$minutes min',
+                                        style: barberText(12,
+                                            weight: ownTime ? FontWeight.w700 : FontWeight.w400,
+                                            color: ownTime ? BarberColors.greenDark : BarberColors.muted)),
                                   ],
                                 ),
+                                // The usual time, when the salon takes its own.
+                                if (ownTime && !isOwnService(s.id))
+                                  Text('Standard ${s.minutes} min', style: barberText(12, color: BarberColors.muted)),
                                 // The usual price, when the salon charges its own.
                                 if (custom && !isOwnService(s.id))
                                   Text('Standard ${formatRupees(s.price)}',
@@ -627,7 +650,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
       button: true,
       label: own
           ? 'Edit ${s.name}, ${formatRupees(price)}'
-          : 'Change price for ${s.name}, now ${formatRupees(price)}',
+          : 'Change price or time for ${s.name}, now ${formatRupees(price)}',
       excludeSemantics: true,
       child: InkWell(
         onTap: _busy ? null : () => own ? _openOwnService(s) : _editPrice(s),
@@ -892,6 +915,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     final shop = shops.myShop;
     final offered = user == null ? const <String>[] : _known(user);
     final prices = user?.prices ?? const <String, int>{};
+    final durations = user?.durations ?? const <String, int>{};
     final own = user?.ownServices ?? const <CatalogService>[];
     final cheapest = startingPriceFor(offered, prices, own);
     final shopName = (user?.shopName ?? '').isEmpty ? 'Your salon' : user!.shopName;
@@ -914,7 +938,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
             const BarberHeading(
               eyebrow: 'YOUR BUSINESS',
               title: 'Services',
-              copy: 'Tick the services you offer and set your own prices. Customers see them when they book you.',
+              copy: 'Tick the services you offer and set your own prices and times. Customers see them when they book you.',
             ),
             _summary(offered, prices, own, _listingState(user, shop, shops)),
             const SizedBox(height: 10),
@@ -932,7 +956,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                 const Icon(Icons.sell_outlined, size: 14, color: BarberColors.muted),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('Tap a price to set your own. Customers pay the price shown here.',
+                  child: Text('Tap Change to set your own price or time. Customers book what is shown here.',
                       style: barberText(11.5, color: BarberColors.muted)),
                 ),
               ],
@@ -953,6 +977,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                   on: offered.contains(s.id),
                   busy: savingIds.contains(s.id),
                   price: priceFor(s, prices),
+                  minutes: minutesFor(s, durations),
                   // Mark the service that decides the starting price (only
                   // when the barber offers more than one).
                   setsPrice: offered.length > 1 && offered.contains(s.id) && priceFor(s, prices) == cheapest,
@@ -973,10 +998,11 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
 /// Bottom sheet to change one service's price. Returns the new price, or null
 /// when the barber closes it.
 class _PriceSheet extends StatefulWidget {
-  const _PriceSheet({required this.service, required this.price, required this.offered});
+  const _PriceSheet({required this.service, required this.price, required this.minutes, required this.offered});
 
   final CatalogService service;
   final int price;
+  final int minutes; // the salon's time for it now
   final bool offered;
 
   @override
@@ -985,6 +1011,7 @@ class _PriceSheet extends StatefulWidget {
 
 class _PriceSheetState extends State<_PriceSheet> {
   late final amount = TextEditingController(text: '${widget.price}');
+  late int minutes = widget.minutes;
 
   int? get _price => int.tryParse(amount.text);
 
@@ -1007,6 +1034,18 @@ class _PriceSheetState extends State<_PriceSheet> {
     setState(() => amount.text = '$price');
   }
 
+  // The −5 / +5 time buttons, kept between 5 and 180 minutes.
+  void _addMinutes(int change) {
+    setState(() => minutes = (minutes + change).clamp(minServiceMinutes, maxServiceMinutes));
+  }
+
+  String get _timeHint {
+    final standard = widget.service.minutes;
+    if (minutes == standard) return 'Same as the standard time';
+    if (minutes > standard) return '${minutes - standard} min longer than standard';
+    return '${standard - minutes} min shorter than standard';
+  }
+
   // A short line under the field: the limit, or how it compares to standard.
   (String, Color) get _hint {
     final price = _price;
@@ -1019,10 +1058,10 @@ class _PriceSheetState extends State<_PriceSheet> {
     return ('${formatRupees(standard - price)} less than standard', BarberColors.muted);
   }
 
-  Widget _stepButton(String label, int change) {
+  Widget _stepButton(String label, int change, {bool time = false}) {
     return Expanded(
       child: OutlinedButton(
-        onPressed: () => _add(change),
+        onPressed: () => time ? _addMinutes(change) : _add(change),
         style: OutlinedButton.styleFrom(
           foregroundColor: BarberColors.green,
           side: const BorderSide(color: BarberColors.line),
@@ -1038,7 +1077,9 @@ class _PriceSheetState extends State<_PriceSheet> {
   Widget build(BuildContext context) {
     final s = widget.service;
     final (hint, hintColor) = _hint;
-    final changed = _price != widget.price;
+    final changed = _price != widget.price || minutes != widget.minutes;
+    final standard = _price == s.price && minutes == s.minutes;
+    final wasStandard = widget.price == s.price && widget.minutes == s.minutes;
     return Padding(
       // Lift the sheet above the keyboard.
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -1048,7 +1089,9 @@ class _PriceSheetState extends State<_PriceSheet> {
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
         child: SafeArea(
           top: false,
-          child: Column(
+          // Scrolls on small phones with the keyboard open.
+          child: SingleChildScrollView(
+           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1060,11 +1103,11 @@ class _PriceSheetState extends State<_PriceSheet> {
                 ),
               ),
               const SizedBox(height: 14),
-              Text('YOUR PRICE', style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.4)),
+              Text('PRICE AND TIME', style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.4)),
               const SizedBox(height: 4),
               Text(s.name, style: barberText(20, weight: FontWeight.w800, spacing: -0.3)),
               const SizedBox(height: 3),
-              Text('${s.minutes} min · Standard price ${formatRupees(s.price)}',
+              Text('Standard ${formatRupees(s.price)} · ${s.minutes} min',
                   style: barberText(12.5, color: BarberColors.muted)),
               const SizedBox(height: 16),
               TextField(
@@ -1094,6 +1137,29 @@ class _PriceSheetState extends State<_PriceSheet> {
                   _stepButton('+ 50', 50),
                 ],
               ),
+              const SizedBox(height: 18),
+              Text('Time', style: barberText(13, weight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  _stepButton('− 5', -5, time: true),
+                  SizedBox(
+                    width: 96,
+                    child: Text('$minutes min',
+                        key: const Key('minutes-value'),
+                        textAlign: TextAlign.center,
+                        style: barberText(20, weight: FontWeight.w800)),
+                  ),
+                  _stepButton('+ 5', 5, time: true),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(_timeHint, style: barberText(12.5, weight: FontWeight.w600, color: BarberColors.muted)),
+              if (minutes != widget.minutes) ...[
+                const SizedBox(height: 4),
+                Text('Customers book the new time from now on. Booked appointments keep theirs.',
+                    style: barberText(12, color: BarberColors.muted, height: 1.35)),
+              ],
               if (!widget.offered) ...[
                 const SizedBox(height: 12),
                 Text("You don't offer this yet. Customers see the price once you tick it.",
@@ -1103,22 +1169,23 @@ class _PriceSheetState extends State<_PriceSheet> {
               SizedBox(
                 height: 50,
                 child: FilledButton(
-                  onPressed: _valid && changed ? () => Navigator.pop(context, _price) : null,
+                  onPressed: _valid && changed ? () => Navigator.pop(context, (_price!, minutes)) : null,
                   style: FilledButton.styleFrom(
                     backgroundColor: BarberColors.green,
                     disabledBackgroundColor: BarberColors.green.withValues(alpha: 0.4),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: Text('Save price', style: barberText(15, weight: FontWeight.w800, color: Colors.white)),
+                  child: Text('Save', style: barberText(15, weight: FontWeight.w800, color: Colors.white)),
                 ),
               ),
-              if (widget.price != s.price)
+              if (!wasStandard || !standard)
                 TextButton(
-                  onPressed: () => Navigator.pop(context, s.price),
-                  child: Text('Use standard price (${formatRupees(s.price)})',
+                  onPressed: () => Navigator.pop(context, (s.price, s.minutes)),
+                  child: Text('Use standard (${formatRupees(s.price)} · ${s.minutes} min)',
                       style: barberText(13.5, weight: FontWeight.w700, color: BarberColors.green)),
                 ),
             ],
+           ),
           ),
         ),
       ),
