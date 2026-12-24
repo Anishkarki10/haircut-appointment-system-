@@ -17,6 +17,7 @@ import '../../viewmodel/shared/user_view_model.dart';
 import '../../viewmodel/registration_review_view_model.dart';
 
 import '../../constants/shared/app_colors.dart';
+import '../../constants/shared/service_catalog.dart' show serviceCatalog;
 import '../../utils/shared/app_validators.dart';
 import '../../widgets/shared/app_message.dart';
 import '../../utils/customer/customer_location.dart';
@@ -415,34 +416,79 @@ class _CustomerDiscoverScreenState
     ));
   }
 
+  // Service selections have their own clear button beside the picker.
+  int get _otherFilterCount =>
+      filters.activeCount - (filters.serviceIds.isEmpty ? 0 : 1);
+
   Widget quickFilters() {
-    Widget chip(String name, IconData icon, String id) {
-      final active = id.isEmpty
-          ? filters.serviceIds.isNotEmpty
-          : filters.serviceIds.contains(id);
+    final ids = filters.serviceIds;
+    final canOpen = !discoverLoading && !shopDataError;
+
+    Widget shortcut(String label, IconData icon, VoidCallback? onTap) {
       return ActionChip(
-        onPressed: id.isEmpty ? (discoverLoading || shopDataError ? null : _openServices) : () => _service(id),
-        avatar: Icon(icon, size: 17, color: active ? Colors.white : AppColors.primary),
-        label: Text(name),
-        labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
-            color: active ? Colors.white : AppColors.text),
+        onPressed: onTap,
+        avatar: Icon(icon, size: 17, color: AppColors.primary),
+        label: Text(label),
+        labelStyle: const TextStyle(
+          fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.text,
+        ),
         shape: const StadiumBorder(),
         side: const BorderSide(color: AppColors.avatar),
-        backgroundColor: active ? AppColors.primary : AppColors.selected,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        backgroundColor: AppColors.selected,
         labelPadding: const EdgeInsets.symmetric(horizontal: 5),
       );
     }
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(children: [
-        chip(filters.serviceIds.isEmpty ? 'All services' : 'All services (${filters.serviceIds.length})',
-            Icons.grid_view_rounded, ''),
-        const SizedBox(width: 8),
-        chip('Haircut', Icons.content_cut_rounded, 'haircut'),
-        const SizedBox(width: 8),
-        chip('Beard', Icons.face_rounded, 'beard'),
-      ]),
+
+    if (ids.isEmpty) {
+      return Wrap(
+        spacing: 6,
+        children: [
+          shortcut('All services', Icons.grid_view_rounded, canOpen ? _openServices : null),
+          shortcut('Haircut', Icons.content_cut_rounded, () => _service('haircut')),
+          shortcut('Beard', Icons.face_rounded, () => _service('beard')),
+        ],
+      );
+    }
+
+    final names = {for (final service in serviceCatalog) service.id: service.name};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              shortcut('Edit services', Icons.tune_rounded, canOpen ? _openServices : null),
+              TextButton(
+                onPressed: () => _applyServices(const []),
+                style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+                child: Text(ids.length == 1 ? 'Clear service' : 'Clear all services'),
+              ),
+            ],
+          ),
+        ),
+        Wrap(
+          spacing: 6,
+          children: [
+            for (final id in ids)
+              InputChip(
+                label: Text(names[id] ?? id, overflow: TextOverflow.ellipsis),
+                labelStyle: const TextStyle(
+                  fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary,
+                ),
+                backgroundColor: AppColors.avatar,
+                shape: const StadiumBorder(),
+                side: BorderSide.none,
+                deleteIcon: const Icon(Icons.close_rounded, size: 18),
+                deleteIconColor: AppColors.primary,
+                deleteButtonTooltipMessage: 'Remove ${names[id] ?? id}',
+                onDeleted: () => _applyServices(ids.where((item) => item != id).toList()),
+              ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -1543,7 +1589,7 @@ class _CustomerDiscoverScreenState
             locationPanel(),
             const SizedBox(height: 10),
             searchRow(),
-            const SizedBox(height: 22),
+            const SizedBox(height: 12),
             quickFilters(),
             if (searchController.text.trim().isEmpty) ...[
               const SizedBox(height: 14),
@@ -1601,13 +1647,13 @@ class _CustomerDiscoverScreenState
                       ),
                     ),
                   ),
-                  if (filters.activeCount > 0)
+                  if (_otherFilterCount > 0)
                     TextButton(
                       onPressed: clearFilters,
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.primary,
                       ),
-                      child: const Text('Clear filters'),
+                      child: const Text('Reset all filters'),
                     ),
                 ],
               ),
@@ -1820,7 +1866,7 @@ class _CustomerDiscoverScreenState
 
   // Compact glass button, matching the face scan and bottom navigation.
   Widget filterButton() {
-    final active = filters.activeCount > 0;
+    final active = _otherFilterCount > 0;
     final radius = BorderRadius.circular(18);
     return Stack(
       clipBehavior: Clip.none,
@@ -1867,7 +1913,7 @@ class _CustomerDiscoverScreenState
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white),
               ),
-              child: Text('${filters.activeCount}', style: const TextStyle(
+              child: Text('$_otherFilterCount', style: const TextStyle(
                   fontSize: 10, fontWeight: FontWeight.w600, color: Colors.white)),
             )),
           ),
@@ -1950,7 +1996,7 @@ class _CustomerDiscoverScreenState
                     child: const Text('Show all shops')),
               TextButton(onPressed: () => context.read<ShopViewModel>().loadShops(),
                   child: const Text('Refresh shops')),
-              if (filters.activeCount > 0 || searchController.text.trim().isNotEmpty)
+              if (_otherFilterCount > 0 || searchController.text.trim().isNotEmpty)
                 TextButton(
                   onPressed: () {
                     setState(() {
