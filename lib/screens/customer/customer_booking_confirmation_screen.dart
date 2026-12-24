@@ -227,7 +227,7 @@ class _CustomerBookingConfirmationScreenState
                       spacing: 12,
                       runSpacing: 4,
                       children: [
-                        Text('${service.minutes} min', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                        Text('${draft.slot.barber.minutesOf(service)} min', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
                         Text(formatRupees(draft.slot.barber.priceOf(service)),
                             style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
                       ],

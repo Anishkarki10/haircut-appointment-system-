@@ -295,6 +295,17 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     return prices.length > 1 ? 'From ${formatRupees(lowest)}' : formatRupees(lowest);
   }
 
+  // The chosen time's length at its salon; "From" the shortest while
+  // salons with different times are listed.
+  String get minutesLabel {
+    final chosen = selected;
+    if (chosen != null) return '${chosen.serviceMinutes} min';
+    final all = {for (final slot in slots) slot.serviceMinutes};
+    if (all.isEmpty) return '${widget.totalMinutes} min';
+    final shortest = all.reduce((a, b) => a < b ? a : b);
+    return all.length > 1 ? 'From $shortest min' : '$shortest min';
+  }
+
   Widget panel(Widget child) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
@@ -630,10 +641,10 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
         ])),
         const SizedBox(height: 18),
         panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${widget.totalMinutes} min of services · $priceLabel',
+          Text('$minutesLabel of services · $priceLabel',
               style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
           const SizedBox(height: 4),
-          Text('${reservedMinutesFor(widget.totalMinutes)} min reserved on confirmation (30-minute blocks)',
+          Text('${reservedMinutesFor(selected?.serviceMinutes ?? widget.totalMinutes)} min reserved on confirmation (30-minute blocks)',
               style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
         ])),
         const SizedBox(height: 20),

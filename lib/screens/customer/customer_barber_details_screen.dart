@@ -533,7 +533,7 @@ class _BarberDetailsScreenState
       final limit = serviceLimitMessage([
         for (final s in shop.offeredServices)
           if (_services.contains(s.id) || s.id == service.id) s,
-      ]);
+      ], durations: shop.durations);
       if (limit != null) {
         AppMessage.show(context, title: 'Too many services', message: '$limit.');
         return;
@@ -575,7 +575,7 @@ class _BarberDetailsScreenState
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${service.minutes} min',
+                  '${shop.minutesOf(service)} min',
                   style: const TextStyle(
                     color: AppColors.secondary,
                     fontSize: 12,

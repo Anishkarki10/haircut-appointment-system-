@@ -95,6 +95,12 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
     return remainder == 0 ? '$hours hr' : '$hours hr $remainder min';
   }
 
+  // "30 min", or "30 min – 45 min" when salons take different times.
+  String minutesLabel((int, int) range) {
+    final (shortest, longest) = range;
+    return shortest == longest ? durationLabel(shortest) : '${durationLabel(shortest)} – ${durationLabel(longest)}';
+  }
+
   Widget panel({required Widget child}) {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -301,7 +307,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
                         : formatRupees(selection.servicePrice(service)),
                         style: TextStyle(fontSize: 13,
                             color: iconColor, fontWeight: FontWeight.w600)),
-                    Text(durationLabel(service.minutes),
+                    Text(minutesLabel(selection.serviceMinutes(service)),
                         style: const TextStyle(fontSize: 12,
                             color: AppColors.secondary)),
                   ],
@@ -428,7 +434,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
                 runSpacing: 6,
                 children: [
                   Text(
-                    '${selection.serviceIds.length} selected · ${durationLabel(selection.totalMinutes)}',
+                    '${selection.serviceIds.length} selected · ${minutesLabel(selection.totalMinutesRange)}',
                     style: const TextStyle(color: AppColors.secondary, fontSize: 13),
                   ),
                   Text(selection.totalPriceVaries
@@ -468,7 +474,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
             title: const Text('Discard your selection?'),
             content: SingleChildScrollView(child: Text(
               '${selection.selectedBarber?.name ?? "Any available barber"}\n'
-                  '$names\n${selection.totalMinutes} min\n\n'
+                  '$names\n${minutesLabel(selection.totalMinutesRange)}\n\n'
                   'Your unsaved selections will be lost.',
             )),
             actions: [
