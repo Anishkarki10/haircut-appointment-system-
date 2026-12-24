@@ -60,4 +60,15 @@ class AdminRepoImpl implements AdminRepo {
     bookings.sort((a, b) => a.startMinute.compareTo(b.startMinute));
     return bookings;
   }
+
+  @override
+  Future<List<AdminBooking>> noShowsOn(List<String> dates) async {
+    if (dates.isEmpty) return [];
+    final res = await db
+        .collection('bookings')
+        .where('date', whereIn: dates.take(30).toList())
+        .where('status', isEqualTo: 'noShow')
+        .get(const GetOptions(source: Source.server));
+    return [for (final doc in res.docs) AdminBooking.fromMap(doc.id, doc.data())];
+  }
 }
