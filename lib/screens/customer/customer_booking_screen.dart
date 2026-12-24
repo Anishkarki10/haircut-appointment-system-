@@ -7,7 +7,7 @@ import '../../constants/shared/service_catalog.dart';
 import '../../model/customer/customer_booking_selection.dart';
 import '../../model/shared/appointment.dart';
 import '../../repo/shared/shop_repo.dart';
-import '../../widgets/shared/app_logo.dart';
+import '../../widgets/customer/customer_page_header.dart';
 import '../../widgets/shared/primary_button.dart';
 import '../../model/shared/shop_model.dart';
 import '../../widgets/shared/shop_photo.dart';
@@ -492,31 +492,22 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(
-          backgroundColor: AppColors.background,
-          surfaceTintColor: Colors.transparent,
-          foregroundColor: AppColors.text,
-          centerTitle: true,
-          title: const AppLogo(size: 34, showText: false),
-          actions: [IconButton(tooltip: 'Refresh barbers', onPressed: loading ? null : loadBarbers,
-              icon: const Icon(Icons.refresh_rounded, color: AppColors.primary))],
-        ),
-        body: Container(
-          decoration: const BoxDecoration(gradient: LinearGradient(
-            begin: Alignment.topCenter, end: Alignment.bottomCenter,
-            colors: [AppColors.selected, AppColors.background, AppColors.background],
-            stops: [0, 0.48, 1],
-          )),
+        body: CustomerPageBody(
+          header: CustomerPageHeader(
+            title: 'Book appointment',
+            eyebrow: 'STEP 1 OF 3',
+            showBack: true,
+            onBack: () => Navigator.maybePop(context),
+            action: CustomerHeaderButton(
+              icon: Icons.refresh_rounded,
+              tooltip: 'Refresh barbers',
+              onPressed: loading ? null : loadBarbers,
+            ),
+          ),
           child: ListView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
             children: [
-              const Text('STEP 1 OF 3', style: TextStyle(color: AppColors.primary,
-                  fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.4)),
-              const SizedBox(height: 8),
-              const Text('Book appointment', style: TextStyle(fontSize: 26,
-                  fontWeight: FontWeight.w700, color: AppColors.text, letterSpacing: -0.6)),
-              const SizedBox(height: 6),
               const Text('Choose your barber and the services you need.',
                   style: TextStyle(fontSize: 13, color: AppColors.secondary)),
               const SizedBox(height: 22),
