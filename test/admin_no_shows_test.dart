@@ -7,6 +7,7 @@ import 'package:haircut_appointment_booking_system/model/admin_booking.dart';
 import 'package:haircut_appointment_booking_system/model/admin_no_show.dart';
 import 'package:haircut_appointment_booking_system/screens/admin_home_screen.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/admin_bookings_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/admin_conflicts_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/admin_dashboard_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/registration_review_view_model.dart';
 
@@ -58,6 +59,7 @@ void main() {
       providers: [
         ChangeNotifierProvider(create: (_) => AdminDashboardViewModel(adminRepo: admin)),
         ChangeNotifierProvider(create: (_) => AdminBookingsViewModel(adminRepo: admin)),
+        ChangeNotifierProvider(create: (_) => AdminConflictsViewModel(adminRepo: admin)),
         ChangeNotifierProvider(create: (_) => RegistrationReviewViewModel(userRepo: FakePendingRepo())),
       ],
       child: const MaterialApp(home: AdminHomeScreen()),
