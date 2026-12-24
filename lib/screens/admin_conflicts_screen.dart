@@ -124,6 +124,30 @@ class _AdminConflictsScreenState extends State<AdminConflictsScreen> {
         child: CircularProgressIndicator(color: AdminColors.primary),
       );
     }
+    if (!vm.loaded && vm.error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off_outlined, size: 48, color: AdminColors.secondary),
+              const SizedBox(height: 12),
+              const Text('Couldn\'t check for conflicts',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AdminColors.text)),
+              const SizedBox(height: 6),
+              Text(AppMessage.friendlyError(vm.error),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 13, color: AdminColors.secondary)),
+              TextButton(
+                onPressed: refresh,
+                child: const Text('Try again', style: TextStyle(color: AdminColors.primary)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return RefreshIndicator(
       color: AdminColors.primary,
