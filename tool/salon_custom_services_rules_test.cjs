@@ -194,6 +194,17 @@ async function main() {
     await assertSucceeds(onChairTwo(s1, 'G'.repeat(20),
       { ...longest, customerId: 's1', customerName: 'Walk-in', walkIn: true }));
     console.log('PASS: the heaviest customer booking and walk-in stay within the rule limit');
+
+    // US74: the same booking at a salon that set its own time for every
+    // standard service (haircut 25, beard 20; the rest unchanged, same total).
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'shops', 's1'), { durations: { haircut: 25, beard: 20, hair_wash: 15, facial_wash: 20,
+        facial_treatment: 45, colouring: 60, styling: 20, other_grooming: 30, shaving: 20 } }, { merge: true });
+      await setDoc(doc(db, 'bookingDays', 's1', 'dates', `${date}_1`), { occupied: [], lastBookingId: 'Z'.repeat(20) });
+    });
+    await assertSucceeds(onChairTwo(c1, 'H'.repeat(20), longest));
+    console.log('PASS: the heaviest booking also fits when the salon set its own service times');
   } finally {
     await env.cleanup();
   }
