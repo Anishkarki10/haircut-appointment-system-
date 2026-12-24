@@ -5,7 +5,7 @@ import '../../constants/shared/app_colors.dart';
 import '../../constants/shared/service_catalog.dart';
 import '../../model/shared/appointment.dart';
 import '../../repo/customer/customer_appointments_repo.dart';
-import '../../widgets/shared/app_logo.dart';
+import '../../widgets/customer/customer_page_header.dart';
 import '../../widgets/customer/customer_appointment_card.dart';
 import '../../widgets/shared/review_widgets.dart';
 import '../../widgets/shared/primary_button.dart';
@@ -309,96 +309,99 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
     final b = _ownsAppointment ? _appointment : null;
     return PopScope(canPop: !_busy, child: Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(backgroundColor: AppColors.background, surfaceTintColor: Colors.transparent,
-          foregroundColor: AppColors.text, centerTitle: true, title: const AppLogo(size: 34, showText: false)),
-      body: !_ownsAppointment || _unavailable || _loadError || b == null
-          ? statusContent()
-          : ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: EdgeInsets.fromLTRB(18, 16, 18, 24 + MediaQuery.paddingOf(context).bottom), children: [
-            const Text('Appointment details', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700, color: AppColors.text)),
-            const SizedBox(height: 8),
-            Align(alignment: Alignment.centerLeft, child: CustomerAppointmentStatus(appointment: b)),
-            // US37 / US #85: tell the customer who cancelled and why.
-            if (b.cancelledBySalon || b.cancelledByAdmin) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: const Color(0xFFFDECEA), borderRadius: BorderRadius.circular(14)),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(b.cancelledByAdmin ? Icons.support_agent_outlined : Icons.storefront_outlined,
-                      size: 20, color: const Color(0xFFB3261E)),
-                  const SizedBox(width: 10),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(b.cancelledByAdmin
-                            ? 'KapalTime cancelled this appointment'
-                            : 'The salon cancelled this appointment',
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.text)),
-                    if (b.cancelReason.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text('Reason: ${b.cancelReason}', style: const TextStyle(fontSize: 13, color: AppColors.secondary)),
-                    ],
+      body: CustomerPageBody(
+        header: CustomerPageHeader(
+          title: 'Appointment details',
+          showBack: true,
+          onBack: _busy ? null : () => Navigator.maybePop(context),
+        ),
+        child: !_ownsAppointment || _unavailable || _loadError || b == null
+            ? statusContent()
+            : ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), children: [
+              Align(alignment: Alignment.centerLeft, child: CustomerAppointmentStatus(appointment: b)),
+              // US37 / US #85: tell the customer who cancelled and why.
+              if (b.cancelledBySalon || b.cancelledByAdmin) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: const Color(0xFFFDECEA), borderRadius: BorderRadius.circular(14)),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(b.cancelledByAdmin ? Icons.support_agent_outlined : Icons.storefront_outlined,
+                        size: 20, color: const Color(0xFFB3261E)),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(b.cancelledByAdmin
+                          ? 'KapalTime cancelled this appointment'
+                          : 'The salon cancelled this appointment',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.text)),
+                      if (b.cancelReason.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text('Reason: ${b.cancelReason}', style: const TextStyle(fontSize: 13, color: AppColors.secondary)),
+                      ],
+                    ])),
+                  ]),
+                ),
+              ],
+              if (_isCached) ...[
+                const SizedBox(height: 12),
+                const Text('Showing saved details. Waiting for the latest server update.',
+                    style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+                Align(alignment: Alignment.centerLeft, child: TextButton(
+                    onPressed: _busy ? null : watchAppointment, child: const Text('Retry connection'))),
+              ],
+              const SizedBox(height: 18),
+              Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(22), border: Border.all(color: AppColors.border)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    detail(Icons.storefront_outlined, 'Barbershop', b.shopName.isEmpty ? 'Not recorded' : b.shopName),
+                    detail(Icons.person_outline, 'Barber', b.barberLabel),
+                    detail(Icons.calendar_today_outlined, 'Date', b.dateLabel),
+                    detail(Icons.schedule, 'Time (Nepal)', b.timeLabel),
+                    detail(Icons.content_cut, 'Services', b.serviceLabel),
+                    detail(Icons.timelapse, 'Duration', '${b.durationMinutes} min'),
+                    detail(Icons.notes_rounded, 'Your notes', b.notes.trim().isEmpty ? 'No notes added' : b.notes),
+                    const Divider(color: AppColors.border),
+                    Row(children: [const Expanded(child: Text('Booked total', style: TextStyle(fontWeight: FontWeight.w600))),
+                      Text(formatRupees(b.price), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.primary))]),
                   ])),
-                ]),
-              ),
-            ],
-            if (_isCached) ...[
-              const SizedBox(height: 12),
-              const Text('Showing saved details. Waiting for the latest server update.',
-                  style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-              Align(alignment: Alignment.centerLeft, child: TextButton(
-                  onPressed: _busy ? null : watchAppointment, child: const Text('Retry connection'))),
-            ],
-            const SizedBox(height: 18),
-            Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: AppColors.surface,
-                borderRadius: BorderRadius.circular(22), border: Border.all(color: AppColors.border)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  detail(Icons.storefront_outlined, 'Barbershop', b.shopName.isEmpty ? 'Not recorded' : b.shopName),
-                  detail(Icons.person_outline, 'Barber', b.barberLabel),
-                  detail(Icons.calendar_today_outlined, 'Date', b.dateLabel),
-                  detail(Icons.schedule, 'Time (Nepal)', b.timeLabel),
-                  detail(Icons.content_cut, 'Services', b.serviceLabel),
-                  detail(Icons.timelapse, 'Duration', '${b.durationMinutes} min'),
-                  detail(Icons.notes_rounded, 'Your notes', b.notes.trim().isEmpty ? 'No notes added' : b.notes),
-                  const Divider(color: AppColors.border),
-                  Row(children: [const Expanded(child: Text('Booked total', style: TextStyle(fontWeight: FontWeight.w600))),
-                    Text(formatRupees(b.price), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.primary))]),
-                ])),
-            const SizedBox(height: 18),
-            const Text('Booking reference', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-            const SizedBox(height: 5), SelectableText(b.id, style: const TextStyle(fontSize: 13, color: AppColors.text)),
-            if (_canEdit) ...[
-              const SizedBox(height: 24),
-              PrimaryButton(label: b.status == 'pending' ? 'Edit appointment' : 'Reschedule', icon: Icons.event_outlined, onPressed: _busy ? null : reschedule),
-              const SizedBox(height: 10),
-              OutlinedButton(onPressed: _busy ? null : editNotes, child: const Text('Edit notes')),
-              const SizedBox(height: 10),
-              SizedBox(height: 50, child: OutlinedButton.icon(
-                onPressed: _busy ? null : cancelBooking,
-                style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger,
-                    side: const BorderSide(color: AppColors.danger),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                icon: _busy ? const SizedBox(width: 18, height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.danger)) : const Icon(Icons.event_busy_outlined),
-                label: Text(_busy ? 'Please wait...' : 'Cancel appointment'),
-              )),
-            ],
-            if (!_isCached && !_busy && b.status == 'completed') ...[
-              const SizedBox(height: 20),
-              CustomerReviewAction(key: ValueKey(b.id), appointment: b),
-            ],
-            if (_canRepeat) ...[
-              const SizedBox(height: 20),
-              const Text('Repeat this visit using the current service menu and a new available time. Previous notes and price are not copied.',
-                  style: TextStyle(fontSize: 13, color: AppColors.secondary)),
-              const SizedBox(height: 12),
-              PrimaryButton(label: 'Book again', icon: Icons.replay_rounded, onPressed: _busy ? null : () async {
-                if (!_canRepeat || !sameAppointment(b)) return;
-                final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
-                    previousBarberId: b.barberId, previousServiceIds: b.serviceIds)));
-                if (confirmed == true && context.mounted) Navigator.pop(context);
-              }),
-            ],
-          ]),
+              const SizedBox(height: 18),
+              const Text('Booking reference', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+              const SizedBox(height: 5), SelectableText(b.id, style: const TextStyle(fontSize: 13, color: AppColors.text)),
+              if (_canEdit) ...[
+                const SizedBox(height: 24),
+                PrimaryButton(label: b.status == 'pending' ? 'Edit appointment' : 'Reschedule', icon: Icons.event_outlined, onPressed: _busy ? null : reschedule),
+                const SizedBox(height: 10),
+                OutlinedButton(onPressed: _busy ? null : editNotes, child: const Text('Edit notes')),
+                const SizedBox(height: 10),
+                SizedBox(height: 50, child: OutlinedButton.icon(
+                  onPressed: _busy ? null : cancelBooking,
+                  style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger,
+                      side: const BorderSide(color: AppColors.danger),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  icon: _busy ? const SizedBox(width: 18, height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.danger)) : const Icon(Icons.event_busy_outlined),
+                  label: Text(_busy ? 'Please wait...' : 'Cancel appointment'),
+                )),
+              ],
+              if (!_isCached && !_busy && b.status == 'completed') ...[
+                const SizedBox(height: 20),
+                CustomerReviewAction(key: ValueKey(b.id), appointment: b),
+              ],
+              if (_canRepeat) ...[
+                const SizedBox(height: 20),
+                const Text('Repeat this visit using the current service menu and a new available time. Previous notes and price are not copied.',
+                    style: TextStyle(fontSize: 13, color: AppColors.secondary)),
+                const SizedBox(height: 12),
+                PrimaryButton(label: 'Book again', icon: Icons.replay_rounded, onPressed: _busy ? null : () async {
+                  if (!_canRepeat || !sameAppointment(b)) return;
+                  final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
+                      previousBarberId: b.barberId, previousServiceIds: b.serviceIds)));
+                  if (confirmed == true && context.mounted) Navigator.pop(context);
+                }),
+              ],
+            ]),
+      ),
     ));
   }
 }
