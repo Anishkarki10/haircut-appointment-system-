@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ChangeNotifier, ValueChanged;
 import 'package:flutter/widgets.dart' show TextEditingController, WidgetsBinding;
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../model/shared/shop_model.dart';
 import '../../repo/customer/customer_appointments_repo.dart';
-import '../../repo/shared/review_repo.dart';
+import '../../repo/customer/customer_discover_location_repo.dart';
+import '../../repo/customer/customer_discover_ratings_repo.dart';
 import '../../utils/customer/customer_location.dart';
 import '../../utils/customer/customer_place_search.dart';
 import '../../utils/shared/app_preferences.dart';
@@ -21,6 +21,9 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
   final searchController = TextEditingController();
   bool _disposed = false;
   ValueChanged<String>? onMessage;
+
+  // Reset both shop lists when the customer changes the search.
+  int listVersion = 0;
 
   bool get hasSearch => searchController.text.trim().isNotEmpty;
   LatLng? get deviceLocation => _deviceLocation;
@@ -47,15 +50,12 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
   double _radius = nearbyRadiusKm;
   int _radiusVersion = 0;
   bool get showPicks => !hasSearch && onlySorting;
-  bool get _all => browseAll || currentLocation == null || hasSearch;
   String get kmLabel => '${_radius == _radius.roundToDouble() ? _radius.toInt() : _radius} km';
 
   String? locationMessage;
   ShopFilters filters = const ShopFilters();
-  final _reviewRepo = CustomerReviewRepo();
-  final _ratings = <String, ShopReviewFeed>{};
-  final _ratingSubscriptions = <String, StreamSubscription<ShopReviewFeed>>{};
-  final _ratingErrors = <String>{};
+  final locationRepo = CustomerDiscoverLocationRepo();
+  final ratings = CustomerDiscoverRatingsRepo();
   bool _ratingSyncScheduled = false;
   final _recentIds = <String>[];
   Future<void> _recentWrites = Future<void>.value();
@@ -64,21 +64,6 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
   CustomerAppointmentsResult? _history;
   StreamSubscription<CustomerAppointmentsResult>? _historySubscription;
   bool noticeReadReady = false;
-
-  final _ratingTimers = <String, Timer>{};
-
-  void clearRatingListeners() {
-    for (final timer in _ratingTimers.values) {
-      timer.cancel();
-    }
-    _ratingTimers.clear();
-    for (final sub in _ratingSubscriptions.values) {
-      unawaited(sub.cancel());
-    }
-    _ratingSubscriptions.clear();
-    _ratings.clear();
-    _ratingErrors.clear();
-  }
 
   // Both carousels use the same list of reviews.
   void scheduleRatingSync() {
@@ -100,39 +85,11 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
         if (shop.acceptingClients) wanted.add(shop.placeId);
       }
     }
-    for (final id in _ratingSubscriptions.keys.toList()) {
-      if (wanted.contains(id)) continue;
-      _ratingTimers.remove(id)?.cancel();
-      unawaited(_ratingSubscriptions.remove(id)!.cancel());
-      _ratings.remove(id);
-      _ratingErrors.remove(id);
-    }
-    for (final id in wanted) {
-      if (_ratingSubscriptions.containsKey(id)) continue;
-      // A slow shop must not keep the whole results list loading.
-      _ratingTimers[id] = Timer(const Duration(seconds: 10), () {
-        _ratingTimers.remove(id);
-        if (_disposed || uid != favouriteAccountId || _ratings.containsKey(id)) return;
-        _ratingErrors.add(id);
-        notifyListeners();
-      });
-      _ratingSubscriptions[id] = _reviewRepo.watchShopReviews(id).listen((feed) {
-        if (_disposed || favouriteAccountId != uid || !_ratingSubscriptions.containsKey(id)) return;
-        _ratingTimers.remove(id)?.cancel();
-        _ratingErrors.remove(id);
-        _ratings[id] = feed;
-        notifyListeners();
-      }, onError: (Object error) {
-        if (_disposed || favouriteAccountId != uid || !_ratingSubscriptions.containsKey(id)) return;
-        _ratingTimers.remove(id)?.cancel();
-        _ratingErrors.add(id);
-        notifyListeners();
-      });
-    }
+    ratings.sync(wanted, notifyListeners);
   }
 
   void retryRatings() {
-    clearRatingListeners();
+    ratings.clear();
     notifyListeners();
   }
 
@@ -143,9 +100,16 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     return shops.where((shop) => shop.acceptingClients).map((shop) => shop.placeId).toList();
   }
 
-  bool waitingFor(String id) => !_ratings.containsKey(id) && !_ratingErrors.contains(id);
-  bool cachedRating(String id) => _ratings[id]?.isCached == true;
-  bool failedRating(String id) => _ratingErrors.contains(id);
+  bool waitingFor(String id) => !ratings.feeds.containsKey(id) && !failedRating(id);
+  bool cachedRating(String id) => ratings.feeds[id]?.isCached == true;
+  bool failedRating(String id) => ratings.errors.contains(id);
+
+  String get sectionTitle {
+    if (hasSearch) return 'Search results';
+    if (browseAll) return 'All shops';
+    if (currentLocation == null && !discoverLoading) return 'All shops';
+    return 'Nearby';
+  }
 
   // Reset account data before loading the next customer's saved shops.
   void loadAccount(String? userId) {
@@ -159,7 +123,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
 
     unawaited(_historySubscription?.cancel());
     _history = null;
-    clearRatingListeners();
+    ratings.clear();
     filters = const ShopFilters();
     _recentIds.clear();
     readNotices.clear();
@@ -294,11 +258,13 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
   }
 
   void setSearch(String query) {
+    listVersion++;
     searchController.text = query;
     notifyListeners();
   }
 
   void setFilters(ShopFilters value) {
+    listVersion++;
     filters = value;
     notifyListeners();
   }
@@ -311,6 +277,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
   }
 
   void showAllShops() {
+    listVersion++;
     browseAll = true;
     notifyListeners();
   }
@@ -359,45 +326,68 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     final location = currentLocation;
     final results = publishedShops;
     if (location == null) return results;
-    if (!_all) {
-      results.removeWhere((shop) => shopDistanceKm(location, shop)! > _radius);
+    // Calculate distance once for each shop.
+    final distances = <String, double>{};
+    final nearby = <ShopModel>[];
+    for (final shop in results) {
+      final distance = shopDistanceKm(location, shop);
+      if (distance == null) continue;
+      if (browseAll || hasSearch || distance <= radius) {
+        distances[shop.placeId] = distance;
+        nearby.add(shop);
+      }
     }
-    results.sort((a, b) => shopDistanceKm(location, a)!
-        .compareTo(shopDistanceKm(location, b)!));
-    return results;
+    nearby.sort((a, b) => distances[a.placeId]!.compareTo(distances[b.placeId]!));
+    return nearby;
   }
 
   bool get onlySorting => filters.serviceIds.isEmpty && filters.maxPrice == null &&
       !filters.favouritesOnly && filters.minimumRating == null;
 
-  List<ShopModel> get searchableShops => filters.apply(publishedShops, '', ratings: _ratings);
+  List<ShopModel> get searchableShops => filters.apply(publishedShops, '', ratings: ratings.feeds);
 
   List<ShopModel> get filteredShops =>
-      filters.apply(shops, searchController.text, ratings: _ratings);
+      filters.apply(shops, searchController.text, ratings: ratings.feeds);
 
+  // A completed booking tells us which services the customer likes.
   List<ShopModel> rankShops(List<ShopModel> matches) {
-    final results = matches.toList();
-    final position = {for (var i = 0; i < results.length; i++) results[i].placeId: i};
-    final visits = _history?.appointments;
-    final preferred = <String>{
-      if (visits != null)
-        for (final visit in visits)
-          if (visit.canRepeat) ...visit.serviceIds,
-    };
-    // Give new shops a starting score until they get reviews.
-    double score(ShopModel shop) {
-      final feed = _ratings[shop.placeId];
-      final count = feed?.count ?? 0;
-      final rating = ((feed?.average ?? 0) * count + 10.5) / (count + 3);
-      return rating + (shop.isFavourite ? 0.15 : 0) +
-          (shop.services.any(preferred.contains) ? 0.2 : 0);
+    final preferred = <String>{};
+    final visits = history?.appointments;
+    if (visits != null) {
+      for (final visit in visits) {
+        if (visit.canRepeat) {
+          preferred.addAll(visit.serviceIds);
+        }
+      }
     }
-    final scores = {for (final shop in results) shop.placeId: score(shop)};
+
+    final results = matches.toList();
+    final scores = <String, double>{};
+    final positions = <String, int>{};
+    for (var i = 0; i < results.length; i++) {
+      final shop = results[i];
+      positions[shop.placeId] = i;
+      scores[shop.placeId] = shopScore(shop, preferred);
+    }
+
+    // Keep the original order when two scores match.
     results.sort((a, b) {
       final order = scores[b.placeId]!.compareTo(scores[a.placeId]!);
-      return order != 0 ? order : position[a.placeId]!.compareTo(position[b.placeId]!);
+      if (order != 0) return order;
+      return positions[a.placeId]!.compareTo(positions[b.placeId]!);
     });
     return results;
+  }
+
+  double shopScore(ShopModel shop, Set<String> preferred) {
+    final feed = ratings.feeds[shop.placeId];
+    final count = feed?.count ?? 0;
+    final average = feed?.average ?? 0.0;
+    // Start new shops at 3.5 stars for sorting only.
+    var score = (average * count + 10.5) / (count + 3);
+    if (shop.isFavourite) score += 0.15;
+    if (shop.services.any(preferred.contains)) score += 0.2;
+    return score;
   }
 
   // Load GPS and shops together.
@@ -422,34 +412,6 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     await shopModel.loadShops();
   }
 
-  // Only use a recent GPS reading if permission is still granted.
-  Future<LatLng?> recentDeviceLocation() async {
-    try {
-      if (!await Geolocator.isLocationServiceEnabled()) return null;
-      final permission = await Geolocator.checkPermission();
-      if (permission != LocationPermission.whileInUse &&
-          permission != LocationPermission.always) {
-        return null;
-      }
-      final position = await Geolocator.getLastKnownPosition()
-          .timeout(const Duration(seconds: 2));
-      if (position == null) return null;
-      final age = DateTime.now().difference(position.timestamp);
-      if (age.isNegative || age > const Duration(minutes: 2) ||
-          !position.accuracy.isFinite || position.accuracy < 0 ||
-          position.accuracy > 1000 ||
-          !position.latitude.isFinite || !position.longitude.isFinite ||
-          position.latitude.abs() > 90 || position.longitude.abs() > 180 ||
-          (position.latitude == 0 && position.longitude == 0)) {
-        return null;
-      }
-      return LatLng(position.latitude, position.longitude);
-    } catch (_) {
-      // A missing device cache must not stop the fresh location request.
-      return null;
-    }
-  }
-
   // Use a recent reading immediately, then request a fresh GPS position.
   Future<LatLng?> locateCustomer() async {
     if (_disposed || locating) return _deviceLocation;
@@ -460,7 +422,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     notifyListeners();
     LatLng? recent;
     try {
-      recent = await recentDeviceLocation();
+      recent = await locationRepo.recentDeviceLocation();
       if (_disposed) return null;
       if (recent != null && _deviceLocation == null) {
         _deviceLocation = recent;
@@ -481,7 +443,6 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
       if (_disposed) return null;
       _deviceLocation = location;
       usingLastKnownLocation = false;
-      notifyListeners();
       return location;
     } catch (error) {
       if (_disposed) return null;
@@ -493,12 +454,13 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
         _deviceLocation = null;
         usingLastKnownLocation = false;
       }
-      locationMessage = _deviceLocation != null
-          ? 'Could not refresh GPS. Using your last known location.'
-          : error is StateError
-          ? error.message.toString()
-          : 'Could not get your location. Tap refresh or check GPS.';
-      notifyListeners();
+      if (_deviceLocation != null) {
+        locationMessage = 'Could not refresh GPS. Using your last known location.';
+      } else if (error is StateError) {
+        locationMessage = error.message.toString();
+      } else {
+        locationMessage = 'Could not get your location. Tap refresh or check GPS.';
+      }
       return _deviceLocation;
     } finally {
       if (!_disposed) {
@@ -508,17 +470,11 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     }
   }
 
-  // Only open device settings when the customer chooses to do so.
-  Future<void> openLocationSettings() async {
-    if (!await Geolocator.isLocationServiceEnabled()) {
-      await Geolocator.openLocationSettings();
-    } else {
-      await Geolocator.openAppSettings();
-    }
-  }
+  Future<void> openLocationSettings() => locationRepo.openLocationSettings();
 
   // The map still uses device GPS for directions.
   void chooseLocation(CustomerPlace? place) {
+    listVersion++;
     _pin = place;
     searchController.clear();
     browseAll = false;
@@ -534,6 +490,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
           value == null || !value.isFinite || value <= 0) {
         return;
       }
+      listVersion++;
       _radius = value;
       notifyListeners();
     } catch (_) {
@@ -545,6 +502,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     final uid = favouriteAccountId;
     final version = ++_radiusVersion;
     searchController.clear();
+    listVersion++;
     browseAll = result == 0;
     if (!browseAll) _radius = result;
     notifyListeners();
@@ -567,7 +525,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     _disposed = true;
     onMessage = null;
     unawaited(_historySubscription?.cancel());
-    clearRatingListeners();
+    ratings.clear();
     searchController.dispose();
     super.dispose();
   }
