@@ -6,8 +6,10 @@ import '../model/admin_stats.dart';
 // Bookings per day for the last week. The busiest day fills the chart.
 class AdminBookingsChart extends StatelessWidget {
   final List<AdminDayCount> days;
+  // US #81: open that day's bookings.
+  final ValueChanged<AdminDayCount>? onDayTap;
 
-  const AdminBookingsChart({super.key, required this.days});
+  const AdminBookingsChart({super.key, required this.days, this.onDayTap});
 
   static const maxBarHeight = 96.0;
 
@@ -15,6 +17,9 @@ class AdminBookingsChart extends StatelessWidget {
     // Keep a thin bar on empty days so the week still reads as a chart.
     final height = busiest == 0 ? 4.0 : (day.count / busiest * maxBarHeight).clamp(4.0, maxBarHeight);
     return Expanded(
+      child: InkWell(
+      onTap: onDayTap == null ? null : () => onDayTap!(day),
+      borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: 4,
@@ -56,6 +61,7 @@ class AdminBookingsChart extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

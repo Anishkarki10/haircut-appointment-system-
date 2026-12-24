@@ -18,6 +18,7 @@ class AdminOverviewScreen extends StatefulWidget {
     super.key,
     this.onOpenApprovals,
     this.onOpenBookings,
+    this.onOpenBookingsOn,
     this.onLogout,
   });
 
@@ -26,6 +27,7 @@ class AdminOverviewScreen extends StatefulWidget {
   // Switch the admin home to another tab.
   final VoidCallback? onOpenApprovals;
   final VoidCallback? onOpenBookings;
+  final ValueChanged<DateTime>? onOpenBookingsOn;
 
   @override
   State<AdminOverviewScreen> createState() => _AdminOverviewScreenState();
@@ -375,7 +377,12 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
 
                     const SizedBox(height: 10),
 
-                    AdminBookingsChart(days: vm.week),
+                    AdminBookingsChart(
+                      days: vm.week,
+                      onDayTap: widget.onOpenBookingsOn == null
+                          ? null
+                          : (day) => widget.onOpenBookingsOn!(day.date),
+                    ),
 
                     const SizedBox(height: 24),
                   ],
