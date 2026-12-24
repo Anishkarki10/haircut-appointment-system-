@@ -11,7 +11,6 @@ import '../../utils/customer/customer_location.dart';
 import '../../viewmodel/customer/customer_discover_view_model.dart';
 import '../../viewmodel/shared/shop_view_model.dart';
 import '../../viewmodel/shared/user_view_model.dart';
-import '../../widgets/customer/customer_custom_appbar.dart';
 import '../../widgets/customer/customer_custom_bottom_navbar.dart';
 import '../../widgets/customer/customer_map_search_sheet.dart';
 import 'discover/customer_discover_tab_screen.dart';
@@ -351,7 +350,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
     });
   }
 
-  // Keep each tab's original header and safe area, even when it is hidden.
+  // Each customer page has its own heading and keeps its safe area.
   Widget tabPage(Widget page, int index, int activePage) {
     final active = index == activePage;
     if (!active && !visitedTabs.contains(index)) {
@@ -369,12 +368,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
           child: SafeArea(
             top: !isMap,
             bottom: editing,
-            child: Column(
-              children: [
-                if (!isMap && index != 0) const CustomAppBar(),
-                Expanded(child: page),
-              ],
-            ),
+            child: page,
           ),
         ),
       ),
