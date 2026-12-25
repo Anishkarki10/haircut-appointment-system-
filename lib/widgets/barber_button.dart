@@ -42,25 +42,26 @@ class BarberButton extends StatelessWidget {
           child: Text(label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: barberText(small ? 13 : 14, weight: FontWeight.w800, color: fg)),
+              style: barberText(small ? 13 : 14.5, weight: FontWeight.w600, color: fg)),
         ),
       ],
     );
 
+    // Same corner radius and label weight as the customer buttons.
     return Opacity(
       opacity: onPressed == null ? 0.45 : 1,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(15),
           boxShadow: variant == BarberButtonVariant.primary && onPressed != null
               ? [BoxShadow(color: BarberColors.green.withValues(alpha: 0.15), blurRadius: 18, offset: const Offset(0, 8))]
               : null,
         ),
         child: Material(
           color: bg,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: border ?? BorderSide.none),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15), side: border ?? BorderSide.none),
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(15),
             onTap: onPressed,
             child: Container(
               height: height,
@@ -78,7 +79,7 @@ class BarberButton extends StatelessWidget {
 
 
 class BarberIconButton extends StatelessWidget {
-  const BarberIconButton({super.key, required this.icon, this.onPressed, this.size = 42, this.filled = false, this.tooltip});
+  const BarberIconButton({super.key, required this.icon, this.onPressed, this.size = 48, this.filled = false, this.tooltip});
   final IconData icon;
   final VoidCallback? onPressed;
   final double size;
@@ -87,16 +88,21 @@ class BarberIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Rounded square like the customer header buttons.
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(size * 0.31),
+      side: BorderSide(color: filled ? BarberColors.green : BarberColors.line),
+    );
     final button = Material(
-      color: filled ? BarberColors.green : Colors.white.withValues(alpha: 0.9),
-      shape: CircleBorder(side: BorderSide(color: filled ? BarberColors.green : BarberColors.line)),
+      color: filled ? BarberColors.green : Colors.white,
+      shape: shape,
       child: InkWell(
-        customBorder: const CircleBorder(),
+        customBorder: shape,
         onTap: onPressed,
         child: SizedBox(
           width: size,
           height: size,
-          child: Icon(icon, size: size * 0.48, color: filled ? Colors.white : BarberColors.ink),
+          child: Icon(icon, size: size * 0.44, color: filled ? Colors.white : BarberColors.green),
         ),
       ),
     );
