@@ -1,7 +1,8 @@
+import '../../../widgets/customer/booking/customer_appointment_shimmer.dart';
+import '../../../widgets/customer/booking/customer_appointment_history_widgets.dart';
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:shimmer/shimmer.dart';
 import '../../../constants/shared/app_colors.dart';
 import '../../../model/shared/appointment.dart';
 import '../../../repo/customer/customer_appointments_repo.dart';
@@ -34,7 +35,7 @@ class _CustomerAppointmentsScreenState extends State<CustomerAppointmentsScreen>
       if (snapshot.connectionState == ConnectionState.waiting) {
         return const SingleChildScrollView(
           padding: EdgeInsets.all(18),
-          child: _AppointmentShimmer(),
+          child: CustomerAppointmentShimmer(),
         );
       }
       if (snapshot.hasError || user == null) {
@@ -130,33 +131,15 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
     }
   }
 
-  Widget appointmentTab(String label, bool isPast) {
-    final selected = showPast == isPast;
-    return Expanded(child: Material(color: selected ? AppColors.surface : Colors.transparent,
-        borderRadius: BorderRadius.circular(12), child: InkWell(borderRadius: BorderRadius.circular(12),
-            onTap: () => setState(() => showPast = isPast), child: Semantics(selected: selected, button: true,
-                child: Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text(label, textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: selected ? AppColors.primary : AppColors.secondary)))))));
-  }
-
-  Widget messageCard(IconData icon, String title, String message, {bool allowBooking = false, bool error = false}) {
-    return Container(width: double.infinity, padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: AppColors.border)),
-        child: Column(children: [
-          Container(width: 48, height: 48, decoration: const BoxDecoration(color: AppColors.selected, shape: BoxShape.circle),
-              child: Icon(icon, color: AppColors.primary, size: 24)),
-          const SizedBox(height: 14), Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
-          const SizedBox(height: 8), Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, height: 1.5, color: AppColors.secondary)),
-          if (error) ...[const SizedBox(height: 16), PrimaryButton(label: 'Retry', onPressed: _refresh == null ? retry : null)],
-          if (!error && !allowBooking)
-            TextButton(onPressed: () => setState(() => showPast = false),
-                child: const Text('View upcoming appointments')),
-          if (allowBooking) ...[
-            const SizedBox(height: 18),
-            if (widget.onNewBooking != null) ...[PrimaryButton(label: 'Start booking', icon: Icons.add_rounded, height: 48, onPressed: widget.onNewBooking), const SizedBox(height: 8)],
-            TextButton(onPressed: widget.onDiscover, child: const Text('Explore shops')),
-          ],
-        ]));
+  Widget messageCard(IconData icon, String title, String message,
+      {bool allowBooking = false, bool error = false}) {
+    return CustomerAppointmentMessageCard(
+      icon: icon, title: title, message: message,
+      allowBooking: allowBooking, error: error,
+      onRetry: _refresh == null ? retry : null,
+      onUpcoming: () => setState(() => showPast = false),
+      onDiscover: widget.onDiscover, onNewBooking: widget.onNewBooking,
+    );
   }
 
   @override
@@ -211,9 +194,7 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
                   const Text('Manage your visits in one place.',
                       style: TextStyle(color: AppColors.secondary, fontSize: 13)),
                   const SizedBox(height: 18),
-                  Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(color: AppColors.avatar.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
-                      child: Row(children: [appointmentTab('Upcoming', false), appointmentTab('Past', true)])),
+                  CustomerAppointmentTabs(showPast: showPast, onChanged: (past) => setState(() => showPast = past)),
                   const SizedBox(height: 18),
                   if (hasError && !connectionError)
                     messageCard(Icons.error_outline, 'Could not load appointments',
@@ -225,7 +206,7 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
                       retrying: _refresh != null,
                     )
                   else if (result == null)
-                      const _AppointmentShimmer()
+                      const CustomerAppointmentShimmer()
                     else ...[
                         if (connectionIssue || result.isCached) ...[
                           CustomerConnectionCard(
@@ -277,84 +258,5 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
             );
           },
         ));
-  }
-}
-
-// Skeletons follow the shape of the actual appointment cards.
-class _AppointmentShimmer extends StatelessWidget {
-  const _AppointmentShimmer();
-
-  Widget placeholder(double height, {double? width, double radius = 6}) {
-    return Container(
-      height: height,
-      width: width,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(radius),
-      ),
-    );
-  }
-
-  Widget appointmentPlaceholder() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Shimmer.fromColors(
-        baseColor: Colors.grey.shade300,
-        highlightColor: Colors.grey.shade100,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              placeholder(46, width: 46, radius: 14),
-              const SizedBox(width: 12),
-              Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  placeholder(15),
-                  const SizedBox(height: 6),
-                  FractionallySizedBox(
-                    widthFactor: 0.65,
-                    alignment: Alignment.centerLeft,
-                    child: placeholder(11),
-                  ),
-                ],
-              )),
-              const SizedBox(width: 12),
-              placeholder(24, width: 66, radius: 12),
-            ]),
-            const SizedBox(height: 14),
-            FractionallySizedBox(widthFactor: 0.65, alignment: Alignment.centerLeft, child: placeholder(14)),
-            const SizedBox(height: 8),
-            FractionallySizedBox(widthFactor: 0.85, alignment: Alignment.centerLeft, child: placeholder(12)),
-            const SizedBox(height: 4),
-            placeholder(10, width: 100),
-            const Divider(height: 24, color: AppColors.border),
-            Row(children: [
-              placeholder(17, width: 65),
-              const Spacer(),
-              placeholder(13, width: 85),
-            ]),
-          ],
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Loading appointments',
-      child: ExcludeSemantics(
-        child: Column(children: [
-          for (int i = 0; i < 3; i++) appointmentPlaceholder(),
-        ]),
-      ),
-    );
   }
 }

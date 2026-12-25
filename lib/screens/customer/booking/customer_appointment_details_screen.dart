@@ -1,8 +1,8 @@
+import '../../../widgets/customer/booking/customer_appointment_details_card.dart';
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../../constants/shared/app_colors.dart';
-import '../../../constants/shared/service_catalog.dart';
 import '../../../model/shared/appointment.dart';
 import '../../../repo/customer/customer_appointments_repo.dart';
 import '../../../widgets/customer/customer_page_header.dart';
@@ -271,39 +271,6 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
     }
   }
 
-  Widget detail(IconData icon, String label, String value) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, size: 20, color: AppColors.primary), const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
-        const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
-      ])),
-    ]),
-  );
-
-  Widget statusContent() {
-    final signedIn = _ownsAppointment;
-    if (signedIn && !_loadError && !_unavailable) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
-    }
-    return ListView(padding: const EdgeInsets.all(24), children: [
-      const SizedBox(height: 32),
-      Icon(_loadError ? Icons.cloud_off_outlined : Icons.event_busy_outlined,
-          size: 42, color: AppColors.secondary),
-      const SizedBox(height: 16),
-      Text(!signedIn ? 'Sign in to view this appointment.' :
-      _loadError ? 'Could not load appointment details.' : 'Appointment unavailable.',
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 16, color: AppColors.text)),
-      if (signedIn) ...[
-        const SizedBox(height: 16),
-        PrimaryButton(label: 'Retry', onPressed: _busy ? null : watchAppointment),
-      ],
-    ]);
-  }
-
   @override
   Widget build(BuildContext context) {
     final b = _ownsAppointment ? _appointment : null;
@@ -316,32 +283,16 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
           onBack: _busy ? null : () => Navigator.maybePop(context),
         ),
         child: !_ownsAppointment || _unavailable || _loadError || b == null
-            ? statusContent()
+            ? CustomerAppointmentStatusContent(signedIn: _ownsAppointment,
+                loadError: _loadError, unavailable: _unavailable,
+                onRetry: _busy ? null : watchAppointment)
             : ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), children: [
               Align(alignment: Alignment.centerLeft, child: CustomerAppointmentStatus(appointment: b)),
               // US37 / US #85: tell the customer who cancelled and why.
               if (b.cancelledBySalon || b.cancelledByAdmin) ...[
                 const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: const Color(0xFFFDECEA), borderRadius: BorderRadius.circular(14)),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Icon(b.cancelledByAdmin ? Icons.support_agent_outlined : Icons.storefront_outlined,
-                        size: 20, color: const Color(0xFFB3261E)),
-                    const SizedBox(width: 10),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(b.cancelledByAdmin
-                          ? 'KapalTime cancelled this appointment'
-                          : 'The salon cancelled this appointment',
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.text)),
-                      if (b.cancelReason.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text('Reason: ${b.cancelReason}', style: const TextStyle(fontSize: 13, color: AppColors.secondary)),
-                      ],
-                    ])),
-                  ]),
-                ),
+                CustomerAppointmentCancellationCard(appointment: b),
               ],
               if (_isCached) ...[
                 const SizedBox(height: 12),
@@ -351,20 +302,7 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
                     onPressed: _busy ? null : watchAppointment, child: const Text('Retry connection'))),
               ],
               const SizedBox(height: 18),
-              Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(22), border: Border.all(color: AppColors.border)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    detail(Icons.storefront_outlined, 'Barbershop', b.shopName.isEmpty ? 'Not recorded' : b.shopName),
-                    detail(Icons.person_outline, 'Barber', b.barberLabel),
-                    detail(Icons.calendar_today_outlined, 'Date', b.dateLabel),
-                    detail(Icons.schedule, 'Time (Nepal)', b.timeLabel),
-                    detail(Icons.content_cut, 'Services', b.serviceLabel),
-                    detail(Icons.timelapse, 'Duration', '${b.durationMinutes} min'),
-                    detail(Icons.notes_rounded, 'Your notes', b.notes.trim().isEmpty ? 'No notes added' : b.notes),
-                    const Divider(color: AppColors.border),
-                    Row(children: [const Expanded(child: Text('Booked total', style: TextStyle(fontWeight: FontWeight.w600))),
-                      Text(formatRupees(b.price), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.primary))]),
-                  ])),
+              CustomerAppointmentDetailsCard(appointment: b),
               const SizedBox(height: 18),
               const Text('Booking reference', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
               const SizedBox(height: 5), SelectableText(b.id, style: const TextStyle(fontSize: 13, color: AppColors.text)),
