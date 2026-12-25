@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import '../../constants/shared/app_colors.dart';
-import '../../widgets/shared/app_logo.dart';
+import '../../../constants/shared/app_colors.dart';
+import '../../../widgets/shared/app_logo.dart';
 import 'customer_privacy_policy_screen.dart';
 
 class CustomerAboutScreen extends StatefulWidget {

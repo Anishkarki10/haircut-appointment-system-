@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/customer/customer_privacy_policy.dart';
-import '../../constants/shared/app_colors.dart';
-import '../../widgets/shared/app_logo.dart';
+import '../../../constants/customer/profile/customer_privacy_policy.dart';
+import '../../../constants/shared/app_colors.dart';
+import '../../../widgets/shared/app_logo.dart';
 
 // The policy is stored in the app, so it also works offline.
 class CustomerPrivacyPolicyScreen extends StatelessWidget {

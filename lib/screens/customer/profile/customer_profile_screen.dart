@@ -5,17 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
-import '../../constants/shared/app_colors.dart';
-import '../../constants/shared/app_images.dart';
-import '../../model/shared/user_model.dart';
-import '../../utils/shared/app_validators.dart';
-import '../../widgets/shared/app_message.dart';
-import '../../widgets/customer/customer_page_header.dart';
-import '../../viewmodel/shared/user_view_model.dart';
-import '../authentication/login_screen.dart';
-import 'reviews/customer_my_reviews_screen.dart';
-import 'notifications/customer_notification_settings_screen.dart';
-import '../../viewmodel/customer/notifications/customer_notification_view_model.dart';
+import '../../../constants/shared/app_colors.dart';
+import '../../../constants/shared/app_images.dart';
+import '../../../model/shared/user_model.dart';
+import '../../../utils/shared/app_validators.dart';
+import '../../../widgets/shared/app_message.dart';
+import '../../../widgets/customer/customer_page_header.dart';
+import '../../../viewmodel/shared/user_view_model.dart';
+import '../../authentication/login_screen.dart';
+import '../reviews/customer_my_reviews_screen.dart';
+import '../notifications/customer_notification_settings_screen.dart';
+import '../../../viewmodel/customer/notifications/customer_notification_view_model.dart';
 
 class CustomerProfileScreen extends StatelessWidget {
   const CustomerProfileScreen({

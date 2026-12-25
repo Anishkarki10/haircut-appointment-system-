@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/constants/customer/customer_privacy_policy.dart';
-import 'package:haircut_appointment_booking_system/screens/customer/customer_privacy_policy_screen.dart';
+import 'package:haircut_appointment_booking_system/constants/customer/profile/customer_privacy_policy.dart';
+import 'package:haircut_appointment_booking_system/screens/customer/profile/customer_privacy_policy_screen.dart';
 
 void main() {
   testWidgets('displays all privacy policy sections without a connection',

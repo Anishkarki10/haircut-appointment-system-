@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../constants/shared/app_colors.dart';
-import '../../utils/shared/app_validators.dart';
+import '../../../constants/shared/app_colors.dart';
+import '../../../utils/shared/app_validators.dart';
 
 Future<String?> askCurrentPassword(BuildContext context) {
   String password = '';

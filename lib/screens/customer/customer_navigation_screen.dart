@@ -17,16 +17,16 @@ import '../../viewmodel/shared/user_view_model.dart';
 import '../../widgets/customer/customer_custom_bottom_navbar.dart';
 import '../../model/customer/map/customer_map_search_result.dart';
 import 'discover/customer_discover_tab_screen.dart';
-import '../../widgets/customer/customer_password_dialog.dart';
-import '../../widgets/customer/customer_workspace_switcher.dart';
+import '../../widgets/customer/profile/customer_password_dialog.dart';
+import '../../widgets/customer/profile/customer_workspace_switcher.dart';
 import '../../widgets/shared/app_message.dart';
 import 'booking/customer_appointments_screen.dart';
 import 'customer_barber_details_screen.dart';
 import 'booking/customer_booking_screen.dart';
-import 'customer_edit_profile_screen.dart';
+import 'profile/customer_edit_profile_screen.dart';
 import 'discover/customer_favourites_screen.dart';
 import 'map/customer_map_screen.dart';
-import 'customer_profile_screen.dart';
+import 'profile/customer_profile_screen.dart';
 
 // Keep each customer tab alive after its first visit.
 class CustomerNavigationScreen extends StatefulWidget {
