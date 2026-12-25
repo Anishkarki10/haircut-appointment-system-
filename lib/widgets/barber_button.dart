@@ -78,7 +78,7 @@ class BarberButton extends StatelessWidget {
 
 
 class BarberIconButton extends StatelessWidget {
-  const BarberIconButton({super.key, required this.icon, this.onPressed, this.size = 42, this.filled = false, this.tooltip});
+  const BarberIconButton({super.key, required this.icon, this.onPressed, this.size = 48, this.filled = false, this.tooltip});
   final IconData icon;
   final VoidCallback? onPressed;
   final double size;
@@ -87,16 +87,21 @@ class BarberIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Rounded square like the customer header buttons.
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(size * 0.31),
+      side: BorderSide(color: filled ? BarberColors.green : BarberColors.line),
+    );
     final button = Material(
-      color: filled ? BarberColors.green : Colors.white.withValues(alpha: 0.9),
-      shape: CircleBorder(side: BorderSide(color: filled ? BarberColors.green : BarberColors.line)),
+      color: filled ? BarberColors.green : Colors.white,
+      shape: shape,
       child: InkWell(
-        customBorder: const CircleBorder(),
+        customBorder: shape,
         onTap: onPressed,
         child: SizedBox(
           width: size,
           height: size,
-          child: Icon(icon, size: size * 0.48, color: filled ? Colors.white : BarberColors.ink),
+          child: Icon(icon, size: size * 0.44, color: filled ? Colors.white : BarberColors.green),
         ),
       ),
     );
