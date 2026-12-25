@@ -42,25 +42,26 @@ class BarberButton extends StatelessWidget {
           child: Text(label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: barberText(small ? 13 : 14, weight: FontWeight.w800, color: fg)),
+              style: barberText(small ? 13 : 14.5, weight: FontWeight.w600, color: fg)),
         ),
       ],
     );
 
+    // Same corner radius and label weight as the customer buttons.
     return Opacity(
       opacity: onPressed == null ? 0.45 : 1,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(15),
           boxShadow: variant == BarberButtonVariant.primary && onPressed != null
               ? [BoxShadow(color: BarberColors.green.withValues(alpha: 0.15), blurRadius: 18, offset: const Offset(0, 8))]
               : null,
         ),
         child: Material(
           color: bg,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: border ?? BorderSide.none),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15), side: border ?? BorderSide.none),
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(15),
             onTap: onPressed,
             child: Container(
               height: height,
