@@ -602,12 +602,14 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     );
   }
 
-  Widget _dayRow(String key, DayHours? hours, bool saving, int barbers, bool custom) {
+  Widget _dayRow(String key, DayHours? hours, bool saving, int barbers, bool custom, {bool last = false}) {
     final closed = hours == null;
     final name = BarberScheduleModel.weekdayNames[key]!;
     return Container(
       constraints: const BoxConstraints(minHeight: 58),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+          border: last ? null : const Border(bottom: BorderSide(color: BarberColors.line))),
       child: Row(
         children: [
           Expanded(
@@ -886,9 +888,24 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                 _weekStatus(scheduleVm)
               else ...[
                 _teamCard(schedule, scheduleVm.saving),
-                for (final key in BarberScheduleModel.weekdayKeys)
-                  _dayRow(key, schedule.weeklyHours[key], scheduleVm.saving,
-                      schedule.barbersOnWeekday(key), schedule.dayBarbers.containsKey(key)),
+                // The seven days in one white card, like the customer lists.
+                const SizedBox(height: 2),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: BarberColors.line),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    children: [
+                      for (final key in BarberScheduleModel.weekdayKeys)
+                        _dayRow(key, schedule.weeklyHours[key], scheduleVm.saving,
+                            schedule.barbersOnWeekday(key), schedule.dayBarbers.containsKey(key),
+                            last: key == BarberScheduleModel.weekdayKeys.last),
+                    ],
+                  ),
+                ),
                 if (editing != null) _editCard(editing!, scheduleVm.saving),
               ],
 
