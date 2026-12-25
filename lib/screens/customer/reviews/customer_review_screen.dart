@@ -5,7 +5,7 @@ import '../../../repo/shared/review_repo.dart';
 import '../../../utils/customer/notifications/customer_notification_service.dart';
 import '../../../widgets/shared/app_message.dart';
 import '../../../widgets/shared/primary_button.dart';
-import '../../../widgets/customer/customer_page_header.dart';
+import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 
 class CustomerReviewScreen extends StatefulWidget {
   const CustomerReviewScreen({super.key, required this.appointmentId,

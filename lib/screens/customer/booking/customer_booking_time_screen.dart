@@ -13,7 +13,7 @@ import '../../../model/barber_schedule_model.dart';
 import '../../../model/shared/booking_slot.dart';
 import '../../../model/shared/appointment.dart';
 import '../../../repo/shared/availability_repo.dart';
-import '../../../widgets/customer/customer_page_header.dart';
+import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../widgets/shared/primary_button.dart';
 import '../../../model/shared/shop_model.dart';
 import 'customer_booking_confirmation_screen.dart';

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/shared/app_colors.dart';
-import '../shared/primary_button.dart';
+import '../../../constants/shared/app_colors.dart';
+import '../../shared/primary_button.dart';
 
 // Reusable connection error and retry card for customer screens.
 class CustomerConnectionCard extends StatelessWidget {

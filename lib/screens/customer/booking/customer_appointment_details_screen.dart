@@ -7,7 +7,7 @@ import '../../../widgets/customer/booking/customer_appointment_details_card.dart
 import '../../../constants/shared/app_colors.dart';
 import '../../../model/shared/appointment.dart';
 import '../../../repo/customer/customer_appointments_repo.dart';
-import '../../../widgets/customer/customer_page_header.dart';
+import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../widgets/customer/booking/customer_appointment_card.dart';
 import '../../../widgets/customer/reviews/customer_review_action.dart';
 import '../../../widgets/shared/primary_button.dart';

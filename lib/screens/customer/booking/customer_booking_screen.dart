@@ -12,7 +12,7 @@ import '../../../constants/shared/service_catalog.dart';
 import '../../../model/customer/booking/customer_booking_selection.dart';
 import '../../../model/shared/appointment.dart';
 import '../../../repo/shared/shop_repo.dart';
-import '../../../widgets/customer/customer_page_header.dart';
+import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../model/shared/shop_model.dart';
 import 'customer_booking_time_screen.dart';
 

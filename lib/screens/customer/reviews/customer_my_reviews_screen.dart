@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../constants/shared/app_colors.dart';
 import '../../../repo/shared/review_repo.dart';
 import '../../../repo/shared/shop_repo.dart';
-import '../../../widgets/customer/customer_page_header.dart';
+import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../widgets/customer/reviews/customer_my_review_card.dart';
 import '../../../widgets/shared/app_message.dart';
 import '../customer_barber_details_screen.dart';

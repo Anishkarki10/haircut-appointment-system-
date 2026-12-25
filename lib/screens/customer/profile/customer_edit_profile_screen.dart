@@ -5,15 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+
 import '../../../viewmodel/customer/customer_image_view_model.dart';
 import '../../../viewmodel/shared/user_view_model.dart';
-
 import '../../../constants/shared/app_colors.dart';
 import '../../../model/shared/user_model.dart';
 import '../../../utils/shared/app_validators.dart';
 import '../../../widgets/shared/app_message.dart';
 import '../../../widgets/shared/primary_button.dart';
-import '../../../widgets/customer/customer_page_header.dart';
+import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../constants/customer/profile/customer_profile_constants.dart';
 import '../../../widgets/customer/profile/customer_profile_photo_sheet.dart';
 import '../../../widgets/customer/profile/customer_edit_profile_photo_card.dart';

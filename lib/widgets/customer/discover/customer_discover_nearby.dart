@@ -4,9 +4,9 @@ import 'package:provider/provider.dart';
 import '../../../constants/shared/app_colors.dart';
 import '../../../model/shared/shop_model.dart';
 import '../../../viewmodel/customer/customer_discover_view_model.dart';
-import '../customer_loading_shimmer.dart';
+import 'customer_loading_shimmer.dart';
 import '../../../model/customer/map/customer_map_search_result.dart';
-import '../customer_shop_filter_sheet.dart';
+import 'customer_shop_filter_sheet.dart';
 
 import 'customer_discover_shop_carousel.dart';
 import 'customer_discover_widgets.dart';

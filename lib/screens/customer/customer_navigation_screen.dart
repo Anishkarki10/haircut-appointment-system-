@@ -14,7 +14,7 @@ import '../../utils/customer/notifications/customer_notification_service.dart';
 import '../../utils/customer/notifications/customer_notification_navigation.dart';
 import '../../viewmodel/shared/shop_view_model.dart';
 import '../../viewmodel/shared/user_view_model.dart';
-import '../../widgets/customer/customer_custom_bottom_navbar.dart';
+import '../../widgets/customer/navigation_and_layout/customer_custom_bottom_navbar.dart';
 import '../../model/customer/map/customer_map_search_result.dart';
 import 'discover/customer_discover_tab_screen.dart';
 import '../../widgets/customer/profile/customer_password_dialog.dart';

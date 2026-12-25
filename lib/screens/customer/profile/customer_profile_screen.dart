@@ -8,7 +8,7 @@ import '../../../constants/shared/app_colors.dart';
 import '../../../constants/shared/app_images.dart';
 import '../../../model/shared/user_model.dart';
 import '../../../widgets/shared/app_message.dart';
-import '../../../widgets/customer/customer_page_header.dart';
+import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../viewmodel/shared/user_view_model.dart';
 import '../../authentication/login_screen.dart';
 import '../reviews/customer_my_reviews_screen.dart';

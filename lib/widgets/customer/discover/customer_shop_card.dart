@@ -1,9 +1,9 @@
 // A compact shop card shared by Discover and Favourites.
 import 'package:flutter/material.dart';
-import '../../constants/shared/app_colors.dart';
-import '../shared/shop_photo.dart';
-import '../../model/shared/shop_model.dart';
-import '../shared/review_widgets.dart';
+import '../../../constants/shared/app_colors.dart';
+import '../../shared/shop_photo.dart';
+import '../../../model/shared/shop_model.dart';
+import '../../shared/review_widgets.dart';
 
 class ShopCard extends StatelessWidget {
   const ShopCard({

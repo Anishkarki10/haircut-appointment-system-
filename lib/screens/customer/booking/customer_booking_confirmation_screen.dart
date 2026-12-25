@@ -8,7 +8,7 @@ import '../../../model/shared/booking_slot.dart';
 import '../../../model/shared/appointment.dart';
 import '../../../repo/shared/availability_repo.dart';
 import '../../../utils/customer/booking/customer_booking_calendar.dart';
-import '../../../widgets/customer/customer_page_header.dart';
+import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../widgets/shared/primary_button.dart';
 
 class CustomerBookingConfirmationScreen extends StatefulWidget {
