@@ -757,6 +757,54 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     );
   }
 
+  // Section title and plain rows, the same format as the customer profile.
+  Widget _sectionHeading(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 28, bottom: 4),
+      child: Text(title, style: barberText(18, weight: FontWeight.w700, spacing: -0.4)),
+    );
+  }
+
+  Widget _row({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback? onTap,
+    bool danger = false,
+  }) {
+    final color = danger ? BarberColors.red : BarberColors.ink;
+    return Column(
+      children: [
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Row(
+              children: [
+                Icon(icon, size: 21, color: danger ? BarberColors.red : BarberColors.green),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: barberText(14, weight: FontWeight.w600, color: color)),
+                      const SizedBox(height: 4),
+                      Text(subtitle, style: barberText(12, color: BarberColors.muted, height: 1.4)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.chevron_right_rounded, size: 20, color: color),
+              ],
+            ),
+          ),
+        ),
+        const Divider(height: 1, thickness: 1, color: BarberColors.line),
+      ],
+    );
+  }
+
   Widget _profileHealth() {
     return _card(
       child: Column(
@@ -885,62 +933,35 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                   ),
                   _about(),
                   _profileHealth(),
-                  _card(
-                    padding: const EdgeInsets.all(14),
-                    child: _actionRow(
-                      icon: Icons.location_on_outlined,
-                      iconColor: BarberColors.green,
-                      iconBackground: BarberColors.mint,
-                      title: _onMap
-                          ? 'Salon location'
-                          : 'Add your salon to the map',
-                      subtitle: _onMap
-                          ? context
-                          .watch<ShopViewModel>()
-                          .myShop!
-                          .address
-                          : 'Customers can only find you once your pin is set.',
-                      onTap: _openLocation,
-                    ),
+                  _sectionHeading('Your salon'),
+                  _row(
+                    icon: Icons.location_on_outlined,
+                    title: _onMap ? 'Salon location' : 'Add your salon to the map',
+                    subtitle: _onMap
+                        ? context.watch<ShopViewModel>().myShop!.address
+                        : 'Customers can only find you once your pin is set.',
+                    onTap: _openLocation,
                   ),
                   // Named barbers customers can choose from.
-                  _card(
-                    padding: const EdgeInsets.all(14),
-                    child: _actionRow(
-                      icon: Icons.groups_outlined,
-                      iconColor: BarberColors.green,
-                      iconBackground: BarberColors.mint,
-                      title: 'Barbers',
-                      subtitle: _barbersSubtitle(context.watch<ScheduleViewModel>().schedule),
-                      onTap: _openBarbers,
-                    ),
+                  _row(
+                    icon: Icons.groups_outlined,
+                    title: 'Barbers',
+                    subtitle: _barbersSubtitle(context.watch<ScheduleViewModel>().schedule),
+                    onTap: _openBarbers,
                   ),
-                  _card(
-                    padding: const EdgeInsets.all(14),
-                    child: _actionRow(
-                      icon: Icons.person_outline,
-                      iconColor: BarberColors.green,
-                      iconBackground: BarberColors.mint,
-                      title: 'Preview as customer',
-                      subtitle:
-                      'See how your profile appears in search.',
-                      onTap: () => showBarberToast(
-                        context,
-                        'Customer preview coming soon',
-                      ),
-                    ),
+                  _row(
+                    icon: Icons.visibility_outlined,
+                    title: 'Preview as customer',
+                    subtitle: 'See how your profile appears in search.',
+                    onTap: () => showBarberToast(context, 'Customer preview coming soon'),
                   ),
-                  _card(
-                    padding: const EdgeInsets.all(14),
-                    child: _actionRow(
-                      icon: Icons.logout,
-                      iconColor: BarberColors.red,
-                      iconBackground: const Color(0xFFF9E5E3),
-                      title: 'Log out',
-                      subtitle:
-                      'Sign out of your salon owner account.',
-                      onTap: _logout,
-                    ),
+                  _sectionHeading('Account'),
+                  _row(
+                    icon: Icons.logout_rounded,
+                    title: 'Log out',
+                    subtitle: 'Sign out of your salon owner account.',
+                    onTap: _logout,
+                    danger: true,
                   ),
                 ],
               ),
