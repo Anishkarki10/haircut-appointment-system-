@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/barber_theme.dart';
 import 'barber_button.dart';
 
-/// Back button + centred title + optional action (Figma `topbar`).
+/// Back button + title + optional action.
 class BarberTopBar extends StatelessWidget {
   const BarberTopBar({super.key, required this.title, this.onBack, this.action});
   final String title;
@@ -14,24 +14,26 @@ class BarberTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Back button on the left with the title beside it, like the customer pages.
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
-      child: SizedBox(
-        height: 48,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
         child: Row(
           children: [
-            SizedBox(
-              width: 48,
-              child: BarberIconButton(
-                icon: Icons.arrow_back,
-                tooltip: 'Go back',
-                onPressed: onBack ?? () => Navigator.maybePop(context),
+            BarberIconButton(
+              icon: Icons.arrow_back_rounded,
+              tooltip: 'Go back',
+              onPressed: onBack ?? () => Navigator.maybePop(context),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(title, style: barberText(20, weight: FontWeight.w700, spacing: -0.4, height: 1.2)),
               ),
             ),
-            Expanded(
-              child: Text(title, textAlign: TextAlign.center, style: barberText(16, weight: FontWeight.w800)),
-            ),
-            SizedBox(width: 48, child: Align(alignment: Alignment.centerRight, child: action)),
+            if (action != null) ...[const SizedBox(width: 8), action!],
           ],
         ),
       ),
