@@ -17,7 +17,8 @@ class BarberColors {
 }
 
 
-const barberFont = 'Manrope';
+// Same font as the customer screens (bundled in assets/fonts).
+const barberFont = 'Inter';
 
 TextStyle barberText(double size, {FontWeight weight = FontWeight.w400, Color color = BarberColors.ink, double? spacing, double? height}) =>
     TextStyle(fontFamily: barberFont, fontSize: size, fontWeight: weight, color: color, letterSpacing: spacing, height: height);
