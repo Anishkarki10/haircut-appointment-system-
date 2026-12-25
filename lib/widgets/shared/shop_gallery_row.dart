@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../constants/shared/app_colors.dart';
 import '../../repo/shop_photo_repo.dart';
-import '../../screens/customer/customer_shop_photo_screen.dart';
+import '../../screens/customer/barber_details_and_photo/customer_shop_photo_screen.dart';
 
 // US33: the salon's extra photos as a swipeable row under its cover photo.
 // Shows nothing when the salon has none, or they could not be loaded.

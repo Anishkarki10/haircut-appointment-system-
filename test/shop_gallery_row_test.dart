@@ -4,7 +4,7 @@ import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/repo/shop_photo_repo.dart';
-import 'package:haircut_appointment_booking_system/screens/customer/customer_shop_photo_screen.dart';
+import 'package:haircut_appointment_booking_system/screens/customer/barber_details_and_photo/customer_shop_photo_screen.dart';
 import 'package:haircut_appointment_booking_system/widgets/shared/shop_gallery_row.dart';
 
 import 'barber_shop_gallery_screen_test.dart' show tinyPng;

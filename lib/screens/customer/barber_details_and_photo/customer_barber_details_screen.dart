@@ -3,19 +3,19 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../model/barber_schedule_model.dart';
-import '../../model/shared/booking_slot.dart';
+import '../../../model/barber_schedule_model.dart';
+import '../../../model/shared/booking_slot.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../constants/shared/app_colors.dart';
-import '../../constants/shared/service_catalog.dart';
-import 'booking/customer_booking_screen.dart';
-import '../../widgets/shared/shop_gallery_row.dart';
-import '../../widgets/shared/app_logo.dart';
-import '../../widgets/shared/app_message.dart';
-import '../../model/shared/shop_model.dart';
-import '../../widgets/shared/shop_photo.dart';
-import '../../widgets/shared/review_widgets.dart';
+import '../../../constants/shared/app_colors.dart';
+import '../../../constants/shared/service_catalog.dart';
+import '../booking/customer_booking_screen.dart';
+import '../../../widgets/shared/shop_gallery_row.dart';
+import '../../../widgets/shared/app_logo.dart';
+import '../../../widgets/shared/app_message.dart';
+import '../../../model/shared/shop_model.dart';
+import '../../../widgets/shared/shop_photo.dart';
+import '../../../widgets/shared/review_widgets.dart';
 
 class BarberDetailsScreen extends StatefulWidget {
   const BarberDetailsScreen({
