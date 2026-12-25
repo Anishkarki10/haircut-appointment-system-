@@ -52,7 +52,7 @@ class CustomerDiscoverTabScreen extends StatelessWidget {
       color: AppColors.primary,
       onRefresh: vm.refreshDiscover,
       child: DecoratedBox(
-        decoration: const BoxDecoration(gradient: CustomerDiscoverStyle.background),
+        decoration: const BoxDecoration(color: CustomerDiscoverStyle.background),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
