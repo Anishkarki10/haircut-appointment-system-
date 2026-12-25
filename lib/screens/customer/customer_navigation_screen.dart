@@ -57,6 +57,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
   bool isEditingProfile = false;
   bool isSavingProfile = false;
   bool switchingWorkspace = false;
+  bool signingOut = false;
 
   @override
   void initState() {
@@ -148,6 +149,34 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
     await switchCustomerWorkspace(context, widget.customerHome, (busy) {
       if (mounted) setState(() => switchingWorkspace = busy);
     });
+  }
+
+  // Keep the loading screen visible until the login page is ready.
+  Future<void> signOutCustomer() async {
+    final vm = context.read<UserViewModel>();
+    if (signingOut || vm.loading) return;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.removeCurrentSnackBar();
+    setState(() => signingOut = true);
+
+    final success = await vm.signOut();
+    if (!mounted || !navigator.mounted) return;
+    if (success) {
+      navigator.pushAndRemoveUntil(
+        PageRouteBuilder<void>(
+          pageBuilder: (_, _, _) => const LoginScreen(),
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+        ),
+            (route) => false,
+      );
+    } else {
+      setState(() => signingOut = false);
+      showMessage(AppMessage.friendlyError(vm.error),
+          title: 'Unable to sign out', type: MessageType.error);
+    }
   }
 
   // Profile Navigation
@@ -402,6 +431,22 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
     final shopViewModel = context.watch<ShopViewModel>(); // rebuild when published shops load
     context.watch<CustomerDiscoverViewModel>();
     discover.scheduleRatingSync();
+    if (signingOut) {
+      return const PopScope(
+        canPop: false,
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: Center(
+            child: SizedBox.square(
+              dimension: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 2, color: AppColors.primary,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     if (switchingWorkspace) {
       return const Scaffold(
         backgroundColor: AppColors.background,
@@ -417,16 +462,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
               ? const CircularProgressIndicator()
               : TextButton(
             onPressed: () async {
-              final navigator = Navigator.of(context);
-              final success = await userViewModel.signOut();
-              if (!mounted) return;
-              if (success) {
-                navigator.pushAndRemoveUntil(MaterialPageRoute(
-                    builder: (_) => const LoginScreen()), (route) => false);
-              } else {
-                showMessage(AppMessage.friendlyError(userViewModel.error),
-                    title: 'Unable to sign out', type: MessageType.error);
-              }
+              await signOutCustomer();
             },
             child: const Text('Return to sign in'),
           ),
@@ -491,6 +527,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
         user: user,
         onEditProfile: openEditProfile,
         onSwitchWorkspace: openWorkspaceSwitcher,
+        onSignOut: signOutCustomer,
       ),
       // Mount temporary pages only while they are open.
       if (isFavouritesPage)

@@ -21,12 +21,14 @@ class CustomerProfileScreen extends StatelessWidget {
     required this.user,
     required this.onEditProfile,
     required this.onSwitchWorkspace,
+    required this.onSignOut,
   });
 
   // Use the same model as registration and edit profile.
   final UserModel user;
   final VoidCallback onEditProfile;
   final VoidCallback onSwitchWorkspace;
+  final Future<void> Function() onSignOut;
 
   String get initials {
     final first = user.firstName.trim();
@@ -155,28 +157,7 @@ class CustomerProfileScreen extends StatelessWidget {
     if (!context.mounted || confirmed != true) return;
     if (userViewModel.loading) return;
 
-    final navigator = Navigator.of(context);
-    final success = await userViewModel.signOut();
-
-    if (success && navigator.mounted) {
-      navigator.pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-            (route) => false,
-      );
-      AppMessage.show(
-        navigator.context,
-        title: 'Signed out successfully',
-        message: 'You have been signed out of your account.',
-        type: MessageType.success,
-      );
-    } else if (!success && context.mounted) {
-      AppMessage.show(
-        context,
-        title: 'Unable to sign out',
-        message: AppMessage.friendlyError(userViewModel.error),
-        type: MessageType.error,
-      );
-    }
+    await onSignOut();
   }
 
   // Reusable Profile UI
