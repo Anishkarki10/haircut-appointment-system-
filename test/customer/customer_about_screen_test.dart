@@ -73,7 +73,10 @@ void main() {
     await tester.scrollUntilVisible(
       privacy,
       150,
-      scrollable: find.byType(Scrollable),
+      scrollable: find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        ),
     );
 
     await tester.tap(privacy);

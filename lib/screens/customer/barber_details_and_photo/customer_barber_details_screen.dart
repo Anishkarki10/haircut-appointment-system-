@@ -11,7 +11,7 @@ import '../../../constants/shared/app_colors.dart';
 import '../../../constants/shared/service_catalog.dart';
 import '../booking/customer_booking_screen.dart';
 import '../../../widgets/shared/shop_gallery_row.dart';
-import '../../../widgets/shared/app_logo.dart';
+import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../widgets/shared/app_message.dart';
 import '../../../model/shared/shop_model.dart';
 import '../../../widgets/shared/shop_photo.dart';
@@ -225,53 +225,41 @@ class _BarberDetailsScreenState
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: AppColors.text,
+      body: CustomerPageBody(
+        header: CustomerPageHeader(
+          title: 'Shop details',
+          showBack: true,
+          onBack: () => Navigator.maybePop(context),
+        ),
+        child: SingleChildScrollView(
+          keyboardDismissBehavior:
+          ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              photoSection(),
+              // US33: the salon's extra photos, if it added any.
+              ShopGalleryRow(shopId: shop.placeId),
+              const SizedBox(height: 20),
+              shopInformation(),
+              const SizedBox(height: 24),
+              servicesSection(),
+              const SizedBox(height: 24),
+              locationSection(),
+              const SizedBox(height: 24),
+              sectionTitle('Opening hours'),
+              const SizedBox(height: 8),
+              openingHours(),
+              const SizedBox(height: 24),
+              sectionTitle('Reviews'),
+              const SizedBox(height: 8),
+              ShopReviewsSection(
+                barberId: shop.placeId,
+              ),
+              if (shortScreen) bookingBar(),
+            ],
           ),
-        ),
-        title: const AppLogo(
-          size: 34,
-          showText: false,
-        ),
-        centerTitle: true,
-      ),
-      body: SingleChildScrollView(
-        keyboardDismissBehavior:
-        ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            photoSection(),
-            // US33: the salon's extra photos, if it added any.
-            ShopGalleryRow(shopId: shop.placeId),
-            const SizedBox(height: 20),
-            shopInformation(),
-            const SizedBox(height: 24),
-            servicesSection(),
-            const SizedBox(height: 24),
-            locationSection(),
-            const SizedBox(height: 24),
-            sectionTitle('Opening hours'),
-            const SizedBox(height: 8),
-            openingHours(),
-            const SizedBox(height: 24),
-            sectionTitle('Reviews'),
-            const SizedBox(height: 8),
-            ShopReviewsSection(
-              barberId: shop.placeId,
-            ),
-            if (shortScreen) bookingBar(),
-          ],
         ),
       ),
       bottomNavigationBar: shortScreen ? null : bookingBar(),
@@ -332,16 +320,6 @@ class _BarberDetailsScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'SHOP DETAILS',
-          style: TextStyle(
-            color: AppColors.primary,
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.5,
-          ),
-        ),
-        const SizedBox(height: 6),
         Text(
           shop.name,
           style: const TextStyle(

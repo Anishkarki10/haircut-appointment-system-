@@ -33,7 +33,7 @@ class _CustomerAboutScreenState extends State<CustomerAboutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return CustomerProfileInformationLayout(children: [
+    return CustomerProfileInformationLayout(title: 'About KapalTime', children: [
       const CustomerAboutIntro(),
       const SizedBox(height: 18),
       // ListTile draws its tap ripple on Material, not on Container.

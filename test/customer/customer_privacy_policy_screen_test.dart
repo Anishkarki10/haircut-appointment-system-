@@ -20,7 +20,10 @@ void main() {
       await tester.scrollUntilVisible(
         heading,
         200,
-        scrollable: find.byType(Scrollable),
+        scrollable: find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        ),
       );
       expect(heading, findsOneWidget);
       expect(find.text(section['body']!), findsOneWidget);
@@ -53,7 +56,7 @@ void main() {
 
     expect(find.text(CustomerPrivacyPolicy.title), findsOneWidget);
 
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
     expect(find.text('Open privacy policy'), findsOneWidget);

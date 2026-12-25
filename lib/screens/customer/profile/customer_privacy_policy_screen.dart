@@ -9,6 +9,7 @@ class CustomerPrivacyPolicyScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomerProfileInformationLayout(
+    title: CustomerPrivacyPolicy.title,
     children: [
       const CustomerPrivacyPolicyIntro(),
       const SizedBox(height: 20),

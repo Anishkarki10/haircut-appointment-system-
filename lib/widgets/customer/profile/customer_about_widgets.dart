@@ -1,41 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
-import 'package:haircut_appointment_booking_system/widgets/customer/profile/customer_profile_panel.dart';
+import 'customer_profile_information_layout.dart';
 
 class CustomerAboutIntro extends StatelessWidget {
   const CustomerAboutIntro({super.key});
 
   @override
-  Widget build(BuildContext context) => const CustomerProfilePanel(
-    color: AppColors.selected,
-    radius: 24,
-    padding: EdgeInsets.all(24),
-    child: Column(
-      children: [
-        Text(
-          'About KapalTime',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppColors.primary,
-            fontSize: 26,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.5,
-          ),
-        ),
-        SizedBox(height: 10),
-        Text(
-          'Discover barber shops, explore their services and '
-              'book appointments at a time that suits you.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppColors.text,
-            fontSize: 14,
-            height: 1.6,
-          ),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => const CustomerProfileInformationIntro(
+    icon: Icons.info_outline_rounded,
+    description: 'Discover barber shops, explore their services and '
+        'book appointments at a time that suits you.',
   );
 }
 
