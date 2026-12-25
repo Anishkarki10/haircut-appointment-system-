@@ -586,47 +586,22 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
   }
 
   Widget _about() {
-    return _card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'About your work',
-                  style: barberText(
-                    16,
-                    weight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              _pill('Public', size: 11),
-            ],
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeading('About your work', trailing: _pill('Public', size: 11)),
+        const SizedBox(height: 8),
+        Text(
+          profile.about.isNotEmpty
+              ? profile.about
+              : 'Tell customers about your style. Tap Edit at the top to add it.',
+          style: barberText(13, color: BarberColors.muted, height: 1.5),
+        ),
+        if (_tags.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(
-            profile.about.isNotEmpty
-                ? profile.about
-                : 'Tell customers about your style. Tap Edit public profile to add it.',
-            style: barberText(
-              13,
-              color: BarberColors.muted,
-              height: 1.5,
-            ),
-          ),
-          if (_tags.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final t in _tags) _pill(t),
-              ],
-            ),
-          ],
+          Wrap(spacing: 6, runSpacing: 6, children: [for (final t in _tags) _pill(t)]),
         ],
-      ),
+      ],
     );
   }
 
@@ -689,10 +664,15 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
   }
 
   // Section title and plain rows, the same format as the customer profile.
-  Widget _sectionHeading(String title) {
+  Widget _sectionHeading(String title, {Widget? trailing}) {
     return Padding(
       padding: const EdgeInsets.only(top: 28, bottom: 4),
-      child: Text(title, style: barberText(18, weight: FontWeight.w700, spacing: -0.4)),
+      child: Row(
+        children: [
+          Expanded(child: Text(title, style: barberText(18, weight: FontWeight.w700, spacing: -0.4))),
+          ?trailing,
+        ],
+      ),
     );
   }
 
@@ -835,26 +815,6 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             const SizedBox(height: 12),
             const BarberSyncBanner(),
             _stats(),
-            _card(
-              child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Customer reviews',
-                    style: barberText(
-                      16,
-                      weight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ShopReviewsSection(
-                    barberId: profile.id,
-                  ),
-                ],
-              ),
-            ),
-            _about(),
             _profileHealth(),
             _sectionHeading('Your salon'),
             _row(
@@ -878,6 +838,10 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
               subtitle: 'See how your profile appears in search.',
               onTap: () => showBarberToast(context, 'Customer preview coming soon'),
             ),
+            _about(),
+            _sectionHeading('Customer reviews'),
+            const SizedBox(height: 8),
+            ShopReviewsSection(barberId: profile.id),
             _sectionHeading('Account'),
             _row(
               icon: Icons.logout_rounded,
