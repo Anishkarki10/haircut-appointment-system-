@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../viewmodel/customer/customer_discover_view_model.dart';
+import '../../viewmodel/customer/notifications/customer_notification_view_model.dart';
+import '../../repo/customer/notifications/customer_notification_repo.dart';
 import '../../viewmodel/shared/shop_view_model.dart';
 import 'customer_navigation_screen.dart';
 
@@ -12,8 +14,13 @@ class CustomerDiscoverScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Only the customer tabs need this ViewModel.
-    return ChangeNotifierProvider(
-      create: (context) => CustomerDiscoverViewModel(context.read<ShopViewModel>()),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (context) =>
+            CustomerDiscoverViewModel(context.read<ShopViewModel>())),
+        ChangeNotifierProvider(create: (_) =>
+            CustomerNotificationViewModel(notificationRepo: CustomerNotificationRepo())),
+      ],
       child: const CustomerNavigationScreen(customerHome: CustomerDiscoverScreen()),
     );
   }

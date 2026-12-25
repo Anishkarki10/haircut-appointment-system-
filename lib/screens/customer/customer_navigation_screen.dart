@@ -9,6 +9,9 @@ import '../../model/shared/user_model.dart';
 import '../../screens/authentication/login_screen.dart';
 import '../../utils/customer/customer_location.dart';
 import '../../viewmodel/customer/customer_discover_view_model.dart';
+import '../../viewmodel/customer/notifications/customer_notification_view_model.dart';
+import '../../utils/customer/notifications/customer_notification_service.dart';
+import '../../utils/customer/notifications/customer_notification_navigation.dart';
 import '../../viewmodel/shared/shop_view_model.dart';
 import '../../viewmodel/shared/user_view_model.dart';
 import '../../widgets/customer/customer_custom_bottom_navbar.dart';
@@ -38,6 +41,8 @@ class CustomerNavigationScreen extends StatefulWidget {
 class _CustomerNavigationState extends State<CustomerNavigationScreen>
     with WidgetsBindingObserver {
   late final CustomerDiscoverViewModel discover;
+  late final CustomerNotificationViewModel notifications;
+  bool openingNotification = false;
   Timer? _discoveryClock;
   bool showFavourites = false;
   final discoverRefreshKey = GlobalKey<RefreshIndicatorState>();
@@ -57,6 +62,8 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
   void initState() {
     super.initState();
     discover = context.read<CustomerDiscoverViewModel>();
+    notifications = context.read<CustomerNotificationViewModel>();
+    NotificationService.opened.addListener(openDeviceNotification);
     discover.onMessage = (message) {
       if (mounted) showMessage(message);
     };
@@ -90,6 +97,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _discoveryClock?.cancel();
+    NotificationService.opened.removeListener(openDeviceNotification);
     discover.onMessage = null;
     super.dispose();
   }
@@ -226,27 +234,39 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
     }
   }
 
-  // Notification Actions
-  Future<void> updatePreferences({bool? reminders, bool? changes}) async {
-    final userViewModel = context.read<UserViewModel>();
-    final user = userViewModel.users;
-    if (user == null || userViewModel.loading || isSavingProfile) return;
-
-    final model = _profileData(user, reminders: reminders, changes: changes);
-    final success = await userViewModel.editProfile(user.id, model);
-    if (!mounted) return;
-    if (!success) {
-      showMessage(AppMessage.friendlyError(userViewModel.error),
-          title: 'Unable to save preferences', type: MessageType.error);
+  // A device alert uses the same booking page as the notification inbox.
+  Future<void> openDeviceNotification() async {
+    if (!mounted || openingNotification || !notifications.isCurrent) return;
+    final data = NotificationService.readPayload(NotificationService.opened.value);
+    if (data == null) return;
+    if (data['uid'] != notifications.uid) {
+      NotificationService.opened.value = null;
+      return;
+    }
+    final id = data['appointmentId'];
+    if (id is! String) return;
+    final booking = notifications.appointment(id);
+    if (booking == null) return; // Wait for the customer's own booking list.
+    openingNotification = true;
+    NotificationService.opened.value = null;
+    try {
+      final noticeId = data['noticeId'];
+      if (noticeId is String) await notifications.markRead(noticeId);
+      if (!mounted || !notifications.isCurrent) return;
+      await openCustomerNotification(context, booking, review: data['review'] == true);
+    } finally {
+      openingNotification = false;
     }
   }
 
-  void updateAppointmentReminders(bool value) {
-    updatePreferences(reminders: value);
-  }
-
-  void updateBookingChanges(bool value) {
-    updatePreferences(changes: value);
+  // Use the already loaded booking history. No extra appointment query.
+  void syncNotifications(UserModel user) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || discover.favouriteAccountId != user.id) return;
+      await notifications.sync(user.id, discover.history,
+          reminders: user.appointmentReminders, changes: user.bookingChanges);
+      if (mounted) await openDeviceNotification();
+    });
   }
 
   // Shop details and both carousels share the same favourite action.
@@ -414,6 +434,8 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
       );
     }
 
+    syncNotifications(user);
+
     final isFavouritesPage = selectedIndex == 0 && showFavourites;
     // Favourites and Edit Profile are temporary pages, separate from the
     // four main tabs, so opening them does not discard the main pages.
@@ -468,8 +490,6 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
       CustomerProfileScreen(
         user: user,
         onEditProfile: openEditProfile,
-        onRemindersChanged: updateAppointmentReminders,
-        onBookingChangesChanged: updateBookingChanges,
         onSwitchWorkspace: openWorkspaceSwitcher,
       ),
       // Mount temporary pages only while they are open.

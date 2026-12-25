@@ -59,11 +59,8 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
   bool _ratingSyncScheduled = false;
   final _recentIds = <String>[];
   Future<void> _recentWrites = Future<void>.value();
-  Future<void> _noticeWrites = Future<void>.value();
-  final readNotices = <String>{};
   CustomerAppointmentsResult? _history;
   StreamSubscription<CustomerAppointmentsResult>? _historySubscription;
-  bool noticeReadReady = false;
 
   // Both carousels use the same list of reviews.
   void scheduleRatingSync() {
@@ -126,8 +123,6 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     ratings.clear();
     filters = const ShopFilters();
     _recentIds.clear();
-    readNotices.clear();
-    noticeReadReady = false;
     favouriteAccountId = userId;
     if (userId != null) {
       watchHistory(userId);
@@ -193,19 +188,14 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
   Future<void> loadPersonalData(String uid) async {
     try {
       await _recentWrites;
-      await _noticeWrites;
       final recent = await AppPreferences.getRecentShops(uid);
-      final read = await AppPreferences.getReadNotices(uid);
       if (_disposed || favouriteAccountId != uid) return;
       // Preserve any new taps made while preferences were loading.
       _recentIds.addAll(recent.where((id) => !_recentIds.contains(id)));
       if (_recentIds.length > 10) _recentIds.removeRange(10, _recentIds.length);
-      readNotices.addAll(read);
-      noticeReadReady = true;
       notifyListeners();
     } catch (_) {
       if (!_disposed && favouriteAccountId == uid) {
-        noticeReadReady = true;
         notifyListeners();
       }
     }
@@ -238,21 +228,6 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
       if (!_disposed && favouriteAccountId == uid) {
         _history = null;
         notifyListeners();
-      }
-    });
-  }
-
-  void markRead(Iterable<String> ids) {
-    final uid = favouriteAccountId;
-    if (uid == null) return;
-    readNotices.addAll(ids);
-    notifyListeners();
-    final saved = {...readNotices};
-    _noticeWrites = _noticeWrites.then((_) async {
-      try {
-        await AppPreferences.saveReadNotices(uid, saved);
-      } catch (_) {
-        // Keep read notices for this session.
       }
     });
   }

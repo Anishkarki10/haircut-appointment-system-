@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../constants/shared/app_colors.dart';
-import '../../../screens/customer/customer_notifications_screen.dart';
+import '../notifications/customer_notification_bell.dart';
 import '../../../viewmodel/customer/customer_discover_view_model.dart';
-import '../../../viewmodel/shared/user_view_model.dart';
 import '../customer_location_picker.dart';
 import '../customer_map_search_sheet.dart';
 
@@ -34,22 +33,6 @@ class CustomerDiscoverHeader extends StatelessWidget {
     onLocation(choice.pin == null ? null : MapSearchResult(query: '', place: choice.pin));
   }
 
-  // Keep the notice badge tied to the signed-in customer.
-  void _openNotices(BuildContext context, CustomerDiscoverViewModel vm) {
-    final uid = vm.favouriteAccountId;
-    final user = context.read<UserViewModel>().users;
-    if (uid == null || user == null) return;
-    Navigator.push(context, MaterialPageRoute(
-      builder: (_) => CustomerNotificationsScreen(
-        uid: uid, reminders: user.appointmentReminders, changes: user.bookingChanges,
-        readIds: {...vm.readNotices},
-        onRead: (ids) {
-          if (context.mounted && uid == vm.favouriteAccountId) vm.markRead(ids);
-        },
-      ),
-    ));
-  }
-
   Future<void> _chooseRadius(BuildContext context, CustomerDiscoverViewModel vm) async {
     final uid = vm.favouriteAccountId;
     final result = await showModalBottomSheet<double>(
@@ -63,12 +46,6 @@ class CustomerDiscoverHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<CustomerDiscoverViewModel>();
-    final user = context.watch<UserViewModel>().users;
-    final history = vm.history;
-    final unread = user != null && history != null && vm.noticeReadReady &&
-        customerNotices(history.appointments, reminders: user.appointmentReminders,
-            changes: user.bookingChanges, now: DateTime.now())
-            .any((notice) => !vm.readNotices.contains(notice.id));
     final needsLocation = vm.currentLocation == null && !vm.locating && !vm.initialLoading;
     final label = vm.pin?.name ?? (needsLocation ? 'Set location' : 'Current location');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -98,9 +75,7 @@ class CustomerDiscoverHeader extends StatelessWidget {
           ),
         ),
         DiscoverIconButton(Icons.favorite_border_rounded, onFavourites, tooltip: 'Favourites'),
-        DiscoverIconButton(Icons.notifications_none_rounded,
-            vm.noticeReadReady ? () => _openNotices(context, vm) : null,
-            tooltip: 'Notifications', showBadge: unread),
+        const CustomerNotificationBell(),
       ]),
       if (vm.pin == null && vm.locationMessage != null) ...[
         Text(vm.locationMessage!, style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
