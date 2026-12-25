@@ -82,9 +82,9 @@ class CustomerPrivacyPolicyScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Semantics(
+                  Semantics(
                     header: true,
-                    child: Text(
+                    child: const Text(
                       CustomerPrivacyPolicy.title,
                       style: TextStyle(
                         color: AppColors.primary,
