@@ -28,26 +28,20 @@ class CustomerDiscoverNearby extends StatelessWidget {
   Future<void> _openFilters(BuildContext context) async {
     final vm = context.read<CustomerDiscoverViewModel>();
     final uid = vm.favouriteAccountId;
-    final initialRadius = vm.browseAll || vm.hasSearch ? 0.0 : vm.radius;
     FocusScope.of(context).unfocus();
-    final result = await showModalBottomSheet<ShopFilterResult>(
+    final result = await showModalBottomSheet<ShopFilters>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => ShopFilterSheet(
-        shops: vm.publishedShops,
+        shops: vm.shops,
         searchQuery: vm.searchController.text,
         initialFilters: vm.filters,
-        currentLocation: vm.currentLocation,
-        initialRadius: initialRadius,
       ),
     );
-    if (!context.mounted || result == null || uid != vm.favouriteAccountId) return;
-    vm.setFilters(result.filters);
-    // Update the same distance shown in the Discover header.
-    if (result.radius != initialRadius) {
-      await vm.setRadius(result.radius);
+    if (context.mounted && result != null && uid == vm.favouriteAccountId) {
+      vm.setFilters(result);
     }
   }
 

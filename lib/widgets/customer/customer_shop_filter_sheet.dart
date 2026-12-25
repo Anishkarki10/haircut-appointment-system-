@@ -1,24 +1,14 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../constants/shared/app_colors.dart';
 import '../../constants/shared/service_catalog.dart';
 import '../../model/customer/discover/customer_shop_filters.dart';
 import '../../model/shared/shop_model.dart';
-import '../../utils/customer/customer_location.dart';
 
 // Existing callers can still import the filter sheet.
 export '../../model/customer/discover/customer_shop_filters.dart';
-
-// Return the filters and distance together when Apply is pressed.
-class ShopFilterResult {
-  const ShopFilterResult({required this.filters, required this.radius});
-
-  final ShopFilters filters;
-  final double radius;
-}
 
 class ShopFilterSheet extends StatefulWidget {
   const ShopFilterSheet({
@@ -26,15 +16,11 @@ class ShopFilterSheet extends StatefulWidget {
     required this.shops,
     required this.searchQuery,
     required this.initialFilters,
-    required this.currentLocation,
-    required this.initialRadius,
   });
 
   final List<ShopModel> shops;
   final String searchQuery;
   final ShopFilters initialFilters;
-  final LatLng? currentLocation;
-  final double initialRadius;
 
   @override
   State<ShopFilterSheet> createState() => _ShopFilterSheetState();
@@ -44,7 +30,6 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
   late ShopSort sort;
   late List<String> serviceIds;
   final budgetController = TextEditingController();
-  late double radius;
   late bool favouritesOnly;
   late double? minimumRating;
 
@@ -55,7 +40,6 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     sort = initial.sort;
     serviceIds = List.of(initial.serviceIds);
     budgetController.text = initial.maxPrice?.toString() ?? '';
-    radius = widget.initialRadius;
     favouritesOnly = initial.favouritesOnly;
     minimumRating = initial.minimumRating;
   }
@@ -74,18 +58,6 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
         (amount == null || amount < 0);
   }
 
-  // Match the same distance behaviour as the Discover header.
-  String get searchQuery =>
-      radius == widget.initialRadius ? widget.searchQuery : '';
-
-  List<ShopModel> get nearbyShops {
-    if (radius == 0 || widget.currentLocation == null) return widget.shops;
-    return widget.shops.where((shop) {
-      final km = shopDistanceKm(widget.currentLocation, shop);
-      return km != null && km <= radius;
-    }).toList();
-  }
-
   ShopFilters get selectedFilters => ShopFilters(
     sort: sort,
     serviceIds: List.of(serviceIds),
@@ -99,7 +71,6 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
       sort = ShopSort.recommended;
       serviceIds = [];
       budgetController.clear();
-      radius = widget.searchQuery.trim().isEmpty ? nearbyRadiusKm : 0;
       favouritesOnly = false;
       minimumRating = null;
     });
@@ -182,12 +153,12 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     );
   }
 
-  // Sort and distance use the same chip design.
-  Widget filterChip(String label, bool selected, VoidCallback onTap) {
+  Widget sortChip(String label, ShopSort value) {
+    final selected = sort == value;
     return ChoiceChip(
       label: Text(label),
       selected: selected,
-      onSelected: (_) => onTap(),
+      onSelected: (_) => setState(() => sort = value),
       showCheckmark: false,
       backgroundColor: Colors.white.withValues(alpha: 0.7),
       selectedColor: AppColors.avatar,
@@ -199,39 +170,6 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     );
   }
 
-  Widget sortChip(String label, ShopSort value) {
-    return filterChip(label, sort == value, () => setState(() => sort = value));
-  }
-
-  Widget distanceCard() {
-    final options = <double>{
-      2, 5, 10, 20,
-      if (widget.initialRadius > 0) widget.initialRadius,
-      0,
-    };
-    return sectionCard(child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        sectionTitle(Icons.location_on_outlined, 'Nearby distance'),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 4, children: [
-          for (final km in options)
-            filterChip(
-              km == 0 ? 'All shops' : '${km == km.roundToDouble() ? km.toInt() : km} km',
-              radius == km,
-                  () => setState(() => radius = km),
-            ),
-        ]),
-        if (widget.searchQuery.trim().isNotEmpty)
-          const Text('Selecting a distance switches to nearby browsing.',
-              style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-        if (widget.currentLocation == null && radius > 0)
-          const Text('Set your location on Discover to filter by distance.',
-              style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-      ],
-    ));
-  }
-
   Widget budgetCard() {
     final upper = budgetUpper;
     final label = invalidBudget || maxPrice == null
@@ -239,33 +177,47 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     return sectionCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        sectionTitle(Icons.payments_outlined, 'Budget'),
+        Row(children: [
+          Expanded(child: sectionTitle(Icons.payments_outlined, 'Budget')),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 120,
+            child: TextField(
+              controller: budgetController,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              onChanged: (_) => setState(() {}),
+              style: const TextStyle(fontSize: 12, color: AppColors.text),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: 'No limit',
+                hintStyle: const TextStyle(fontSize: 11),
+                prefixText: 'Rs. ',
+                prefixStyle: const TextStyle(fontSize: 12),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+                filled: true,
+                fillColor: AppColors.surface,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                suffixIcon: budgetController.text.isEmpty ? null : IconButton(
+                  tooltip: 'Clear budget',
+                  onPressed: () => setState(budgetController.clear),
+                  icon: const Icon(Icons.close, size: 16),
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  padding: EdgeInsets.zero,
+                ),
+                suffixIconConstraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              ),
+            ),
+          ),
+        ]),
         const SizedBox(height: 6),
         Text(serviceIds.isEmpty
             ? 'Based on the price displayed on each shop card.'
             : 'Combined price of selected services at each salon.',
             style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
-        const SizedBox(height: 10),
-        TextField(
-          controller: budgetController,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.done,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            labelText: 'Maximum budget',
-            prefixText: 'Rs. ',
-            hintText: 'No limit',
-            errorText: invalidBudget ? 'Enter a valid whole amount' : null,
-            filled: true,
-            fillColor: AppColors.surface,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-            suffixIcon: budgetController.text.isEmpty ? null : IconButton(
-              tooltip: 'Clear budget',
-              icon: const Icon(Icons.close),
-              onPressed: () => setState(budgetController.clear),
-            ),
-          ),
-        ),
+        if (invalidBudget)
+          const Text('Enter a valid whole amount.',
+              style: TextStyle(fontSize: 11, color: AppColors.danger)),
         Slider(
           min: 0,
           max: upper.toDouble(),
@@ -290,9 +242,8 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final count = selectedFilters.apply(nearbyShops, searchQuery).length;
-    final needsLocation = widget.currentLocation == null && radius > 0;
-    final sheetRadius = BorderRadius.circular(26);
+    final count = selectedFilters.apply(widget.shops, widget.searchQuery).length;
+    final radius = BorderRadius.circular(26);
     return SafeArea(
       top: false,
       child: Padding(
@@ -300,13 +251,13 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
           10, 0, 10, 8 + MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: ClipRRect(
-          borderRadius: sheetRadius,
+          borderRadius: radius,
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
             child: Container(
               constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.86),
               decoration: BoxDecoration(
-                borderRadius: sheetRadius,
+                borderRadius: radius,
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -341,18 +292,17 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                 final content = Padding(
                   padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    distanceCard(),
-                    const SizedBox(height: 10),
                     sectionCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       sectionTitle(Icons.sort_rounded, 'Sort by'),
                       const SizedBox(height: 8),
                       Wrap(spacing: 8, runSpacing: 4, children: [
                         sortChip('Recommended', ShopSort.recommended),
+                        sortChip('Nearby', ShopSort.nearby),
                         sortChip('Price: low to high', ShopSort.lowestPrice),
                         sortChip('Highest rated', ShopSort.highestRated),
                         sortChip('Most reviewed', ShopSort.mostReviewed),
                       ]),
-                      const Text('Recommended keeps nearby shops first when location is available. Ratings are from verified reviews.',
+                      const Text('Nearby uses your selected location. Ratings are from verified reviews.',
                           style: TextStyle(fontSize: 11, color: AppColors.secondary)),
                     ])),
                     const SizedBox(height: 10),
@@ -389,6 +339,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                       activeThumbColor: AppColors.primary,
                       onChanged: (value) => setState(() => favouritesOnly = value),
                     )),
+
                   ]),
                 );
                 final footer = Padding(
@@ -400,11 +351,8 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
-                      onPressed: invalidBudget ? null : () => Navigator.pop(
-                        context, ShopFilterResult(filters: selectedFilters, radius: radius),
-                      ),
-                      child: Text(selectedFilters.needsRatings || needsLocation
-                          ? 'Apply filters' : 'Show $count ${count == 1 ? 'shop' : 'shops'}',
+                      onPressed: invalidBudget ? null : () => Navigator.pop(context, selectedFilters),
+                      child: Text(selectedFilters.needsRatings ? 'Apply filters' : 'Show $count ${count == 1 ? 'shop' : 'shops'}',
                           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                     ),
                   ),
