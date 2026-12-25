@@ -1,6 +1,6 @@
 import '../../shared/appointment.dart';
 
-// These are the four notification types shown in Settings.
+// These are the four notifications types shown in Settings.
 enum CustomerNotificationType { reminder, confirmation, change, review }
 
 class CustomerNotice {

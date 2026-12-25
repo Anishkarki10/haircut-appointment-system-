@@ -33,7 +33,7 @@ void main() {
     expect(hasUpcomingReminder(booking('cancelled', start), now), isFalse);
   });
 
-  test('pending booking confirmation is a confirmation notification', () {
+  test('pending booking confirmation is a confirmation notifications', () {
     final pending = booking('pending', start);
     final confirmed = booking('confirmed', start);
     final notice = bookingNotice(confirmed, now,
@@ -51,7 +51,7 @@ void main() {
     expect(notice?.message, contains('Shop closed'));
   });
 
-  test('same booking does not make a duplicate notification', () {
+  test('same booking does not make a duplicate notifications', () {
     final appointment = booking('confirmed', start);
     expect(bookingNotice(appointment, now,
         previous: bookingNotificationState(appointment)), isNull);
