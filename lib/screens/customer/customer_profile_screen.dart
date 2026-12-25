@@ -1,3 +1,5 @@
+
+import 'customer_about_screen.dart';
 import 'customer_privacy_policy_screen.dart';// Display the current user and the existing account actions.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -339,6 +341,19 @@ class CustomerProfileScreen extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (_) => const CustomerPrivacyPolicyScreen(),
+              ),
+            );
+          },
+        ),
+        accountRow(
+          icon: Icons.info_outline,
+          title: 'About KapalTime',
+          subtitle: 'App information and version',
+          onTap: loading ? null : () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const CustomerAboutScreen(),
               ),
             );
           },
