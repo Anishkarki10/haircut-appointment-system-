@@ -953,66 +953,69 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
 
     return Scaffold(
       backgroundColor: BarberColors.paper,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
-          children: [
-            const BarberBrandHeader(),
-            const BarberSyncBanner(),
-            const BarberHeading(
-              eyebrow: 'YOUR BUSINESS',
-              title: 'Services',
-              copy: 'Tick the services you offer and set your own prices and times. Customers see them when they book you.',
-            ),
-            _summary(offered, prices, own, _listingState(user, shop, shops)),
-            const SizedBox(height: 10),
-            BarberButton(
-              label: 'See what customers see',
-              icon: Icons.visibility_outlined,
-              variant: BarberButtonVariant.secondary,
-              small: true,
-              expand: true,
-              onPressed: () => _openPreview(_listingState(user, shop, shops)),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Icon(Icons.sell_outlined, size: 14, color: BarberColors.muted),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text('Tap Change to set your own price or time. Customers book what is shown here.',
-                      style: barberText(11.5, color: BarberColors.muted)),
-                ),
+      body: DecoratedBox(
+        decoration: barberPageBackground,
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
+            children: [
+              const BarberBrandHeader(),
+              const BarberSyncBanner(),
+              const BarberHeading(
+                eyebrow: 'YOUR BUSINESS',
+                title: 'Services',
+                copy: 'Tick the services you offer and set your own prices and times. Customers see them when they book you.',
+              ),
+              _summary(offered, prices, own, _listingState(user, shop, shops)),
+              const SizedBox(height: 10),
+              BarberButton(
+                label: 'See what customers see',
+                icon: Icons.visibility_outlined,
+                variant: BarberButtonVariant.secondary,
+                small: true,
+                expand: true,
+                onPressed: () => _openPreview(_listingState(user, shop, shops)),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Icon(Icons.sell_outlined, size: 14, color: BarberColors.muted),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text('Tap Change to set your own price or time. Customers book what is shown here.',
+                        style: barberText(11.5, color: BarberColors.muted)),
+                  ),
+                ],
+              ),
+              if (offered.isEmpty) _emptyNote(),
+              _searchBar(total, offered.length),
+              if (groups.every((g) => g.$3.isEmpty) && _filtering) _noMatches(),
+
+              // The salon's own services, then the shared menu, with a tick box each.
+              // While searching, groups with no matching service are hidden.
+              for (final (group, items, shown) in groups)
+                if (shown.isNotEmpty || (!_filtering && group == _ownGroup)) ...[
+                _groupHeader(group, items, offered),
+                if (_isOpen(group))
+                for (final s in shown)
+                  _serviceTile(
+                    s,
+                    on: offered.contains(s.id),
+                    busy: savingIds.contains(s.id),
+                    price: priceFor(s, prices),
+                    minutes: minutesFor(s, durations),
+                    // Mark the service that decides the starting price (only
+                    // when the barber offers more than one).
+                    setsPrice: offered.length > 1 && offered.contains(s.id) && priceFor(s, prices) == cheapest,
+                  ),
+                if (group == _ownGroup && !_filtering && _isOpen(group)) _addOwnService(own.length),
               ],
-            ),
-            if (offered.isEmpty) _emptyNote(),
-            _searchBar(total, offered.length),
-            if (groups.every((g) => g.$3.isEmpty) && _filtering) _noMatches(),
 
-            // The salon's own services, then the shared menu, with a tick box each.
-            // While searching, groups with no matching service are hidden.
-            for (final (group, items, shown) in groups)
-              if (shown.isNotEmpty || (!_filtering && group == _ownGroup)) ...[
-              _groupHeader(group, items, offered),
-              if (_isOpen(group))
-              for (final s in shown)
-                _serviceTile(
-                  s,
-                  on: offered.contains(s.id),
-                  busy: savingIds.contains(s.id),
-                  price: priceFor(s, prices),
-                  minutes: minutesFor(s, durations),
-                  // Mark the service that decides the starting price (only
-                  // when the barber offers more than one).
-                  setsPrice: offered.length > 1 && offered.contains(s.id) && priceFor(s, prices) == cheapest,
-                ),
-              if (group == _ownGroup && !_filtering && _isOpen(group)) _addOwnService(own.length),
+              // Shop profile (mini-shop)
+              const BarberSectionRow('Salon profile'),
+              _shopCard(shop, shopName, address),
             ],
-
-            // Shop profile (mini-shop)
-            const BarberSectionRow('Salon profile'),
-            _shopCard(shop, shopName, address),
-          ],
+          ),
         ),
       ),
     );
