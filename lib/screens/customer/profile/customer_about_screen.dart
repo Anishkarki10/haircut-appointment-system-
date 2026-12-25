@@ -46,7 +46,12 @@ class _CustomerAboutScreenState extends State<CustomerAboutScreen> {
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
           CustomerAboutVersionInformation(packageInfo: packageInfo,
-            onRetry: () => setState(() => packageInfo = loadPackageInfo())),
+              onRetry: () {
+                final result = loadPackageInfo();
+                setState(() {
+                  packageInfo = result;
+                });
+              }),
           const Divider(height: 1, color: AppColors.border),
           const CustomerAboutInformationRow(
             icon: Icons.groups_outlined, title: 'Developed by', value: '39_D_CodeX',
