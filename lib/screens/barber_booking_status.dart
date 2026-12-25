@@ -13,7 +13,6 @@ import '../viewmodel/schedule_view_model.dart';
 import '../viewmodel/shared/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/barber_badge.dart';
-import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_alerts_bell.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
@@ -245,19 +244,21 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
             onRefresh: _loadBookings,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
+              padding: const EdgeInsets.fromLTRB(18, 26, 18, 40),
               children: [
-                const BarberBrandHeader(),
-                // Header (home-header)
+                // Date and greeting, styled like the customer page headers.
                 Row(
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(dateLabel, style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.6)),
-                          const SizedBox(height: 7),
-                          Text(greeting, style: barberText(25, weight: FontWeight.w800, spacing: -0.9, height: 1.2)),
+                          Text(dateLabel, style: barberText(11, weight: FontWeight.w600, color: BarberColors.green, spacing: 1.2)),
+                          const SizedBox(height: 4),
+                          Semantics(
+                            header: true,
+                            child: Text(greeting, style: barberText(25, weight: FontWeight.w700, spacing: -0.6, height: 1.15)),
+                          ),
                         ],
                       ),
                     ),
@@ -290,17 +291,21 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   ),
                 const SizedBox(height: 16),
 
-                // Day summary (green card) for the selected day
+                // Day summary for the selected day, the same card as the profile stats.
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 8),
-                  decoration: BoxDecoration(color: BarberColors.green, borderRadius: BorderRadius.circular(17)),
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: BarberColors.line),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
                   child: IntrinsicHeight(
                     child: Row(
                       children: [
                         _summary('${booked.length}', 'appointment${booked.length == 1 ? '' : 's'}'),
-                        const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
+                        const VerticalDivider(color: BarberColors.line, width: 1),
                         _summary('Rs. $value', 'booked value'),
-                        const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
+                        const VerticalDivider(color: BarberColors.line, width: 1),
                         if (closed)
                           _summary('Closed', dayWord)
                         else if (barbers < normal)
@@ -320,19 +325,19 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFFAF0),
-                        border: Border.all(color: const Color(0xFFEAD9BC)),
-                        borderRadius: BorderRadius.circular(15),
+                        color: Colors.white,
+                        border: Border.all(color: BarberColors.line),
+                        borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
                         children: [
-                          Text(bookingTime(b), style: barberText(14, weight: FontWeight.w800)),
+                          Text(bookingTime(b), style: barberText(14, weight: FontWeight.w700)),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(b.customerName, style: barberText(14, weight: FontWeight.w800)),
+                                Text(b.customerName, style: barberText(14, weight: FontWeight.w700)),
                                 const SizedBox(height: 2),
                                 Text('${b.service} · Rs. ${b.price}', style: barberText(12, color: BarberColors.muted)),
                               ],
@@ -377,7 +382,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                         ),
                         TextButton(
                           onPressed: _loadBookings,
-                          child: Text('Try again', style: barberText(12.5, weight: FontWeight.w800, color: BarberColors.green)),
+                          child: Text('Try again', style: barberText(12.5, weight: FontWeight.w700, color: BarberColors.green)),
                         ),
                       ],
                     ),
@@ -445,9 +450,9 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(top, style: barberText(10, weight: FontWeight.w800, color: muted, spacing: 1)),
+                Text(top, style: barberText(10, weight: FontWeight.w600, color: muted, spacing: 1)),
                 const SizedBox(height: 3),
-                Text('${day.day}', style: barberText(20, weight: FontWeight.w800, color: ink, height: 1.1)),
+                Text('${day.day}', style: barberText(20, weight: FontWeight.w700, color: ink, height: 1.1)),
                 Text(_monthNames[day.month - 1], style: barberText(11, color: muted)),
                 const SizedBox(height: 4),
                 Container(
@@ -459,7 +464,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(count == 0 ? '–' : '$count',
-                      style: barberText(10.5, weight: FontWeight.w800, color: selected ? Colors.white : BarberColors.greenDark)),
+                      style: barberText(10.5, weight: FontWeight.w700, color: selected ? Colors.white : BarberColors.greenDark)),
                 ),
               ],
             ),
@@ -483,7 +488,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
           const Icon(Icons.event_available_outlined, color: BarberColors.muted, size: 28),
           const SizedBox(height: 8),
           Text(isToday ? 'No bookings today yet' : 'No bookings this day',
-              style: barberText(15, weight: FontWeight.w800)),
+              style: barberText(15, weight: FontWeight.w700)),
           const SizedBox(height: 3),
           Text('New bookings show up here. Pull down to refresh.',
               textAlign: TextAlign.center, style: barberText(12, color: BarberColors.muted)),
@@ -519,7 +524,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
         children: [
           const Icon(Icons.storefront_outlined, color: BarberColors.muted),
           const SizedBox(height: 6),
-          Text('Closed $dayWord${reason.isEmpty ? '' : ' · $reason'}', style: barberText(15, weight: FontWeight.w800)),
+          Text('Closed $dayWord${reason.isEmpty ? '' : ' · $reason'}', style: barberText(15, weight: FontWeight.w700)),
           const SizedBox(height: 2),
           Text('Change this on the Hours tab.', style: barberText(12, color: BarberColors.muted)),
         ],
@@ -564,7 +569,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(bookingTime(b), style: barberText(15, weight: FontWeight.w800)),
+                      Text(bookingTime(b), style: barberText(15, weight: FontWeight.w700)),
                       Text(_hhmm(end), style: barberText(11.5, color: BarberColors.muted)),
                     ],
                   ),
@@ -577,12 +582,12 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                     children: [
                       if (isNext) ...[
                         Text(isCurrent ? 'IN PROGRESS' : 'UP NEXT',
-                            style: barberText(10, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.2)),
+                            style: barberText(10, weight: FontWeight.w700, color: BarberColors.green, spacing: 1.2)),
                         const SizedBox(height: 2),
                       ],
                       Text(b.customerName,
                           maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: barberText(14.5, weight: FontWeight.w800)),
+                          style: barberText(14.5, weight: FontWeight.w700)),
                       const SizedBox(height: 2),
                       Text('${b.service} · ${b.durationMinutes} min · Rs. ${b.price}',
                           maxLines: 2, overflow: TextOverflow.ellipsis,
@@ -615,7 +620,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   onPressed: busy ? null : (isCurrent ? () => _setStatus(b, 'completed') : () => _openAppointment(b)),
                   child: Text(
                     isCurrent ? 'Complete' : 'View',
-                    style: barberText(13, weight: FontWeight.w800, color: BarberColors.green),
+                    style: barberText(13, weight: FontWeight.w700, color: BarberColors.green),
                   ),
                 ),
               ],
@@ -654,7 +659,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   Flexible(
                     child: Text(label,
                         overflow: TextOverflow.ellipsis,
-                        style: barberText(13.5, weight: FontWeight.w800,
+                        style: barberText(13.5, weight: FontWeight.w700,
                             color: selected ? BarberColors.ink : BarberColors.muted)),
                   ),
                   const SizedBox(width: 6),
@@ -665,7 +670,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text('$count',
-                        style: barberText(11, weight: FontWeight.w800,
+                        style: barberText(11, weight: FontWeight.w700,
                             color: selected ? BarberColors.greenDark : BarberColors.muted)),
                   ),
                 ],
@@ -710,54 +715,60 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
             ],
           ),
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final (start, free) in slots)
-              Semantics(
-                container: true,
-                button: true,
-                label: '${_hhmm(start)}, $free of $barbers free. Add walk-in',
-                excludeSemantics: true,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(13),
-                  onTap: busy ? null : () {
-                    // Free minutes in a row from this time (for longer services).
-                    var freeMinutes = 0;
-                    while (freeStarts.contains(start + freeMinutes)) {
-                      freeMinutes += 30;
-                    }
-                    _openWalkIn(start, free, barbers, freeMinutes, day, isToday);
-                  },
-                  child: Container(
-                    width: 96,
-                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: BarberColors.line),
+        // Three times per row that fill the width.
+        LayoutBuilder(
+          builder: (context, box) {
+            final tileWidth = (box.maxWidth - 16) / 3;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (start, free) in slots)
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: '${_hhmm(start)}, $free of $barbers free. Add walk-in',
+                    excludeSemantics: true,
+                    child: InkWell(
                       borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                      onTap: busy ? null : () {
+                        // Free minutes in a row from this time (for longer services).
+                        var freeMinutes = 0;
+                        while (freeStarts.contains(start + freeMinutes)) {
+                          freeMinutes += 30;
+                        }
+                        _openWalkIn(start, free, barbers, freeMinutes, day, isToday);
+                      },
+                      child: Container(
+                        width: tileWidth,
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: BarberColors.line),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(child: Text(_hhmm(start), style: barberText(15, weight: FontWeight.w800))),
-                            const Icon(Icons.add, size: 16, color: BarberColors.green),
+                            Row(
+                              children: [
+                                Expanded(child: Text(_hhmm(start), style: barberText(15, weight: FontWeight.w700))),
+                                const Icon(Icons.add, size: 16, color: BarberColors.green),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(barbers == 1 ? 'Free' : '$free of $barbers free',
+                                maxLines: 1, overflow: TextOverflow.ellipsis,
+                                style: barberText(11.5, weight: FontWeight.w700,
+                                    color: free == barbers ? BarberColors.green : BarberColors.amber)),
                           ],
                         ),
-                        const SizedBox(height: 2),
-                        Text(barbers == 1 ? 'Free' : '$free of $barbers free',
-                            maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: barberText(11.5, weight: FontWeight.w700,
-                                color: free == barbers ? BarberColors.green : BarberColors.amber)),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            );
+          },
         ),
       ],
     );
@@ -854,7 +865,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
           const Icon(Icons.event_busy_outlined, color: BarberColors.muted, size: 28),
           const SizedBox(height: 8),
           Text(isToday ? 'No free times left today' : 'Fully booked',
-              style: barberText(15, weight: FontWeight.w800)),
+              style: barberText(15, weight: FontWeight.w700)),
           const SizedBox(height: 3),
           Text('Every barber is booked for the rest of the day.',
               textAlign: TextAlign.center, style: barberText(12, color: BarberColors.muted)),
@@ -866,9 +877,9 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
   Widget _summary(String value, String label) => Expanded(
     child: Column(
       children: [
-        Text(value, style: barberText(19, weight: FontWeight.w800, color: Colors.white)),
+        Text(value, style: barberText(17, weight: FontWeight.w700)),
         const SizedBox(height: 2),
-        Text(label, style: barberText(11, color: const Color(0xFFC6D9CE))),
+        Text(label, style: barberText(11.5, color: BarberColors.muted)),
       ],
     ),
   );
@@ -900,7 +911,7 @@ class _StatusSheet extends StatelessWidget {
                 children: [
                   Icon(icon, size: 20, color: s == 'cancelled' ? BarberColors.red : BarberColors.green),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(text, style: barberText(14, weight: FontWeight.w800))),
+                  Expanded(child: Text(text, style: barberText(14, weight: FontWeight.w700))),
                   if (selected) const Icon(Icons.check_circle, size: 18, color: BarberColors.green),
                 ],
               ),

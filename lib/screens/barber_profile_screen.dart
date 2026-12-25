@@ -12,6 +12,7 @@ import '../viewmodel/shared/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
+import '../widgets/barber_switch.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/edit_shop_name_dialog.dart';
 import 'barber_barbers_screen.dart';
@@ -34,13 +35,18 @@ class BarberProfileScreen extends StatefulWidget {
 class _BarberProfileScreenState extends State<BarberProfileScreen> {
   late UserModel profile;
 
-  static const _cuts = '–';
-
   List<String> get _tags => profile.specialties
       .split(',')
       .map((t) => t.trim())
       .where((t) => t.isNotEmpty)
       .toList();
+
+  // Named barbers, or the usual team size if none are named yet.
+  int get _barberCount {
+    final schedule = context.watch<ScheduleViewModel>().schedule;
+    if (schedule == null) return 1;
+    return schedule.hasNamedBarbers ? schedule.barbers.length : schedule.teamSize;
+  }
 
   String get _title =>
       profile.title.isEmpty ? 'Salon owner' : profile.title;
@@ -48,19 +54,22 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
   bool get _onMap =>
       context.watch<ShopViewModel>().myShop != null;
 
-  double get _healthScore {
+  // Each part of a complete profile, with where to fix it.
+  List<(bool, String, VoidCallback)> get _healthItems {
     final shop = context.watch<ShopViewModel>().myShop;
+    return [
+      (profile.name.isNotEmpty, 'Add your name', _edit),
+      (profile.title.isNotEmpty, 'Add a title, e.g. Senior barber', _edit),
+      (profile.about.isNotEmpty, 'Tell customers about your work', _edit),
+      (_tags.isNotEmpty, 'Add your specialties', _edit),
+      (shop?.shopPhoto != null, 'Add a salon photo', _openShopPhoto),
+      (shop != null, 'Pin your salon on the map', _openLocation),
+    ];
+  }
 
-    final done = [
-      profile.name.isNotEmpty,
-      profile.title.isNotEmpty,
-      profile.about.isNotEmpty,
-      _tags.isNotEmpty,
-      shop?.shopPhoto != null,
-      shop != null,
-    ].where((v) => v).length;
-
-    return done / 6;
+  double get _healthScore {
+    final items = _healthItems;
+    return items.where((i) => i.$1).length / items.length;
   }
 
   @override
@@ -341,157 +350,62 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     widget.onLogout?.call();
   }
 
-  // ---------------- Hero header ----------------
+  // ---------------- Profile card ----------------
 
-  Widget _hero() {
-    final busy =
-        context.watch<ShopViewModel>().saving ||
-            context.watch<UserViewModel>().loading;
-
+  // Photo, name and salon name with an Edit button, like the customer profile.
+  Widget _profileCard() {
+    final busy = context.watch<ShopViewModel>().saving || context.watch<UserViewModel>().loading;
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 22),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            BarberColors.greenDark,
-            BarberColors.green,
-          ],
-        ),
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(28),
-        ),
+      padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: BarberColors.line),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          GestureDetector(
-            onTap: busy ? null : _toggleAccepting,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 9,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: profile.acceptingClients
-                          ? const Color(0xFF6FD08C)
-                          : BarberColors.muted,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Flexible(
-                    child: Text(
-                      profile.acceptingClients
-                          ? 'Accepting new clients'
-                          : 'Not accepting new clients',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: barberText(
-                        12,
-                        weight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-          Row(
-            children: [
-              _avatar(),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          _avatar(),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(profile.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: barberText(16, weight: FontWeight.w600)),
+                const SizedBox(height: 3),
+                Text(_title, style: barberText(12, color: BarberColors.muted)),
+                // US75: the salon name, with its own edit button.
+                Row(
                   children: [
-                    Text(
-                      'SALON PROFILE',
-                      style: barberText(
-                        10.5,
-                        weight: FontWeight.w800,
-                        color: Colors.white70,
-                        spacing: 1.4,
+                    Flexible(
+                      child: Text(
+                        profile.shopName.isEmpty ? 'Set shop name' : profile.shopName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: barberText(12.5, weight: FontWeight.w600, color: BarberColors.green),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      profile.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: barberText(
-                        24,
-                        weight: FontWeight.w600,
-                        color: Colors.white,
-                        spacing: -0.6,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-
-                    // US75: Display the editable shop name.
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            profile.shopName.isEmpty
-                                ? '$_title · Set shop name'
-                                : '$_title · ${profile.shopName}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: barberText(
-                              12.5,
-                              color: Colors.white70,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Edit shop name',
-                          onPressed: busy ? null : _editShopName,
-                          icon: const Icon(
-                            Icons.edit_outlined,
-                            color: Colors.white70,
-                            size: 19,
-                          ),
-                        ),
-                      ],
+                    IconButton(
+                      tooltip: 'Edit shop name',
+                      onPressed: busy ? null : _editShopName,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.edit_outlined, size: 16, color: BarberColors.green),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: FilledButton(
-              onPressed: busy ? null : _edit,
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: BarberColors.greenDark,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: Text(
-                'Edit public profile',
-                style: barberText(
-                  14.5,
-                  weight: FontWeight.w800,
-                  color: BarberColors.greenDark,
-                ),
-              ),
+              ],
             ),
+          ),
+          TextButton(
+            onPressed: busy ? null : _edit,
+            style: TextButton.styleFrom(
+              foregroundColor: BarberColors.green,
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            child: Text('Edit', style: barberText(15, weight: FontWeight.w600, color: BarberColors.green)),
           ),
         ],
       ),
@@ -499,33 +413,52 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
   }
 
   Widget _avatar() {
+    return CircleAvatar(
+      radius: 27,
+      backgroundColor: BarberColors.mint,
+      foregroundImage: profile.profilePhoto == null ? null : MemoryImage(profile.profilePhoto!),
+      child: Text(_initials, style: barberText(14, weight: FontWeight.w700, color: BarberColors.green)),
+    );
+  }
+
+  // A clear on/off switch instead of a small chip you had to know to tap.
+  Widget _acceptingCard() {
+    final on = profile.acceptingClients;
     return Container(
-      width: 52,
-      height: 52,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
       decoration: BoxDecoration(
-        color: BarberColors.mint,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.6),
-          width: 1.5,
-        ),
+        color: on ? BarberColors.mint.withValues(alpha: 0.5) : BarberColors.soft,
+        borderRadius: BorderRadius.circular(16),
       ),
-      clipBehavior: Clip.antiAlias,
-      alignment: Alignment.center,
-      child: profile.profilePhoto != null
-          ? Image.memory(
-        profile.profilePhoto!,
-        width: 52,
-        height: 52,
-        fit: BoxFit.cover,
-      )
-          : Text(
-        _initials,
-        style: barberText(
-          16,
-          weight: FontWeight.w800,
-          color: BarberColors.greenDark,
-        ),
+      child: Row(
+        children: [
+          Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(
+              color: on ? BarberColors.green : BarberColors.muted,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(on ? 'Accepting new clients' : 'Not accepting new clients',
+                    style: barberText(14, weight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(on ? 'Customers can find and book you.' : 'New customers cannot book you right now.',
+                    style: barberText(12, color: BarberColors.muted)),
+              ],
+            ),
+          ),
+          Semantics(
+            label: 'Accepting new clients',
+            child: BarberSwitch(value: on, onChanged: (_) => _toggleAccepting()),
+          ),
+        ],
       ),
     );
   }
@@ -607,12 +540,13 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                     'reviews',
                   ),
                   divider,
-                  stat(_cuts, 'cuts'),
+                  stat('$_barberCount', _barberCount == 1 ? 'barber' : 'barbers'),
                 ],
               ),
               if (snapshot.hasError)
                 TextButton(
                   onPressed: retry,
+                  style: TextButton.styleFrom(foregroundColor: BarberColors.green),
                   child: const Text('Retry ratings'),
                 )
               else if (feed?.isCached == true)
@@ -655,155 +589,120 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
   }
 
   Widget _about() {
-    return _card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'About your work',
-                  style: barberText(
-                    16,
-                    weight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              _pill('Public', size: 11),
-            ],
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeading('About your work', trailing: _pill('Public', size: 11)),
+        const SizedBox(height: 8),
+        Text(
+          profile.about.isNotEmpty
+              ? profile.about
+              : 'Tell customers about your style. Tap Edit at the top to add it.',
+          style: barberText(13, color: BarberColors.muted, height: 1.5),
+        ),
+        if (_tags.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(
-            profile.about.isNotEmpty
-                ? profile.about
-                : 'Tell customers about your style. Tap Edit public profile to add it.',
-            style: barberText(
-              13,
-              color: BarberColors.muted,
-              height: 1.5,
-            ),
-          ),
-          if (_tags.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final t in _tags) _pill(t),
-              ],
-            ),
-          ],
+          Wrap(spacing: 6, runSpacing: 6, children: [for (final t in _tags) _pill(t)]),
         ],
-      ),
+      ],
     );
   }
 
-  Widget _actionRow({
-    required IconData icon,
-    required Color iconColor,
-    required Color iconBackground,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+  // Section title and plain rows, the same format as the customer profile.
+  Widget _sectionHeading(String title, {Widget? trailing}) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 28, bottom: 4),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: iconBackground,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(
-              icon,
-              size: 20,
-              color: iconColor,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: barberText(
-                    14,
-                    weight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: barberText(
-                    11.5,
-                    color: BarberColors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Icon(
-            Icons.chevron_right,
-            color: BarberColors.ink,
-          ),
+          Expanded(child: Text(title, style: barberText(18, weight: FontWeight.w700, spacing: -0.4))),
+          ?trailing,
         ],
       ),
     );
   }
 
+  Widget _row({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback? onTap,
+    bool danger = false,
+  }) {
+    final color = danger ? BarberColors.red : BarberColors.ink;
+    return Column(
+      children: [
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Row(
+              children: [
+                Icon(icon, size: 21, color: danger ? BarberColors.red : BarberColors.green),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: barberText(14, weight: FontWeight.w600, color: color)),
+                      const SizedBox(height: 4),
+                      Text(subtitle, style: barberText(12, color: BarberColors.muted, height: 1.4)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.chevron_right_rounded, size: 20, color: color),
+              ],
+            ),
+          ),
+        ),
+        const Divider(height: 1, thickness: 1, color: BarberColors.line),
+      ],
+    );
+  }
+
+  // Only shown until the profile is complete, listing what is still missing.
   Widget _profileHealth() {
+    final missing = _healthItems.where((i) => !i.$1).toList();
+    if (missing.isEmpty) return const SizedBox.shrink();
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  'Profile health',
-                  style: barberText(
-                    16,
-                    weight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              Text(
-                '${(_healthScore * 100).round()}%',
-                style: barberText(
-                  12.5,
-                  weight: FontWeight.w800,
-                  color: BarberColors.green,
-                ),
-              ),
+              Expanded(child: Text('Finish your profile', style: barberText(16, weight: FontWeight.w700))),
+              Text('${(_healthScore * 100).round()}%',
+                  style: barberText(12.5, weight: FontWeight.w700, color: BarberColors.green)),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: _healthScore,
               minHeight: 5,
               backgroundColor: BarberColors.soft,
-              valueColor: const AlwaysStoppedAnimation(
-                BarberColors.green,
-              ),
+              valueColor: const AlwaysStoppedAnimation(BarberColors.green),
             ),
           ),
-          const SizedBox(height: 14),
-          _actionRow(
-            icon: Icons.photo_camera_outlined,
-            iconColor: BarberColors.amber,
-            iconBackground: const Color(0xFFF6E7CF),
-            title: 'Salon photo',
-            subtitle: 'Add the photo customers see on Discover and Map.',
-            onTap: _openShopPhoto,
-          ),
+          const SizedBox(height: 6),
+          for (final item in missing)
+            InkWell(
+              onTap: item.$3,
+              borderRadius: BorderRadius.circular(10),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  children: [
+                    const Icon(Icons.radio_button_unchecked, size: 18, color: BarberColors.muted),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(item.$2, style: barberText(13.5))),
+                    const Icon(Icons.chevron_right_rounded, size: 20, color: BarberColors.muted),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -848,102 +747,54 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       backgroundColor: BarberColors.paper,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: const EdgeInsets.fromLTRB(18, 26, 18, 32),
           children: [
-            _hero(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                16,
-                14,
-                16,
-                0,
-              ),
-              child: Column(
-                // Every card fills the width, even with little inside.
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const BarberSyncBanner(),
-                  _stats(),
-                  _card(
-                    child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Customer reviews',
-                          style: barberText(
-                            16,
-                            weight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        ShopReviewsSection(
-                          barberId: profile.id,
-                        ),
-                      ],
-                    ),
-                  ),
-                  _about(),
-                  _profileHealth(),
-                  _card(
-                    padding: const EdgeInsets.all(14),
-                    child: _actionRow(
-                      icon: Icons.location_on_outlined,
-                      iconColor: BarberColors.green,
-                      iconBackground: BarberColors.mint,
-                      title: _onMap
-                          ? 'Salon location'
-                          : 'Add your salon to the map',
-                      subtitle: _onMap
-                          ? context
-                          .watch<ShopViewModel>()
-                          .myShop!
-                          .address
-                          : 'Customers can only find you once your pin is set.',
-                      onTap: _openLocation,
-                    ),
-                  ),
-                  // Named barbers customers can choose from.
-                  _card(
-                    padding: const EdgeInsets.all(14),
-                    child: _actionRow(
-                      icon: Icons.groups_outlined,
-                      iconColor: BarberColors.green,
-                      iconBackground: BarberColors.mint,
-                      title: 'Barbers',
-                      subtitle: _barbersSubtitle(context.watch<ScheduleViewModel>().schedule),
-                      onTap: _openBarbers,
-                    ),
-                  ),
-                  _card(
-                    padding: const EdgeInsets.all(14),
-                    child: _actionRow(
-                      icon: Icons.person_outline,
-                      iconColor: BarberColors.green,
-                      iconBackground: BarberColors.mint,
-                      title: 'Preview as customer',
-                      subtitle:
-                      'See how your profile appears in search.',
-                      onTap: () => showBarberToast(
-                        context,
-                        'Customer preview coming soon',
-                      ),
-                    ),
-                  ),
-                  _card(
-                    padding: const EdgeInsets.all(14),
-                    child: _actionRow(
-                      icon: Icons.logout,
-                      iconColor: BarberColors.red,
-                      iconBackground: const Color(0xFFF9E5E3),
-                      title: 'Log out',
-                      subtitle:
-                      'Sign out of your salon owner account.',
-                      onTap: _logout,
-                    ),
-                  ),
-                ],
-              ),
+            const BarberHeading(eyebrow: 'SALON', title: 'Your profile'),
+            _profileCard(),
+            _acceptingCard(),
+            const SizedBox(height: 12),
+            const BarberSyncBanner(),
+            _stats(),
+            _profileHealth(),
+            _sectionHeading('Your salon'),
+            _row(
+              icon: Icons.photo_camera_outlined,
+              title: 'Salon photos',
+              subtitle: 'The photos customers see on Discover and your page.',
+              onTap: _openShopPhoto,
+            ),
+            _row(
+              icon: Icons.location_on_outlined,
+              title: _onMap ? 'Salon location' : 'Add your salon to the map',
+              subtitle: _onMap
+                  ? context.watch<ShopViewModel>().myShop!.address
+                  : 'Customers can only find you once your pin is set.',
+              onTap: _openLocation,
+            ),
+            // Named barbers customers can choose from.
+            _row(
+              icon: Icons.groups_outlined,
+              title: 'Barbers',
+              subtitle: _barbersSubtitle(context.watch<ScheduleViewModel>().schedule),
+              onTap: _openBarbers,
+            ),
+            _row(
+              icon: Icons.visibility_outlined,
+              title: 'Preview as customer',
+              subtitle: 'See how your profile appears in search.',
+              onTap: () => showBarberToast(context, 'Customer preview coming soon'),
+            ),
+            _about(),
+            _sectionHeading('Customer reviews'),
+            const SizedBox(height: 8),
+            ShopReviewsSection(barberId: profile.id),
+            _sectionHeading('Account'),
+            _row(
+              icon: Icons.logout_rounded,
+              title: 'Log out',
+              subtitle: 'Sign out of your salon owner account.',
+              onTap: _logout,
+              danger: true,
             ),
           ],
         ),

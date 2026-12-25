@@ -81,7 +81,7 @@ class _BarberCancelSheetState extends State<BarberCancelSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text("Cancel $name's booking?", style: barberText(18, weight: FontWeight.w800)),
+                Text("Cancel $name's booking?", style: barberText(18, weight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 Text(
                   '$name will see this reason. The time becomes free for other customers.',
