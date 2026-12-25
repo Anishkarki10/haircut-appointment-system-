@@ -1,10 +1,9 @@
-
-import 'customer_about_screen.dart';
-import 'customer_privacy_policy_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import 'customer_about_screen.dart';
+import 'customer_privacy_policy_screen.dart';
 import '../../../constants/shared/app_colors.dart';
 import '../../../constants/shared/app_images.dart';
 import '../../../model/shared/user_model.dart';
