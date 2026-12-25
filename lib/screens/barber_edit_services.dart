@@ -11,7 +11,6 @@ import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/shared/shop_view_model.dart';
 import '../viewmodel/shared/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
-import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_booking_warning.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
@@ -394,7 +393,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
 
   // ---- Pieces of the screen -------------------------------------------
 
-  // Green card: how many services, starting price and listing status.
+  // White card, like the profile stats: how many services, starting price
+  // and listing status.
   Widget _summary(List<String> offered, Map<String, int> prices, List<CatalogService> own, _ListingState state) {
     final from = startingPriceFor(offered, prices, own);
     final (label, icon) = switch (state) {
@@ -405,13 +405,15 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
       _ListingState.checking => ('Checking your listing...', Icons.hourglass_empty),
     };
 
+    final live = state == _ListingState.live;
+
     Widget stat(String value, String caption) => Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(value, style: barberText(22, weight: FontWeight.w800, color: Colors.white, spacing: -0.4)),
+              Text(value, style: barberText(20, weight: FontWeight.w700, spacing: -0.4)),
               const SizedBox(height: 2),
-              Text(caption, style: barberText(11.5, color: const Color(0xFFC6D9CE))),
+              Text(caption, style: barberText(11.5, color: BarberColors.muted)),
             ],
           ),
         );
@@ -419,11 +421,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 14, 14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [BarberColors.green, BarberColors.greenDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: Colors.white,
+        border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -432,7 +431,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
           Row(
             children: [
               stat('${offered.length}/${serviceCatalog.length + own.length}', 'services offered'),
-              Container(width: 1, height: 36, color: const Color(0x2EFFFFFF)),
+              Container(width: 1, height: 36, color: BarberColors.line),
               const SizedBox(width: 16),
               stat(from == null ? '—' : formatRupees(from), 'starting price'),
             ],
@@ -441,30 +440,31 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
           Container(
             padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
             decoration: BoxDecoration(
-              color: const Color(0x1FFFFFFF),
+              // Green when customers see the menu, amber when something needs doing.
+              color: live ? BarberColors.mint.withValues(alpha: 0.6) : BarberColors.cream,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
-                Icon(icon, size: 16, color: Colors.white),
+                Icon(icon, size: 16, color: live ? BarberColors.green : BarberColors.amber),
                 const SizedBox(width: 7),
-                Expanded(child: Text(label, style: barberText(12.5, weight: FontWeight.w700, color: Colors.white))),
+                Expanded(child: Text(label, style: barberText(12.5, weight: FontWeight.w600))),
                 if (state == _ListingState.outdated)
                   TextButton(
                     onPressed: _busy ? null : _syncServices,
                     style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
+                      foregroundColor: BarberColors.green,
                       visualDensity: VisualDensity.compact,
                     ),
                     child: Text(syncing ? 'Updating...' : 'Update now',
-                        style: barberText(12.5, weight: FontWeight.w800, color: Colors.white)),
+                        style: barberText(12.5, weight: FontWeight.w700, color: BarberColors.green)),
                   )
                 else if (state == _ListingState.notOnMap)
                   TextButton(
                     onPressed: _busy ? null : _editShop,
                     style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                     child: Text('Add location',
-                        style: barberText(12.5, weight: FontWeight.w800, color: Colors.white)),
+                        style: barberText(12.5, weight: FontWeight.w700, color: BarberColors.green)),
                   )
                 else
                   const SizedBox(height: 36),
@@ -957,9 +957,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
         decoration: barberPageBackground,
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
+            padding: const EdgeInsets.fromLTRB(18, 26, 18, 40),
             children: [
-              const BarberBrandHeader(),
               const BarberSyncBanner(),
               const BarberHeading(
                 eyebrow: 'YOUR BUSINESS',
