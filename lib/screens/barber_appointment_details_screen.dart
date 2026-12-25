@@ -9,11 +9,11 @@ import '../model/barber_booking_model.dart';
 import '../utils/barber_date_format.dart';
 import '../viewmodel/barber_booking_view_model.dart';
 import '../widgets/barber_badge.dart';
-import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_cancel_sheet.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
+import '../widgets/barber_top_bar.dart';
 import '../widgets/shared/app_message.dart';
 import 'barber_booking_status.dart';
 
@@ -122,28 +122,10 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
                 children: [
-                  const BarberBrandHeader(),
-                  SizedBox(
-                    height: 48,
-                    child: Row(
-                      children: [
-                        BarberIconButton(
-                          icon: Icons.arrow_back,
-                          tooltip: 'Go back',
-                          onPressed: () => Navigator.maybePop(context),
-                        ),
-                        Expanded(
-                          child: Text('Appointment',
-                              textAlign: TextAlign.center, style: barberText(16, weight: FontWeight.w800)),
-                        ),
-                        // Keeps the title centred.
-                        const SizedBox(width: 42),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
+                  // Same back button and title as the other salon pages.
+                  const BarberTopBar(title: 'Appointment'),
                   _customerCard(hasPhone),
                   const SizedBox(height: 16),
                   _details(),
@@ -188,14 +170,14 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
               CircleAvatar(
                 radius: 26,
                 backgroundColor: BarberColors.mint,
-                child: Text(_initials, style: barberText(16, weight: FontWeight.w800, color: BarberColors.green)),
+                child: Text(_initials, style: barberText(16, weight: FontWeight.w700, color: BarberColors.green)),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(b.customerName, style: barberText(16, weight: FontWeight.w800)),
+                    Text(b.customerName, style: barberText(16, weight: FontWeight.w700)),
                     const SizedBox(height: 3),
                     Text(hasPhone ? b.customerPhone : 'No phone number',
                         style: barberText(12.5, color: BarberColors.muted)),
@@ -266,7 +248,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
               children: [
                 Text(label, style: barberText(10, color: BarberColors.muted, spacing: 1)),
                 const SizedBox(height: 2),
-                Text(value, style: barberText(15, weight: FontWeight.w800, height: 1.3)),
+                Text(value, style: barberText(15, weight: FontWeight.w700, height: 1.3)),
               ],
             ),
           ),
@@ -312,7 +294,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
           ),
           TextButton(
             onPressed: () => vm.loadVisits(b),
-            child: Text('Retry', style: barberText(13, weight: FontWeight.w800, color: BarberColors.green)),
+            child: Text('Retry', style: barberText(13, weight: FontWeight.w700, color: BarberColors.green)),
           ),
         ],
       );
@@ -347,7 +329,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(v.service, style: barberText(14, weight: FontWeight.w800)),
+                Text(v.service, style: barberText(14, weight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(_shortDate(v.date), style: barberText(12, color: BarberColors.muted)),
               ],
@@ -359,7 +341,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
             BarberBadge(statusLabel(v.status), tone: statusTone(v.status)),
             const SizedBox(width: 8),
           ],
-          Text(formatRupees(v.price), style: barberText(14, weight: FontWeight.w800)),
+          Text(formatRupees(v.price), style: barberText(14, weight: FontWeight.w700)),
         ],
       ),
     );
@@ -390,7 +372,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
                         : byAdmin
                             ? 'KapalTime cancelled this booking'
                             : 'The customer cancelled this booking',
-                    style: barberText(13.5, weight: FontWeight.w800)),
+                    style: barberText(13.5, weight: FontWeight.w700)),
                 if ((bySalon || byAdmin) && b.cancelReason.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text('Reason: ${b.cancelReason}', style: barberText(13, color: BarberColors.muted, height: 1.4)),
@@ -409,7 +391,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
     final cancellable = !widget.canUpdate && BarberBookingViewModel.canCancel(b, _nowNpt);
     if (!widget.canUpdate && note == null && !cancellable) return const SizedBox.shrink();
     return Container(
-      padding: const EdgeInsets.fromLTRB(22, 12, 22, 16),
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: BarberColors.line)),
