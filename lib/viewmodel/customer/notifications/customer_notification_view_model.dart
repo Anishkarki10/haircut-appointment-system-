@@ -152,7 +152,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
 
   Future<void> _addNotice(CustomerNotice notice, {bool send = false}) async {
     if (!isCurrent || !enabled(notice.type) ||
-        _notices.any((n) => n.id == notice.id)) return;
+        _notices.any((n) => n.id == notice.id)) {return;}
     _notices.add(notice);
     try {
       await _save();
@@ -204,7 +204,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     final id = '${booking.id}:review';
     _reviewListeners[booking.id] = _reviewRepo.watchBookingReview(booking.id).listen((doc) {
       if (!isCurrent || uid != account || doc.metadata.isFromCache ||
-          doc.metadata.hasPendingWrites) return;
+          doc.metadata.hasPendingWrites) {return;}
       _queue(() async {
         if (!isCurrent || uid != account) return;
         if (doc.exists) {
