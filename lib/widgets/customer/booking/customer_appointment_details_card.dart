@@ -96,5 +96,4 @@ class CustomerAppointmentStatusContent extends StatelessWidget {
       ],
     ]);
   }
-
 }

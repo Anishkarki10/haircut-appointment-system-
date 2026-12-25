@@ -54,5 +54,4 @@ class CustomerAppointmentMessageCard extends StatelessWidget {
           ],
         ]));
   }
-
 }

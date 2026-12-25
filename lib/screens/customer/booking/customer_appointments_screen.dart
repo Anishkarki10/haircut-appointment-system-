@@ -1,8 +1,10 @@
-import '../../../widgets/customer/booking/customer_appointment_shimmer.dart';
-import '../../../widgets/customer/booking/customer_appointment_history_widgets.dart';
 import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
+import '../../../widgets/customer/booking/customer_appointment_shimmer.dart';
+import '../../../widgets/customer/booking/customer_appointment_history_widgets.dart';
 import '../../../constants/shared/app_colors.dart';
 import '../../../model/shared/appointment.dart';
 import '../../../repo/customer/customer_appointments_repo.dart';
