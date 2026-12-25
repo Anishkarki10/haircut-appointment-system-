@@ -73,6 +73,26 @@ void main() {
     await expectLater(submitReview(6), throwsA(isA<ReviewException>()));
   });
 
+  test('My Reviews only returns reviews for my completed bookings', () async {
+    await submitReview(5);
+    await fakeFirestore.collection('bookings').doc('other').set({
+      'customerId': 'c2',
+      'barberId': 'b1',
+      'status': 'completed',
+    });
+    await fakeFirestore.collection('verifiedReviews').doc('other').set({
+      'barberId': 'b1', 'rating': 1, 'comment': 'Other customer',
+    });
+    final results = await repo.loadMyReviews();
+    expect(results.length, 1);
+    expect(results.single.appointment.id, 'visit');
+    expect(results.single.review?.rating, 5);
+  });
+
+  test('My Reviews is empty before the first review', () async {
+    expect(await repo.loadMyReviews(), isEmpty);
+  });
+
   test('five and four stars give an average of 4.5', () {
     final reviews = ShopReviewFeed(const [
       CustomerReview(id: 'a', rating: 5, comment: 'Great', createdAt: null),
