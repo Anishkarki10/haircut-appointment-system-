@@ -25,7 +25,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final formKey = GlobalKey<FormState>();
   final cooldown = AuthCooldown();
   String get emailKey => (requestedEmail ?? emailController.text).trim().toLowerCase();
-  int secondsLeft = 0;
+  int get secondsLeft => cooldown.remaining(emailKey);
   String? requestedEmail;
   bool sending = false;
 
@@ -44,24 +44,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  // Read the current email's deadline when the app resumes.
-  int remainingSeconds() => cooldown.remaining(emailKey);
-
+  // Both the button and the confirmation use the same email deadline.
   void syncCooldown() {
-    final left = remainingSeconds();
-    if (left != secondsLeft) setState(() => secondsLeft = left);
+    if (!mounted) return;
+    setState(() {});
     cooldown.watch(() => emailKey, () {
-      if (!mounted) return;
-      final remaining = remainingSeconds();
-      if (remaining != secondsLeft) {
-        setState(() => secondsLeft = remaining);
-      }
+      if (mounted) setState(() {});
     });
   }
 
   Future<void> sendResetLink() async {
     final userViewModel = context.read<UserViewModel>();
-    if (sending || userViewModel.loading || remainingSeconds() > 0) return;
+    if (sending || userViewModel.loading || secondsLeft > 0) return;
     // A resend uses the previously submitted address, not an editable field.
     if (requestedEmail == null && !(formKey.currentState?.validate() ?? false)) {
       return;
