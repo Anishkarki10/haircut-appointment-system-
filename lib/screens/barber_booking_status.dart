@@ -291,17 +291,21 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   ),
                 const SizedBox(height: 16),
 
-                // Day summary (green card) for the selected day
+                // Day summary for the selected day, the same card as the profile stats.
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 8),
-                  decoration: BoxDecoration(color: BarberColors.green, borderRadius: BorderRadius.circular(17)),
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: BarberColors.line),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
                   child: IntrinsicHeight(
                     child: Row(
                       children: [
                         _summary('${booked.length}', 'appointment${booked.length == 1 ? '' : 's'}'),
-                        const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
+                        const VerticalDivider(color: BarberColors.line, width: 1),
                         _summary('Rs. $value', 'booked value'),
-                        const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
+                        const VerticalDivider(color: BarberColors.line, width: 1),
                         if (closed)
                           _summary('Closed', dayWord)
                         else if (barbers < normal)
@@ -446,9 +450,9 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(top, style: barberText(10, weight: FontWeight.w800, color: muted, spacing: 1)),
+                Text(top, style: barberText(10, weight: FontWeight.w600, color: muted, spacing: 1)),
                 const SizedBox(height: 3),
-                Text('${day.day}', style: barberText(20, weight: FontWeight.w800, color: ink, height: 1.1)),
+                Text('${day.day}', style: barberText(20, weight: FontWeight.w700, color: ink, height: 1.1)),
                 Text(_monthNames[day.month - 1], style: barberText(11, color: muted)),
                 const SizedBox(height: 4),
                 Container(
@@ -460,7 +464,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(count == 0 ? '–' : '$count',
-                      style: barberText(10.5, weight: FontWeight.w800, color: selected ? Colors.white : BarberColors.greenDark)),
+                      style: barberText(10.5, weight: FontWeight.w700, color: selected ? Colors.white : BarberColors.greenDark)),
                 ),
               ],
             ),
@@ -867,9 +871,9 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
   Widget _summary(String value, String label) => Expanded(
     child: Column(
       children: [
-        Text(value, style: barberText(19, weight: FontWeight.w800, color: Colors.white)),
+        Text(value, style: barberText(17, weight: FontWeight.w700)),
         const SizedBox(height: 2),
-        Text(label, style: barberText(11, color: const Color(0xFFC6D9CE))),
+        Text(label, style: barberText(11.5, color: BarberColors.muted)),
       ],
     ),
   );
