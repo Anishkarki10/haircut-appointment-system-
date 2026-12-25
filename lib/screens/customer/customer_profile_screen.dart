@@ -1,4 +1,6 @@
-// Display the current user and the existing account actions.
+
+import 'customer_about_screen.dart';
+import 'customer_privacy_policy_screen.dart';// Display the current user and the existing account actions.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -327,6 +329,35 @@ class CustomerProfileScreen extends StatelessWidget {
         accountRow(icon: LucideIcons.trash2, title: 'Delete account',
             subtitle: 'Permanently remove your account', isDanger: true,
             onTap: loading ? null : () => deleteAccount(context)),
+        const SizedBox(height: 30),
+        sectionHeading('Help & information'),
+        const SizedBox(height: 12),
+        accountRow(
+          icon: Icons.privacy_tip_outlined,
+          title: 'Privacy Policy',
+          subtitle: 'How KapalTime handles your information',
+          onTap: loading ? null : () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const CustomerPrivacyPolicyScreen(),
+              ),
+            );
+          },
+        ),
+        accountRow(
+          icon: Icons.info_outline,
+          title: 'About KapalTime',
+          subtitle: 'App information and version',
+          onTap: loading ? null : () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const CustomerAboutScreen(),
+              ),
+            );
+          },
+        ),
         const SizedBox(height: 30),
         sectionHeading('Workspace'),
         const SizedBox(height: 12),
