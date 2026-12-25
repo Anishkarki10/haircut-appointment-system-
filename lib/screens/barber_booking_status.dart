@@ -715,54 +715,60 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
             ],
           ),
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final (start, free) in slots)
-              Semantics(
-                container: true,
-                button: true,
-                label: '${_hhmm(start)}, $free of $barbers free. Add walk-in',
-                excludeSemantics: true,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(13),
-                  onTap: busy ? null : () {
-                    // Free minutes in a row from this time (for longer services).
-                    var freeMinutes = 0;
-                    while (freeStarts.contains(start + freeMinutes)) {
-                      freeMinutes += 30;
-                    }
-                    _openWalkIn(start, free, barbers, freeMinutes, day, isToday);
-                  },
-                  child: Container(
-                    width: 96,
-                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: BarberColors.line),
+        // Three times per row that fill the width.
+        LayoutBuilder(
+          builder: (context, box) {
+            final tileWidth = (box.maxWidth - 16) / 3;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (start, free) in slots)
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: '${_hhmm(start)}, $free of $barbers free. Add walk-in',
+                    excludeSemantics: true,
+                    child: InkWell(
                       borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                      onTap: busy ? null : () {
+                        // Free minutes in a row from this time (for longer services).
+                        var freeMinutes = 0;
+                        while (freeStarts.contains(start + freeMinutes)) {
+                          freeMinutes += 30;
+                        }
+                        _openWalkIn(start, free, barbers, freeMinutes, day, isToday);
+                      },
+                      child: Container(
+                        width: tileWidth,
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: BarberColors.line),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(child: Text(_hhmm(start), style: barberText(15, weight: FontWeight.w700))),
-                            const Icon(Icons.add, size: 16, color: BarberColors.green),
+                            Row(
+                              children: [
+                                Expanded(child: Text(_hhmm(start), style: barberText(15, weight: FontWeight.w700))),
+                                const Icon(Icons.add, size: 16, color: BarberColors.green),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(barbers == 1 ? 'Free' : '$free of $barbers free',
+                                maxLines: 1, overflow: TextOverflow.ellipsis,
+                                style: barberText(11.5, weight: FontWeight.w700,
+                                    color: free == barbers ? BarberColors.green : BarberColors.amber)),
                           ],
                         ),
-                        const SizedBox(height: 2),
-                        Text(barbers == 1 ? 'Free' : '$free of $barbers free',
-                            maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: barberText(11.5, weight: FontWeight.w700,
-                                color: free == barbers ? BarberColors.green : BarberColors.amber)),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            );
+          },
         ),
       ],
     );
