@@ -151,12 +151,14 @@ class _CustomerAboutScreenState extends State<CustomerAboutScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
+            // ListTile draws its tap ripple on Material, not on Container.
+            Material(
+              color: AppColors.surface,
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.border),
+                side: const BorderSide(color: AppColors.border),
               ),
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
                   versionInformation(),
