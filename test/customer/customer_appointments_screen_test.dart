@@ -37,6 +37,8 @@ void main() {
   testWidgets('switch between upcoming and past visits', (tester) async {
     await openHistory(tester);
     expect(find.text('No upcoming appointments'), findsOneWidget);
+    expect(find.byType(RefreshIndicator), findsOneWidget);
+    expect(find.byTooltip('Refresh appointments'), findsNothing);
 
     await tester.tap(find.text('Past'));
     await tester.pumpAndSettle();

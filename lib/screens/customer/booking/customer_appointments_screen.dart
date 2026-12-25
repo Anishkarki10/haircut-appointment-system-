@@ -183,14 +183,9 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(18, 12, 18, 88 + bottomPadding),
                 children: [
-                  CustomerPageHeader(
+                  const CustomerPageHeader(
                     title: 'Appointments',
                     eyebrow: 'MY SCHEDULE',
-                    action: CustomerHeaderButton(
-                      icon: Icons.refresh_rounded,
-                      tooltip: 'Refresh appointments',
-                      onPressed: _refresh == null ? retry : null,
-                    ),
                   ),
                   const SizedBox(height: 8),
                   const Text('Manage your visits in one place.',
