@@ -14,7 +14,6 @@ import '../../../widgets/shared/primary_button.dart';
 import 'customer_booking_screen.dart';
 import 'customer_booking_time_screen.dart';
 import '../../../repo/shared/availability_repo.dart';
-import '../../../model/shared/shop_model.dart';
 
 class CustomerAppointmentDetailsScreen extends StatefulWidget {
   const CustomerAppointmentDetailsScreen({super.key, required this.appointment});
@@ -252,10 +251,8 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
             previousServiceIds: b.serviceIds, editing: b);
       } else {
         final repo = CustomerAvailabilityRepo();
-        final doc = await repo.db.collection('shops').doc(b.barberId).get();
-        final data = doc.data();
-        if (data == null) throw StateError('Barber unavailable');
-        screen = CustomerBookingTimeScreen(barbers: [ShopModel.fromFirestore(doc.id, data)],
+        final shop = await repo.getShopForReschedule(b.barberId);
+        screen = CustomerBookingTimeScreen(barbers: [shop],
             serviceIds: b.serviceIds, totalMinutes: b.durationMinutes, totalPrice: b.price, editing: b);
       }
       if (!mounted) return;

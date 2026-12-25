@@ -15,23 +15,21 @@ import '../../../widgets/shared/app_message.dart';
 import '../../../widgets/shared/primary_button.dart';
 import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../constants/customer/profile/customer_profile_constants.dart';
-import '../../../widgets/customer/profile/customer_profile_photo_sheet.dart';
-import '../../../widgets/customer/profile/customer_edit_profile_photo_card.dart';
+import '../../../widgets/customer/profile/customer_edit_profile_photo.dart';
 import '../../../widgets/customer/profile/customer_edit_profile_fields.dart';
+import '../../../widgets/customer/profile/customer_password_dialog.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({
     super.key,
     required this.user,
-    this.saving = false,
     required this.onBack,
-    required this.onSave,
+    required this.onSaved,
   });
 
   final UserModel user;
-  final bool saving;
   final VoidCallback onBack;
-  final Future<void> Function(UserModel) onSave;
+  final VoidCallback onSaved;
 
   @override
   State<EditProfileScreen> createState() =>
@@ -50,8 +48,9 @@ class EditProfileScreenState extends State<EditProfileScreen> {
   XFile? pendingPhoto;
   late final String accountId;
   bool isPickingPhoto = false;
+  bool isSaving = false;
 
-  bool get isBusy => widget.saving || isPickingPhoto ||
+  bool get isBusy => isSaving || isPickingPhoto ||
       context.read<ImageViewModel>().loading ||
       context.read<UserViewModel>().loading;
 
@@ -179,23 +178,74 @@ class EditProfileScreenState extends State<EditProfileScreen> {
       });
     }
 
-    // Send the edited details back as one user model.
+    await saveProfile();
+  }
+
+  // Save profile details, but keep the current email until Firebase verifies
+  // the new one. Navigation only closes this page after a successful save.
+  Future<void> saveProfile() async {
+    final vm = context.read<UserViewModel>();
+    final user = vm.users;
+    if (isBusy || user == null || user.id != accountId) return;
+    final photo = selectedPhoto;
+    if (photo != null && photo.lengthInBytes > customerProfilePhotoMaxBytes) {
+      AppMessage.show(context, title: 'Photo too large',
+          message: 'Please choose a smaller profile photo.', type: MessageType.error);
+      return;
+    }
+
+    final email = emailController.text.trim();
     final model = UserModel(
-      id: widget.user.id,
+      id: user.id,
       firstName: firstNameController.text.trim(),
       lastName: lastNameController.text.trim(),
       contact: AppValidators.internationalPhone(phoneController.text),
-      email: emailController.text.trim(),
+      email: user.email,
       address: addressController.text.trim(),
-      profilePhoto: selectedPhoto,
+      profilePhoto: photo,
       profilePhotoUrl: photoUrl,
-      appointmentReminders: widget.user.appointmentReminders,
-      bookingChanges: widget.user.bookingChanges,
-      // Editing a profile should not change the account type.
-      role: widget.user.role,
-      shopName: widget.user.shopName,
+      appointmentReminders: user.appointmentReminders,
+      bookingChanges: user.bookingChanges,
+      role: user.role,
+      shopName: user.shopName,
     );
-    await widget.onSave(model);
+
+    setState(() => isSaving = true);
+    bool emailChangeRequested = false;
+    try {
+      if (email.toLowerCase() != user.email.toLowerCase()) {
+        final password = await askCurrentPassword(context);
+        if (!mounted || password == null || vm.users?.id != accountId) return;
+        final success = await vm.requestEmailChange(user.id, email, password);
+        if (!mounted || vm.users?.id != accountId) return;
+        if (!success) {
+          AppMessage.show(context, title: 'Unable to change email',
+              message: AppMessage.friendlyError(vm.error, currentPassword: true),
+              type: MessageType.error);
+          return;
+        }
+        emailChangeRequested = true;
+      }
+
+      final success = await vm.editProfile(user.id, model);
+      if (!mounted || vm.users?.id != accountId) return;
+      if (success) {
+        AppMessage.show(context, title: 'Profile updated',
+            message: emailChangeRequested
+                ? 'Profile saved. Verify your new email, then sign in again.'
+                : 'Your changes have been saved.',
+            type: MessageType.success);
+        widget.onSaved();
+      } else {
+        final error = AppMessage.friendlyError(vm.error);
+        AppMessage.show(context, title: 'Unable to save profile',
+            message: emailChangeRequested
+                ? '$error Email verification was requested separately.' : error,
+            type: MessageType.error);
+      }
+    } finally {
+      if (mounted) setState(() => isSaving = false);
+    }
   }
 
   bool get hasUnsavedChanges =>
@@ -246,7 +296,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final uploading = context.watch<ImageViewModel>().loading;
-    final loading = context.watch<UserViewModel>().loading || widget.saving || uploading;
+    final loading = context.watch<UserViewModel>().loading || isSaving || uploading;
     return ColoredBox(
       color: AppColors.background,
       child: SingleChildScrollView(

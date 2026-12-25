@@ -70,6 +70,22 @@ void main() {
     return CustomerSlotDraft(slot: slot, serviceIds: ['haircut']);
   }
 
+  test('watchSchedule reads the published opening hours', () async {
+    final doc = await repo.watchSchedule('b1').first;
+    expect(doc.exists, isTrue);
+    expect(doc.data()?['weeklyHours'], isA<Map>());
+  });
+
+  test('getShopForReschedule returns the original shop', () async {
+    final result = await repo.getShopForReschedule('b1');
+    expect(result.placeId, shop.placeId);
+    expect(result.name, shop.name);
+  });
+
+  test('getShopForReschedule rejects a missing shop', () async {
+    await expectLater(repo.getShopForReschedule('missing'), throwsStateError);
+  });
+
   test('getSlots returns both half-hour slots', () async {
     final slots = await getSlots();
 

@@ -17,7 +17,6 @@ import '../../../viewmodel/shared/user_view_model.dart';
 import '../../../widgets/customer/navigation_and_layout/customer_custom_bottom_navbar.dart';
 import '../../../model/customer/map/customer_map_search_result.dart';
 import '../discover/customer_discover_tab_screen.dart';
-import '../../../widgets/customer/profile/customer_password_dialog.dart';
 import '../../../widgets/customer/profile/customer_workspace_switcher.dart';
 import '../../../widgets/shared/app_message.dart';
 import '../booking/customer_appointments_screen.dart';
@@ -27,7 +26,6 @@ import '../profile/customer_edit_profile_screen.dart';
 import '../discover/customer_favourites_screen.dart';
 import '../map/customer_map_screen.dart';
 import '../profile/customer_profile_screen.dart';
-import '../../../constants/customer/profile/customer_profile_constants.dart';
 
 // Keep each customer tab alive after its first visit.
 class CustomerNavigationScreen extends StatefulWidget {
@@ -56,7 +54,6 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
   CustomerMapSearchResult? initialMapSearch;
 
   bool isEditingProfile = false;
-  bool isSavingProfile = false;
   bool switchingWorkspace = false;
   bool signingOut = false;
 
@@ -187,81 +184,17 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
   }
 
   void closeEditProfile() {
-    if (isSavingProfile || context.read<UserViewModel>().loading) return;
+    if (context.read<UserViewModel>().loading) return;
     FocusScope.of(context).unfocus();
     setState(() => isEditingProfile = false);
   }
 
-  // Both profile edits and reminder settings keep the verified email.
-  UserModel _profileData(UserModel user, {UserModel? edited, bool? reminders, bool? changes}) {
-    final details = edited ?? user;
-    return UserModel(
-      id: user.id,
-      firstName: details.firstName,
-      lastName: details.lastName,
-      contact: details.contact,
-      email: user.email,
-      address: details.address,
-      profilePhoto: details.profilePhoto,
-      profilePhotoUrl: details.profilePhotoUrl,
-      appointmentReminders: reminders ?? user.appointmentReminders,
-      bookingChanges: changes ?? user.bookingChanges,
-      role: user.role,
-      shopName: user.shopName,
-    );
-  }
-
-  // Save Profile
-  Future<void> saveProfile(UserModel edited) async {
-    final userViewModel = context.read<UserViewModel>();
-    final user = userViewModel.users;
-    if (user == null || userViewModel.loading || isSavingProfile) return;
-    if (user.id != edited.id) return;
-    final photo = edited.profilePhoto;
-    if (photo != null && photo.lengthInBytes > customerProfilePhotoMaxBytes) {
-      showMessage('Please choose a smaller profile photo.',
-          title: 'Photo too large', type: MessageType.error);
-      return;
-    }
-
-    setState(() => isSavingProfile = true);
-    bool emailChangeRequested = false;
-    try {
-      if (edited.email.toLowerCase() != user.email.toLowerCase()) {
-        final password = await askCurrentPassword(context);
-        if (!mounted || password == null) return;
-        final success = await userViewModel.requestEmailChange(
-          user.id, edited.email, password,
-        );
-        if (!mounted) return;
-        if (!success) {
-          showMessage(AppMessage.friendlyError(userViewModel.error, currentPassword: true),
-              title: 'Unable to change email', type: MessageType.error);
-          return;
-        }
-        emailChangeRequested = true;
-      }
-      final model = _profileData(user, edited: edited);
-      final success = await userViewModel.editProfile(user.id, model);
-      if (!mounted) return;
-      if (success) {
-        setState(() {
-          selectedIndex = 3;
-          isEditingProfile = false;
-        });
-        showMessage(emailChangeRequested
-            ? 'Profile saved. Verify your new email, then sign in again.'
-            : 'Your changes have been saved.',
-            title: 'Profile updated', type: MessageType.success);
-      } else {
-        final error = AppMessage.friendlyError(userViewModel.error);
-        showMessage(emailChangeRequested
-            ? '$error Email verification was requested separately.' : error,
-            title: 'Unable to save profile', type: MessageType.error);
-      }
-    } finally {
-      if (mounted) setState(() => isSavingProfile = false);
-    }
+  // Return to Profile after saving the edited details.
+  void profileSaved() {
+    setState(() {
+      selectedIndex = 3;
+      isEditingProfile = false;
+    });
   }
 
   // A device alert uses the same booking page as the notification inbox.
@@ -552,8 +485,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
           key: editProfileKey,
           user: user,
           onBack: closeEditProfile,
-          saving: isSavingProfile,
-          onSave: saveProfile,
+          onSaved: profileSaved,
         )
       else
         const SizedBox.shrink(),
@@ -563,7 +495,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
       canPop: !isEditingProfile && !isFavouritesPage && !userViewModel.loading,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop || userViewModel.loading) return;
-        if (isEditingProfile && !isSavingProfile) {
+        if (isEditingProfile) {
           editProfileKey.currentState?.confirmBack();
         } else if (isFavouritesPage && !isEditingProfile) {
           closeFavourites();

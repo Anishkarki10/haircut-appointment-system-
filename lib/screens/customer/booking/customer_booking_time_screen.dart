@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../widgets/customer/booking/customer_booking_slots.dart';
-import '../../../widgets/customer/booking/customer_booking_barber_chips.dart';
-import '../../../widgets/customer/booking/customer_booking_date_picker.dart';
+import '../../../widgets/customer/booking/customer_booking_date_and_barber_picker.dart';
 import '../../../widgets/customer/booking/customer_booking_shimmer.dart';
 import '../../../widgets/customer/booking/customer_booking_layout.dart';
 import '../../../constants/shared/app_colors.dart';

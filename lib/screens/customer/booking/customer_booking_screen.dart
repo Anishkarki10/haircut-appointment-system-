@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../utils/customer/booking/customer_booking_labels.dart';
-import '../../../widgets/customer/booking/customer_booking_service_summary.dart';
-import '../../../widgets/customer/booking/customer_booking_service_card.dart';
+import '../../../widgets/customer/booking/customer_booking_service_widgets.dart';
 import '../../../widgets/customer/booking/customer_booking_barber_picker.dart';
 import '../../../widgets/customer/booking/customer_booking_shimmer.dart';
 import '../../../widgets/customer/booking/customer_booking_layout.dart';

@@ -14,8 +14,7 @@ import '../../authentication/login_screen.dart';
 import '../reviews/customer_my_reviews_screen.dart';
 import '../notifications/customer_notification_settings_screen.dart';
 import '../../../viewmodel/customer/notifications/customer_notification_view_model.dart';
-import '../../../widgets/customer/profile/customer_profile_card.dart';
-import '../../../widgets/customer/profile/customer_profile_section_widgets.dart';
+import '../../../widgets/customer/profile/customer_profile_widgets.dart';
 import '../../../widgets/customer/profile/customer_profile_account_dialog.dart';
 import '../../../widgets/customer/profile/customer_profile_signout_dialog.dart';
 

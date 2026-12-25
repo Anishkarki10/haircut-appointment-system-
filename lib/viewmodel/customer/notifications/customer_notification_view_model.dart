@@ -93,10 +93,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     if (uid != account) {
       final old = uid;
       if (old != null) await _clearDevice(old);
-      for (final listener in _reviewListeners.values) {
-        await listener.cancel();
-      }
-      _reviewListeners.clear();
+      await _stopReviewChecks();
       uid = account;
       _notices.clear();
       _unreviewed.clear();
@@ -142,9 +139,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
       }
       if (changed || remindersChanged) await _scheduleReminders();
       // Restart review checks that previously failed, without duplicating live listeners.
-      for (final booking in bookings.where((b) => b.status == 'completed')) {
-        _watchReview(booking, send: false);
-      }
+      _checkCompletedBookings();
       await _addDueReminders();
     }
     _changed();
@@ -152,7 +147,9 @@ class CustomerNotificationViewModel extends ChangeNotifier {
 
   Future<void> _addNotice(CustomerNotice notice, {bool send = false}) async {
     if (!isCurrent || !enabled(notice.type) ||
-        _notices.any((n) => n.id == notice.id)) {return;}
+        _notices.any((n) => n.id == notice.id)) {
+      return;
+    }
     _notices.add(notice);
     try {
       await _save();
@@ -197,6 +194,22 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     await _save();
   }
 
+  // Reuse these checks when syncing bookings or changing review settings.
+  void _checkCompletedBookings() {
+    for (final booking in bookings) {
+      if (booking.status == 'completed') {
+        _watchReview(booking, send: false);
+      }
+    }
+  }
+
+  Future<void> _stopReviewChecks() async {
+    for (final listener in _reviewListeners.values) {
+      await listener.cancel();
+    }
+    _reviewListeners.clear();
+  }
+
   // Check the real review document before showing a prompt.
   void _watchReview(CustomerAppointment booking, {required bool send}) {
     if (_reviewListeners.containsKey(booking.id) || booking.barberId == uid) return;
@@ -204,7 +217,9 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     final id = '${booking.id}:review';
     _reviewListeners[booking.id] = _reviewRepo.watchBookingReview(booking.id).listen((doc) {
       if (!isCurrent || uid != account || doc.metadata.isFromCache ||
-          doc.metadata.hasPendingWrites) {return;}
+          doc.metadata.hasPendingWrites) {
+        return;
+      }
       _queue(() async {
         if (!isCurrent || uid != account) return;
         if (doc.exists) {
@@ -292,13 +307,8 @@ class CustomerNotificationViewModel extends ChangeNotifier {
         }
         await _save();
       } else {
-        for (final listener in _reviewListeners.values) {
-          await listener.cancel();
-        }
-        _reviewListeners.clear();
-        for (final booking in bookings.where((b) => b.status == 'completed')) {
-          _watchReview(booking, send: false);
-        }
+        await _stopReviewChecks();
+        _checkCompletedBookings();
       }
     }
     _changed();

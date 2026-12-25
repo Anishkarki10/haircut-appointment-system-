@@ -11,7 +11,7 @@ import '../../../widgets/customer/discover/customer_discover_book_again.dart';
 import '../../../widgets/customer/discover/customer_discover_explore_by_price.dart';
 import '../../../widgets/customer/discover/customer_discover_face_scan.dart';
 import '../../../widgets/customer/discover/customer_discover_header.dart';
-import '../../../widgets/customer/discover/customer_discover_map_button.dart';
+import '../../../widgets/customer/discover/customer_discover_widgets.dart';
 import '../../../widgets/customer/discover/customer_discover_nearby.dart';
 import '../../../widgets/customer/discover/customer_discover_recent_shops.dart';
 import '../../../widgets/customer/discover/customer_discover_recommended.dart';

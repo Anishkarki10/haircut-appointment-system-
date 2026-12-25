@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../model/barber_schedule_model.dart';
 import '../../../model/shared/booking_slot.dart';
+import '../../../repo/shared/availability_repo.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../constants/shared/app_colors.dart';
@@ -35,11 +36,10 @@ class BarberDetailsScreen extends StatefulWidget {
 class _BarberDetailsScreenState
     extends State<BarberDetailsScreen> {
   ShopModel get shop => widget.shop;
+  String get addressLabel => shop.address.trim().isEmpty
+      ? 'Address not listed' : shop.address;
 
-  late final _schedule = FirebaseFirestore.instance
-      .collection('schedules')
-      .doc(shop.placeId)
-      .snapshots(includeMetadataChanges: true);
+  late final _schedule = CustomerAvailabilityRepo().watchSchedule(shop.placeId);
 
   final _services = <String>{};
 
@@ -49,6 +49,17 @@ class _BarberDetailsScreenState
     final hour = minutes ~/ 60;
 
     return '${hour % 12 == 0 ? 12 : hour % 12}:${(minutes % 60).toString().padLeft(2, '0')} ${hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  // Show today's closures before the normal weekly opening hours.
+  String hoursLabel(BarberScheduleModel schedule, String day,
+      DateTime today, String todayKey) {
+    if (day == todayKey && (schedule.isDayOff(today) || schedule.barbersOn(today) == 0)) {
+      return 'Closed today';
+    }
+    final hours = schedule.weeklyHours[day];
+    if (hours == null) return 'Closed';
+    return '${clock(hours.open)} – ${clock(hours.close)}';
   }
 
   Widget openingHours() =>
@@ -114,13 +125,7 @@ class _BarberDetailsScreenState
                           ),
                         ),
                         Text(
-                          day == todayKey &&
-                              (schedule.isDayOff(today) ||
-                                  schedule.barbersOn(today) == 0)
-                              ? 'Closed today'
-                              : schedule.weeklyHours[day] == null
-                              ? 'Closed'
-                              : '${clock(schedule.weeklyHours[day]!.open)} – ${clock(schedule.weeklyHours[day]!.close)}',
+                          hoursLabel(schedule, day, today, todayKey),
                           style: const TextStyle(
                             color: AppColors.secondary,
                             fontSize: 12,
@@ -342,9 +347,7 @@ class _BarberDetailsScreenState
             const SizedBox(width: 5),
             Expanded(
               child: Text(
-                shop.address.trim().isEmpty
-                    ? 'Address not listed'
-                    : shop.address,
+                addressLabel,
                 style: const TextStyle(
                   color: AppColors.secondary,
                   fontSize: 13,
@@ -358,22 +361,7 @@ class _BarberDetailsScreenState
           spacing: 8,
           runSpacing: 8,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 8,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.selected,
-                border: Border.all(
-                  color: AppColors.border,
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: ShopRatingRow(
-                barberId: shop.placeId,
-              ),
-            ),
+            infoChipBox(ShopRatingRow(barberId: shop.placeId)),
             infoChip(
               Icons.content_cut_rounded,
               shop.priceLabel,
@@ -408,20 +396,22 @@ class _BarberDetailsScreenState
     );
   }
 
-  Widget infoChip(IconData icon, String label) {
+  // All shop information chips use the same padding and border.
+  Widget infoChipBox(Widget child) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 8,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.selected,
-        border: Border.all(
-          color: AppColors.border,
-        ),
+        border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
+      child: child,
+    );
+  }
+
+  Widget infoChip(IconData icon, String label) {
+    return infoChipBox(
+      Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
@@ -607,9 +597,7 @@ class _BarberDetailsScreenState
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  shop.address.trim().isEmpty
-                      ? 'Address not listed'
-                      : shop.address,
+                  addressLabel,
                   style: const TextStyle(
                     color: AppColors.text,
                     fontSize: 13,
