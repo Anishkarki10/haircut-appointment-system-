@@ -54,19 +54,22 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
   bool get _onMap =>
       context.watch<ShopViewModel>().myShop != null;
 
-  double get _healthScore {
+  // Each part of a complete profile, with where to fix it.
+  List<(bool, String, VoidCallback)> get _healthItems {
     final shop = context.watch<ShopViewModel>().myShop;
+    return [
+      (profile.name.isNotEmpty, 'Add your name', _edit),
+      (profile.title.isNotEmpty, 'Add a title, e.g. Senior barber', _edit),
+      (profile.about.isNotEmpty, 'Tell customers about your work', _edit),
+      (_tags.isNotEmpty, 'Add your specialties', _edit),
+      (shop?.shopPhoto != null, 'Add a salon photo', _openShopPhoto),
+      (shop != null, 'Pin your salon on the map', _openLocation),
+    ];
+  }
 
-    final done = [
-      profile.name.isNotEmpty,
-      profile.title.isNotEmpty,
-      profile.about.isNotEmpty,
-      _tags.isNotEmpty,
-      shop?.shopPhoto != null,
-      shop != null,
-    ].where((v) => v).length;
-
-    return done / 6;
+  double get _healthScore {
+    final items = _healthItems;
+    return items.where((i) => i.$1).length / items.length;
   }
 
   @override
@@ -605,64 +608,6 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     );
   }
 
-  Widget _actionRow({
-    required IconData icon,
-    required Color iconColor,
-    required Color iconBackground,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: iconBackground,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(
-              icon,
-              size: 20,
-              color: iconColor,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: barberText(
-                    14,
-                    weight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: barberText(
-                    11.5,
-                    color: BarberColors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Icon(
-            Icons.chevron_right,
-            color: BarberColors.ink,
-          ),
-        ],
-      ),
-    );
-  }
-
   // Section title and plain rows, the same format as the customer profile.
   Widget _sectionHeading(String title, {Widget? trailing}) {
     return Padding(
@@ -716,53 +661,48 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     );
   }
 
+  // Only shown until the profile is complete, listing what is still missing.
   Widget _profileHealth() {
+    final missing = _healthItems.where((i) => !i.$1).toList();
+    if (missing.isEmpty) return const SizedBox.shrink();
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  'Profile health',
-                  style: barberText(
-                    16,
-                    weight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              Text(
-                '${(_healthScore * 100).round()}%',
-                style: barberText(
-                  12.5,
-                  weight: FontWeight.w800,
-                  color: BarberColors.green,
-                ),
-              ),
+              Expanded(child: Text('Finish your profile', style: barberText(16, weight: FontWeight.w700))),
+              Text('${(_healthScore * 100).round()}%',
+                  style: barberText(12.5, weight: FontWeight.w700, color: BarberColors.green)),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: _healthScore,
               minHeight: 5,
               backgroundColor: BarberColors.soft,
-              valueColor: const AlwaysStoppedAnimation(
-                BarberColors.green,
-              ),
+              valueColor: const AlwaysStoppedAnimation(BarberColors.green),
             ),
           ),
-          const SizedBox(height: 14),
-          _actionRow(
-            icon: Icons.photo_camera_outlined,
-            iconColor: BarberColors.amber,
-            iconBackground: const Color(0xFFF6E7CF),
-            title: 'Salon photo',
-            subtitle: 'Add the photo customers see on Discover and Map.',
-            onTap: _openShopPhoto,
-          ),
+          const SizedBox(height: 6),
+          for (final item in missing)
+            InkWell(
+              onTap: item.$3,
+              borderRadius: BorderRadius.circular(10),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  children: [
+                    const Icon(Icons.radio_button_unchecked, size: 18, color: BarberColors.muted),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(item.$2, style: barberText(13.5))),
+                    const Icon(Icons.chevron_right_rounded, size: 20, color: BarberColors.muted),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -817,6 +757,12 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             _stats(),
             _profileHealth(),
             _sectionHeading('Your salon'),
+            _row(
+              icon: Icons.photo_camera_outlined,
+              title: 'Salon photos',
+              subtitle: 'The photos customers see on Discover and your page.',
+              onTap: _openShopPhoto,
+            ),
             _row(
               icon: Icons.location_on_outlined,
               title: _onMap ? 'Salon location' : 'Add your salon to the map',
