@@ -35,13 +35,18 @@ class BarberProfileScreen extends StatefulWidget {
 class _BarberProfileScreenState extends State<BarberProfileScreen> {
   late UserModel profile;
 
-  static const _cuts = '–';
-
   List<String> get _tags => profile.specialties
       .split(',')
       .map((t) => t.trim())
       .where((t) => t.isNotEmpty)
       .toList();
+
+  // Named barbers, or the usual team size if none are named yet.
+  int get _barberCount {
+    final schedule = context.watch<ScheduleViewModel>().schedule;
+    if (schedule == null) return 1;
+    return schedule.hasNamedBarbers ? schedule.barbers.length : schedule.teamSize;
+  }
 
   String get _title =>
       profile.title.isEmpty ? 'Salon owner' : profile.title;
@@ -532,12 +537,13 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                     'reviews',
                   ),
                   divider,
-                  stat(_cuts, 'cuts'),
+                  stat('$_barberCount', _barberCount == 1 ? 'barber' : 'barbers'),
                 ],
               ),
               if (snapshot.hasError)
                 TextButton(
                   onPressed: retry,
+                  style: TextButton.styleFrom(foregroundColor: BarberColors.green),
                   child: const Text('Retry ratings'),
                 )
               else if (feed?.isCached == true)
