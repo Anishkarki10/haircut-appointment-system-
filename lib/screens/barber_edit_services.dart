@@ -11,7 +11,6 @@ import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/shared/shop_view_model.dart';
 import '../viewmodel/shared/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
-import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_booking_warning.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
@@ -394,7 +393,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
 
   // ---- Pieces of the screen -------------------------------------------
 
-  // Green card: how many services, starting price and listing status.
+  // White card, like the profile stats: how many services, starting price
+  // and listing status.
   Widget _summary(List<String> offered, Map<String, int> prices, List<CatalogService> own, _ListingState state) {
     final from = startingPriceFor(offered, prices, own);
     final (label, icon) = switch (state) {
@@ -405,13 +405,15 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
       _ListingState.checking => ('Checking your listing...', Icons.hourglass_empty),
     };
 
+    final live = state == _ListingState.live;
+
     Widget stat(String value, String caption) => Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(value, style: barberText(22, weight: FontWeight.w800, color: Colors.white, spacing: -0.4)),
+              Text(value, style: barberText(20, weight: FontWeight.w700, spacing: -0.4)),
               const SizedBox(height: 2),
-              Text(caption, style: barberText(11.5, color: const Color(0xFFC6D9CE))),
+              Text(caption, style: barberText(11.5, color: BarberColors.muted)),
             ],
           ),
         );
@@ -419,11 +421,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 14, 14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [BarberColors.green, BarberColors.greenDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: Colors.white,
+        border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -432,7 +431,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
           Row(
             children: [
               stat('${offered.length}/${serviceCatalog.length + own.length}', 'services offered'),
-              Container(width: 1, height: 36, color: const Color(0x2EFFFFFF)),
+              Container(width: 1, height: 36, color: BarberColors.line),
               const SizedBox(width: 16),
               stat(from == null ? '—' : formatRupees(from), 'starting price'),
             ],
@@ -441,30 +440,31 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
           Container(
             padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
             decoration: BoxDecoration(
-              color: const Color(0x1FFFFFFF),
+              // Green when customers see the menu, amber when something needs doing.
+              color: live ? BarberColors.mint.withValues(alpha: 0.6) : BarberColors.cream,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
-                Icon(icon, size: 16, color: Colors.white),
+                Icon(icon, size: 16, color: live ? BarberColors.green : BarberColors.amber),
                 const SizedBox(width: 7),
-                Expanded(child: Text(label, style: barberText(12.5, weight: FontWeight.w700, color: Colors.white))),
+                Expanded(child: Text(label, style: barberText(12.5, weight: FontWeight.w600))),
                 if (state == _ListingState.outdated)
                   TextButton(
                     onPressed: _busy ? null : _syncServices,
                     style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
+                      foregroundColor: BarberColors.green,
                       visualDensity: VisualDensity.compact,
                     ),
                     child: Text(syncing ? 'Updating...' : 'Update now',
-                        style: barberText(12.5, weight: FontWeight.w800, color: Colors.white)),
+                        style: barberText(12.5, weight: FontWeight.w700, color: BarberColors.green)),
                   )
                 else if (state == _ListingState.notOnMap)
                   TextButton(
                     onPressed: _busy ? null : _editShop,
                     style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                     child: Text('Add location',
-                        style: barberText(12.5, weight: FontWeight.w800, color: Colors.white)),
+                        style: barberText(12.5, weight: FontWeight.w700, color: BarberColors.green)),
                   )
                 else
                   const SizedBox(height: 36),
@@ -508,7 +508,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                           TextSpan(children: [
                             TextSpan(
                               text: group.title.toUpperCase(),
-                              style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.3),
+                              style: barberText(11, weight: FontWeight.w700, color: BarberColors.green, spacing: 1.3),
                             ),
                             if (count.isNotEmpty)
                               TextSpan(text: '   $count', style: barberText(11.5, color: BarberColors.muted)),
@@ -599,7 +599,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(s.name, style: barberText(15, weight: FontWeight.w800)),
+                            Text(s.name, style: barberText(15, weight: FontWeight.w700)),
                             const SizedBox(height: 4),
                             Wrap(
                               spacing: 8,
@@ -688,7 +688,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
           child: Row(
             children: [
               Text(formatRupees(price),
-                  style: barberText(15, weight: FontWeight.w800,
+                  style: barberText(15, weight: FontWeight.w700,
                       color: on || custom ? BarberColors.ink : BarberColors.muted)),
               const SizedBox(width: 8),
               Expanded(
@@ -704,7 +704,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                 child: Text(own ? 'Edit' : 'Change',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: barberText(13, weight: FontWeight.w800, color: BarberColors.green)),
+                    style: barberText(13, weight: FontWeight.w700, color: BarberColors.green)),
               ),
               const SizedBox(width: 4),
               const Icon(Icons.edit_outlined, size: 15, color: BarberColors.green),
@@ -835,11 +835,11 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
             children: [
               TextButton(
                 onPressed: _clearFilters,
-                child: Text('Show all', style: barberText(13.5, weight: FontWeight.w800, color: BarberColors.green)),
+                child: Text('Show all', style: barberText(13.5, weight: FontWeight.w700, color: BarberColors.green)),
               ),
               TextButton(
                 onPressed: _busy ? null : () => _openOwnService(),
-                child: Text('Add service', style: barberText(13.5, weight: FontWeight.w800, color: BarberColors.green)),
+                child: Text('Add service', style: barberText(13.5, weight: FontWeight.w700, color: BarberColors.green)),
               ),
             ],
           ),
@@ -903,7 +903,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(shopName, style: barberText(14.5, weight: FontWeight.w800)),
+                    Text(shopName, style: barberText(14.5, weight: FontWeight.w700)),
                     const SizedBox(height: 3),
                     Row(
                       children: [
@@ -923,7 +923,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                 ),
               ),
               const SizedBox(width: 6),
-              Text('Edit', style: barberText(14, weight: FontWeight.w800, color: BarberColors.green)),
+              Text('Edit', style: barberText(14, weight: FontWeight.w700, color: BarberColors.green)),
               const SizedBox(width: 6),
             ],
           ),
@@ -957,9 +957,8 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
         decoration: barberPageBackground,
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
+            padding: const EdgeInsets.fromLTRB(18, 26, 18, 40),
             children: [
-              const BarberBrandHeader(),
               const BarberSyncBanner(),
               const BarberHeading(
                 eyebrow: 'YOUR BUSINESS',
@@ -1095,7 +1094,7 @@ class _PriceSheetState extends State<_PriceSheet> {
           minimumSize: const Size(0, 44),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
-        child: Text(label, style: barberText(14, weight: FontWeight.w800, color: BarberColors.green)),
+        child: Text(label, style: barberText(14, weight: FontWeight.w700, color: BarberColors.green)),
       ),
     );
   }
@@ -1130,9 +1129,9 @@ class _PriceSheetState extends State<_PriceSheet> {
                 ),
               ),
               const SizedBox(height: 14),
-              Text('PRICE AND TIME', style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.4)),
+              Text('PRICE AND TIME', style: barberText(11, weight: FontWeight.w700, color: BarberColors.green, spacing: 1.4)),
               const SizedBox(height: 4),
-              Text(s.name, style: barberText(20, weight: FontWeight.w800, spacing: -0.3)),
+              Text(s.name, style: barberText(20, weight: FontWeight.w700, spacing: -0.3)),
               const SizedBox(height: 3),
               Text('Standard ${formatRupees(s.price)} · ${s.minutes} min',
                   style: barberText(12.5, color: BarberColors.muted)),
@@ -1144,10 +1143,10 @@ class _PriceSheetState extends State<_PriceSheet> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(5)],
                 onChanged: (_) => setState(() {}),
-                style: barberText(28, weight: FontWeight.w800),
+                style: barberText(28, weight: FontWeight.w700),
                 decoration: InputDecoration(
                   prefixText: 'Rs. ',
-                  prefixStyle: barberText(28, weight: FontWeight.w800, color: BarberColors.muted),
+                  prefixStyle: barberText(28, weight: FontWeight.w700, color: BarberColors.muted),
                   filled: true,
                   fillColor: BarberColors.soft,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1165,7 +1164,7 @@ class _PriceSheetState extends State<_PriceSheet> {
                 ],
               ),
               const SizedBox(height: 18),
-              Text('Time', style: barberText(13, weight: FontWeight.w800)),
+              Text('Time', style: barberText(13, weight: FontWeight.w700)),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -1175,7 +1174,7 @@ class _PriceSheetState extends State<_PriceSheet> {
                     child: Text('$minutes min',
                         key: const Key('minutes-value'),
                         textAlign: TextAlign.center,
-                        style: barberText(20, weight: FontWeight.w800)),
+                        style: barberText(20, weight: FontWeight.w700)),
                   ),
                   _stepButton('+ 5', 5, time: true),
                 ],
@@ -1202,7 +1201,7 @@ class _PriceSheetState extends State<_PriceSheet> {
                     disabledBackgroundColor: BarberColors.green.withValues(alpha: 0.4),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: Text('Save', style: barberText(15, weight: FontWeight.w800, color: Colors.white)),
+                  child: Text('Save', style: barberText(15, weight: FontWeight.w700, color: Colors.white)),
                 ),
               ),
               if (!wasStandard || !standard)
