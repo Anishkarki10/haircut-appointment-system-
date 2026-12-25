@@ -27,6 +27,7 @@ import 'profile/customer_edit_profile_screen.dart';
 import 'discover/customer_favourites_screen.dart';
 import 'map/customer_map_screen.dart';
 import 'profile/customer_profile_screen.dart';
+import '../../constants/customer/profile/customer_profile_constants.dart';
 
 // Keep each customer tab alive after its first visit.
 class CustomerNavigationScreen extends StatefulWidget {
@@ -217,7 +218,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
     if (user == null || userViewModel.loading || isSavingProfile) return;
     if (user.id != edited.id) return;
     final photo = edited.profilePhoto;
-    if (photo != null && photo.lengthInBytes > 384 * 1024) {
+    if (photo != null && photo.lengthInBytes > customerProfilePhotoMaxBytes) {
       showMessage('Please choose a smaller profile photo.',
           title: 'Photo too large', type: MessageType.error);
       return;
