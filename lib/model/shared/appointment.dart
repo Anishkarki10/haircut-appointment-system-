@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../constants/shared/service_catalog.dart';
 import 'booking_slot.dart';
 
@@ -16,6 +17,9 @@ class CustomerAppointment {
         startTime = DateTime.fromMillisecondsSinceEpoch(data['startTime'] as int, isUtc: true),
         endTime = DateTime.fromMillisecondsSinceEpoch(data['endTime'] as int, isUtc: true),
         status = data['status'] as String,
+        createdAt = _date(data['createdAt']),
+        updatedAt = _date(data['updatedAt']),
+        cancelledAt = _date(data['cancelledAt']),
         notes = data['notes'] as String? ?? '',
         cancelledBy = data['cancelledBy'] as String? ?? '',
         cancelReason = data['cancelReason'] as String? ?? '',
@@ -54,6 +58,10 @@ class CustomerAppointment {
   final List<String> serviceIds;
   final int price, durationMinutes;
   final DateTime startTime, endTime;
+  final DateTime? createdAt, updatedAt, cancelledAt;
+
+  static DateTime? _date(dynamic value) =>
+      value is Timestamp ? value.toDate() : null;
 
   String get serviceLabel {
     final names = <String>[];
