@@ -8,7 +8,6 @@ import '../viewmodel/schedule_view_model.dart';
 import '../viewmodel/shared/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/barber_booking_warning.dart';
-import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_switch.dart';
 import '../widgets/barber_toast.dart';
@@ -872,10 +871,9 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
         decoration: barberPageBackground,
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
+            padding: const EdgeInsets.fromLTRB(18, 26, 18, 40),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
-              const BarberBrandHeader(),
               const BarberHeading(
                 eyebrow: 'AVAILABILITY',
                 title: 'Weekly hours',
