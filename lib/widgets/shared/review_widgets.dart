@@ -1,10 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../constants/shared/app_colors.dart';
-import '../../model/shared/appointment.dart';
 import '../../repo/shared/review_repo.dart';
-import '../../screens/customer/customer_review_screen.dart';
 
 // Stable subscription, so typing, scrolling and parent rebuilds do not
 // restart the review listener. Each shop has its own query.
@@ -88,84 +85,6 @@ class ReviewStars extends StatelessWidget {
   );
 }
 
-// Review status follows the document, not a local flag, including other devices.
-class CustomerReviewAction extends StatefulWidget {
-  const CustomerReviewAction({super.key, required this.appointment});
-  final CustomerAppointment appointment;
-
-  @override
-  State<CustomerReviewAction> createState() => _CustomerReviewActionState();
-}
-
-class _CustomerReviewActionState extends State<CustomerReviewAction> {
-  final _repo = CustomerReviewRepo();
-  late Stream<DocumentSnapshot<Map<String, dynamic>>> _stream;
-  int _version = 0;
-  bool _opening = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _stream = _repo.watchBookingReview(widget.appointment.id);
-  }
-
-  @override
-  void didUpdateWidget(covariant CustomerReviewAction oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.appointment.id != widget.appointment.id) {
-      _version++;
-      _stream = _repo.watchBookingReview(widget.appointment.id);
-    }
-  }
-
-  Future<void> openReview() async {
-    if (_opening || widget.appointment.status != 'completed') return;
-    setState(() => _opening = true);
-    try {
-      await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CustomerReviewScreen(
-          appointmentId: widget.appointment.id, barberName: widget.appointment.barberName)));
-    } finally {
-      if (mounted) setState(() => _opening = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (widget.appointment.status != 'completed') return const SizedBox.shrink();
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        key: ValueKey(_version), stream: _stream, builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return TextButton.icon(onPressed: () => setState(() {
-          _version++;
-          _stream = _repo.watchBookingReview(widget.appointment.id);
-        }), icon: const Icon(Icons.refresh), label: const Text('Retry review status'));
-      }
-      final doc = snapshot.data;
-      if (doc == null || doc.metadata.hasPendingWrites || (doc.metadata.isFromCache && !doc.exists)) {
-        return const Text('Checking review status…', style: TextStyle(color: AppColors.secondary, fontSize: 12));
-      }
-      final reviewed = doc.exists;
-      final value = doc.data()?['rating'];
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (reviewed && value is int && value >= 1 && value <= 5) ...[
-          ReviewStars(rating: value),
-          const SizedBox(height: 4),
-          Text(doc.metadata.isFromCache ? 'Review submitted · saved' : 'Review submitted',
-              style: const TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.w600)),
-        ],
-        OutlinedButton.icon(
-          onPressed: _opening || doc.metadata.isFromCache ? null : openReview,
-          icon: Icon(reviewed ? Icons.check_circle_outline : Icons.rate_review_outlined),
-          label: Text(reviewed ? 'View your review' : 'Write a review'),
-          style: OutlinedButton.styleFrom(foregroundColor: AppColors.primary,
-              side: const BorderSide(color: AppColors.primary),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-        ),
-      ]);
-    });
-  }
-}
-
 // The same real review feed appears on the customer's shop details and barber profile.
 class ShopReviewsSection extends StatelessWidget {
   const ShopReviewsSection({super.key, required this.barberId});
@@ -203,13 +122,6 @@ class _ReviewListState extends State<_ReviewList> {
   int _limit = 3;
   int _sort = 0;
 
-  String dateLabel(DateTime? date) {
-    if (date == null) return '';
-    final nepal = date.toUtc().add(const Duration(hours: 5, minutes: 45));
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${nepal.day} ${months[nepal.month - 1]} ${nepal.year}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final feed = widget.feed;
@@ -241,7 +153,7 @@ class _ReviewListState extends State<_ReviewList> {
         ])),
       const SizedBox(height: 12),
       Wrap(spacing: 8, children: [
-        for (final entry in ['Most recent', 'Highest rated', 'Lowest rated'].asMap().entries)
+        for (final entry in ['Newest', 'Highest', 'Lowest'].asMap().entries)
           ChoiceChip(label: Text(entry.value), selected: _sort == entry.key,
               onSelected: (_) => setState(() { _sort = entry.key; _limit = 3; })),
       ]),
@@ -259,7 +171,7 @@ class _ReviewListState extends State<_ReviewList> {
             const SizedBox(height: 8),
             ReviewStars(rating: review.rating),
             if (review.createdAt != null) ...[
-              const SizedBox(height: 4), Text(dateLabel(review.createdAt), style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
+              const SizedBox(height: 4), Text(reviewDateLabel(review.createdAt), style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
             ],
             const SizedBox(height: 8),
             Text(review.comment.isEmpty ? 'Rating only' : review.comment,
@@ -270,4 +182,11 @@ class _ReviewListState extends State<_ReviewList> {
         TextButton(onPressed: () => setState(() => _limit += 10), child: const Text('Show more reviews')),
     ]);
   }
+}
+
+String reviewDateLabel(DateTime? date) {
+  if (date == null) return '';
+  final nepal = date.toUtc().add(const Duration(hours: 5, minutes: 45));
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${nepal.day} ${months[nepal.month - 1]} ${nepal.year}';
 }

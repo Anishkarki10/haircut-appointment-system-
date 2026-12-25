@@ -4,105 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../../constants/shared/app_colors.dart';
 import '../../constants/shared/service_catalog.dart';
-import '../../repo/shared/review_repo.dart';
-import '../../utils/customer/customer_place_search.dart';
+import '../../model/customer/discover/customer_shop_filters.dart';
 import '../../model/shared/shop_model.dart';
 
-// Only filter information that is published by the barber.
-enum ShopSort { recommended, lowestPrice, highestRated, mostReviewed }
-
-class ShopFilters {
-  const ShopFilters({
-    this.sort = ShopSort.recommended,
-    this.serviceIds = const [],
-    this.maxPrice,
-    this.favouritesOnly = false,
-    this.minimumRating,
-  });
-
-  final ShopSort sort;
-  final List<String> serviceIds;
-  final int? maxPrice;
-  final bool favouritesOnly;
-  final double? minimumRating;
-  bool get needsRatings => minimumRating != null ||
-      sort == ShopSort.highestRated || sort == ShopSort.mostReviewed;
-
-  int get activeCount {
-    int count = 0;
-    if (sort != ShopSort.recommended) count++;
-    if (serviceIds.isNotEmpty) count++;
-    if (maxPrice != null) count++;
-    if (favouritesOnly) count++;
-    if (minimumRating != null) count++;
-    return count;
-  }
-
-  // Use the same catalog as the barber and booking screens.
-  // A single barber must offer every selected service.
-  int? priceFor(ShopModel shop) {
-    if (serviceIds.isEmpty) return shop.displayPrice;
-    int total = 0;
-    for (final id in serviceIds.toSet()) {
-      if (!shop.services.contains(id)) return null;
-      final matches = serviceCatalog.where((service) => service.id == id);
-      if (matches.isEmpty) return null;
-      total += shop.priceOf(matches.first);
-    }
-    return total;
-  }
-
-  List<ShopModel> apply(List<ShopModel> shops, String search,
-      {Map<String, ShopReviewFeed> ratings = const {}}) {
-    final results = <ShopModel>[];
-    final prices = <ShopModel, int?>{};
-    for (final shop in shops) {
-      if (!matchesCustomerSearch(shop, search)) continue;
-      if (!shop.acceptingClients) continue;
-      final price = priceFor(shop);
-      if (serviceIds.isNotEmpty && price == null) continue;
-      if (maxPrice != null && (price == null || price > maxPrice!)) continue;
-      if (favouritesOnly && !shop.isFavourite) continue;
-      final feed = ratings[shop.placeId];
-      if (minimumRating != null && (feed == null || feed.count == 0 ||
-          feed.average < minimumRating!)) {
-        continue;
-      }
-      if (sort == ShopSort.lowestPrice) prices[shop] = price;
-      results.add(shop);
-    }
-
-    // The original Discover order is nearest first when GPS is available.
-    if (sort == ShopSort.recommended) return results;
-    final position = <ShopModel, int>{
-      for (int i = 0; i < results.length; i++) results[i]: i,
-    };
-    if (sort == ShopSort.lowestPrice) {
-      results.sort((a, b) {
-        final aPrice = prices[a];
-        final bPrice = prices[b];
-        final originalOrder = position[a]!.compareTo(position[b]!);
-        if (aPrice == null && bPrice == null) return originalOrder;
-        if (aPrice == null) return 1;
-        if (bPrice == null) return -1;
-        final order = aPrice.compareTo(bPrice);
-        return order == 0 ? originalOrder : order;
-      });
-    }
-    if (sort == ShopSort.highestRated || sort == ShopSort.mostReviewed) {
-      results.sort((a, b) {
-        final x = ratings[a.placeId];
-        final y = ratings[b.placeId];
-        final byCount = (y?.count ?? 0).compareTo(x?.count ?? 0);
-        final byRating = (y?.average ?? 0).compareTo(x?.average ?? 0);
-        final first = sort == ShopSort.highestRated ? byRating : byCount;
-        final second = sort == ShopSort.highestRated ? byCount : byRating;
-        return first != 0 ? first : second != 0 ? second : position[a]!.compareTo(position[b]!);
-      });
-    }
-    return results;
-  }
-}
+// Existing callers can still import the filter sheet.
+export '../../model/customer/discover/customer_shop_filters.dart';
 
 class ShopFilterSheet extends StatefulWidget {
   const ShopFilterSheet({
@@ -123,7 +29,7 @@ class ShopFilterSheet extends StatefulWidget {
 class _ShopFilterSheetState extends State<ShopFilterSheet> {
   late ShopSort sort;
   late List<String> serviceIds;
-  late int? maxPrice;
+  final budgetController = TextEditingController();
   late bool favouritesOnly;
   late double? minimumRating;
 
@@ -133,9 +39,23 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     final initial = widget.initialFilters;
     sort = initial.sort;
     serviceIds = List.of(initial.serviceIds);
-    maxPrice = initial.maxPrice;
+    budgetController.text = initial.maxPrice?.toString() ?? '';
     favouritesOnly = initial.favouritesOnly;
     minimumRating = initial.minimumRating;
+  }
+
+  @override
+  void dispose() {
+    budgetController.dispose();
+    super.dispose();
+  }
+
+  int? get maxPrice => int.tryParse(budgetController.text.trim(), radix: 10);
+
+  bool get invalidBudget {
+    final amount = maxPrice;
+    return budgetController.text.trim().isNotEmpty &&
+        (amount == null || amount < 0);
   }
 
   ShopFilters get selectedFilters => ShopFilters(
@@ -150,7 +70,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     setState(() {
       sort = ShopSort.recommended;
       serviceIds = [];
-      maxPrice = null;
+      budgetController.clear();
       favouritesOnly = false;
       minimumRating = null;
     });
@@ -158,7 +78,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
 
   // The budget refers to the combined price if services are selected.
   int get budgetUpper {
-    int highest = maxPrice ?? 0;
+    int highest = 0;
     for (final shop in widget.shops) {
       final price = selectedFilters.priceFor(shop);
       if (price != null && price > highest) highest = price;
@@ -252,32 +172,64 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
 
   Widget budgetCard() {
     final upper = budgetUpper;
-    final label = maxPrice == null ? 'Any price' : formatRupees(maxPrice!);
+    final label = invalidBudget || maxPrice == null
+        ? 'Any price' : formatRupees(maxPrice!);
     return sectionCard(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(children: [
           Expanded(child: sectionTitle(Icons.payments_outlined, 'Budget')),
           const SizedBox(width: 8),
-          Text(label, style: const TextStyle(color: AppColors.primary,
-              fontWeight: FontWeight.w600, fontSize: 13)),
+          SizedBox(
+            width: 120,
+            child: TextField(
+              controller: budgetController,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              onChanged: (_) => setState(() {}),
+              style: const TextStyle(fontSize: 12, color: AppColors.text),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: 'No limit',
+                hintStyle: const TextStyle(fontSize: 11),
+                prefixText: 'Rs. ',
+                prefixStyle: const TextStyle(fontSize: 12),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+                filled: true,
+                fillColor: AppColors.surface,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                suffixIcon: budgetController.text.isEmpty ? null : IconButton(
+                  tooltip: 'Clear budget',
+                  onPressed: () => setState(budgetController.clear),
+                  icon: const Icon(Icons.close, size: 16),
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  padding: EdgeInsets.zero,
+                ),
+                suffixIconConstraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              ),
+            ),
+          ),
         ]),
         const SizedBox(height: 6),
         Text(serviceIds.isEmpty
             ? 'Based on the price displayed on each shop card.'
             : 'Combined price of selected services at each salon.',
             style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+        if (invalidBudget)
+          const Text('Enter a valid whole amount.',
+              style: TextStyle(fontSize: 11, color: AppColors.danger)),
         Slider(
           min: 0,
           max: upper.toDouble(),
           divisions: upper ~/ 50,
-          value: (maxPrice ?? upper).toDouble(),
+          value: (invalidBudget ? upper : (maxPrice ?? upper))
+              .clamp(0, upper).toDouble(),
           label: label,
           activeColor: AppColors.primary,
           inactiveColor: AppColors.avatar,
           onChanged: (value) => setState(() {
             final amount = value.round();
-            maxPrice = amount >= upper ? null : amount;
+            budgetController.text = amount >= upper ? '' : amount.toString();
           }),
         ),
         const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -295,7 +247,9 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+        padding: EdgeInsets.fromLTRB(
+          10, 0, 10, 8 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
         child: ClipRRect(
           borderRadius: radius,
           child: BackdropFilter(
@@ -343,11 +297,12 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                       const SizedBox(height: 8),
                       Wrap(spacing: 8, runSpacing: 4, children: [
                         sortChip('Recommended', ShopSort.recommended),
+                        sortChip('Nearby', ShopSort.nearby),
                         sortChip('Price: low to high', ShopSort.lowestPrice),
                         sortChip('Highest rated', ShopSort.highestRated),
                         sortChip('Most reviewed', ShopSort.mostReviewed),
                       ]),
-                      const Text('Recommended keeps nearby shops first when location is available. Ratings are from verified reviews.',
+                      const Text('Nearby uses your selected location. Ratings are from verified reviews.',
                           style: TextStyle(fontSize: 11, color: AppColors.secondary)),
                     ])),
                     const SizedBox(height: 10),
@@ -384,9 +339,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                       activeThumbColor: AppColors.primary,
                       onChanged: (value) => setState(() => favouritesOnly = value),
                     )),
-                    const SizedBox(height: 10),
-                    const Text('Choose a date and time when booking to check live availability.',
-                        style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+
                   ]),
                 );
                 final footer = Padding(
@@ -398,7 +351,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
-                      onPressed: () => Navigator.pop(context, selectedFilters),
+                      onPressed: invalidBudget ? null : () => Navigator.pop(context, selectedFilters),
                       child: Text(selectedFilters.needsRatings ? 'Apply filters' : 'Show $count ${count == 1 ? 'shop' : 'shops'}',
                           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                     ),

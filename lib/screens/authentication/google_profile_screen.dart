@@ -6,7 +6,8 @@ import '../../utils/shared/app_validators.dart';
 import '../../widgets/shared/validated_fields.dart';
 import '../../model/shared/user_model.dart';
 import '../../viewmodel/shared/user_view_model.dart';
-import '../../widgets/shared/auth_layout.dart';
+import '../../widgets/authentication/auth_layout.dart';
+import '../../widgets/authentication/auth_contact_fields.dart';
 import '../../widgets/shared/app_message.dart';
 import '../../widgets/shared/primary_button.dart';
 import '../customer/customer_discover_screen.dart';
@@ -119,12 +120,12 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
                     const SizedBox(height: 12),
                     Text('Signed in with ${vm.currentEmail}', style: const TextStyle(color: AppColors.secondary, fontSize: 14)),
                     const SizedBox(height: 28),
-                    // Same name and phone checks as the register screen.
-                    NameField(label: 'First name', controller: firstName),
-                    const SizedBox(height: 16),
-                    NameField(label: 'Last name', controller: lastName),
-                    const SizedBox(height: 16),
-                    NepalPhoneField(controller: contact, enabled: !vm.loading),
+                    AuthContactFields(
+                      firstName: firstName,
+                      lastName: lastName,
+                      phone: contact,
+                      enabled: !vm.loading,
+                    ),
                     const SizedBox(height: 16),
                     AddressField(controller: address, hintText: null,
                         textCapitalization: TextCapitalization.words,

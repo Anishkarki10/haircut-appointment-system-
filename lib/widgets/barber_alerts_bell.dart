@@ -10,6 +10,12 @@ import '../viewmodel/barber_alerts_view_model.dart';
 class BarberAlertsBell extends StatelessWidget {
   const BarberAlertsBell({super.key});
 
+  // Same rounded square as the other header buttons.
+  static final _shape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(15),
+    side: const BorderSide(color: BarberColors.line),
+  );
+
   @override
   Widget build(BuildContext context) {
     final count = context.watch<BarberAlertsViewModel>().unreadCount;
@@ -26,20 +32,20 @@ class BarberAlertsBell extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Material(
-              color: Colors.white.withValues(alpha: 0.9),
-              shape: const CircleBorder(side: BorderSide(color: BarberColors.line)),
+              color: Colors.white,
+              shape: _shape,
               child: InkWell(
-                customBorder: const CircleBorder(),
+                customBorder: _shape,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const BarberBookingAlertsScreen()),
                 ),
                 child: SizedBox(
-                  width: 42,
-                  height: 42,
+                  width: 48,
+                  height: 48,
                   child: Icon(
                     count == 0 ? Icons.notifications_none_rounded : Icons.notifications_active_outlined,
-                    size: 20,
-                    color: BarberColors.ink,
+                    size: 21,
+                    color: BarberColors.green,
                   ),
                 ),
               ),

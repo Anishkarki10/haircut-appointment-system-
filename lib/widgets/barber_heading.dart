@@ -20,13 +20,17 @@ class BarberHeading extends StatelessWidget {
         crossAxisAlignment: align,
         children: [
           if (eyebrow != null) ...[
-            Text(eyebrow!, style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.6)),
-            const SizedBox(height: 7),
+            Text(eyebrow!, style: barberText(11, weight: FontWeight.w600, color: BarberColors.green, spacing: 1.2)),
+            const SizedBox(height: 4),
           ],
-          Text(title, textAlign: textAlign, style: barberText(28, weight: FontWeight.w800, spacing: -1, height: 1.13)),
+          // Same size and weight as the customer page headings.
+          Semantics(
+            header: true,
+            child: Text(title, textAlign: textAlign, style: barberText(25, weight: FontWeight.w700, spacing: -0.6, height: 1.15)),
+          ),
           if (copy != null) ...[
-            const SizedBox(height: 9),
-            Text(copy!, textAlign: textAlign, style: barberText(14, color: BarberColors.muted, height: 1.5)),
+            const SizedBox(height: 6),
+            Text(copy!, textAlign: textAlign, style: barberText(13.5, color: BarberColors.muted, height: 1.4)),
           ],
         ],
       ),
@@ -46,7 +50,7 @@ class BarberSectionRow extends StatelessWidget {
       padding: const EdgeInsets.only(top: 25, bottom: 12),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: barberText(17, weight: FontWeight.w800))),
+          Expanded(child: Text(title, style: barberText(17, weight: FontWeight.w700, spacing: -0.2))),
           if (trailing != null) trailing!,
         ],
       ),

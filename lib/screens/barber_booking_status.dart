@@ -238,170 +238,173 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
 
     return Scaffold(
       backgroundColor: BarberColors.paper,
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _loadBookings,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
-            children: [
-              const BarberBrandHeader(),
-              // Header (home-header)
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(dateLabel, style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.6)),
-                        const SizedBox(height: 7),
-                        Text(greeting, style: barberText(25, weight: FontWeight.w800, spacing: -0.9, height: 1.2)),
-                      ],
+      body: DecoratedBox(
+        decoration: barberPageBackground,
+        child: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: _loadBookings,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
+              children: [
+                const BarberBrandHeader(),
+                // Header (home-header)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(dateLabel, style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.6)),
+                          const SizedBox(height: 7),
+                          Text(greeting, style: barberText(25, weight: FontWeight.w800, spacing: -0.9, height: 1.2)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const BarberAlertsBell(),
+                  ],
+                ),
+                const SizedBox(height: 18),
+
+                // Today, tomorrow and every later day with bookings.
+                SizedBox(
+                  height: 100,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: stripDates.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) => _dateChip(
+                      stripDates[i],
+                      today: today,
+                      count: counts[stripDates[i]] ?? 0,
+                      selected: stripDates[i] == selectedKey,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  const BarberAlertsBell(),
-                ],
-              ),
-              const SizedBox(height: 18),
-
-              // Today, tomorrow and every later day with bookings.
-              SizedBox(
-                height: 100,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: stripDates.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (_, i) => _dateChip(
-                    stripDates[i],
-                    today: today,
-                    count: counts[stripDates[i]] ?? 0,
-                    selected: stripDates[i] == selectedKey,
+                ),
+                if (counts.isEmpty && !bookingVm.loading)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text('No bookings in the next $_daysAhead days yet.',
+                        style: barberText(12, color: BarberColors.muted)),
                   ),
-                ),
-              ),
-              if (counts.isEmpty && !bookingVm.loading)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text('No bookings in the next $_daysAhead days yet.',
-                      style: barberText(12, color: BarberColors.muted)),
-                ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              // Day summary (green card) for the selected day
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 8),
-                decoration: BoxDecoration(color: BarberColors.green, borderRadius: BorderRadius.circular(17)),
-                child: IntrinsicHeight(
-                  child: Row(
-                    children: [
-                      _summary('${booked.length}', 'appointment${booked.length == 1 ? '' : 's'}'),
-                      const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
-                      _summary('Rs. $value', 'booked value'),
-                      const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
-                      if (closed)
-                        _summary('Closed', dayWord)
-                      else if (barbers < normal)
-                        _summary('$barbers of $normal', 'barbers $dayWord')
-                      else
-                        _summary('$barbers', 'barber${barbers == 1 ? '' : 's'} $dayWord'),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Older pending requests (new bookings are accepted automatically)
-              if (requests.isNotEmpty) ...[
-                BarberSectionRow('Pending requests', trailing: BarberBadge('${requests.length}', tone: BarberTone.amber)),
-                for (final b in requests)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFFAF0),
-                      border: Border.all(color: const Color(0xFFEAD9BC)),
-                      borderRadius: BorderRadius.circular(15),
-                    ),
+                // Day summary (green card) for the selected day
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 8),
+                  decoration: BoxDecoration(color: BarberColors.green, borderRadius: BorderRadius.circular(17)),
+                  child: IntrinsicHeight(
                     child: Row(
                       children: [
-                        Text(bookingTime(b), style: barberText(14, weight: FontWeight.w800)),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(b.customerName, style: barberText(14, weight: FontWeight.w800)),
-                              const SizedBox(height: 2),
-                              Text('${b.service} · Rs. ${b.price}', style: barberText(12, color: BarberColors.muted)),
-                            ],
-                          ),
-                        ),
-                        const BarberBadge('Pending', tone: BarberTone.amber),
+                        _summary('${booked.length}', 'appointment${booked.length == 1 ? '' : 's'}'),
+                        const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
+                        _summary('Rs. $value', 'booked value'),
+                        const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
+                        if (closed)
+                          _summary('Closed', dayWord)
+                        else if (barbers < normal)
+                          _summary('$barbers of $normal', 'barbers $dayWord')
+                        else
+                          _summary('$barbers', 'barber${barbers == 1 ? '' : 's'} $dayWord'),
                       ],
                     ),
                   ),
-              ],
-
-              // Reduced-staff day (Hours → Staff changes).
-              if (change != null && !closed && barbers < normal)
-                _staffBanner(
-                  '${normal - barbers} barber${normal - barbers == 1 ? '' : 's'} off $dayWord'
-                      '${change.reason.isEmpty ? '' : ' (${change.reason})'} · $barbers of $normal working',
                 ),
 
-              // Booked appointments on the selected day, in time order.
-              BarberSectionRow(
-                isToday ? 'Today' : formatLongDate(selectedDay),
-                trailing: Text(
-                  closed ? 'NPT' : '${_hhmm(hours.open)} – ${_hhmm(hours.close)} · NPT',
-                  style: barberText(12, color: BarberColors.muted),
-                ),
-              ),
-              if (bookingVm.loading || bookingVm.savingStatus)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 10),
-                  child: LinearProgressIndicator(minHeight: 2, color: BarberColors.green, backgroundColor: BarberColors.soft),
-                ),
-              if (bookingVm.error != null)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.fromLTRB(13, 4, 4, 4),
-                  decoration: BoxDecoration(color: const Color(0xFFFBEDEC), borderRadius: BorderRadius.circular(12)),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text("Couldn't load your bookings. ${AppMessage.friendlyError(bookingVm.error)}",
-                            style: barberText(12.5, color: BarberColors.red, height: 1.3)),
+                // Older pending requests (new bookings are accepted automatically)
+                if (requests.isNotEmpty) ...[
+                  BarberSectionRow('Pending requests', trailing: BarberBadge('${requests.length}', tone: BarberTone.amber)),
+                  for (final b in requests)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFAF0),
+                        border: Border.all(color: const Color(0xFFEAD9BC)),
+                        borderRadius: BorderRadius.circular(15),
                       ),
-                      TextButton(
-                        onPressed: _loadBookings,
-                        child: Text('Try again', style: barberText(12.5, weight: FontWeight.w800, color: BarberColors.green)),
+                      child: Row(
+                        children: [
+                          Text(bookingTime(b), style: barberText(14, weight: FontWeight.w800)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(b.customerName, style: barberText(14, weight: FontWeight.w800)),
+                                const SizedBox(height: 2),
+                                Text('${b.service} · Rs. ${b.price}', style: barberText(12, color: BarberColors.muted)),
+                              ],
+                            ),
+                          ),
+                          const BarberBadge('Pending', tone: BarberTone.amber),
+                        ],
                       ),
-                    ],
+                    ),
+                ],
+
+                // Reduced-staff day (Hours → Staff changes).
+                if (change != null && !closed && barbers < normal)
+                  _staffBanner(
+                    '${normal - barbers} barber${normal - barbers == 1 ? '' : 's'} off $dayWord'
+                        '${change.reason.isEmpty ? '' : ' (${change.reason})'} · $barbers of $normal working',
+                  ),
+
+                // Booked appointments on the selected day, in time order.
+                BarberSectionRow(
+                  isToday ? 'Today' : formatLongDate(selectedDay),
+                  trailing: Text(
+                    closed ? 'NPT' : '${_hhmm(hours.open)} – ${_hhmm(hours.close)} · NPT',
+                    style: barberText(12, color: BarberColors.muted),
                   ),
                 ),
-              _listSwitch(booked.length, freeSlots.length),
-              const SizedBox(height: 12),
-              if (_showFree)
-                if (closed)
+                if (bookingVm.loading || bookingVm.savingStatus)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: LinearProgressIndicator(minHeight: 2, color: BarberColors.green, backgroundColor: BarberColors.soft),
+                  ),
+                if (bookingVm.error != null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.fromLTRB(13, 4, 4, 4),
+                    decoration: BoxDecoration(color: const Color(0xFFFBEDEC), borderRadius: BorderRadius.circular(12)),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text("Couldn't load your bookings. ${AppMessage.friendlyError(bookingVm.error)}",
+                              style: barberText(12.5, color: BarberColors.red, height: 1.3)),
+                        ),
+                        TextButton(
+                          onPressed: _loadBookings,
+                          child: Text('Try again', style: barberText(12.5, weight: FontWeight.w800, color: BarberColors.green)),
+                        ),
+                      ],
+                    ),
+                  ),
+                _listSwitch(booked.length, freeSlots.length),
+                const SizedBox(height: 12),
+                if (_showFree)
+                  if (closed)
+                    _closedCard(change?.reason ?? '', dayWord)
+                  else if (freeSlots.isEmpty)
+                    _noFreeTimes(isToday)
+                  else
+                    _freeTimes(freeSlots, barbers, selectedDay, isToday)
+                else if (booked.isEmpty && closed)
                   _closedCard(change?.reason ?? '', dayWord)
-                else if (freeSlots.isEmpty)
-                  _noFreeTimes(isToday)
+                else if (booked.isEmpty && !bookingVm.loading && bookingVm.error == null)
+                  _emptyDay(isToday)
                 else
-                  _freeTimes(freeSlots, barbers, selectedDay, isToday)
-              else if (booked.isEmpty && closed)
-                _closedCard(change?.reason ?? '', dayWord)
-              else if (booked.isEmpty && !bookingVm.loading && bookingVm.error == null)
-                _emptyDay(isToday)
-              else
-                for (final b in booked)
-                  _bookingCard(
-                    b,
-                    isCurrent: identical(b, current),
-                    isNext: identical(b, next),
-                    isPast: isToday && b.startMinute + b.durationMinutes <= nowMinutes && b.status != 'confirmed',
-                  ),
-            ],
+                  for (final b in booked)
+                    _bookingCard(
+                      b,
+                      isCurrent: identical(b, current),
+                      isNext: identical(b, next),
+                      isPast: isToday && b.startMinute + b.durationMinutes <= nowMinutes && b.status != 'confirmed',
+                    ),
+              ],
+            ),
           ),
         ),
       ),

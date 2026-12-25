@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 
-import 'utils/customer/customer_notification_service.dart';
+import 'utils/customer/notifications/customer_notification_service.dart';
 import 'firebase_options.dart';
 import 'constants/shared/app_colors.dart';
 import 'repo/admin_repo.dart';
@@ -39,7 +39,11 @@ Future<void> main() async {
   );
 
   // Initialize local notifications
-  await NotificationService.initialize();
+  try {
+    await NotificationService.initialize();
+  } catch (error) {
+    debugPrint('Notification setup: $error');
+  }
 
   runApp(const MyApp());
 }

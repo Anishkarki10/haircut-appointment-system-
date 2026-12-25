@@ -602,12 +602,14 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     );
   }
 
-  Widget _dayRow(String key, DayHours? hours, bool saving, int barbers, bool custom) {
+  Widget _dayRow(String key, DayHours? hours, bool saving, int barbers, bool custom, {bool last = false}) {
     final closed = hours == null;
     final name = BarberScheduleModel.weekdayNames[key]!;
     return Container(
       constraints: const BoxConstraints(minHeight: 58),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+          border: last ? null : const Border(bottom: BorderSide(color: BarberColors.line))),
       child: Row(
         children: [
           Expanded(
@@ -866,159 +868,177 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     final schedule = scheduleVm.schedule;
     return Scaffold(
       backgroundColor: BarberColors.paper,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          children: [
-            const BarberBrandHeader(),
-            const BarberHeading(
-              eyebrow: 'AVAILABILITY',
-              title: 'Weekly hours',
-              copy: 'Customers can book half-hour slots within these hours (Nepal time). '
-                  'Switch a day off to mark it Closed.',
-            ),
-
-            // Weekly hours (saved to Firebase)
-            if (schedule == null)
-              _weekStatus(scheduleVm)
-            else ...[
-              _teamCard(schedule, scheduleVm.saving),
-              for (final key in BarberScheduleModel.weekdayKeys)
-                _dayRow(key, schedule.weeklyHours[key], scheduleVm.saving,
-                    schedule.barbersOnWeekday(key), schedule.dayBarbers.containsKey(key)),
-              if (editing != null) _editCard(editing!, scheduleVm.saving),
-            ],
-
-            // Recurring breaks
-            const SizedBox(height: 26),
-            Text('Recurring breaks', style: barberText(16, weight: FontWeight.w800)),
-            const SizedBox(height: 10),
-            for (final b in (schedule?.breaks ?? <ScheduleBreak>[]))
-              Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.fromLTRB(13, 6, 4, 6),
-                decoration: BoxDecoration(color: BarberColors.soft, borderRadius: BorderRadius.circular(12)),
-                child: Row(
-                  children: [
-                    const Icon(Icons.free_breakfast_outlined, size: 18, color: BarberColors.green),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text('${BarberScheduleModel.weekdayNames[b.day]} · ${formatMinutes(b.start)} – ${formatMinutes(b.end)}',
-                          style: barberText(13, weight: FontWeight.w700)),
-                    ),
-                    IconButton(
-                      tooltip: 'Remove break',
-                      icon: const Icon(Icons.close, size: 18, color: BarberColors.muted),
-                      onPressed: scheduleVm.saving ? null : () => _removeBreak(b),
-                    ),
-                  ],
-                ),
+      body: DecoratedBox(
+        decoration: barberPageBackground,
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            children: [
+              const BarberBrandHeader(),
+              const BarberHeading(
+                eyebrow: 'AVAILABILITY',
+                title: 'Weekly hours',
+                copy: 'Customers can book half-hour slots within these hours (Nepal time). '
+                    'Switch a day off to mark it Closed.',
               ),
-            _card(
-              children: [
-                _label('Day'),
-                DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: breakDay,
-                    isExpanded: true,
-                    icon: const Icon(Icons.keyboard_arrow_down, size: 20, color: BarberColors.ink),
-                    style: barberText(15),
-                    borderRadius: BorderRadius.circular(13),
-                    items: [for (final d in _weekdays) DropdownMenuItem(value: d, child: Text(d))],
-                    onChanged: (v) => setState(() => breakDay = v ?? breakDay),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                _timeField('Starts', breakStart, (t) => breakStart = t),
-                _timeField('Ends', breakEnd, (t) => breakEnd = t),
-                _primaryButton(scheduleVm.saving ? 'Saving...' : 'Add break',
-                    schedule == null || scheduleVm.saving ? null : _addBreak),
-              ],
-            ),
 
-            // Day off
-            const SizedBox(height: 20),
-            _label('Day off'),
-            _box(
-              onTap: _pickDayOff,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      pickedDayOff == null ? 'dd/mm/yyyy' : _fmtDate(pickedDayOff!),
-                      style: barberText(15, color: pickedDayOff == null ? BarberColors.muted : BarberColors.ink),
-                    ),
-                  ),
-                  const Icon(Icons.calendar_today_outlined, size: 18, color: BarberColors.ink),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Material(
-              color: BarberColors.cream,
-              borderRadius: BorderRadius.circular(15),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(15),
-                onTap: _blockDayOff,
-                child: Padding(
-                  padding: const EdgeInsets.all(15),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_month_outlined, size: 22, color: BarberColors.ink),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Block a day off', style: barberText(14, weight: FontWeight.w800)),
-                            const SizedBox(height: 2),
-                            Text('Existing bookings stay confirmed.', style: barberText(12, color: BarberColors.muted)),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.chevron_right, color: BarberColors.ink),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            // Blocked days, soonest first (saved to Firebase).
-            if (schedule != null) ...[
-              if (_upcomingDaysOff(schedule).isNotEmpty) ...[
-                const SizedBox(height: 18),
-                Text('Blocked days', style: barberText(14, weight: FontWeight.w800)),
-              ],
-              for (final key in _upcomingDaysOff(schedule))
+              // Weekly hours (saved to Firebase)
+              if (schedule == null)
+                _weekStatus(scheduleVm)
+              else ...[
+                _teamCard(schedule, scheduleVm.saving),
+                // The seven days in one white card, like the customer lists.
+                const SizedBox(height: 2),
                 Container(
-                  margin: const EdgeInsets.only(top: 8),
-                  padding: const EdgeInsets.fromLTRB(13, 4, 4, 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     border: Border.all(color: BarberColors.line),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
                   ),
+                  child: Column(
+                    children: [
+                      for (final key in BarberScheduleModel.weekdayKeys)
+                        _dayRow(key, schedule.weeklyHours[key], scheduleVm.saving,
+                            schedule.barbersOnWeekday(key), schedule.dayBarbers.containsKey(key),
+                            last: key == BarberScheduleModel.weekdayKeys.last),
+                    ],
+                  ),
+                ),
+                if (editing != null) _editCard(editing!, scheduleVm.saving),
+              ],
+
+              // Recurring breaks
+              const SizedBox(height: 26),
+              Text('Recurring breaks', style: barberText(16, weight: FontWeight.w800)),
+              const SizedBox(height: 10),
+              for (final b in (schedule?.breaks ?? <ScheduleBreak>[]))
+                Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.fromLTRB(13, 6, 4, 6),
+                  decoration: BoxDecoration(color: BarberColors.soft, borderRadius: BorderRadius.circular(12)),
                   child: Row(
                     children: [
-                      const Icon(Icons.event_busy_outlined, size: 18, color: BarberColors.red),
+                      const Icon(Icons.free_breakfast_outlined, size: 18, color: BarberColors.green),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text('${_dayOffLabel(key)} · day off',
+                        child: Text('${BarberScheduleModel.weekdayNames[b.day]} · ${formatMinutes(b.start)} – ${formatMinutes(b.end)}',
                             style: barberText(13, weight: FontWeight.w700)),
                       ),
-                      TextButton(
-                        onPressed: scheduleVm.saving ? null : () => _removeDayOff(key),
-                        child: Text('Remove',
-                            style: barberText(12.5, weight: FontWeight.w800, color: BarberColors.green)),
+                      IconButton(
+                        tooltip: 'Remove break',
+                        icon: const Icon(Icons.close, size: 18, color: BarberColors.muted),
+                        onPressed: scheduleVm.saving ? null : () => _removeBreak(b),
                       ),
                     ],
                   ),
                 ),
-              // Fewer barbers on specific dates (salon capacity). With named
-              // barbers, their dates off are set in Profile → Barbers instead.
-              if (!schedule.hasNamedBarbers) ..._staffSection(schedule, scheduleVm.saving),
+              _card(
+                children: [
+                  _label('Day'),
+                  DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: breakDay,
+                      isExpanded: true,
+                      icon: const Icon(Icons.keyboard_arrow_down, size: 20, color: BarberColors.ink),
+                      style: barberText(15),
+                      borderRadius: BorderRadius.circular(13),
+                      items: [for (final d in _weekdays) DropdownMenuItem(value: d, child: Text(d))],
+                      onChanged: (v) => setState(() => breakDay = v ?? breakDay),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  _timeField('Starts', breakStart, (t) => breakStart = t),
+                  _timeField('Ends', breakEnd, (t) => breakEnd = t),
+                  _primaryButton(scheduleVm.saving ? 'Saving...' : 'Add break',
+                      schedule == null || scheduleVm.saving ? null : _addBreak),
+                ],
+              ),
+
+              // Day off
+              const SizedBox(height: 20),
+              _label('Day off'),
+              _box(
+                onTap: _pickDayOff,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        pickedDayOff == null ? 'dd/mm/yyyy' : _fmtDate(pickedDayOff!),
+                        style: barberText(15, color: pickedDayOff == null ? BarberColors.muted : BarberColors.ink),
+                      ),
+                    ),
+                    const Icon(Icons.calendar_today_outlined, size: 18, color: BarberColors.ink),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Material(
+                color: BarberColors.cream,
+                borderRadius: BorderRadius.circular(15),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(15),
+                  onTap: _blockDayOff,
+                  child: Padding(
+                    padding: const EdgeInsets.all(15),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.calendar_month_outlined, size: 22, color: BarberColors.ink),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Block a day off', style: barberText(14, weight: FontWeight.w800)),
+                              const SizedBox(height: 2),
+                              Text('Existing bookings stay confirmed.', style: barberText(12, color: BarberColors.muted)),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right, color: BarberColors.ink),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              // Blocked days, soonest first (saved to Firebase).
+              if (schedule != null) ...[
+                if (_upcomingDaysOff(schedule).isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  Text('Blocked days', style: barberText(14, weight: FontWeight.w800)),
+                ],
+                for (final key in _upcomingDaysOff(schedule))
+                  Container(
+                    margin: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.fromLTRB(13, 4, 4, 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: BarberColors.line),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.event_busy_outlined, size: 18, color: BarberColors.red),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text('${_dayOffLabel(key)} · day off',
+                              style: barberText(13, weight: FontWeight.w700)),
+                        ),
+                        TextButton(
+                          onPressed: scheduleVm.saving ? null : () => _removeDayOff(key),
+                          child: Text('Remove',
+                              style: barberText(12.5, weight: FontWeight.w800, color: BarberColors.green)),
+                        ),
+                      ],
+                    ),
+                  ),
+                // Fewer barbers on specific dates (salon capacity). With named
+                // barbers, their dates off are set in Profile → Barbers instead.
+                if (!schedule.hasNamedBarbers) ..._staffSection(schedule, scheduleVm.saving),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

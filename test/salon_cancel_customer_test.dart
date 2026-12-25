@@ -1,7 +1,7 @@
 // US37: what the customer sees after the salon cancels their booking.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/model/shared/appointment.dart';
-import 'package:haircut_appointment_booking_system/screens/customer/customer_notifications_screen.dart';
+import 'package:haircut_appointment_booking_system/model/customer/notifications/customer_notification.dart';
 
 CustomerAppointment appointment({String status = 'cancelled', String? by, String? reason}) {
   final start = DateTime.utc(2099, 1, 1, 4, 15);
@@ -30,11 +30,10 @@ void main() {
   });
 
   test('the customer is told the salon cancelled', () {
-    final notices = customerNotices([appointment(by: 'salon', reason: 'Closed')],
-        reminders: true, changes: true, now: DateTime.utc(2098));
-    expect(notices.single.title, 'Booking cancelled by the salon');
-    final own = customerNotices([appointment()], reminders: true, changes: true, now: DateTime.utc(2098));
-    expect(own.single.title, 'Booking cancelled');
+    final notice = bookingNotice(appointment(by: 'salon', reason: 'Closed'), DateTime.utc(2098));
+    expect(notice?.title, 'Booking cancelled by the salon');
+    final own = bookingNotice(appointment(), DateTime.utc(2098));
+    expect(own?.title, 'Booking cancelled');
   });
 
   test('the booking knows its barber chair (0 for older bookings)', () {

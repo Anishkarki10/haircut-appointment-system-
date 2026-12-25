@@ -32,7 +32,7 @@ class AppPreferences {
     return prefs.getString(roleKey);
   }
 
-  // Remove the login only. Keep favourites and notification preferences.
+  // Remove the login only. Keep favourites and notifications preferences.
   static Future<void> clearLogin() async {
     final prefs = await getPreferences();
     final removedId = await prefs.remove(userIdKey);
@@ -97,7 +97,7 @@ class AppPreferences {
   static Future<void> saveReadNotices(String uid, Set<String> ids) async {
     final prefs = await getPreferences();
     if (!await prefs.setStringList('customer_read_notices_$uid', ids.toList())) {
-      throw StateError('Unable to save notification status');
+      throw StateError('Unable to save notifications status');
     }
   }
 }

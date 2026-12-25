@@ -172,6 +172,33 @@ class CustomerReviewRepo {
         ? CustomerReview.fromMap(doc.id, doc.data()!) : null);
   }
 
+  // My Reviews reads the customer's bookings first, not everybody's reviews.
+  Future<List<ReviewTarget>> loadMyReviews() async {
+    final user = _verifiedUser();
+    const server = GetOptions(source: Source.server);
+    final bookings = await _db.collection('bookings')
+        .where('customerId', isEqualTo: user.uid).get(server);
+    final results = <ReviewTarget>[];
+    for (final doc in bookings.docs) {
+      if (doc.data()['status'] != 'completed') continue;
+      if (_auth.currentUser?.uid != user.uid) {
+        throw const ReviewException('Account changed.');
+      }
+      final appointment = _completed(doc.id, doc.data(), user.uid);
+      final review = await _reviews.doc(doc.id).get(server);
+      if (review.exists) {
+        results.add(ReviewTarget(appointment,
+            CustomerReview.fromMap(review.id, review.data()!)));
+      }
+    }
+    if (_auth.currentUser?.uid != user.uid) {
+      throw const ReviewException('Account changed.');
+    }
+    results.sort((a, b) => (b.review!.createdAt?.millisecondsSinceEpoch ?? 0)
+        .compareTo(a.review!.createdAt?.millisecondsSinceEpoch ?? 0));
+    return results;
+  }
+
   // Return false if another device already submitted this booking's review.
   // Firestore rules independently enforce the same ownership and status checks.
   Future<bool> submit({required String bookingId, required String customerId,

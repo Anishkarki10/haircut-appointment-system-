@@ -8,6 +8,7 @@ import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
 import '../viewmodel/shared/user_view_model.dart';
 import '../widgets/barber_booking_warning.dart';
+import '../widgets/barber_top_bar.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_staff_sheet.dart';
 import '../widgets/barber_toast.dart';
@@ -140,17 +141,7 @@ class _BarberBarbersScreenState extends State<BarberBarbersScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 16, 22, 40),
           children: [
-            SizedBox(
-              height: 48,
-              child: Row(
-                children: [
-                  BarberIconButton(icon: Icons.arrow_back, tooltip: 'Go back', onPressed: () => Navigator.maybePop(context)),
-                  Expanded(child: Text('Barbers', textAlign: TextAlign.center, style: barberText(16, weight: FontWeight.w800))),
-                  const SizedBox(width: 42),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
+            const BarberTopBar(title: 'Barbers'),
             Text('Your team', style: barberText(24, weight: FontWeight.w800, spacing: -0.6)),
             const SizedBox(height: 6),
             Text(

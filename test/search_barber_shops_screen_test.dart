@@ -1,11 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:haircut_appointment_booking_system/repo/shared/review_repo.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/customer_shop_filter_sheet.dart';
 import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 
-ShopModel shop(String id, {int price = 400, bool saved = true}) => ShopModel(
+ShopModel shop(String id, {
+  int price = 400, bool saved = true, double latitude = 27.7,
+}) => ShopModel(
   placeId: id, name: 'Green $id', address: 'Sukedhara',
-  latitude: 27.7, longitude: 85.3, services: const ['haircut'],
+  latitude: latitude, longitude: 85.3, services: const ['haircut'],
   prices: {'haircut': price}, isFavourite: saved,
 );
 
@@ -37,6 +40,17 @@ void main() {
     final shops = [shop('Z', price: 500), shop('B'), shop('A')];
     const filters = ShopFilters(sort: ShopSort.lowestPrice, serviceIds: ['haircut']);
     expect(filters.apply(shops, ''), [shops[1], shops[2], shops[0]]);
+  });
+
+  test('Nearby sorts shops by distance from the selected location', () {
+    final far = shop('Far', latitude: 27.8);
+    final near = shop('Near', latitude: 27.71);
+    final shops = [far, near];
+    const filters = ShopFilters(sort: ShopSort.nearby);
+
+    expect(filters.apply(shops, '', location: const LatLng(27.7, 85.3)),
+        [near, far]);
+    expect(filters.apply(shops, ''), shops);
   });
 
   test('Rating and review count can produce different orders', () {

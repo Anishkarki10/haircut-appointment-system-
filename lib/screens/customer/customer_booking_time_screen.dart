@@ -8,7 +8,7 @@ import '../../model/barber_schedule_model.dart';
 import '../../model/shared/booking_slot.dart';
 import '../../model/shared/appointment.dart';
 import '../../repo/shared/availability_repo.dart';
-import '../../widgets/shared/app_logo.dart';
+import '../../widgets/customer/customer_page_header.dart';
 import '../../widgets/shared/primary_button.dart';
 import '../../model/shared/shop_model.dart';
 import 'customer_booking_confirmation_screen.dart';
@@ -606,69 +606,71 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
           onPressed: !loading && error == null && selected != null ? reviewSlot : null),
     ));
     return Scaffold(backgroundColor: AppColors.background,
-      appBar: AppBar(backgroundColor: AppColors.background, surfaceTintColor: Colors.transparent,
-          centerTitle: true, foregroundColor: AppColors.text,
-          title: const AppLogo(size: 34, showText: false),
-          actions: [IconButton(tooltip: 'Refresh availability', onPressed: loading ? null : () => loadSlots(reloadTeam: true),
-              icon: const Icon(Icons.refresh, color: AppColors.primary))]),
-      body: ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, padding: const EdgeInsets.fromLTRB(18, 12, 18, 24), children: [
-        const Text('STEP 2 OF 3', style: TextStyle(color: AppColors.primary, fontSize: 11,
-            letterSpacing: 1.4, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 8),
-        const Text('Choose date & time', style: TextStyle(color: AppColors.text, fontSize: 26,
-            fontWeight: FontWeight.w700, letterSpacing: -0.6)),
-        const SizedBox(height: 6),
-        const Text('Available times follow the barber’s saved schedule. All times are Nepal time.',
-            style: TextStyle(color: AppColors.secondary, fontSize: 13)),
-        const SizedBox(height: 18),
-        panel(Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 10,
-          runSpacing: 4,
-          children: [
-            Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              const Icon(Icons.calendar_month_outlined, color: AppColors.primary),
-              Text(BarberScheduleModel.dateKey(date),
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-            ]),
-            TextButton(onPressed: pickDate, child: const Text('Calendar')),
-          ],
-        )),
-        const SizedBox(height: 12),
-        SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-          for (int i = 0; i < 7; i++) dateChip(today.add(Duration(days: i))),
-        ])),
-        const SizedBox(height: 18),
-        panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('$minutesLabel of services · $priceLabel',
-              style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
-          const SizedBox(height: 4),
-          Text('${reservedMinutesFor(selected?.serviceMinutes ?? widget.totalMinutes)} min reserved on confirmation (30-minute blocks)',
-              style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
-        ])),
-        const SizedBox(height: 20),
-        if (teamReady && team.isNotEmpty) barberChips(),
-        Text('Available times${loading || error != null ? '' : ' · ${slots.length}'}',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text)),
-        const SizedBox(height: 12),
-        if (loading) ...[
-          if (selected != null)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: Text('Checking your selected time…', style: TextStyle(color: AppColors.secondary, fontSize: 12)),
-            ),
-          loadingSlots(),
-        ]
-        else if (error != null) panel(Column(children: [Text(error!),
-          TextButton(onPressed: () => loadSlots(reloadTeam: true), child: const Text('Retry'))]))
-        else if (slots.isEmpty) panel(Text(chosenBarber != null
-              ? '${chosenBarber!.name} has no free times this day. Try another date, or Any barber.'
-              : 'No available times. The barber may be closed, fully booked, or have no saved hours. Try another date or barber.',
-              style: const TextStyle(color: AppColors.secondary)))
-          else ...groupedSlots(),
-        if (scrollActions) actions,
-      ]),
+      body: CustomerPageBody(
+        header: CustomerPageHeader(
+          title: 'Choose date & time',
+          eyebrow: 'STEP 2 OF 3',
+          showBack: true,
+          onBack: () => Navigator.maybePop(context),
+          action: CustomerHeaderButton(
+            icon: Icons.refresh_rounded,
+            tooltip: 'Refresh availability',
+            onPressed: loading ? null : () => loadSlots(reloadTeam: true),
+          ),
+        ),
+        child: ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), children: [
+          const Text('Available times follow the barber’s saved schedule. All times are Nepal time.',
+              style: TextStyle(color: AppColors.secondary, fontSize: 13)),
+          const SizedBox(height: 18),
+          panel(Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            runSpacing: 4,
+            children: [
+              Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                const Icon(Icons.calendar_month_outlined, color: AppColors.primary),
+                Text(BarberScheduleModel.dateKey(date),
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+              ]),
+              TextButton(onPressed: pickDate, child: const Text('Calendar')),
+            ],
+          )),
+          const SizedBox(height: 12),
+          SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+            for (int i = 0; i < 7; i++) dateChip(today.add(Duration(days: i))),
+          ])),
+          const SizedBox(height: 18),
+          panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('$minutesLabel of services · $priceLabel',
+                style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
+            const SizedBox(height: 4),
+            Text('${reservedMinutesFor(selected?.serviceMinutes ?? widget.totalMinutes)} min reserved on confirmation (30-minute blocks)',
+                style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+          ])),
+          const SizedBox(height: 20),
+          if (teamReady && team.isNotEmpty) barberChips(),
+          Text('Available times${loading || error != null ? '' : ' · ${slots.length}'}',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text)),
+          const SizedBox(height: 12),
+          if (loading) ...[
+            if (selected != null)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text('Checking your selected time…', style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+              ),
+            loadingSlots(),
+          ]
+          else if (error != null) panel(Column(children: [Text(error!),
+            TextButton(onPressed: () => loadSlots(reloadTeam: true), child: const Text('Retry'))]))
+          else if (slots.isEmpty) panel(Text(chosenBarber != null
+                ? '${chosenBarber!.name} has no free times this day. Try another date, or Any barber.'
+                : 'No available times. The barber may be closed, fully booked, or have no saved hours. Try another date or barber.',
+                style: const TextStyle(color: AppColors.secondary)))
+            else ...groupedSlots(),
+          if (scrollActions) actions,
+        ]),
+      ),
       bottomNavigationBar: scrollActions ? null : actions,
 
     );

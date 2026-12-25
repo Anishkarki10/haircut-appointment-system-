@@ -8,25 +8,27 @@ import '../../constants/shared/app_images.dart';
 import '../../model/shared/user_model.dart';
 import '../../utils/shared/app_validators.dart';
 import '../../widgets/shared/app_message.dart';
+import '../../widgets/customer/customer_page_header.dart';
 import '../../viewmodel/shared/user_view_model.dart';
 import '../authentication/login_screen.dart';
+import 'reviews/customer_my_reviews_screen.dart';
+import 'notifications/customer_notification_settings_screen.dart';
+import '../../viewmodel/customer/notifications/customer_notification_view_model.dart';
 
 class CustomerProfileScreen extends StatelessWidget {
   const CustomerProfileScreen({
     super.key,
     required this.user,
     required this.onEditProfile,
-    required this.onRemindersChanged,
-    required this.onBookingChangesChanged,
     required this.onSwitchWorkspace,
+    required this.onSignOut,
   });
 
   // Use the same model as registration and edit profile.
   final UserModel user;
   final VoidCallback onEditProfile;
   final VoidCallback onSwitchWorkspace;
-  final ValueChanged<bool> onRemindersChanged;
-  final ValueChanged<bool> onBookingChangesChanged;
+  final Future<void> Function() onSignOut;
 
   String get initials {
     final first = user.firstName.trim();
@@ -155,28 +157,7 @@ class CustomerProfileScreen extends StatelessWidget {
     if (!context.mounted || confirmed != true) return;
     if (userViewModel.loading) return;
 
-    final navigator = Navigator.of(context);
-    final success = await userViewModel.signOut();
-
-    if (success && navigator.mounted) {
-      navigator.pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-            (route) => false,
-      );
-      AppMessage.show(
-        navigator.context,
-        title: 'Signed out successfully',
-        message: 'You have been signed out of your account.',
-        type: MessageType.success,
-      );
-    } else if (!success && context.mounted) {
-      AppMessage.show(
-        context,
-        title: 'Unable to sign out',
-        message: AppMessage.friendlyError(userViewModel.error),
-        type: MessageType.error,
-      );
-    }
+    await onSignOut();
   }
 
   // Reusable Profile UI
@@ -249,43 +230,6 @@ class CustomerProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget notificationRow({
-    required String title,
-    required String subtitle,
-    required bool value,
-    required ValueChanged<bool>? onChanged,
-  }) {
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 13,
-                fontWeight: FontWeight.w600, color: AppColors.text)),
-            const SizedBox(height: 6),
-            Text(subtitle, style: const TextStyle(fontSize: 11,
-                color: AppColors.secondary, height: 1.4)),
-          ])),
-          Transform.scale(
-            scale: 0.88,
-            alignment: Alignment.centerRight,
-            child: Switch(
-              value: value,
-              onChanged: onChanged,
-              activeThumbColor: Colors.white,
-              activeTrackColor: AppColors.primary,
-              inactiveThumbColor: Colors.white,
-              inactiveTrackColor: AppColors.disabled,
-              trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-          ),
-        ]),
-      ),
-      const Divider(height: 1, thickness: 1, color: AppColors.border),
-    ]);
-  }
-
   Widget accountRow({
     IconData? icon,
     String? image,
@@ -333,15 +277,13 @@ class CustomerProfileScreen extends StatelessWidget {
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: EdgeInsets.fromLTRB(20, 24, 20, 24 + bottomPadding),
+      padding: EdgeInsets.fromLTRB(18, 14, 18, 24 + bottomPadding),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('ACCOUNT', style: TextStyle(fontSize: 12,
-            fontWeight: FontWeight.w600, color: AppColors.primary, letterSpacing: 1.6)),
-        const SizedBox(height: 10),
-        const Text('Your profile', style: TextStyle(fontSize: 34,
-            fontWeight: FontWeight.w700, color: AppColors.text,
-            letterSpacing: -1, height: 1.1)),
-        const SizedBox(height: 26),
+        const CustomerPageHeader(
+          title: 'Your profile',
+          eyebrow: 'ACCOUNT',
+        ),
+        const SizedBox(height: 18),
         profileCard(loading),
         if (loading) ...[
           const SizedBox(height: 12),
@@ -350,10 +292,22 @@ class CustomerProfileScreen extends StatelessWidget {
         const SizedBox(height: 30),
         sectionHeading('Notifications'),
         const SizedBox(height: 16),
-        notificationRow(title: 'Appointment reminders', subtitle: '24 hours before',
-            value: user.appointmentReminders, onChanged: loading ? null : onRemindersChanged),
-        notificationRow(title: 'Booking changes', subtitle: 'Confirmations and cancellations',
-            value: user.bookingChanges, onChanged: loading ? null : onBookingChangesChanged),
+        accountRow(icon: Icons.notifications_none_rounded,
+            title: 'Notification settings', subtitle: 'Choose which alerts to receive',
+            onTap: loading ? null : () {
+              final vm = context.read<CustomerNotificationViewModel>();
+              Navigator.push(context, MaterialPageRoute(
+                builder: (_) => ChangeNotifierProvider.value(value: vm,
+                    child: const CustomerNotificationSettingsScreen()),
+              ));
+            }),
+        const SizedBox(height: 30),
+        sectionHeading('Reviews'),
+        accountRow(icon: Icons.star_outline_rounded, title: 'My reviews',
+            subtitle: 'Ratings and feedback from your visits',
+            onTap: loading ? null : () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => const CustomerMyReviewsScreen(),
+            ))),
         const SizedBox(height: 30),
         sectionHeading('Account settings'),
         const SizedBox(height: 12),

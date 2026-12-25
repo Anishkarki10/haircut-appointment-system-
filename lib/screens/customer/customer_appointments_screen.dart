@@ -8,11 +8,12 @@ import '../../repo/customer/customer_appointments_repo.dart';
 import '../../utils/customer/customer_connection.dart';
 import '../../widgets/customer/customer_appointment_card.dart';
 import '../../widgets/customer/customer_connection_card.dart';
+import '../../widgets/customer/customer_page_header.dart';
 import '../../widgets/shared/primary_button.dart';
 import 'customer_appointment_details_screen.dart';
 import 'customer_booking_screen.dart';
 
-// Discover still owns the logo and the shared glass navigation bar.
+// The customer navigation screen provides the shared bottom navbar.
 class CustomerAppointmentsScreen extends StatefulWidget {
   const CustomerAppointmentsScreen({super.key, required this.onDiscover, this.onNewBooking});
   final VoidCallback onDiscover;
@@ -197,12 +198,19 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(18, 12, 18, 88 + bottomPadding),
                 children: [
-                  const Text('MY SCHEDULE', style: TextStyle(color: AppColors.primary, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.5)),
+                  CustomerPageHeader(
+                    title: 'Appointments',
+                    eyebrow: 'MY SCHEDULE',
+                    action: CustomerHeaderButton(
+                      icon: Icons.refresh_rounded,
+                      tooltip: 'Refresh appointments',
+                      onPressed: _refresh == null ? retry : null,
+                    ),
+                  ),
                   const SizedBox(height: 8),
-                  Row(children: [const Expanded(child: Text('Appointments', style: TextStyle(color: AppColors.text, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.8))),
-                    IconButton(tooltip: 'Refresh appointments', onPressed: _refresh == null ? retry : null, icon: const Icon(Icons.refresh_rounded, color: AppColors.primary))]),
-                  const SizedBox(height: 6), const Text('Manage your visits in one place.', style: TextStyle(color: AppColors.secondary, fontSize: 13)),
-                  const SizedBox(height: 22),
+                  const Text('Manage your visits in one place.',
+                      style: TextStyle(color: AppColors.secondary, fontSize: 13)),
+                  const SizedBox(height: 18),
                   Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(color: AppColors.avatar.withValues(alpha: 0.55),
                       borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
                       child: Row(children: [appointmentTab('Upcoming', false), appointmentTab('Past', true)])),
@@ -217,53 +225,53 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
                       retrying: _refresh != null,
                     )
                   else if (result == null)
-                    const _AppointmentShimmer()
-                  else ...[
-                      if (connectionIssue || result.isCached) ...[
-                        CustomerConnectionCard(
-                          title: connectionIssue
-                              ? 'Connection unavailable'
-                              : 'Appointments awaiting confirmation',
-                          message: appointments.isEmpty
-                              ? 'Connect to confirm your appointment history.'
-                              : 'Showing saved appointments. Reconnect to check for updates.',
-                          onRetry: retry,
-                          retrying: _refresh != null,
-                        ),
-                        const SizedBox(height: 12),
-                      ] else if (_refresh != null && !fromServer) ...[
-                        const Text('Refreshing appointments…', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-                        const SizedBox(height: 12),
-                      ],
-                      if (result.unreadable > 0 && appointments.isNotEmpty)
-                        ListTile(
-                          leading: const Icon(Icons.info_outline),
-                          title: const Text('Some appointments could not be displayed.'),
-                          trailing: TextButton(onPressed: _refresh == null ? retry : null,
-                              child: const Text('Retry')),
-                        ),
-                      if (appointments.isEmpty && result.unreadable > 0)
-                        messageCard(Icons.info_outline, 'Appointment list incomplete',
-                            'Some appointments could not be displayed. Refresh before making another booking.',
-                            error: true)
-                      else if (appointments.isEmpty && fromServer)
-                        messageCard(showPast ? Icons.history_rounded : Icons.calendar_month_outlined,
-                            showPast ? 'No past appointments' : 'No upcoming appointments',
-                            showPast ? 'Your previous visits will appear here.' : 'Choose a barber and book your next visit.',
-                            allowBooking: !showPast)
-                      else ...[
-                          for (final b in appointments) CustomerAppointmentCard(key: ValueKey(b.id), appointment: b,
-                              onRepeat: fromServer && b.canRepeat ? () {
-                                if (FirebaseAuth.instance.currentUser?.uid != b.customerId) return;
-                                Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
-                                    previousBarberId: b.barberId, previousServiceIds: b.serviceIds)));
-                              } : null,
-                              onDetails: () {
-                                Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerAppointmentDetailsScreen(appointment: b)));
-                              }),
-                          if (appointments.isNotEmpty && !showPast && fromServer && widget.onNewBooking != null) PrimaryButton(label: 'New booking', icon: Icons.add_rounded, onPressed: widget.onNewBooking),
+                      const _AppointmentShimmer()
+                    else ...[
+                        if (connectionIssue || result.isCached) ...[
+                          CustomerConnectionCard(
+                            title: connectionIssue
+                                ? 'Connection unavailable'
+                                : 'Appointments awaiting confirmation',
+                            message: appointments.isEmpty
+                                ? 'Connect to confirm your appointment history.'
+                                : 'Showing saved appointments. Reconnect to check for updates.',
+                            onRetry: retry,
+                            retrying: _refresh != null,
+                          ),
+                          const SizedBox(height: 12),
+                        ] else if (_refresh != null && !fromServer) ...[
+                          const Text('Refreshing appointments…', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+                          const SizedBox(height: 12),
                         ],
-                    ],
+                        if (result.unreadable > 0 && appointments.isNotEmpty)
+                          ListTile(
+                            leading: const Icon(Icons.info_outline),
+                            title: const Text('Some appointments could not be displayed.'),
+                            trailing: TextButton(onPressed: _refresh == null ? retry : null,
+                                child: const Text('Retry')),
+                          ),
+                        if (appointments.isEmpty && result.unreadable > 0)
+                          messageCard(Icons.info_outline, 'Appointment list incomplete',
+                              'Some appointments could not be displayed. Refresh before making another booking.',
+                              error: true)
+                        else if (appointments.isEmpty && fromServer)
+                          messageCard(showPast ? Icons.history_rounded : Icons.calendar_month_outlined,
+                              showPast ? 'No past appointments' : 'No upcoming appointments',
+                              showPast ? 'Your previous visits will appear here.' : 'Choose a barber and book your next visit.',
+                              allowBooking: !showPast)
+                        else ...[
+                            for (final b in appointments) CustomerAppointmentCard(key: ValueKey(b.id), appointment: b,
+                                onRepeat: fromServer && b.canRepeat ? () {
+                                  if (FirebaseAuth.instance.currentUser?.uid != b.customerId) return;
+                                  Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
+                                      previousBarberId: b.barberId, previousServiceIds: b.serviceIds)));
+                                } : null,
+                                onDetails: () {
+                                  Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerAppointmentDetailsScreen(appointment: b)));
+                                }),
+                            if (appointments.isNotEmpty && !showPast && fromServer && widget.onNewBooking != null) PrimaryButton(label: 'New booking', icon: Icons.add_rounded, onPressed: widget.onNewBooking),
+                          ],
+                      ],
                 ],
               ),
             );

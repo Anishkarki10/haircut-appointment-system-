@@ -13,7 +13,7 @@ class NotificationService {
 
   static const String reviewChannelId = 'review_reminders';
 
-  // Initialize notification system
+  // Initialize notifications system
   static Future<void> initialize() async {
     tz.initializeTimeZones();
 
@@ -41,7 +41,7 @@ class NotificationService {
         ?.requestNotificationsPermission();
   }
 
-  // Generate a stable notification ID from appointment ID
+  // Generate a stable notifications ID from appointment ID
   static int _generateNotificationId(String appointmentId) {
     const int prime = 31;
     int hash = 0;
@@ -121,7 +121,7 @@ class NotificationService {
       payload: appointmentId,
     );
 
-    // Save scheduled notification ID
+    // Save scheduled notifications ID
     final prefs = await SharedPreferences.getInstance();
 
     final notificationIds =
@@ -203,7 +203,7 @@ class NotificationService {
     }
   }
 
-  // Test notification immediately
+  // Test notifications immediately
   static Future<void> showTestReviewNotification() async {
 
     const androidDetails = AndroidNotificationDetails(

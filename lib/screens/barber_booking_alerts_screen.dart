@@ -7,7 +7,7 @@ import '../model/barber_schedule_model.dart';
 import '../viewmodel/barber_alerts_view_model.dart';
 import '../viewmodel/shared/user_view_model.dart';
 import '../widgets/barber_badge.dart';
-import '../widgets/barber_button.dart';
+import '../widgets/barber_top_bar.dart';
 import '../widgets/barber_heading.dart';
 import 'barber_appointment_details_screen.dart';
 
@@ -59,22 +59,7 @@ class _BarberBookingAlertsScreenState extends State<BarberBookingAlertsScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 16, 22, 40),
           children: [
-            SizedBox(
-              height: 48,
-              child: Row(
-                children: [
-                  BarberIconButton(
-                    icon: Icons.arrow_back,
-                    tooltip: 'Go back',
-                    onPressed: () => Navigator.maybePop(context),
-                  ),
-                  Expanded(
-                    child: Text('Alerts', textAlign: TextAlign.center, style: barberText(16, weight: FontWeight.w800)),
-                  ),
-                  const SizedBox(width: 42),
-                ],
-              ),
-            ),
+            const BarberTopBar(title: 'Alerts'),
             if (vm.loading && vm.alerts.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 60),

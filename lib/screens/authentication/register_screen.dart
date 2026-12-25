@@ -1,6 +1,4 @@
 // Use the same fields and validation as the customer profile.
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,8 +8,12 @@ import '../../widgets/shared/validated_fields.dart';
 import '../../widgets/shared/app_message.dart';
 import '../../model/shared/user_model.dart';
 import '../../viewmodel/shared/user_view_model.dart';
-import '../../widgets/shared/auth_layout.dart';
-import '../../widgets/shared/custom_text_field.dart';
+import '../../widgets/authentication/auth_layout.dart';
+import '../../widgets/authentication/auth_contact_fields.dart';
+import '../../widgets/authentication/auth_salon_fields.dart';
+import '../../widgets/authentication/auth_password_fields.dart';
+import '../../widgets/authentication/auth_verification_panel.dart';
+import '../../utils/authentication/auth_cooldown.dart';
 import '../../widgets/shared/primary_button.dart';
 import 'login_screen.dart';
 
@@ -43,28 +45,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool verificationSent = false;
   bool alreadyVerified = false;
   String? verificationError;
-  DateTime? lastEmailAttempt;
-  Timer? resendTimer;
-  static const resendCooldown = Duration(seconds: 60);
+  final cooldown = AuthCooldown();
 
-  int get resendSecondsLeft {
-    final attempt = lastEmailAttempt;
-    if (attempt == null) return 0;
-    final remaining = attempt.add(resendCooldown).difference(DateTime.now());
-    if (remaining.inMilliseconds <= 0) return 0;
-    return (remaining.inMilliseconds / 1000).ceil();
-  }
+  int get resendSecondsLeft => cooldown.remaining(registeredEmail ?? '');
 
   void startResendCooldown() {
-    resendTimer?.cancel();
-    setState(() => lastEmailAttempt = DateTime.now());
-    resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      setState(() {});
-      if (resendSecondsLeft == 0) timer.cancel();
+    final email = registeredEmail;
+    if (email == null) return;
+    setState(() => cooldown.start(email));
+    cooldown.watch(() => email, () {
+      if (mounted) setState(() {});
     });
   }
 
@@ -74,7 +64,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
-    resendTimer?.cancel();
+    cooldown.dispose();
     resendPasswordController.dispose();
     firstNameController.dispose();
     lastNameController.dispose();
@@ -175,218 +165,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } finally {
       if (mounted) setState(() => isSubmitting = false);
     }
-  }
-
-  Widget verificationPanel(bool loading) {
-    final seconds = resendSecondsLeft;
-    final color = alreadyVerified || verificationError == null
-        ? AppColors.primary : AppColors.danger;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.surface, AppColors.selected, AppColors.avatar],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(alreadyVerified ? Icons.check_circle_outline :
-              Icons.mark_email_unread_outlined, color: color, size: 30),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(needsSignOut ? 'Finish registration' : alreadyVerified
-              ? 'Email verified!' : 'Verify your email',
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold,
-                  color: AppColors.text)),
-          const SizedBox(height: 8),
-          Text(registeredEmail ?? '',
-              style: const TextStyle(color: AppColors.primary,
-                  fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Text(needsSignOut ? 'Your account is saved. Finish signing out first.' :
-          alreadyVerified ? 'Your email is already verified. Log in to continue.' :
-          verificationSent ? 'Your account is saved. Check your inbox or spam folder for the verification link.' :
-          'Your account is saved, but the verification email could not be sent. You can retry below.',
-              style: const TextStyle(color: AppColors.secondary, height: 1.5)),
-          if (isBarber) ...[
-            const SizedBox(height: 8),
-            const Text('The admin must also approve your salon before you can log in.',
-                style: TextStyle(color: AppColors.secondary, fontSize: 12)),
-          ],
-          if (verificationError != null && !alreadyVerified) ...[
-            const SizedBox(height: 12),
-            AppMessage.inlineError(verificationError!),
-          ],
-          const SizedBox(height: 16),
-          if (needsSignOut)
-            PrimaryButton(label: loading ? 'Finishing...' : 'Finish registration',
-                onPressed: loading ? null : createAccount)
-          else ...[
-            if (!alreadyVerified) ...[
-              if (seconds > 0) ...[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(value: seconds / 60,
-                      minHeight: 4, backgroundColor: AppColors.border,
-                      color: AppColors.primary),
-                ),
-                const SizedBox(height: 12),
-              ] else if (!loading) ...[
-                const Text('Re-enter your password to request another email.',
-                    style: TextStyle(color: AppColors.secondary, fontSize: 12)),
-                const SizedBox(height: 10),
-                PasswordField(key: const ValueKey('resendPassword'),
-                    controller: resendPasswordController,
-                    validator: AppValidators.password,
-                    onSubmitted: (_) => resendVerification()),
-                const SizedBox(height: 12),
-              ],
-              PrimaryButton(
-                label: loading ? 'Please wait...' : seconds > 0
-                    ? 'Resend in ${seconds}s' : 'Resend verification email',
-                icon: Icons.mail_outline,
-                onPressed: loading || seconds > 0 ? null : resendVerification,
-              ),
-              const SizedBox(height: 8),
-            ],
-            TextButton(onPressed: loading ? null : goToLogin,
-                child: const Text('Go to login',
-                    style: TextStyle(color: AppColors.primary,
-                        fontWeight: FontWeight.bold))),
-          ],
-        ],
-      ),
-    );
-  }
-
-  // Keep the live guidance consistent with AppValidators.newPassword.
-  Widget passwordRequirement(String label, bool met, bool started) {
-    final color = met ? AppColors.primary : AppColors.secondary;
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            met ? Icons.check_circle_outline : Icons.radio_button_unchecked,
-            size: 16,
-            color: started ? color : AppColors.secondary,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(label, style: TextStyle(fontSize: 12, color: color)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget passwordRequirements() {
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: passwordController,
-      builder: (context, value, child) {
-        final password = value.text;
-        final started = password.isNotEmpty;
-        final valid = AppValidators.newPassword(password) == null;
-        final progress = (password.length / 8).clamp(0.0, 1.0).toDouble();
-        return Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppColors.surface, AppColors.selected],
-            ),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                valid ? 'Password meets requirements' : 'Password requirements',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: valid ? AppColors.primary : AppColors.text,
-                ),
-              ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  value: password.trim().isEmpty ? 0.0 : progress,
-                  minHeight: 4,
-                  backgroundColor: AppColors.border,
-                  color: password.length > 128
-                      ? AppColors.danger : AppColors.primary,
-                  semanticsLabel: 'Minimum password length progress',
-                ),
-              ),
-              passwordRequirement('At least 8 characters',
-                  started && password.length >= 8, started),
-              passwordRequirement('At most 128 characters',
-                  started && password.length <= 128, started),
-              passwordRequirement('Not only spaces',
-                  password.trim().isNotEmpty, started),
-              const SizedBox(height: 8),
-              const Text(
-                'For better security, use a long, unique password.',
-                style: TextStyle(fontSize: 12, color: AppColors.secondary),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget passwordMatch() {
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: passwordController,
-      builder: (context, password, child) {
-        return ValueListenableBuilder<TextEditingValue>(
-          valueListenable: confirmPasswordController,
-          builder: (context, confirmation, child) {
-            if (confirmation.text.isEmpty) return const SizedBox.shrink();
-            final matches = AppValidators.confirmPassword(
-                confirmation.text, password.text) == null;
-            final color = matches ? AppColors.primary : AppColors.danger;
-            return Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(matches ? Icons.check_circle_outline : Icons.info_outline,
-                      size: 16, color: color),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      matches ? 'Passwords match' : 'Passwords do not match',
-                      style: TextStyle(fontSize: 12, color: color),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
   }
 
   Future<void> createAccount() async {
@@ -505,69 +283,51 @@ class _RegisterScreenState extends State<RegisterScreen> {
           formKey: registeredEmail == null ? formKey : verificationFormKey,
           autovalidateMode: registeredEmail == null && validateOnChange
               ? AutovalidateMode.always : AutovalidateMode.disabled,
-          children: registeredEmail != null ? [verificationPanel(loading)] : [
-            // Shared name fields keep registration and edit profile consistent.
-            LayoutBuilder(builder: (context, constraints) {
-              final first = NameField(label: 'First name', controller: firstNameController,
-                  hintText: 'First name');
-              final last = NameField(label: 'Last name', controller: lastNameController,
-                  hintText: 'Last name');
-              if (constraints.maxWidth < 340 || MediaQuery.textScalerOf(context).scale(14) > 18) {
-                return Column(children: [first, const SizedBox(height: 12), last]);
-              }
-              return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: first), const SizedBox(width: 10), Expanded(child: last),
-              ]);
-            }),
-            const SizedBox(height: 16),
-            NepalPhoneField(controller: phoneController,
-                enabled: !loading && !needsSignOut),
+          children: registeredEmail != null ? [
+            AuthRegisterVerificationPanel(
+              email: registeredEmail!,
+              loading: loading,
+              isBarber: isBarber,
+              needsSignOut: needsSignOut,
+              alreadyVerified: alreadyVerified,
+              verificationSent: verificationSent,
+              verificationError: verificationError,
+              seconds: resendSecondsLeft,
+              resendPasswordController: resendPasswordController,
+              onFinish: createAccount,
+              onResend: resendVerification,
+              onLogin: goToLogin,
+            ),
+          ] : [
+            AuthContactFields(
+              firstName: firstNameController,
+              lastName: lastNameController,
+              phone: phoneController,
+              enabled: !loading && !needsSignOut,
+              sideBySide: true,
+            ),
             const SizedBox(height: 16),
             EmailField(controller: emailController),
             const SizedBox(height: 16),
             // Only salon owners need to enter salon details.
-            if (isBarber) ...[
-              CustomTextField(
-                label: 'Salon name',
-                controller: shopNameController,
-                icon: Icons.storefront_outlined,
-                hintText: 'Enter your salon name',
-                textCapitalization: TextCapitalization.words,
-                validator: AppValidators.shopName,
-              ),
-              const SizedBox(height: 16),
-              CustomTextField(
-                key: const ValueKey('shopAddress'),
-                label: 'Salon address',
-                controller: salonAddressController,
-                icon: Icons.location_on_outlined,
-                hintText: 'Enter your salon address',
-                keyboardType: TextInputType.streetAddress,
-                textCapitalization: TextCapitalization.words,
-                validator: AppValidators.shopAddress,
-              ),
-            ] else
+            if (isBarber)
+              AuthSalonFields(
+                shopName: shopNameController,
+                address: salonAddressController,
+              )
+            else
               AddressField(
                 key: const ValueKey('customerAddress'),
                 controller: addressController,
               ),
             const SizedBox(height: 16),
-            PasswordField(
-              key: ValueKey('register-password-$selectedRole'),
-              controller: passwordController,
-              validator: AppValidators.newPassword,
-            ),
-            const SizedBox(height: 8),
-            passwordRequirements(),
-            const SizedBox(height: 16),
-            ConfirmPasswordField(
-              key: ValueKey('register-confirm-$selectedRole'),
-              controller: confirmPasswordController,
+            AuthPasswordFields(
               passwordController: passwordController,
+              confirmPasswordController: confirmPasswordController,
+              selectedRole: selectedRole,
               enabled: !loading && !needsSignOut,
               onSubmitted: (_) { if (!loading) createAccount(); },
             ),
-            passwordMatch(),
             const SizedBox(height: 24),
             PrimaryButton(
               label: buttonLabel,

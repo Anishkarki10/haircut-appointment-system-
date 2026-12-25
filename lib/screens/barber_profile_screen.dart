@@ -859,6 +859,8 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                 0,
               ),
               child: Column(
+                // Every card fills the width, even with little inside.
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const BarberSyncBanner(),
                   _stats(),
