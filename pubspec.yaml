@@ -54,6 +54,7 @@ dependencies:
   shimmer:
   google_fonts:
   smooth_page_indicator:
+  package_info_plus: 10.2.2
 
 
 dev_dependencies:
