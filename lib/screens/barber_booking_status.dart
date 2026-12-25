@@ -13,7 +13,6 @@ import '../viewmodel/schedule_view_model.dart';
 import '../viewmodel/shared/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/barber_badge.dart';
-import '../widgets/barber_brand_header.dart';
 import '../widgets/barber_alerts_bell.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
@@ -245,19 +244,21 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
             onRefresh: _loadBookings,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(22, 26, 22, 40),
+              padding: const EdgeInsets.fromLTRB(18, 26, 18, 40),
               children: [
-                const BarberBrandHeader(),
-                // Header (home-header)
+                // Date and greeting, styled like the customer page headers.
                 Row(
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(dateLabel, style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.6)),
-                          const SizedBox(height: 7),
-                          Text(greeting, style: barberText(25, weight: FontWeight.w800, spacing: -0.9, height: 1.2)),
+                          Text(dateLabel, style: barberText(11, weight: FontWeight.w600, color: BarberColors.green, spacing: 1.2)),
+                          const SizedBox(height: 4),
+                          Semantics(
+                            header: true,
+                            child: Text(greeting, style: barberText(25, weight: FontWeight.w700, spacing: -0.6, height: 1.15)),
+                          ),
                         ],
                       ),
                     ),
