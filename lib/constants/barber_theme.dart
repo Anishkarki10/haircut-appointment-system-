@@ -27,3 +27,13 @@ TextStyle barberText(double size, {FontWeight weight = FontWeight.w400, Color co
     TextStyle(fontFamily: barberFont, fontSize: size, fontWeight: weight, color: color, letterSpacing: spacing, height: height);
 
 const barberLogoAsset = 'assets/images/logo.png';
+
+// Soft green fade at the top of a page, the same as the customer pages.
+const barberPageBackground = BoxDecoration(
+  gradient: LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [AppColors.selected, AppColors.background, AppColors.background],
+    stops: [0, 0.48, 1],
+  ),
+);
