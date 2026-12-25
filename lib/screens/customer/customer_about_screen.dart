@@ -139,7 +139,7 @@ class _CustomerAboutScreenState extends State<CustomerAboutScreen> {
                   SizedBox(height: 10),
                   Text(
                     'Discover barber shops, explore their services and '
-                    'book appointments at a time that suits you.',
+                        'book appointments at a time that suits you.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: AppColors.text,
