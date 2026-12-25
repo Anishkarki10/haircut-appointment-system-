@@ -319,10 +319,10 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
   bool get onlySorting => filters.serviceIds.isEmpty && filters.maxPrice == null &&
       !filters.favouritesOnly && filters.minimumRating == null;
 
-  List<ShopModel> get searchableShops => filters.apply(publishedShops, '', ratings: ratings.feeds);
+  List<ShopModel> get searchableShops => filters.apply(publishedShops, '', ratings: ratings.feeds, location: currentLocation);
 
   List<ShopModel> get filteredShops =>
-      filters.apply(shops, searchController.text, ratings: ratings.feeds);
+      filters.apply(shops, searchController.text, ratings: ratings.feeds, location: currentLocation);
 
   // A completed booking tells us which services the customer likes.
   List<ShopModel> rankShops(List<ShopModel> matches) {

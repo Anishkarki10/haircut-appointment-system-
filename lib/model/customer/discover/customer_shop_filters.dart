@@ -1,10 +1,13 @@
+import 'package:latlong2/latlong.dart' show LatLng;
+
 import '../../../constants/shared/service_catalog.dart';
 import '../../../model/shared/shop_model.dart';
 import '../../../repo/shared/review_repo.dart';
 import '../../../utils/customer/customer_place_search.dart';
+import '../../../utils/customer/customer_location.dart';
 
 // Only filter information that is published by the barber.
-enum ShopSort { recommended, lowestPrice, highestRated, mostReviewed }
+enum ShopSort { recommended, nearby, lowestPrice, highestRated, mostReviewed }
 
 class ShopFilters {
   const ShopFilters({
@@ -48,7 +51,7 @@ class ShopFilters {
   }
 
   List<ShopModel> apply(List<ShopModel> shops, String search,
-      {Map<String, ShopReviewFeed> ratings = const {}}) {
+      {Map<String, ShopReviewFeed> ratings = const {}, LatLng? location}) {
     final results = <ShopModel>[];
     final prices = <ShopModel, int?>{};
     for (final shop in shops) {
@@ -72,6 +75,18 @@ class ShopFilters {
     final position = <ShopModel, int>{
       for (int i = 0; i < results.length; i++) results[i]: i,
     };
+    // Nearby puts the closest shop first without changing the search radius.
+    if (sort == ShopSort.nearby && location != null) {
+      final distances = {
+        for (final shop in results) shop: shopDistanceKm(location, shop),
+      };
+      results.sort((a, b) {
+        final first = distances[a] ?? double.infinity;
+        final second = distances[b] ?? double.infinity;
+        final order = first.compareTo(second);
+        return order == 0 ? position[a]!.compareTo(position[b]!) : order;
+      });
+    }
     if (sort == ShopSort.lowestPrice) {
       results.sort((a, b) {
         final aPrice = prices[a];
