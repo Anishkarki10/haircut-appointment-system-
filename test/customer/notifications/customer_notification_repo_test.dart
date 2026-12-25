@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/repo/customer/notifications/customer_notifications_repo.dart';
+import 'package:haircut_appointment_booking_system/repo/customer/notifications/customer_notification_repo.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
