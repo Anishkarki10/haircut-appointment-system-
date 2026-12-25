@@ -162,7 +162,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
         final sure = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: Text('Close on ${name}s?', style: barberText(17, weight: FontWeight.w800)),
+            title: Text('Close on ${name}s?', style: barberText(17, weight: FontWeight.w700)),
             content: Text(
               'Customers won\'t be able to book you on ${name}s. '
                   'Your $dayBreaks break${dayBreaks == 1 ? '' : 's'} on this day will be removed.',
@@ -172,7 +172,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: Text('Close day', style: barberText(14, weight: FontWeight.w800, color: BarberColors.red)),
+                child: Text('Close day', style: barberText(14, weight: FontWeight.w700, color: BarberColors.red)),
               ),
             ],
           ),
@@ -340,9 +340,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     final d = staffDate;
     final normal = d == null ? schedule.teamSize : schedule.barbersOnWeekday(BarberScheduleModel.keyForDate(d));
     return [
-      const SizedBox(height: 26),
-      Text('Staff changes', style: barberText(16, weight: FontWeight.w800)),
-      const SizedBox(height: 4),
+      const BarberSectionRow('Staff changes'),
       Text('Someone on holiday? Reduce barbers for a specific date.',
           style: barberText(12.5, color: BarberColors.muted, height: 1.35)),
       const SizedBox(height: 10),
@@ -377,7 +375,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                             : '$staffBarbers of $normal barber${normal == 1 ? '' : 's'}',
                     textAlign: TextAlign.center,
                     style: barberText(d == null ? 13 : 16,
-                        weight: FontWeight.w800, color: d == null ? BarberColors.muted : BarberColors.ink),
+                        weight: FontWeight.w700, color: d == null ? BarberColors.muted : BarberColors.ink),
                   ),
                 ),
                 _stepButton(Icons.add, 'More barbers that day',
@@ -433,7 +431,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
               ),
               TextButton(
                 onPressed: saving ? null : () => _removeStaffChange(schedule, c),
-                child: Text('Remove', style: barberText(12.5, weight: FontWeight.w800, color: BarberColors.green)),
+                child: Text('Remove', style: barberText(12.5, weight: FontWeight.w700, color: BarberColors.green)),
               ),
             ],
           ),
@@ -596,7 +594,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
           shadowColor: BarberColors.green.withValues(alpha: 0.3),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
         ),
-        child: Text(label, style: barberText(14, weight: FontWeight.w800, color: Colors.white)),
+        child: Text(label, style: barberText(14, weight: FontWeight.w700, color: Colors.white)),
       ),
     );
   }
@@ -627,7 +625,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                       color: const Color(0xFFF9E5E3),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text('Closed', style: barberText(11, weight: FontWeight.w800, color: BarberColors.red)),
+                    child: Text('Closed', style: barberText(11, weight: FontWeight.w700, color: BarberColors.red)),
                   )
                 else
                   Text('${formatMinutes(hours.open)} – ${formatMinutes(hours.close)}',
@@ -635,7 +633,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                 if (!closed)
                   // Shown in green when this weekday differs from the normal team.
                   Text('$barbers barber${barbers == 1 ? '' : 's'}',
-                      style: barberText(11.5, weight: custom ? FontWeight.w800 : FontWeight.w400,
+                      style: barberText(11.5, weight: custom ? FontWeight.w700 : FontWeight.w400,
                           color: custom ? BarberColors.green : BarberColors.muted)),
               ],
             ),
@@ -643,7 +641,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
           if (!closed)
             TextButton(
               onPressed: () => _startEditing(key, hours),
-              child: Text('Edit', style: barberText(13.5, weight: FontWeight.w800, color: BarberColors.green)),
+              child: Text('Edit', style: barberText(13.5, weight: FontWeight.w700, color: BarberColors.green)),
             ),
           const SizedBox(width: 4),
           Semantics(
@@ -666,7 +664,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
       padding: const EdgeInsets.only(top: 14),
       child: _card(
         children: [
-          Text(BarberScheduleModel.weekdayNames[key]!, style: barberText(16, weight: FontWeight.w800)),
+          Text(BarberScheduleModel.weekdayNames[key]!, style: barberText(16, weight: FontWeight.w700)),
           const SizedBox(height: 4),
           Row(
             children: [
@@ -694,7 +692,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                       child: Text(
                         '$editBarbers barber${editBarbers == 1 ? '' : 's'}',
                         textAlign: TextAlign.center,
-                        style: barberText(16, weight: FontWeight.w800),
+                        style: barberText(16, weight: FontWeight.w700),
                       ),
                     ),
                     _stepButton(Icons.add, 'More barbers on this day',
@@ -755,7 +753,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
             children: [
               const Icon(Icons.groups_outlined, size: 20, color: BarberColors.green),
               const SizedBox(width: 8),
-              Flexible(child: Text('Barbers available', style: barberText(16, weight: FontWeight.w800))),
+              Flexible(child: Text('Barbers available', style: barberText(16, weight: FontWeight.w700))),
             ],
           ),
           const SizedBox(height: 4),
@@ -771,7 +769,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                   children: [
                     Semantics(
                       liveRegion: true,
-                      child: Text('$n', style: barberText(30, weight: FontWeight.w800, spacing: -0.5)),
+                      child: Text('$n', style: barberText(30, weight: FontWeight.w700, spacing: -0.5)),
                     ),
                     Text('barber${n == 1 ? '' : 's'} on a normal day',
                         style: barberText(11.5, color: BarberColors.muted)),
@@ -825,7 +823,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('${schedule.barbers.length} barber${schedule.barbers.length == 1 ? '' : 's'}',
-                    style: barberText(16, weight: FontWeight.w800)),
+                    style: barberText(16, weight: FontWeight.w700)),
                 const SizedBox(height: 3),
                 Text(names, style: barberText(12.5, color: BarberColors.ink, height: 1.35)),
                 const SizedBox(height: 6),
@@ -849,7 +847,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                 textAlign: TextAlign.center, style: barberText(13, color: BarberColors.muted, height: 1.4)),
             TextButton(
               onPressed: vm.loading ? null : _load,
-              child: Text('Try again', style: barberText(14, weight: FontWeight.w800, color: BarberColors.green)),
+              child: Text('Try again', style: barberText(14, weight: FontWeight.w700, color: BarberColors.green)),
             ),
           ],
         ),
@@ -908,9 +906,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
               ],
 
               // Recurring breaks
-              const SizedBox(height: 26),
-              Text('Recurring breaks', style: barberText(16, weight: FontWeight.w800)),
-              const SizedBox(height: 10),
+              const BarberSectionRow('Recurring breaks'),
               for (final b in (schedule?.breaks ?? <ScheduleBreak>[]))
                 Container(
                   margin: const EdgeInsets.only(bottom: 8),
@@ -955,8 +951,8 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
               ),
 
               // Day off
-              const SizedBox(height: 20),
-              _label('Day off'),
+              const BarberSectionRow('Days off'),
+              _label('Date'),
               _box(
                 onTap: _pickDayOff,
                 child: Row(
@@ -988,7 +984,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Block a day off', style: barberText(14, weight: FontWeight.w800)),
+                              Text('Block a day off', style: barberText(14, weight: FontWeight.w700)),
                               const SizedBox(height: 2),
                               Text('Existing bookings stay confirmed.', style: barberText(12, color: BarberColors.muted)),
                             ],
@@ -1004,7 +1000,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
               if (schedule != null) ...[
                 if (_upcomingDaysOff(schedule).isNotEmpty) ...[
                   const SizedBox(height: 18),
-                  Text('Blocked days', style: barberText(14, weight: FontWeight.w800)),
+                  Text('Blocked days', style: barberText(14, weight: FontWeight.w700)),
                 ],
                 for (final key in _upcomingDaysOff(schedule))
                   Container(
@@ -1026,7 +1022,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                         TextButton(
                           onPressed: scheduleVm.saving ? null : () => _removeDayOff(key),
                           child: Text('Remove',
-                              style: barberText(12.5, weight: FontWeight.w800, color: BarberColors.green)),
+                              style: barberText(12.5, weight: FontWeight.w700, color: BarberColors.green)),
                         ),
                       ],
                     ),
