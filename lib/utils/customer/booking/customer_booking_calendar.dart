@@ -1,7 +1,7 @@
 import 'package:add_2_calendar/add_2_calendar.dart';
 
-import '../../constants/shared/service_catalog.dart';
-import '../../model/shared/booking_slot.dart';
+import '../../../constants/shared/service_catalog.dart';
+import '../../../model/shared/booking_slot.dart';
 
 // Open the phone's calendar editor only after a booking is confirmed.
 // The customer decides whether to save the event. Notes remain in KapalTime.

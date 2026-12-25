@@ -1,15 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import '../../constants/shared/app_colors.dart';
-import '../../constants/shared/service_catalog.dart';
-import '../../model/barber_schedule_model.dart';
-import '../../model/shared/booking_slot.dart';
-import '../../model/shared/appointment.dart';
-import '../../repo/shared/availability_repo.dart';
-import '../../utils/customer/customer_booking_calendar.dart';
-import '../../widgets/customer/customer_page_header.dart';
-import '../../widgets/shared/primary_button.dart';
+import '../../../constants/shared/app_colors.dart';
+import '../../../constants/shared/service_catalog.dart';
+import '../../../model/barber_schedule_model.dart';
+import '../../../model/shared/booking_slot.dart';
+import '../../../model/shared/appointment.dart';
+import '../../../repo/shared/availability_repo.dart';
+import '../../../utils/customer/booking/customer_booking_calendar.dart';
+import '../../../widgets/customer/customer_page_header.dart';
+import '../../../widgets/shared/primary_button.dart';
 
 class CustomerBookingConfirmationScreen extends StatefulWidget {
   const CustomerBookingConfirmationScreen({super.key, required this.draft, this.editing});

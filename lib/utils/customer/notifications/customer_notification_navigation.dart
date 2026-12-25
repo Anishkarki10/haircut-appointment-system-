@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../model/shared/appointment.dart';
-import '../../../screens/customer/customer_appointment_details_screen.dart';
+import '../../../screens/customer/booking/customer_appointment_details_screen.dart';
 import '../../../screens/customer/reviews/customer_review_screen.dart';
 
 // Both the inbox and device notifications use the same destination.

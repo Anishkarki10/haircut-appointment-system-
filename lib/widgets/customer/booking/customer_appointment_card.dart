@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../constants/shared/app_colors.dart';
-import '../../constants/shared/service_catalog.dart';
-import '../../model/shared/appointment.dart';
-import 'reviews/customer_review_action.dart';
+import '../../../constants/shared/app_colors.dart';
+import '../../../constants/shared/service_catalog.dart';
+import '../../../model/shared/appointment.dart';
+import '../reviews/customer_review_action.dart';
 
 class CustomerAppointmentStatus extends StatelessWidget {
   const CustomerAppointmentStatus({super.key, required this.appointment});

@@ -6,7 +6,7 @@ import '../../../utils/customer/notifications/customer_notification_navigation.d
 import '../../../viewmodel/customer/notifications/customer_notification_view_model.dart';
 import '../../../widgets/customer/customer_page_header.dart';
 import '../../../widgets/customer/notifications/customer_notification_card.dart';
-import '../customer_booking_screen.dart';
+import '../booking/customer_booking_screen.dart';
 import 'customer_notification_settings_screen.dart';
 
 class CustomerNotificationsScreen extends StatelessWidget {
