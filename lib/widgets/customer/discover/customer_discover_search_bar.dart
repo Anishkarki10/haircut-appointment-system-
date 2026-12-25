@@ -5,7 +5,8 @@ import '../../../constants/customer/discover/customer_discover_style.dart';
 import '../../../constants/shared/app_colors.dart';
 import '../../../model/shared/shop_model.dart';
 import '../../../viewmodel/customer/customer_discover_view_model.dart';
-import '../customer_map_search_sheet.dart';
+import '../map/customer_map_search_sheet.dart';
+import '../../../model/customer/map/customer_map_search_result.dart';
 
 class CustomerDiscoverSearchBar extends StatelessWidget {
   const CustomerDiscoverSearchBar({
@@ -15,7 +16,7 @@ class CustomerDiscoverSearchBar extends StatelessWidget {
   });
 
   final ValueChanged<ShopModel> onOpen;
-  final ValueChanged<MapSearchResult?> onMap;
+  final ValueChanged<CustomerMapSearchResult?> onMap;
 
   Future<void> _search(BuildContext context) async {
     final vm = context.read<CustomerDiscoverViewModel>();

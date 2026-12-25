@@ -5,7 +5,7 @@ import '../../../constants/shared/app_colors.dart';
 import '../../../model/shared/shop_model.dart';
 import '../../../viewmodel/customer/customer_discover_view_model.dart';
 import '../customer_loading_shimmer.dart';
-import '../customer_map_search_sheet.dart';
+import '../../../model/customer/map/customer_map_search_result.dart';
 import '../customer_shop_filter_sheet.dart';
 
 import 'customer_discover_shop_carousel.dart';
@@ -23,7 +23,7 @@ class CustomerDiscoverNearby extends StatelessWidget {
   final List<ShopModel> shops;
   final ValueChanged<ShopModel> onOpen;
   final ValueChanged<ShopModel> onHeart;
-  final ValueChanged<MapSearchResult?> onMap;
+  final ValueChanged<CustomerMapSearchResult?> onMap;
 
   Future<void> _openFilters(BuildContext context) async {
     final vm = context.read<CustomerDiscoverViewModel>();
@@ -123,7 +123,7 @@ class CustomerDiscoverNearby extends StatelessWidget {
             const Expanded(child: Text('Searching all areas')),
             TextButton.icon(
               onPressed: () => onMap(
-                MapSearchResult(query: vm.searchController.text.trim()),
+                CustomerMapSearchResult(query: vm.searchController.text.trim()),
               ),
               icon: const Icon(Icons.map_outlined),
               label: const Text('Map'),

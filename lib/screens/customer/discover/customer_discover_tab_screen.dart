@@ -6,7 +6,7 @@ import '../../../constants/shared/app_colors.dart';
 import '../../../model/shared/shop_model.dart';
 import '../../../viewmodel/customer/customer_discover_view_model.dart';
 import '../../../viewmodel/shared/shop_view_model.dart';
-import '../../../widgets/customer/customer_map_search_sheet.dart';
+import '../../../model/customer/map/customer_map_search_result.dart';
 import '../../../widgets/customer/discover/customer_discover_book_again.dart';
 import '../../../widgets/customer/discover/customer_discover_explore_by_price.dart';
 import '../../../widgets/customer/discover/customer_discover_face_scan.dart';
@@ -34,8 +34,8 @@ class CustomerDiscoverTabScreen extends StatelessWidget {
   final VoidCallback onFavourites;
   final ValueChanged<ShopModel> onOpen;
   final ValueChanged<ShopModel> onHeart;
-  final ValueChanged<MapSearchResult?> onMap;
-  final ValueChanged<MapSearchResult?> onLocation;
+  final ValueChanged<CustomerMapSearchResult?> onMap;
+  final ValueChanged<CustomerMapSearchResult?> onLocation;
 
   @override
   Widget build(BuildContext context) {

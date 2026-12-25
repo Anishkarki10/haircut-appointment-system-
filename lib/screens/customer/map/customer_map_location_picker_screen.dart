@@ -3,10 +3,12 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../constants/shared/app_colors.dart';
-import '../../model/shared/shop_model.dart';
-import '../../utils/customer/customer_place_search.dart';
-import 'customer_map_search_sheet.dart';
+import '../../../constants/shared/app_colors.dart';
+import '../../../constants/customer/map/customer_map_constants.dart';
+import '../../../widgets/customer/map/customer_map_canvas.dart';
+import '../../../model/shared/shop_model.dart';
+import '../../../utils/customer/customer_place_search.dart';
+import '../../../widgets/customer/map/customer_map_search_sheet.dart';
 
 // A null route result means Cancel. A choice without a pin means GPS.
 class CustomerLocationChoice {
@@ -16,8 +18,8 @@ class CustomerLocationChoice {
   final CustomerPlace? pin;
 }
 
-class CustomerLocationPicker extends StatefulWidget {
-  const CustomerLocationPicker({
+class CustomerMapLocationPickerScreen extends StatefulWidget {
+  const CustomerMapLocationPickerScreen({
     super.key,
     required this.shops,
     required this.deviceLocation,
@@ -29,13 +31,13 @@ class CustomerLocationPicker extends StatefulWidget {
   final CustomerPlace? pin;
 
   @override
-  State<CustomerLocationPicker> createState() => _CustomerLocationPickerState();
+  State<CustomerMapLocationPickerScreen> createState() => _CustomerMapLocationPickerScreenState();
 }
 
-class _CustomerLocationPickerState extends State<CustomerLocationPicker> {
+class _CustomerMapLocationPickerScreenState extends State<CustomerMapLocationPickerScreen> {
   final _map = MapController();
   late final LatLng _start = widget.pin?.point ??
-      widget.deviceLocation ?? const LatLng(27.7172, 85.3240);
+      widget.deviceLocation ?? CustomerMapConstants.kathmandu;
   late CustomerPlace? _place = widget.pin;
   bool _ready = false;
   bool _tileError = false;
@@ -120,13 +122,13 @@ class _CustomerLocationPickerState extends State<CustomerLocationPicker> {
         child: Column(children: [
           Expanded(
             child: Stack(fit: StackFit.expand, children: [
-              FlutterMap(
-                mapController: _map,
+              CustomerMapCanvas(
+                controller: _map,
                 options: MapOptions(
                   initialCenter: _start,
                   initialZoom: widget.pin == null && widget.deviceLocation == null ? 11 : 15,
                   minZoom: 2,
-                  maxZoom: 19,
+                  maxZoom: CustomerMapConstants.maxZoom,
                   interactionOptions: const InteractionOptions(
                     flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                   ),
@@ -140,16 +142,8 @@ class _CustomerLocationPickerState extends State<CustomerLocationPicker> {
                     }
                   },
                 ),
-                children: [
-                  TileLayer(
-                    key: ValueKey(version),
-                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.example.haircut_appointment_booking_system',
-                    maxNativeZoom: 19,
-                    evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
-                    errorTileCallback: (_, error, stack) => _reportTileError(version),
-                  ),
-                ],
+                tileKey: ValueKey(version),
+                onTileError: (_) => _reportTileError(version),
               ),
               const IgnorePointer(
                 child: Center(
@@ -191,12 +185,12 @@ class _CustomerLocationPickerState extends State<CustomerLocationPicker> {
                   color: Colors.white.withAlpha(235),
                   child: InkWell(
                     onTap: () async {
-                      final url = Uri.parse('https://www.openstreetmap.org/copyright');
+                      final url = Uri.parse(CustomerMapConstants.creditsUrl);
                       if (await canLaunchUrl(url)) await launchUrl(url);
                     },
                     child: const Padding(
                       padding: EdgeInsets.all(6),
-                      child: Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 11)),
+                      child: Text(CustomerMapConstants.creditsLabel, style: TextStyle(fontSize: 11)),
                     ),
                   ),
                 ),

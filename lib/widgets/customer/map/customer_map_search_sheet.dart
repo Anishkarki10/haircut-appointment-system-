@@ -6,38 +6,31 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../constants/shared/app_colors.dart';
-import '../../utils/customer/customer_place_search.dart';
-import '../../model/shared/shop_model.dart';
-
-// Shared result returned to either Discover or Map.
-class MapSearchResult {
-  const MapSearchResult({required this.query, this.shop, this.place});
-  final String query;
-  final ShopModel? shop;
-  final CustomerPlace? place;
-}
+import '../../../constants/shared/app_colors.dart';
+import '../../../utils/customer/customer_place_search.dart';
+import '../../../model/shared/shop_model.dart';
+import '../../../model/customer/map/customer_map_search_result.dart';
 
 // Both customer screens open this same search sheet.
-Future<MapSearchResult?> openCustomerSearch(
+Future<CustomerMapSearchResult?> openCustomerSearch(
     BuildContext context, {
       required List<ShopModel> shops,
       required String initialQuery,
       bool isDemo = false,
     }) {
-  return showModalBottomSheet<MapSearchResult>(
+  return showModalBottomSheet<CustomerMapSearchResult>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => MapSearchSheet(
+    builder: (_) => CustomerMapSearchSheet(
       shops: shops, initialQuery: initialQuery, isDemo: isDemo,
     ),
   );
 }
 
-class MapSearchSheet extends StatefulWidget {
-  const MapSearchSheet({super.key, required this.shops,
+class CustomerMapSearchSheet extends StatefulWidget {
+  const CustomerMapSearchSheet({super.key, required this.shops,
     required this.initialQuery, this.isDemo = false});
 
   final List<ShopModel> shops;
@@ -45,10 +38,10 @@ class MapSearchSheet extends StatefulWidget {
   final bool isDemo;
 
   @override
-  State<MapSearchSheet> createState() => _MapSearchSheetState();
+  State<CustomerMapSearchSheet> createState() => _CustomerMapSearchSheetState();
 }
 
-class _MapSearchSheetState extends State<MapSearchSheet> {
+class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
   late final TextEditingController searchController;
   final placeSearch = CustomerPlaceSearch();
   Timer? debounce;
@@ -157,7 +150,7 @@ class _MapSearchSheetState extends State<MapSearchSheet> {
     if (term.isNotEmpty && term.length <= 120) saveRecent(term);
     debounce?.cancel();
     FocusScope.of(context).unfocus();
-    Navigator.pop(context, MapSearchResult(query: query.trim(), shop: shop, place: place));
+    Navigator.pop(context, CustomerMapSearchResult(query: query.trim(), shop: shop, place: place));
   }
 
   // Search works from the keyboard, search icon, or the typed-query row.

@@ -15,7 +15,7 @@ import '../../utils/customer/notifications/customer_notification_navigation.dart
 import '../../viewmodel/shared/shop_view_model.dart';
 import '../../viewmodel/shared/user_view_model.dart';
 import '../../widgets/customer/customer_custom_bottom_navbar.dart';
-import '../../widgets/customer/customer_map_search_sheet.dart';
+import '../../model/customer/map/customer_map_search_result.dart';
 import 'discover/customer_discover_tab_screen.dart';
 import '../../widgets/customer/customer_password_dialog.dart';
 import '../../widgets/customer/customer_workspace_switcher.dart';
@@ -25,7 +25,7 @@ import 'customer_barber_details_screen.dart';
 import 'customer_booking_screen.dart';
 import 'customer_edit_profile_screen.dart';
 import 'discover/customer_favourites_screen.dart';
-import 'customer_map_screen.dart';
+import 'map/customer_map_screen.dart';
 import 'customer_profile_screen.dart';
 
 // Keep each customer tab alive after its first visit.
@@ -52,7 +52,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
   // Open each tab only on its first visit, then keep its state alive.
   final Set<int> visitedTabs = {0};
   int mapSearchVersion = 0;
-  MapSearchResult? initialMapSearch;
+  CustomerMapSearchResult? initialMapSearch;
 
   bool isEditingProfile = false;
   bool isSavingProfile = false;
@@ -104,7 +104,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
   }
 
   // Only reset the map when the customer picks a new area.
-  void setMapSearch(MapSearchResult? result, {bool open = false}) {
+  void setMapSearch(CustomerMapSearchResult? result, {bool open = false}) {
     setState(() {
       initialMapSearch = result;
       mapSearchVersion++;
