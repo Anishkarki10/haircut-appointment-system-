@@ -50,7 +50,7 @@ class BarberMenuPreviewSheet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
+                padding: const EdgeInsets.fromLTRB(18, 12, 10, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -61,12 +61,20 @@ class BarberMenuPreviewSheet extends StatelessWidget {
                         decoration: BoxDecoration(color: BarberColors.line, borderRadius: BorderRadius.circular(2)),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
                     Row(
                       children: [
                         Expanded(
-                          child: Text('CUSTOMER VIEW',
-                              style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.4)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('CUSTOMER VIEW',
+                                  style: barberText(11, weight: FontWeight.w600, color: BarberColors.green, spacing: 1.2)),
+                              const SizedBox(height: 3),
+                              Text('How customers see your menu.',
+                                  style: barberText(12.5, color: BarberColors.muted, height: 1.4)),
+                            ],
+                          ),
                         ),
                         IconButton(
                           tooltip: 'Close',
@@ -75,65 +83,83 @@ class BarberMenuPreviewSheet extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ],
+                ),
+              ),
+              if (note != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: BarberColors.cream, borderRadius: BorderRadius.circular(14)),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.info_outline, size: 18, color: BarberColors.amber),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(note!, style: barberText(12.5, height: 1.35))),
+                      ],
+                    ),
+                  ),
+                ),
+              // From here down it's drawn the way the customer's salon page draws it.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Text(shop.name,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text)),
+                        style: const TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: AppColors.text)),
                     const SizedBox(height: 4),
                     Text(shop.priceLabel,
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                    if (note != null) ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(color: BarberColors.cream, borderRadius: BorderRadius.circular(12)),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.info_outline, size: 17, color: BarberColors.amber),
-                            const SizedBox(width: 8),
-                            Expanded(child: Text(note!, style: barberText(12.5, height: 1.35))),
-                          ],
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     Row(
                       children: [
                         const Expanded(
                           child: Text('Services',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.text)),
                         ),
                         Text('${services.length} offered',
                             style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
                       ],
                     ),
-                    const SizedBox(height: 8),
                   ],
                 ),
               ),
               Flexible(
-                child: services.isEmpty
-                    ? const Padding(
-                        padding: EdgeInsets.fromLTRB(20, 8, 20, 24),
-                        child: Text('This shop has not published any services yet.',
-                            style: TextStyle(fontSize: 13, color: AppColors.secondary)),
-                      )
-                    : ListView.separated(
-                        shrinkWrap: true,
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                        itemCount: services.length,
-                        separatorBuilder: (_, _) => const Divider(color: AppColors.border, height: 1),
-                        itemBuilder: (_, i) => _row(shop, services[i]),
-                      ),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 18),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border.all(color: AppColors.border),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: services.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                          child: Text('This shop has not published any services yet.',
+                              style: TextStyle(fontSize: 13, color: AppColors.secondary)),
+                        )
+                      : ListView.separated(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                          itemCount: services.length,
+                          separatorBuilder: (_, _) => const Divider(color: AppColors.border, height: 1),
+                          itemBuilder: (_, i) => _row(shop, services[i]),
+                        ),
+                ),
               ),
               if (ownCount > maxOwnServicesPerBooking)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
                   child: Text(
                     'Customers can pick up to $maxOwnServicesPerBooking of your own services in one booking.',
                     style: barberText(12, color: BarberColors.muted),
                   ),
                 )
               else
-                const SizedBox(height: 10),
+                const SizedBox(height: 16),
             ],
           ),
         ),
@@ -144,7 +170,7 @@ class BarberMenuPreviewSheet extends StatelessWidget {
   // Same layout as a service row on the customer's salon page.
   Widget _row(ShopModel shop, CatalogService service) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 13),
       child: Row(
         children: [
           Container(
@@ -160,7 +186,7 @@ class BarberMenuPreviewSheet extends StatelessWidget {
               children: [
                 Text(service.name,
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 Text('${shop.minutesOf(service)} min', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
               ],
             ),
