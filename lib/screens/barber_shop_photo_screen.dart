@@ -7,6 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import '../constants/barber_theme.dart';
 import '../repo/shop_photo_repo.dart';
 import '../widgets/barber_button.dart';
+import '../widgets/barber_heading.dart';
+import '../widgets/barber_top_bar.dart';
 import '../model/shared/shop_model.dart';
 import '../widgets/shared/shop_photo.dart';
 
@@ -265,12 +267,12 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_library_outlined, color: BarberColors.green),
-              title: Text('Replace photo', style: barberText(15, weight: FontWeight.w700)),
+              title: Text('Replace photo', style: barberText(15, weight: FontWeight.w600)),
               onTap: () => Navigator.pop(sheet, 'replace'),
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline, color: BarberColors.red),
-              title: Text('Remove photo', style: barberText(15, weight: FontWeight.w700, color: BarberColors.red)),
+              title: Text('Remove photo', style: barberText(15, weight: FontWeight.w600, color: BarberColors.red)),
               onTap: () => Navigator.pop(sheet, 'remove'),
             ),
           ],
@@ -282,7 +284,92 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
     if (choice == 'remove') await removeGalleryPhoto(photo.slot);
   }
 
-  // The 5 extra photo slots: saved photos first, then one "Add" box.
+  // Small white tag on top of a photo, e.g. "Cover" or "2".
+  Widget photoTag(String text) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(text, style: barberText(11, weight: FontWeight.w700, color: BarberColors.ink)),
+      );
+
+  // The cover photo, with a Change button on it.
+  Widget coverCard(ShopModel currentShop) {
+    final chosen = chosenPhoto;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: AspectRatio(
+            aspectRatio: 4 / 3,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                chosen == null ? ShopPhoto(shop: currentShop) : Image.memory(chosen, fit: BoxFit.cover),
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: photoTag(chosen == null ? 'Cover' : 'New cover · not saved yet'),
+                ),
+                if (chosen == null)
+                  Positioned(
+                    right: 12,
+                    bottom: 12,
+                    child: FilledButton.icon(
+                      onPressed: saving ? null : pickPhoto,
+                      icon: const Icon(Icons.photo_library_outlined, size: 18),
+                      label: Text(currentShop.shopPhoto == null ? 'Add cover' : 'Change',
+                          style: barberText(13.5, weight: FontWeight.w600, color: BarberColors.ink)),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: BarberColors.ink,
+                        minimumSize: const Size(48, 44),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (chosen != null) ...[
+          Row(
+            children: [
+              Expanded(
+                child: BarberButton(
+                  label: 'Cancel',
+                  variant: BarberButtonVariant.secondary,
+                  expand: true,
+                  onPressed: saving ? null : () => setState(() => chosenPhoto = null),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: BarberButton(
+                  label: saving ? 'Saving...' : 'Save cover',
+                  expand: true,
+                  onPressed: saving ? null : () => savePhoto(chosen),
+                ),
+              ),
+            ],
+          ),
+        ] else if (currentShop.shopPhoto != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: saving ? null : () => savePhoto(null),
+              icon: const Icon(Icons.delete_outline, size: 18),
+              label: const Text('Remove cover'),
+              style: TextButton.styleFrom(foregroundColor: BarberColors.red),
+            ),
+          ),
+      ],
+    );
+  }
+
+  // The 5 extra photo slots: saved photos first, then one "Add photos" box.
   Widget galleryGrid() {
     final free = [
       for (final slot in ShopPhotoRepo.gallerySlots)
@@ -315,6 +402,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
             onTap: savingSlot == null ? () => openGalleryPhoto(photo) : null,
             child: Stack(fit: StackFit.expand, children: [
               Image.memory(photo.bytes, fit: BoxFit.cover, key: Key('gallery-${photo.slot}')),
+              Positioned(top: 6, left: 6, child: photoTag('${i + 2}')),
               if (savingSlot == photo.slot) busy(),
             ]),
           ),
@@ -324,18 +412,20 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
             onTap: savingSlot == null ? addGalleryPhotos : null,
             child: Container(
               decoration: BoxDecoration(
-                color: BarberColors.soft,
-                border: Border.all(color: BarberColors.line),
+                color: Colors.white,
+                border: Border.all(color: BarberColors.green.withValues(alpha: 0.35), width: 1.5),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: savingSlot == free.first
-                  ? const Center(child: CircularProgressIndicator(strokeWidth: 2.5))
+              child: savingSlot != null && saveTotal > 0
+                  ? const Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: BarberColors.green))
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.add_a_photo_outlined, color: BarberColors.green),
-                        const SizedBox(height: 4),
-                        Text('Add', style: barberText(12.5, weight: FontWeight.w700, color: BarberColors.green)),
+                        const Icon(Icons.add_photo_alternate_outlined, color: BarberColors.green, size: 26),
+                        const SizedBox(height: 6),
+                        Text('Add photos', style: barberText(12.5, weight: FontWeight.w700, color: BarberColors.green)),
+                        const SizedBox(height: 2),
+                        Text('Up to ${free.length}', style: barberText(11, color: BarberColors.muted)),
                       ],
                     ),
             ),
@@ -347,70 +437,83 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
   @override
   Widget build(BuildContext context) {
     final currentShop = shop;
-    final chosen = chosenPhoto;
     return Scaffold(
       backgroundColor: BarberColors.paper,
-      appBar: AppBar(title: const Text('Salon photos'), backgroundColor: BarberColors.paper),
-      body: SafeArea(
-        child: loading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            if (error != null) ...[
-              Text(error!, style: barberText(13, color: BarberColors.red)),
-              const SizedBox(height: 12),
-            ],
-            if (currentShop == null) ...[
-              Text('Publish your salon location first, then add a photo.', style: barberText(15)),
-              const SizedBox(height: 14),
-              BarberButton(label: 'Retry', onPressed: loadShop, expand: true),
-            ] else ...[
-              Text(currentShop.name, style: barberText(22, weight: FontWeight.w800)),
-              const SizedBox(height: 6),
-              Text('Add a real photo of your salon. Customers will see it on Discover and Map.',
-                  style: barberText(13, color: BarberColors.muted)),
-              const SizedBox(height: 18),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: AspectRatio(
-                  aspectRatio: 4 / 3,
-                  child: chosen == null ? ShopPhoto(shop: currentShop)
-                      : Image.memory(chosen, fit: BoxFit.cover),
+      body: DecoratedBox(
+        decoration: barberPageBackground,
+        child: SafeArea(
+          child: loading
+              ? const Center(child: CircularProgressIndicator(color: BarberColors.green))
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
+                  children: [
+                    const BarberTopBar(title: 'Salon photos'),
+                    Text('Customers swipe through these on your salon page. The cover also shows on Discover and Map.',
+                        style: barberText(13.5, color: BarberColors.muted, height: 1.4)),
+                    if (error != null)
+                      Container(
+                        margin: const EdgeInsets.only(top: 14),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: const Color(0xFFFBEDEC), borderRadius: BorderRadius.circular(12)),
+                        child: Text(error!, style: barberText(13, color: BarberColors.red, height: 1.3)),
+                      ),
+                    if (currentShop == null) ...[
+                      const SizedBox(height: 18),
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: BarberColors.line),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Column(
+                          children: [
+                            const Icon(Icons.location_off_outlined, color: BarberColors.muted, size: 28),
+                            const SizedBox(height: 8),
+                            Text('Publish your salon location first, then add a photo.',
+                                textAlign: TextAlign.center, style: barberText(14, weight: FontWeight.w600)),
+                            const SizedBox(height: 14),
+                            BarberButton(label: 'Retry', onPressed: loadShop, expand: true),
+                          ],
+                        ),
+                      ),
+                    ] else ...[
+                      const BarberSectionRow('Cover photo'),
+                      coverCard(currentShop),
+                      // US33: more photos, shown on the salon's page.
+                      BarberSectionRow(
+                        'More photos',
+                        trailing: Text('${gallery.length} of ${ShopPhotoRepo.gallerySlots.length}',
+                            style: barberText(12.5, weight: FontWeight.w600, color: BarberColors.muted)),
+                      ),
+                      if (saveTotal > 1) ...[
+                        Text('Saving ${savedCount + 1 > saveTotal ? saveTotal : savedCount + 1} of $saveTotal...',
+                            style: barberText(12.5, color: BarberColors.muted)),
+                        const SizedBox(height: 6),
+                        LinearProgressIndicator(
+                          value: savedCount / saveTotal,
+                          minHeight: 4,
+                          color: BarberColors.green,
+                          backgroundColor: BarberColors.soft,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      galleryGrid(),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          const Icon(Icons.touch_app_outlined, size: 16, color: BarberColors.muted),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text('Select several photos at once. Tap a photo to replace or remove it.',
+                                style: barberText(12, color: BarberColors.muted, height: 1.35)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
-              ),
-              const SizedBox(height: 16),
-              if (chosen != null)
-                Text('Ready to save · ${(chosen.lengthInBytes / 1024).ceil()} KB',
-                    style: barberText(12, color: BarberColors.muted)),
-              BarberButton(label: 'Choose photo', icon: Icons.photo_library_outlined,
-                  variant: BarberButtonVariant.secondary, expand: true,
-                  onPressed: saving ? null : pickPhoto),
-              const SizedBox(height: 10),
-              BarberButton(label: saving ? 'Please wait...' : 'Save salon photo', expand: true,
-                  onPressed: saving || chosen == null ? null : () => savePhoto(chosen)),
-              if (chosen != null)
-                TextButton(onPressed: saving ? null : () => setState(() => chosenPhoto = null),
-                    child: const Text('Cancel selection')),
-              if (currentShop.shopPhoto != null)
-                TextButton(onPressed: saving ? null : () => savePhoto(null),
-                    child: const Text('Remove saved photo')),
-              // US33: more photos, shown on the salon's page.
-              const SizedBox(height: 22),
-              Row(
-                children: [
-                  Expanded(child: Text('More photos', style: barberText(17, weight: FontWeight.w800))),
-                  Text('${gallery.length} of ${ShopPhotoRepo.gallerySlots.length}',
-                      style: barberText(12.5, color: BarberColors.muted)),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text('Show your chairs, your work or the street outside. Customers see these when they open your salon.',
-                  style: barberText(13, color: BarberColors.muted, height: 1.35)),
-              const SizedBox(height: 12),
-              galleryGrid(),
-            ],
-          ],
         ),
       ),
     );
