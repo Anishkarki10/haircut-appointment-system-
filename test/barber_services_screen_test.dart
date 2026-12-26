@@ -339,7 +339,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(canSave(tester, 'Add service'), isFalse);
     await fill(tester, name: '  Skin fade ', price: '450');
-    await tester.tap(find.widgetWithText(ChoiceChip, '45'));
+    await tester.tap(find.byTooltip('45 minutes'));
     await tester.pump();
     await tester.tap(formButton('Add service'));
     await tester.pumpAndSettle();
@@ -384,9 +384,9 @@ void main() {
   testWidgets('editing keeps the id and whether it is offered', (tester) async {
     final (users, _) = await pumpScreen(tester, ['haircut'], own: [keratin]);
     await openEdit(tester, 'Keratin treatment');
-    expect(canSave(tester, 'Save changes'), isFalse); // nothing changed yet
+    expect(canSave(tester, 'Save'), isFalse); // nothing changed yet
     await fill(tester, price: '4000');
-    await tester.tap(formButton('Save changes'));
+    await tester.tap(formButton('Save'));
     await tester.pumpAndSettle();
     final saved = users.users['b1']!;
     expect([saved.ownServices.single.id, saved.ownServices.single.price], ['custom_a1', 4000]);
@@ -397,14 +397,14 @@ void main() {
   testWidgets('deleting asks first, then removes it from the menu', (tester) async {
     final (users, shops) = await pumpScreen(tester, ['haircut', 'custom_a1'], own: [keratin]);
     await openEdit(tester, 'Keratin treatment');
-    await tester.tap(find.text('Delete service'));
+    await tester.tap(formButton('Delete'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Keep it'));
     await tester.pumpAndSettle();
     expect(users.users['b1']!.ownServices, hasLength(1));
-    await tester.tap(find.text('Delete service'));
+    await tester.tap(formButton('Delete'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
     await tester.pumpAndSettle();
     expect(users.users['b1']!.ownServices, isEmpty);
     expect(users.users['b1']!.services, ['haircut']);
@@ -610,9 +610,9 @@ void main() {
     final (users, _) = await pumpScreen(tester, ['haircut', 'custom_a1'], own: [keratin],
         bookings: [bookedFor('custom_a1', days: 1)]);
     await openEdit(tester, 'Keratin treatment');
-    await tester.tap(find.text('Delete service'));
+    await tester.tap(formButton('Delete'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
     await tester.pumpAndSettle();
     expect(find.text('1 customer is booked'), findsOneWidget);
     await tester.tap(find.text('Delete anyway'));
