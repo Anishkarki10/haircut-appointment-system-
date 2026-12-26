@@ -12,6 +12,8 @@ import '../repo/shared/shop_repo.dart';
 import '../viewmodel/shared/shop_view_model.dart';
 import '../viewmodel/shared/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
+import '../widgets/barber_button.dart';
+import '../widgets/barber_heading.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/barber_top_bar.dart';
 
@@ -258,14 +260,14 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Remove your salon from the map?', style: barberText(17, weight: FontWeight.w800)),
+        title: Text('Remove your salon from the map?', style: barberText(17, weight: FontWeight.w700)),
         content: Text('Customers will no longer find your salon. You can add it again at any time.',
             style: barberText(14, color: BarberColors.muted, height: 1.4)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Remove', style: barberText(14, weight: FontWeight.w800, color: BarberColors.red)),
+            child: Text('Remove', style: barberText(14, weight: FontWeight.w700, color: BarberColors.red)),
           ),
         ],
       ),
@@ -309,7 +311,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
   Widget _map() {
     final fix = device;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
       child: SizedBox(
         height: 340,
         child: Stack(
@@ -431,7 +433,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
   Widget _pinStatus() {
     final fix = device;
     Widget line(IconData icon, String text, Color color) => Padding(
-          padding: const EdgeInsets.only(top: 6),
+          padding: const EdgeInsets.only(top: 8),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(icon, size: 15, color: color),
             const SizedBox(width: 6),
@@ -487,104 +489,120 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
                   const BarberTopBar(title: 'Salon location'),
-                  Text('ON THE MAP',
-                      style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.6)),
                   const SizedBox(height: 8),
-                  Text('Help customers find $shopName.',
-                      style: barberText(26, weight: FontWeight.w800, spacing: -0.8, height: 1.15)),
-                  const SizedBox(height: 8),
-                  Text(
-                      'Zoom in and tap the exact spot of your salon entrance. '
-                      'If you are at the salon now, you can start from your current location.',
-                      style: barberText(14, color: BarberColors.muted, height: 1.45)),
+                  Semantics(
+                    header: true,
+                    child: Text('ON THE MAP',
+                        style: barberText(11, weight: FontWeight.w600, color: BarberColors.green, spacing: 1.2)),
+                  ),
+                  const SizedBox(height: 6),
+                  Text('Help customers find $shopName',
+                      style: barberText(22, weight: FontWeight.w700, spacing: -0.4, height: 1.2)),
+                  const SizedBox(height: 6),
+                  Text('Zoom in and tap the exact spot of your salon entrance. '
+                      'If you are at the salon now, start from your current location.',
+                      style: barberText(13.5, color: BarberColors.muted, height: 1.45)),
                   const SizedBox(height: 16),
-                  _map(),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: locating ? null : _useMyLocation,
-                    icon: locating
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.my_location, size: 18),
-                    label: Text(locating ? 'Finding your location...' : 'Use my current location',
-                        style: barberText(14, weight: FontWeight.w700, color: BarberColors.green)),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: BarberColors.green,
-                      minimumSize: const Size.fromHeight(46),
-                      side: const BorderSide(color: BarberColors.line),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+
+                  // The map, the location button and what to know about the pin, in one card.
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: BarberColors.line),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _map(),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+                          child: _pinStatus(),
+                        ),
+                        BarberButton(
+                          label: locating ? 'Finding your location...' : 'Use my current location',
+                          icon: Icons.my_location,
+                          variant: BarberButtonVariant.secondary,
+                          expand: true,
+                          onPressed: locating ? null : _useMyLocation,
+                        ),
+                      ],
                     ),
                   ),
-                  _pinStatus(),
-                  const SizedBox(height: 18),
 
-                  // Address
-                  Text('SHOP ADDRESS',
-                      style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.4)),
-                  const SizedBox(height: 7),
+                  const BarberSectionRow('Shop address'),
                   TextField(
                     controller: address,
                     textCapitalization: TextCapitalization.words,
                     maxLines: 3,
                     minLines: 1,
                     maxLength: 500,
-                    style: barberText(15),
+                    style: barberText(14.5, weight: FontWeight.w500),
                     decoration: InputDecoration(
                       hintText: 'e.g. Boudha Stupa Marg, near the north gate, Kathmandu',
                       hintStyle: barberText(14, color: BarberColors.muted),
                       helperText: 'Include the street and a landmark customers will recognise.',
                       helperStyle: barberText(11.5, color: BarberColors.muted),
+                      helperMaxLines: 2,
+                      prefixIcon: const Icon(Icons.place_outlined, size: 19, color: BarberColors.muted),
                       filled: true,
                       fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 15, horizontal: 14),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(14),
                         borderSide: const BorderSide(color: BarberColors.line),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(14),
                         borderSide: const BorderSide(color: BarberColors.green, width: 1.5),
                       ),
                     ),
                   ),
                   if (!accepting)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        'You are not accepting new clients, so customers will not see your salon '
-                        'until you turn it back on in your profile.',
-                        style: barberText(12, color: BarberColors.amber, height: 1.35),
+                    Container(
+                      margin: const EdgeInsets.only(top: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: BarberColors.cream, borderRadius: BorderRadius.circular(14)),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.visibility_off_outlined, size: 18, color: BarberColors.amber),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'You are not accepting new clients, so customers will not see your salon '
+                              'until you turn it back on in your profile.',
+                              style: barberText(12.5, height: 1.4),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   if (shops.myShop != null) ...[
                     const SizedBox(height: 14),
-                    TextButton(
-                      onPressed: shops.saving ? null : _remove,
-                      child: Text('Remove my salon from the map',
-                          style: barberText(13.5, weight: FontWeight.w700, color: BarberColors.red)),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: shops.saving ? null : _remove,
+                        icon: const Icon(Icons.location_off_outlined, size: 18, color: BarberColors.red),
+                        label: Text('Remove my salon from the map',
+                            style: barberText(13.5, weight: FontWeight.w600, color: BarberColors.red)),
+                      ),
                     ),
                   ],
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: FilledButton(
-                  onPressed: shops.saving ? null : _review,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: BarberColors.green,
-                    disabledBackgroundColor: BarberColors.green.withValues(alpha: 0.4),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  child: Text(shops.saving ? 'Saving...' : 'Review and save',
-                      style: barberText(15, weight: FontWeight.w800, color: Colors.white)),
-                ),
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+              child: BarberButton(
+                label: shops.saving ? 'Saving...' : 'Review and save',
+                expand: true,
+                onPressed: shops.saving ? null : _review,
               ),
             ),
           ],
@@ -612,15 +630,26 @@ class _ConfirmSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.all(12),
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 14),
-      decoration: BoxDecoration(color: BarberColors.paper, borderRadius: BorderRadius.circular(23)),
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
       child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Is this your salon?', style: barberText(20, weight: FontWeight.w800)),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(color: BarberColors.line, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text('CHECK THE PIN',
+                style: barberText(11, weight: FontWeight.w600, color: BarberColors.green, spacing: 1.2)),
+            const SizedBox(height: 4),
+            Text('Is this your salon?', style: barberText(20, weight: FontWeight.w700, spacing: -0.3)),
             const SizedBox(height: 4),
             Text('Customers will be directed to this exact pin.',
                 style: barberText(13, color: BarberColors.muted)),
@@ -659,32 +688,63 @@ class _ConfirmSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            Text(shopName, style: barberText(15, weight: FontWeight.w800)),
-            const SizedBox(height: 3),
-            Text(address, style: barberText(13, color: BarberColors.ink, height: 1.35)),
-            const SizedBox(height: 3),
-            Text('${point.latitude.toStringAsFixed(6)}, ${point.longitude.toStringAsFixed(6)}',
-                style: barberText(11.5, color: BarberColors.muted)),
-            if (gpsWarning) ...[
-              const SizedBox(height: 8),
-              Text('This pin came from an approximate GPS reading. Go back and tap your exact salon if it is off.',
-                  style: barberText(12, color: BarberColors.amber, height: 1.35)),
-            ],
-            const SizedBox(height: 14),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: FilledButton.styleFrom(
-                backgroundColor: BarberColors.green,
-                minimumSize: const Size.fromHeight(48),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-              child: Text('Confirm and publish',
-                  style: barberText(15, weight: FontWeight.w800, color: Colors.white)),
+            // Name and address, like the salon card customers see.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: BarberColors.mint, borderRadius: BorderRadius.circular(12)),
+                  child: const Icon(Icons.storefront_outlined, size: 18, color: BarberColors.green),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(shopName, style: barberText(15, weight: FontWeight.w600)),
+                      const SizedBox(height: 3),
+                      Text(address, style: barberText(13, color: BarberColors.ink, height: 1.35)),
+                      const SizedBox(height: 3),
+                      Text('${point.latitude.toStringAsFixed(6)}, ${point.longitude.toStringAsFixed(6)}',
+                          style: barberText(11.5, color: BarberColors.muted)),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            TextButton(
+            if (gpsWarning)
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: BarberColors.cream, borderRadius: BorderRadius.circular(14)),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.gps_not_fixed, size: 18, color: BarberColors.amber),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                          'This pin came from an approximate GPS reading. Go back and tap your exact salon if it is off.',
+                          style: barberText(12.5, height: 1.4)),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 18),
+            BarberButton(
+              label: 'Confirm and publish',
+              icon: Icons.check,
+              expand: true,
+              onPressed: () => Navigator.pop(context, true),
+            ),
+            const SizedBox(height: 8),
+            BarberButton(
+              label: 'Adjust the pin',
+              variant: BarberButtonVariant.secondary,
+              expand: true,
               onPressed: () => Navigator.pop(context, false),
-              child: Text('Adjust the pin',
-                  style: barberText(14, weight: FontWeight.w700, color: BarberColors.green)),
             ),
           ],
         ),
