@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/repo/customer/customer_appointments_repo.dart';
-import 'package:haircut_appointment_booking_system/screens/customer/customer_appointments_screen.dart';
+import 'package:haircut_appointment_booking_system/screens/customer/booking/customer_appointments_screen.dart';
 
 void main() {
   late bool openedDiscover;
@@ -37,6 +37,8 @@ void main() {
   testWidgets('switch between upcoming and past visits', (tester) async {
     await openHistory(tester);
     expect(find.text('No upcoming appointments'), findsOneWidget);
+    expect(find.byType(RefreshIndicator), findsOneWidget);
+    expect(find.byTooltip('Refresh appointments'), findsNothing);
 
     await tester.tap(find.text('Past'));
     await tester.pumpAndSettle();

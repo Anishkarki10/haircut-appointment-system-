@@ -5,7 +5,8 @@ import '../../../constants/customer/discover/customer_discover_style.dart';
 import '../../../constants/shared/app_colors.dart';
 import '../../../model/shared/shop_model.dart';
 import '../../../viewmodel/customer/customer_discover_view_model.dart';
-import '../customer_map_search_sheet.dart';
+import '../map/customer_map_search_sheet.dart';
+import '../../../model/customer/map/customer_map_search_result.dart';
 
 class CustomerDiscoverSearchBar extends StatelessWidget {
   const CustomerDiscoverSearchBar({
@@ -15,7 +16,7 @@ class CustomerDiscoverSearchBar extends StatelessWidget {
   });
 
   final ValueChanged<ShopModel> onOpen;
-  final ValueChanged<MapSearchResult?> onMap;
+  final ValueChanged<CustomerMapSearchResult?> onMap;
 
   Future<void> _search(BuildContext context) async {
     final vm = context.read<CustomerDiscoverViewModel>();
@@ -45,34 +46,61 @@ class CustomerDiscoverSearchBar extends StatelessWidget {
 
     // The field and button open the same search sheet.
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: .94),
         borderRadius: BorderRadius.circular(32),
         border: Border.all(color: AppColors.avatar),
         boxShadow: const [BoxShadow(color: CustomerDiscoverStyle.searchShadow, blurRadius: 15, offset: Offset(0, 5))],
       ),
-      child: Row(children: [
-        Expanded(child: TextField(
-          readOnly: true, controller: controller,
-          onTap: onSearch,
-          style: const TextStyle(fontSize: 14),
-          decoration: InputDecoration(
-            border: InputBorder.none, hintText: 'Shop or area',
-            prefixIcon: const Icon(Icons.search_rounded, size: 21),
-            suffixIcon: controller.text.isEmpty ? null : IconButton(
-              onPressed: () => vm.setSearch(''),
-              icon: const Icon(Icons.close, size: 17), tooltip: 'Clear search',
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: TextField(
+              readOnly: true,
+              controller: controller,
+              onTap: onSearch,
+              textAlignVertical: TextAlignVertical.center,
+              style: const TextStyle(fontSize: 14, color: AppColors.text),
+              decoration: InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+                border: InputBorder.none,
+                hintText: 'Shop or area',
+                hintStyle: const TextStyle(fontSize: 14, color: AppColors.secondary),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 44, minHeight: 44,
+                ),
+                prefixIcon: const Icon(
+                  Icons.search_rounded, size: 21, color: AppColors.primary,
+                ),
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: 44, minHeight: 44,
+                ),
+                suffixIcon: controller.text.isEmpty ? null : IconButton(
+                  onPressed: () => vm.setSearch(''),
+                  icon: const Icon(Icons.close_rounded, size: 19),
+                  tooltip: 'Clear search',
+                ),
+              ),
             ),
           ),
-        )),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.primary,
-              padding: const EdgeInsets.symmetric(horizontal: 16)),
-          onPressed: onSearch,
-          child: const Text('Search'),
-        ),
-      ]),
+          const SizedBox(width: 4),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              minimumSize: const Size(76, 44),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: const StadiumBorder(),
+              textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+            onPressed: onSearch,
+            child: const Text('Search'),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../constants/barber_theme.dart';
 import '../model/barber_booking_model.dart';
 import '../model/barber_schedule_model.dart';
+import 'barber_button.dart';
 
 // Bookings that no longer fit [hours] (null means the day is closed).
 List<BarberBookingModel> bookingsOutsideHours(List<BarberBookingModel> bookings, DayHours? hours) => [
@@ -58,61 +59,109 @@ class BarberBookingWarning extends StatelessWidget {
         ? "We couldn't check if customers are booked then. Any bookings stay confirmed."
         : this.message ?? "Their bookings stay confirmed, so you'll need to tell them or keep the time free for them.";
 
-    return AlertDialog(
+    return Dialog(
       backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      icon: const Icon(Icons.warning_amber_rounded, color: BarberColors.amber, size: 30),
-      title: Text(title, textAlign: TextAlign.center, style: barberText(18, weight: FontWeight.w800)),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(message, style: barberText(13.5, color: BarberColors.muted, height: 1.4)),
-            if (list != null) ...[
-              const SizedBox(height: 12),
-              for (final b in list.take(5))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: const BoxDecoration(color: BarberColors.cream, shape: BoxShape.circle),
+                  child: const Icon(Icons.warning_amber_rounded, color: BarberColors.amber, size: 26),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Semantics(
+                header: true,
+                child: Text(title, textAlign: TextAlign.center, style: barberText(18, weight: FontWeight.w700)),
+              ),
+              const SizedBox(height: 6),
+              Text(message,
+                  textAlign: TextAlign.center, style: barberText(13.5, color: BarberColors.muted, height: 1.4)),
+              if (list != null) ...[
+                const SizedBox(height: 16),
+                // The affected bookings, in a card like the rows on the Today tab.
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: BarberColors.paper,
+                    border: Border.all(color: BarberColors.line),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(top: 2),
-                        child: Icon(Icons.event_outlined, size: 16, color: BarberColors.green),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(_when(b), style: barberText(13, weight: FontWeight.w800)),
-                            Text('${b.customerName} · ${b.service}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: barberText(12.5, color: BarberColors.muted)),
-                          ],
+                      for (final (i, b) in list.take(5).indexed) ...[
+                        if (i > 0) const Divider(height: 1, color: BarberColors.line),
+                        _bookingRow(b),
+                      ],
+                      if (list.length > 5) ...[
+                        const Divider(height: 1, color: BarberColors.line),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Text('and ${list.length - 5} more', style: barberText(12.5, color: BarberColors.muted)),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
-              if (list.length > 5)
-                Text('and ${list.length - 5} more', style: barberText(12.5, color: BarberColors.muted)),
+              ],
+              const SizedBox(height: 18),
+              BarberButton(
+                label: confirmLabel,
+                expand: true,
+                onPressed: () => Navigator.pop(context, true),
+              ),
+              const SizedBox(height: 8),
+              BarberButton(
+                label: 'Go back',
+                variant: BarberButtonVariant.secondary,
+                expand: true,
+                onPressed: () => Navigator.pop(context, false),
+              ),
             ],
-          ],
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text('Go back', style: barberText(14, weight: FontWeight.w700, color: BarberColors.muted)),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(confirmLabel, style: barberText(14, weight: FontWeight.w800, color: BarberColors.green)),
-        ),
-      ],
+    );
+  }
+
+  // One booking: when it is, then who and what.
+  Widget _bookingRow(BarberBookingModel b) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(color: BarberColors.mint, borderRadius: BorderRadius.circular(11)),
+            child: const Icon(Icons.event_outlined, size: 17, color: BarberColors.green),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_when(b), style: barberText(13.5, weight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text('${b.customerName} · ${b.service}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: barberText(12.5, color: BarberColors.muted)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

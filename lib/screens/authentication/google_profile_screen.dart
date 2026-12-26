@@ -10,7 +10,7 @@ import '../../widgets/authentication/auth_layout.dart';
 import '../../widgets/authentication/auth_contact_fields.dart';
 import '../../widgets/shared/app_message.dart';
 import '../../widgets/shared/primary_button.dart';
-import '../customer/customer_discover_screen.dart';
+import '../customer/navigation/customer_discover_screen.dart';
 
 class GoogleProfileScreen extends StatefulWidget {
   const GoogleProfileScreen({super.key});

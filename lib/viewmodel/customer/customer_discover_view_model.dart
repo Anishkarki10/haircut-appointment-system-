@@ -108,6 +108,9 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     return 'Nearby';
   }
 
+  // Ignore results from an account that has already signed out.
+  bool isCurrentAccount(String uid) => !_disposed && favouriteAccountId == uid;
+
   // Reset account data before loading the next customer's saved shops.
   void loadAccount(String? userId) {
     if (userId == favouriteAccountId) return;
@@ -139,13 +142,13 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
       // Finish any pending save before reading the saved list again.
       await favouriteWrites;
       final saved = await AppPreferences.getFavourites(userId);
-      if (_disposed || favouriteAccountId != userId) return;
+      if (!isCurrentAccount(userId)) return;
       favouritesReady = true;
       favouriteIds.addAll(saved);
       favouritesLoading = false;
       notifyListeners();
     } catch (_) {
-      if (_disposed || favouriteAccountId != userId) return;
+      if (!isCurrentAccount(userId)) return;
       favouritesLoading = false;
       notifyListeners();
       onMessage?.call('Favourites could not be loaded. New favourites will only '
@@ -172,7 +175,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
       try {
         await AppPreferences.saveFavourites(userId, saved);
       } catch (_) {
-        if (!_disposed && favouriteAccountId == userId) {
+        if (isCurrentAccount(userId)) {
           onMessage?.call('Your favourites changed for this session, but could '
               'not be saved on this device.');
         }
@@ -189,13 +192,13 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     try {
       await _recentWrites;
       final recent = await AppPreferences.getRecentShops(uid);
-      if (_disposed || favouriteAccountId != uid) return;
+      if (!isCurrentAccount(uid)) return;
       // Preserve any new taps made while preferences were loading.
       _recentIds.addAll(recent.where((id) => !_recentIds.contains(id)));
       if (_recentIds.length > 10) _recentIds.removeRange(10, _recentIds.length);
       notifyListeners();
     } catch (_) {
-      if (!_disposed && favouriteAccountId == uid) {
+      if (isCurrentAccount(uid)) {
         notifyListeners();
       }
     }
@@ -220,12 +223,12 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
 
   void watchHistory(String uid) {
     _historySubscription = CustomerAppointmentsRepo().watchMyAppointments(uid).listen((result) {
-      if (!_disposed && favouriteAccountId == uid) {
+      if (isCurrentAccount(uid)) {
         _history = result;
         notifyListeners();
       }
     }, onError: (Object error) {
-      if (!_disposed && favouriteAccountId == uid) {
+      if (isCurrentAccount(uid)) {
         _history = null;
         notifyListeners();
       }
@@ -327,12 +330,9 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
   // A completed booking tells us which services the customer likes.
   List<ShopModel> rankShops(List<ShopModel> matches) {
     final preferred = <String>{};
-    final visits = history?.appointments;
-    if (visits != null) {
-      for (final visit in visits) {
-        if (visit.canRepeat) {
-          preferred.addAll(visit.serviceIds);
-        }
+    for (final visit in history?.appointments ?? []) {
+      if (visit.canRepeat) {
+        preferred.addAll(visit.serviceIds);
       }
     }
 
@@ -461,7 +461,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     try {
       final prefs = await AppPreferences.getPreferences();
       final value = prefs.getDouble('discover.radius.$uid');
-      if (_disposed || version != _radiusVersion || favouriteAccountId != uid ||
+      if (!isCurrentAccount(uid) || version != _radiusVersion ||
           value == null || !value.isFinite || value <= 0) {
         return;
       }
@@ -489,7 +489,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
       final saved = await prefs.setDouble('discover.radius.$uid', result);
       if (!saved) throw StateError('Distance not saved');
     } catch (_) {
-      if (!_disposed && uid == favouriteAccountId) {
+      if (isCurrentAccount(uid)) {
         onMessage?.call('Distance updated for this session only.');
       }
     }

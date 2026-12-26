@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../constants/shared/app_colors.dart';
 import '../../../model/customer/notifications/customer_notification.dart';
 import '../../../viewmodel/customer/notifications/customer_notification_view_model.dart';
-import '../../../widgets/customer/customer_page_header.dart';
+import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 
 class CustomerNotificationSettingsScreen extends StatelessWidget {
   const CustomerNotificationSettingsScreen({super.key});

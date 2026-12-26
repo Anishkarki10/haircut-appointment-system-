@@ -4,8 +4,8 @@ import '../../../constants/shared/app_colors.dart';
 import '../../../model/shared/appointment.dart';
 import '../../../model/shared/shop_model.dart';
 import '../../../repo/customer/customer_appointments_repo.dart';
-import '../../../screens/customer/customer_appointment_details_screen.dart';
-import '../../../screens/customer/customer_booking_screen.dart';
+import '../../../screens/customer/booking/customer_appointment_details_screen.dart';
+import '../../../screens/customer/booking/customer_booking_screen.dart';
 import '../../../widgets/shared/shop_photo.dart';
 
 class CustomerDiscoverBookAgain extends StatelessWidget {

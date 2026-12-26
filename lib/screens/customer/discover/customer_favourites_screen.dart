@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../constants/shared/app_colors.dart';
-import '../../../widgets/customer/customer_page_header.dart';
+import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../model/shared/shop_model.dart';
 import '../../../utils/customer/customer_connection.dart';
-import '../../../widgets/customer/customer_connection_card.dart';
-import '../../../widgets/customer/customer_loading_shimmer.dart';
-import '../../../widgets/customer/customer_shop_card.dart';
+import '../../../widgets/customer/navigation_and_layout/customer_connection_card.dart';
+import '../../../widgets/customer/discover/customer_loading_shimmer.dart';
+import '../../../widgets/customer/discover/customer_shop_card.dart';
 
 // A small page inside Discover, not a separate navigation tab.
 class CustomerFavouritesScreen extends StatelessWidget {

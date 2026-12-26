@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
 import 'package:haircut_appointment_booking_system/model/shared/appointment.dart';
-import 'package:haircut_appointment_booking_system/model/customer/customer_booking_selection.dart';
+import 'package:haircut_appointment_booking_system/model/customer/booking/customer_booking_selection.dart';
 import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
 import 'package:haircut_appointment_booking_system/widgets/barber_button.dart';
 import 'package:haircut_appointment_booking_system/widgets/barber_walk_in_sheet.dart';

@@ -4,9 +4,9 @@ import '../../../constants/shared/app_colors.dart';
 import '../../../model/customer/notifications/customer_notification.dart';
 import '../../../utils/customer/notifications/customer_notification_navigation.dart';
 import '../../../viewmodel/customer/notifications/customer_notification_view_model.dart';
-import '../../../widgets/customer/customer_page_header.dart';
+import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../widgets/customer/notifications/customer_notification_card.dart';
-import '../customer_booking_screen.dart';
+import '../booking/customer_booking_screen.dart';
 import 'customer_notification_settings_screen.dart';
 
 class CustomerNotificationsScreen extends StatelessWidget {

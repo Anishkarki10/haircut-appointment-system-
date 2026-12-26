@@ -14,6 +14,20 @@ class CustomerAvailabilityRepo {
   final FirebaseFirestore db;
   final FirebaseAuth auth;
 
+  // Opening hours on the shop details page, including cached readings.
+  Stream<DocumentSnapshot<Map<String, dynamic>>> watchSchedule(String shopId) {
+    return db.collection('schedules').doc(shopId)
+        .snapshots(includeMetadataChanges: true);
+  }
+
+  // Load the original shop when moving an existing appointment.
+  Future<ShopModel> getShopForReschedule(String shopId) async {
+    final doc = await db.collection('shops').doc(shopId).get();
+    final data = doc.data();
+    if (data == null) throw StateError('Barber unavailable');
+    return ShopModel.fromFirestore(doc.id, data);
+  }
+
   // Salon capacity: one day document per chair (see chairDayId).
   DocumentReference<Map<String, dynamic>> dayRef(String barberId, DateTime date, [int chair = 0]) =>
       db.collection('bookingDays').doc(barberId).collection('dates')

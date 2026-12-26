@@ -38,6 +38,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool get isBarber => selectedRole == 1;
 
+  bool get isBusy => context.read<UserViewModel>().loading || resendingVerification;
+
   bool get showResend => selectedRole != 2 &&
       verificationEmail != null &&
       verificationEmail == emailKey;
@@ -56,11 +58,6 @@ class _LoginScreenState extends State<LoginScreen> {
         verificationEmail != emailKey) {
       setState(() => verificationEmail = null);
     }
-  }
-
-  void startResendCooldown() {
-    setState(() => cooldown.start(emailKey));
-    watchCooldown();
   }
 
   void watchCooldown() {
@@ -83,14 +80,14 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void goToRegister() {
-    if (context.read<UserViewModel>().loading || resendingVerification) return;
+    if (isBusy) return;
     passwordController.clear();
     Navigator.push(context,
         MaterialPageRoute(builder: (_) => const RegisterScreen()));
   }
 
   void goToForgotPassword() {
-    if (context.read<UserViewModel>().loading || resendingVerification) return;
+    if (isBusy) return;
     passwordController.clear();
     Navigator.push(context, MaterialPageRoute(
       builder: (_) => ForgotPasswordScreen(initialEmail: emailController.text.trim()),
@@ -99,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> login() async {
     final userViewModel = context.read<UserViewModel>();
-    if (userViewModel.loading || resendingVerification) return;
+    if (isBusy) return;
     if (!(formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
     if (selectedRole == 2) {
@@ -164,7 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> resendVerification() async {
     final vm = context.read<UserViewModel>();
-    if (vm.loading || resendingVerification || !showResend) return;
+    if (isBusy || !showResend) return;
     if (resendSecondsLeft > 0) return;
     if (!(formKey.currentState?.validate() ?? false)) return;
 
@@ -172,8 +169,11 @@ class _LoginScreenState extends State<LoginScreen> {
     final password = passwordController.text;
     FocusScope.of(context).unfocus();
     // Preserve the existing cooldown on every request, including failed ones.
-    setState(() => resendingVerification = true);
-    startResendCooldown();
+    setState(() {
+      resendingVerification = true;
+      cooldown.start(email);
+    });
+    watchCooldown();
     try {
       final success = await vm.resendVerification(email, password);
       if (!mounted) return;

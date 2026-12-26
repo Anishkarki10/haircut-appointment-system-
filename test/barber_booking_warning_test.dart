@@ -53,7 +53,7 @@ void main() {
   testWidgets('no bookings: goes ahead without asking', (tester) async {
     final answers = await pumpWarning(tester, []);
     expect(answers, [true]);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(BarberBookingWarning), findsNothing);
   });
 
   testWidgets('lists the booked customers and lets the owner choose', (tester) async {

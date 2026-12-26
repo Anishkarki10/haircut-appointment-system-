@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../../../constants/shared/app_colors.dart';
 import '../notifications/customer_notification_bell.dart';
 import '../../../viewmodel/customer/customer_discover_view_model.dart';
-import '../customer_location_picker.dart';
-import '../customer_map_search_sheet.dart';
+import '../../../screens/customer/map/customer_map_location_picker_screen.dart';
+import '../../../model/customer/map/customer_map_search_result.dart';
 
 import 'customer_discover_widgets.dart';
 
@@ -15,7 +15,7 @@ class CustomerDiscoverHeader extends StatelessWidget {
   });
 
   final VoidCallback onFavourites;
-  final ValueChanged<MapSearchResult?> onLocation;
+  final ValueChanged<CustomerMapSearchResult?> onLocation;
 
   Future<void> _chooseLocation(BuildContext context) async {
     final vm = context.read<CustomerDiscoverViewModel>();
@@ -23,14 +23,14 @@ class CustomerDiscoverHeader extends StatelessWidget {
     final choice = await Navigator.push<CustomerLocationChoice>(
       context,
       MaterialPageRoute<CustomerLocationChoice>(
-        builder: (_) => CustomerLocationPicker(
+        builder: (_) => CustomerMapLocationPickerScreen(
           shops: vm.publishedShops, deviceLocation: vm.deviceLocation, pin: vm.pin,
         ),
       ),
     );
     if (!context.mounted || choice == null) return;
     vm.chooseLocation(choice.pin);
-    onLocation(choice.pin == null ? null : MapSearchResult(query: '', place: choice.pin));
+    onLocation(choice.pin == null ? null : CustomerMapSearchResult(query: '', place: choice.pin));
   }
 
   Future<void> _chooseRadius(BuildContext context, CustomerDiscoverViewModel vm) async {

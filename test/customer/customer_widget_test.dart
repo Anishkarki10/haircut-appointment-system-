@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/widgets/customer/customer_custom_bottom_navbar.dart';
+import 'package:haircut_appointment_booking_system/widgets/customer/navigation_and_layout/customer_custom_bottom_navbar.dart';
 
 void main() {
   testWidgets('all four tabs and a second Discover tap report their index', (tester) async {

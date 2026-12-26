@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../constants/shared/app_colors.dart';
 import '../../constants/shared/app_images.dart';
-import '../../screens/customer/customer_shop_photo_screen.dart';
+import '../../screens/customer/barber_details_and_photo/customer_shop_photo_screen.dart';
 import '../../model/shared/shop_model.dart';
 
 class ShopPhoto extends StatelessWidget {

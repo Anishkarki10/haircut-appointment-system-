@@ -80,7 +80,7 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
   Widget _barberChip(String label, int? value) {
     final active = chair == value;
     return ChoiceChip(
-      label: Text(label, style: barberText(12.5, weight: FontWeight.w700, color: active ? Colors.white : BarberColors.ink)),
+      label: Text(label, style: barberText(12.5, weight: FontWeight.w600, color: active ? Colors.white : BarberColors.ink)),
       selected: active,
       showCheckmark: false,
       selectedColor: BarberColors.green,
@@ -147,10 +147,10 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      Text('ADD WALK-IN', style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.4)),
+                      Text('ADD WALK-IN', style: barberText(11, weight: FontWeight.w600, color: BarberColors.green, spacing: 1.2)),
                       const SizedBox(height: 4),
                       Text('${widget.dayLabel} at ${widget.timeLabel}',
-                          style: barberText(20, weight: FontWeight.w800, spacing: -0.3)),
+                          style: barberText(20, weight: FontWeight.w700, spacing: -0.3)),
                       const SizedBox(height: 3),
                       Text('$chairs · ${widget.freeMinutes} min free from ${widget.timeLabel}',
                           style: barberText(12.5, color: BarberColors.muted)),
@@ -167,7 +167,7 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (widget.barbers.isNotEmpty) ...[
-                          Text('Barber', style: barberText(13, weight: FontWeight.w800)),
+                          Text('Barber', style: barberText(13, weight: FontWeight.w700)),
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 6,
@@ -179,11 +179,11 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
                           ),
                           const SizedBox(height: 14),
                         ],
-                        Text('Services', style: barberText(13, weight: FontWeight.w800)),
+                        Text('Services', style: barberText(13, weight: FontWeight.w700)),
                         const SizedBox(height: 8),
                         for (final s in widget.services) _serviceRow(s),
                         const SizedBox(height: 14),
-                        Text('Customer (optional)', style: barberText(13, weight: FontWeight.w800)),
+                        Text('Customer (optional)', style: barberText(13, weight: FontWeight.w700)),
                         const SizedBox(height: 8),
                         TextField(
                           controller: name,
@@ -239,7 +239,7 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
                               style: barberText(13, color: BarberColors.muted),
                             ),
                           ),
-                          Text(formatRupees(_total), style: barberText(18, weight: FontWeight.w800)),
+                          Text(formatRupees(_total), style: barberText(18, weight: FontWeight.w700)),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -282,12 +282,19 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
               Icon(on ? Icons.check_circle : Icons.radio_button_unchecked,
                   size: 21, color: on ? BarberColors.green : BarberColors.muted),
               const SizedBox(width: 10),
+              // Name with its time underneath, so long names have room.
               Expanded(
-                child: Text(s.name, style: barberText(14, weight: FontWeight.w700)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.name, style: barberText(14, weight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text('${minutesFor(s, widget.durations)} min', style: barberText(12, color: BarberColors.muted)),
+                  ],
+                ),
               ),
-              Text('${minutesFor(s, widget.durations)} min', style: barberText(12, color: BarberColors.muted)),
               const SizedBox(width: 10),
-              Text(formatRupees(priceFor(s, widget.prices)), style: barberText(13.5, weight: FontWeight.w800)),
+              Text(formatRupees(priceFor(s, widget.prices)), style: barberText(13.5, weight: FontWeight.w700)),
             ],
           ),
         ),

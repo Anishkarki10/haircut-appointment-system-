@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:haircut_appointment_booking_system/screens/customer/customer_about_screen.dart';
-import 'package:haircut_appointment_booking_system/screens/customer/customer_privacy_policy_screen.dart';
+import 'package:haircut_appointment_booking_system/screens/customer/profile/customer_about_screen.dart';
+import 'package:haircut_appointment_booking_system/screens/customer/profile/customer_privacy_policy_screen.dart';
 
 void main() {
   final fakeInfo = PackageInfo(
@@ -73,7 +73,10 @@ void main() {
     await tester.scrollUntilVisible(
       privacy,
       150,
-      scrollable: find.byType(Scrollable),
+      scrollable: find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        ),
     );
 
     await tester.tap(privacy);
