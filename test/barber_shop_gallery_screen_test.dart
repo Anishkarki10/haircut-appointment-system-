@@ -23,12 +23,19 @@ void main() {
     await db.collection('shops').doc('b1').set({'shopName': 'Salon One', 'address': 'Boudha'});
   });
 
-  Future<void> pumpScreen(WidgetTester tester, {Uint8List? picked}) async {
+  Future<void> pumpScreen(WidgetTester tester, {Uint8List? picked, List<Uint8List>? many, List<int>? limits}) async {
     tester.view.physicalSize = const Size(400, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(home: BarberShopPhotoScreen(
-      repo: repo, pickImage: () async => picked)));
+      repo: repo,
+      pickImage: () async => picked,
+      // Multi-select picker: remembers the limit it was given.
+      pickImages: many == null ? null : (limit) async {
+        limits?.add(limit);
+        return many.take(limit).toList();
+      },
+    )));
     await tester.pumpAndSettle();
   }
 
@@ -79,5 +86,25 @@ void main() {
     await pumpScreen(tester, picked: tinyPng);
     expect(find.text('Publish your salon location first, then add a photo.'), findsOneWidget);
     expect(find.text('More photos'), findsNothing);
+  });
+
+  testWidgets('several photos picked at once fill the free slots', (tester) async {
+    await repo.saveGalleryPhoto('2', tinyPng);
+    final limits = <int>[];
+    await pumpScreen(tester, many: [tinyPng, tinyPng, tinyPng], limits: limits);
+    await tester.tap(find.bySemanticsLabel('Add a photo'));
+    await tester.pumpAndSettle();
+    expect(limits, [4]); // only the 4 free slots can be picked
+    expect(await savedSlots(), ['1', '2', '3', '4']);
+    expect(find.text('4 of 5'), findsOneWidget);
+    expect(find.text('3 photos saved'), findsOneWidget);
+  });
+
+  testWidgets('picking more than fit saves only up to 5', (tester) async {
+    await pumpScreen(tester, many: List.filled(7, tinyPng));
+    await tester.tap(find.bySemanticsLabel('Add a photo'));
+    await tester.pumpAndSettle();
+    expect(await savedSlots(), ['1', '2', '3', '4', '5']);
+    expect(find.bySemanticsLabel('Add a photo'), findsNothing);
   });
 }

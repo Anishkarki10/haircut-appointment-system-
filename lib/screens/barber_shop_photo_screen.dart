@@ -12,11 +12,12 @@ import '../widgets/shared/shop_photo.dart';
 
 // A separate page for the public shop photo, not the personal profile photo.
 class BarberShopPhotoScreen extends StatefulWidget {
-  const BarberShopPhotoScreen({super.key, this.repo, this.pickImage});
+  const BarberShopPhotoScreen({super.key, this.repo, this.pickImage, this.pickImages});
 
-  // Tests pass in their own repo and photo picker.
+  // Tests pass in their own repo and photo pickers.
   final ShopPhotoRepo? repo;
   final Future<Uint8List?> Function()? pickImage;
+  final Future<List<Uint8List>> Function(int limit)? pickImages;
 
   @override
   State<BarberShopPhotoScreen> createState() => _BarberShopPhotoScreenState();
@@ -29,6 +30,9 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
   // US33: the extra photos, and the slot being saved right now.
   List<ShopGalleryPhoto> gallery = [];
   String? savingSlot;
+  // While several photos save: how many are done out of how many.
+  int savedCount = 0;
+  int saveTotal = 0;
   Uint8List? chosenPhoto;
   bool loading = true;
   bool saving = false;
@@ -70,6 +74,25 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
     );
     if (file == null) return null;
     return compressPhoto(await file.readAsBytes());
+  }
+
+  // Pick up to [limit] photos at once and shrink each one.
+  // An empty list when the barber closes the picker.
+  Future<List<Uint8List>> choosePhotos(int limit) async {
+    final testPick = widget.pickImages;
+    if (testPick != null) return testPick(limit);
+    if (widget.pickImage != null) {
+      final one = await widget.pickImage!();
+      return one == null ? [] : [one];
+    }
+    final files = await picker.pickMultiImage(
+      maxWidth: 640,
+      maxHeight: 640,
+      imageQuality: 55,
+      limit: limit,
+      requestFullMetadata: false,
+    );
+    return [for (final f in files.take(limit)) await compressPhoto(await f.readAsBytes())];
   }
 
   // Resize the chosen image before saving it in Firestore.
@@ -173,6 +196,48 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
     }
   }
 
+  // Add several photos in one go, filling the free slots in order.
+  Future<void> addGalleryPhotos() async {
+    if (saving || savingSlot != null) return;
+    final free = [
+      for (final slot in ShopPhotoRepo.gallerySlots)
+        if (!gallery.any((p) => p.slot == slot)) slot,
+    ];
+    if (free.isEmpty) return;
+    setState(() { savingSlot = free.first; error = null; });
+    var saved = 0;
+    try {
+      final photos = await choosePhotos(free.length);
+      if (photos.isEmpty || !mounted) return;
+      setState(() { saveTotal = photos.length; savedCount = 0; });
+      for (final (i, bytes) in photos.indexed) {
+        final slot = free[i];
+        setState(() => savingSlot = slot);
+        await repo.saveGalleryPhoto(slot, bytes);
+        saved++;
+        if (!mounted) return;
+        setState(() {
+          savedCount = saved;
+          gallery = [...gallery, ShopGalleryPhoto(slot: slot, bytes: bytes)]
+            ..sort((a, b) => a.slot.compareTo(b.slot));
+        });
+      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(saved == 1 ? 'Photo saved' : '$saved photos saved'),
+      ));
+    } catch (e) {
+      // Photos saved before the failure stay saved.
+      if (mounted) {
+        setState(() => error = saved == 0
+            ? 'Could not save the photos. Check your connection and try again.'
+            : 'Saved $saved, but the rest could not be saved. Try adding them again.');
+      }
+      debugPrint('Gallery save: $e');
+    } finally {
+      if (mounted) setState(() { savingSlot = null; saveTotal = 0; savedCount = 0; });
+    }
+  }
+
   Future<void> removeGalleryPhoto(String slot) async {
     if (saving || savingSlot != null) return;
     setState(() { savingSlot = slot; error = null; });
@@ -256,7 +321,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
         if (free.isNotEmpty)
           box(
             label: 'Add a photo',
-            onTap: savingSlot == null ? () => addGalleryPhoto(free.first) : null,
+            onTap: savingSlot == null ? addGalleryPhotos : null,
             child: Container(
               decoration: BoxDecoration(
                 color: BarberColors.soft,
