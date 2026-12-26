@@ -11,11 +11,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../constants/shared/app_colors.dart';
 import '../../../constants/shared/service_catalog.dart';
 import '../booking/customer_booking_screen.dart';
-import '../../../widgets/shared/shop_gallery_row.dart';
+import '../../../widgets/shared/shop_photo_slider.dart';
 import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../widgets/shared/app_message.dart';
 import '../../../model/shared/shop_model.dart';
-import '../../../widgets/shared/shop_photo.dart';
 import '../../../widgets/shared/review_widgets.dart';
 
 class BarberDetailsScreen extends StatefulWidget {
@@ -244,8 +243,6 @@ class _BarberDetailsScreenState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               photoSection(),
-              // US33: the salon's extra photos, if it added any.
-              ShopGalleryRow(shopId: shop.placeId),
               const SizedBox(height: 20),
               shopInformation(),
               const SizedBox(height: 24),
@@ -271,51 +268,36 @@ class _BarberDetailsScreenState
     );
   }
 
-  // US50: Allow customers to open the shop photo in full-screen mode.
+  // US33/US50: the cover and extra photos as slides. Tap one to see it
+  // full screen and keep swiping there.
   Widget photoSection() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: SizedBox(
-        height: 222,
-        width: double.infinity,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ShopPhoto(
-              shop: shop,
-              enableFullScreen: true,
-            ),
-            Positioned(
-              top: 12,
-              right: 12,
-              child: ClipOval(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(
-                    sigmaX: 12,
-                    sigmaY: 12,
-                  ),
-                  child: Material(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    shape: const CircleBorder(),
-                    child: IconButton(
-                      tooltip: shop.isFavourite
-                          ? 'Remove favourite'
-                          : 'Add favourite',
-                      onPressed: toggleFavourite,
-                      icon: Icon(
-                        shop.isFavourite
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        color: shop.isFavourite
-                            ? AppColors.danger
-                            : AppColors.primary,
-                      ),
-                    ),
-                  ),
-                ),
+    return ShopPhotoSlider(
+      shop: shop,
+      height: 222,
+      topRight: ClipOval(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: 12,
+            sigmaY: 12,
+          ),
+          child: Material(
+            color: Colors.white.withValues(alpha: 0.85),
+            shape: const CircleBorder(),
+            child: IconButton(
+              tooltip: shop.isFavourite
+                  ? 'Remove favourite'
+                  : 'Add favourite',
+              onPressed: toggleFavourite,
+              icon: Icon(
+                shop.isFavourite
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
+                color: shop.isFavourite
+                    ? AppColors.danger
+                    : AppColors.primary,
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

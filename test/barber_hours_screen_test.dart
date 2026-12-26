@@ -7,6 +7,7 @@ import 'package:haircut_appointment_booking_system/screens/barber_hours.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/schedule_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
+import 'package:haircut_appointment_booking_system/widgets/barber_booking_warning.dart';
 import 'package:provider/provider.dart';
 
 import 'barber_booking_status_screen_test.dart' show FakeUserRepo;
@@ -76,7 +77,7 @@ void main() {
   testWidgets('blocking a free day saves it straight away', (tester) async {
     final repo = await pumpHours(tester, [booked('Sita', '2099-01-01', 600)]);
     await blockTomorrow(tester);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(BarberBookingWarning), findsNothing);
     expect(repo.saved!.daysOff, [tomorrowKey]);
     expect(find.text('Blocked days'), findsOneWidget);
     expect(find.textContaining('· day off'), findsOneWidget);
@@ -103,7 +104,7 @@ void main() {
     final cancelled = booked('Gita', tomorrowKey, 600)..status = 'cancelled';
     final repo = await pumpHours(tester, [cancelled]);
     await blockTomorrow(tester);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(BarberBookingWarning), findsNothing);
     expect(repo.saved!.daysOff, [tomorrowKey]);
   });
 
@@ -171,7 +172,7 @@ void main() {
     await setTime(tester, '18:00', 17, 0);
     await tester.tap(find.text('Save hours'));
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(BarberBookingWarning), findsNothing);
     expect(repo.saved!.weeklyHours[BarberScheduleModel.keyForDate(tomorrow)]!.close, 17 * 60);
   });
 
@@ -204,6 +205,6 @@ void main() {
     await pumpHours(tester, [booked('Sita', BarberScheduleModel.dateKey(otherDay), 12 * 60)]);
     await tester.tap(closeSwitch(weekdayName()));
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(BarberBookingWarning), findsNothing);
   });
 }

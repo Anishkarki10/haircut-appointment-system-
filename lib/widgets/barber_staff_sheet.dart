@@ -96,6 +96,44 @@ class _BarberStaffSheetState extends State<BarberStaffSheet> {
     );
   }
 
+  // Section label, the same as in the walk-in sheet.
+  Widget _label(String text) => Text(text, style: barberText(13, weight: FontWeight.w700));
+
+  // One weekday as a square toggle. Red means that day is off.
+  Widget _dayButton(String day) {
+    final off = offDays.contains(day);
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2.5),
+        child: Tooltip(
+          message: '${BarberScheduleModel.weekdayNames[day]} off',
+          child: Semantics(
+            button: true,
+            selected: off,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => setState(() => off ? offDays.remove(day) : offDays.add(day)),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                height: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: off ? BarberColors.red : BarberColors.soft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(_short[day]!,
+                      style: barberText(12.5, weight: FontWeight.w600, color: off ? Colors.white : BarberColors.ink)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final editing = widget.barber != null;
@@ -103,18 +141,30 @@ class _BarberStaffSheetState extends State<BarberStaffSheet> {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
           child: Form(
             key: formKey,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(editing ? 'Edit barber' : 'Add a barber', style: barberText(18, weight: FontWeight.w800)),
-                const SizedBox(height: 6),
-                Text('Customers see this name when they choose who cuts their hair.',
-                    style: barberText(13, color: BarberColors.muted, height: 1.4)),
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(color: BarberColors.line, borderRadius: BorderRadius.circular(2)),
+                  ),
+                ),
                 const SizedBox(height: 14),
+                Text('BARBER', style: barberText(11, weight: FontWeight.w600, color: BarberColors.green, spacing: 1.2)),
+                const SizedBox(height: 4),
+                Text(editing ? 'Edit barber' : 'Add a barber', style: barberText(20, weight: FontWeight.w700, spacing: -0.3)),
+                const SizedBox(height: 4),
+                Text('Customers see this name when they choose who cuts their hair.',
+                    style: barberText(12.5, color: BarberColors.muted, height: 1.4)),
+                const SizedBox(height: 16),
+                _label('Name'),
+                const SizedBox(height: 8),
                 TextFormField(
                   key: const Key('barber-name'),
                   controller: nameController,
@@ -122,45 +172,31 @@ class _BarberStaffSheetState extends State<BarberStaffSheet> {
                   maxLength: SalonBarber.maxName,
                   textCapitalization: TextCapitalization.words,
                   validator: (v) => AppValidators.barberName(v, taken: widget.takenNames),
-                  style: barberText(15),
+                  style: barberText(14.5, weight: FontWeight.w600),
                   decoration: InputDecoration(
-                    hintText: 'Name, e.g. Ram',
+                    hintText: 'e.g. Ram',
+                    hintStyle: barberText(14, color: BarberColors.muted),
+                    prefixIcon: const Icon(Icons.person_outline, size: 19, color: BarberColors.muted),
+                    counterText: '',
                     filled: true,
-                    fillColor: BarberColors.paper,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: BarberColors.line),
-                    ),
+                    fillColor: BarberColors.soft,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide.none),
                   ),
                 ),
-                Text('Days off every week', style: barberText(14, weight: FontWeight.w800)),
+                const SizedBox(height: 16),
+                _label('Days off every week'),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final day in BarberScheduleModel.weekdayKeys)
-                      FilterChip(
-                        label: Text(_short[day]!, style: barberText(12.5, weight: FontWeight.w700,
-                            color: offDays.contains(day) ? Colors.white : BarberColors.ink)),
-                        tooltip: '${BarberScheduleModel.weekdayNames[day]} off',
-                        selected: offDays.contains(day),
-                        showCheckmark: false,
-                        selectedColor: BarberColors.red,
-                        backgroundColor: BarberColors.soft,
-                        side: const BorderSide(color: BarberColors.line),
-                        onSelected: (on) => setState(() => on ? offDays.add(day) : offDays.remove(day)),
-                      ),
-                  ],
-                ),
+                Row(children: [for (final day in BarberScheduleModel.weekdayKeys) _dayButton(day)]),
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Expanded(child: Text('Dates off', style: barberText(14, weight: FontWeight.w800))),
+                    Expanded(child: _label('Dates off')),
                     TextButton.icon(
                       onPressed: offDates.length >= SalonBarber.maxOffDates ? null : _addDate,
                       icon: const Icon(Icons.add, size: 18, color: BarberColors.green),
-                      label: Text('Add date', style: barberText(13, weight: FontWeight.w800, color: BarberColors.green)),
+                      label: Text('Add date', style: barberText(13, weight: FontWeight.w700, color: BarberColors.green)),
                     ),
                   ],
                 ),
@@ -173,15 +209,17 @@ class _BarberStaffSheetState extends State<BarberStaffSheet> {
                     children: [
                       for (final d in offDates)
                         InputChip(
-                          label: Text(formatLongDate(DateTime.parse(d)), style: barberText(12.5)),
+                          label: Text(formatLongDate(DateTime.parse(d)), style: barberText(12.5, weight: FontWeight.w600)),
+                          avatar: const Icon(Icons.event_busy_outlined, size: 16, color: BarberColors.red),
                           backgroundColor: BarberColors.soft,
-                          side: const BorderSide(color: BarberColors.line),
+                          side: BorderSide.none,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           deleteButtonTooltipMessage: 'Remove this date',
                           onDeleted: () => setState(() => offDates.remove(d)),
                         ),
                     ],
                   ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
                 Row(
                   children: [
                     if (editing) ...[

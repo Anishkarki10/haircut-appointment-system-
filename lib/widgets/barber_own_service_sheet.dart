@@ -87,23 +87,62 @@ class _BarberOwnServiceSheetState extends State<BarberOwnServiceSheet> {
     }
   }
 
-  InputDecoration _field({String? hint, String? prefix, String? suffix, String? error}) => InputDecoration(
+  InputDecoration _field({required IconData icon, String? hint, String? prefix, String? suffix, String? error}) =>
+      InputDecoration(
         hintText: hint,
-        hintStyle: barberText(14.5, color: BarberColors.muted),
+        hintStyle: barberText(14, color: BarberColors.muted),
+        prefixIcon: Icon(icon, size: 19, color: BarberColors.muted),
         prefixText: prefix,
         suffixText: suffix,
         errorText: error,
         errorMaxLines: 2,
         filled: true,
         fillColor: BarberColors.soft,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide.none),
       );
 
+  // Same label as the barber sheet, with the gap above and below built in.
   Widget _label(String text) => Padding(
-        padding: const EdgeInsets.only(top: 14, bottom: 7),
-        child: Text(text, style: barberText(13, weight: FontWeight.w800)),
+        padding: const EdgeInsets.only(top: 16, bottom: 8),
+        child: Text(text, style: barberText(13, weight: FontWeight.w700)),
       );
+
+  // One length as a toggle. Green means it's the time chosen.
+  Widget _lengthButton(int length) {
+    final chosen = _minutes == length;
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2.5),
+        child: Tooltip(
+          message: '$length minutes',
+          child: Semantics(
+            button: true,
+            selected: chosen,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => setState(() => minutes.text = '$length'),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: chosen ? BarberColors.green : BarberColors.soft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('$length',
+                      style: barberText(13, weight: FontWeight.w600, color: chosen ? Colors.white : BarberColors.ink)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -130,10 +169,13 @@ class _BarberOwnServiceSheetState extends State<BarberOwnServiceSheet> {
                 ),
                 const SizedBox(height: 14),
                 Text('YOUR SERVICE',
-                    style: barberText(11, weight: FontWeight.w800, color: BarberColors.green, spacing: 1.4)),
+                    style: barberText(11, weight: FontWeight.w600, color: BarberColors.green, spacing: 1.2)),
                 const SizedBox(height: 4),
                 Text(_isNew ? 'Add a service' : 'Edit service',
-                    style: barberText(20, weight: FontWeight.w800, spacing: -0.3)),
+                    style: barberText(20, weight: FontWeight.w700, spacing: -0.3)),
+                const SizedBox(height: 4),
+                Text('Customers see the name, time and price when they book.',
+                    style: barberText(12.5, color: BarberColors.muted, height: 1.4)),
 
                 _label('Name'),
                 TextField(
@@ -150,8 +192,9 @@ class _BarberOwnServiceSheetState extends State<BarberOwnServiceSheet> {
                         newValue.text.length <= maxOwnServiceName ? newValue : oldValue),
                   ],
                   onChanged: (_) => setState(() {}),
-                  style: barberText(15, weight: FontWeight.w600),
+                  style: barberText(14.5, weight: FontWeight.w600),
                   decoration: _field(
+                    icon: Icons.content_cut,
                     hint: 'For example, Keratin treatment',
                     error: _nameTaken ? 'You already have a service with this name' : null,
                   ),
@@ -165,29 +208,16 @@ class _BarberOwnServiceSheetState extends State<BarberOwnServiceSheet> {
                   textInputAction: TextInputAction.next,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
                   onChanged: (_) => setState(() {}),
-                  style: barberText(15, weight: FontWeight.w600),
+                  style: barberText(14.5, weight: FontWeight.w600),
                   decoration: _field(
+                    icon: Icons.schedule,
                     suffix: 'min',
                     error: _minutesOk ? null : 'Enter $minServiceMinutes to $maxServiceMinutes minutes',
                   ),
                 ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 7,
-                  children: [
-                    for (final length in _lengths)
-                      ChoiceChip(
-                        label: Text('$length'),
-                        selected: _minutes == length,
-                        showCheckmark: false,
-                        selectedColor: BarberColors.mint,
-                        backgroundColor: Colors.white,
-                        side: const BorderSide(color: BarberColors.line),
-                        labelStyle: barberText(13, weight: FontWeight.w700),
-                        onSelected: (_) => setState(() => minutes.text = '$length'),
-                      ),
-                  ],
-                ),
+                // Quick picks for the usual lengths, in one row like the day buttons on the barber sheet.
+                Row(children: [for (final length in _lengths) _lengthButton(length)]),
 
                 _label('Price'),
                 TextField(
@@ -196,8 +226,9 @@ class _BarberOwnServiceSheetState extends State<BarberOwnServiceSheet> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(5)],
                   onChanged: (_) => setState(() {}),
-                  style: barberText(15, weight: FontWeight.w600),
+                  style: barberText(14.5, weight: FontWeight.w600),
                   decoration: _field(
+                    icon: Icons.payments_outlined,
                     prefix: 'Rs. ',
                     // No error before the owner has typed a price.
                     error: price.text.isEmpty || _priceOk
@@ -205,19 +236,32 @@ class _BarberOwnServiceSheetState extends State<BarberOwnServiceSheet> {
                         : 'Enter ${formatRupees(minServicePrice)} to ${formatRupees(maxServicePrice)}',
                   ),
                 ),
-                const SizedBox(height: 20),
-                BarberButton(
-                  label: _isNew ? 'Add service' : 'Save changes',
-                  expand: true,
-                  onPressed: _canSave ? _save : null,
+                const SizedBox(height: 22),
+                // Delete and save side by side, like the barber sheet.
+                Row(
+                  children: [
+                    if (!_isNew) ...[
+                      Expanded(
+                        child: BarberButton(
+                          label: 'Delete',
+                          icon: Icons.delete_outline,
+                          variant: BarberButtonVariant.secondary,
+                          expand: true,
+                          onPressed: _delete,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: BarberButton(
+                        label: _isNew ? 'Add service' : 'Save',
+                        icon: Icons.check,
+                        expand: true,
+                        onPressed: _canSave ? _save : null,
+                      ),
+                    ),
+                  ],
                 ),
-                if (!_isNew)
-                  TextButton.icon(
-                    onPressed: _delete,
-                    icon: const Icon(Icons.delete_outline, size: 18, color: BarberColors.red),
-                    label: Text('Delete service',
-                        style: barberText(13.5, weight: FontWeight.w700, color: BarberColors.red)),
-                  ),
               ],
             ),
           ),
