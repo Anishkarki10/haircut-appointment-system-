@@ -24,6 +24,7 @@ class BarberMenuPreviewSheet extends StatelessWidget {
         longitude: 0,
         services: salon.services,
         prices: salon.prices,
+        durations: salon.durations,
         ownServices: [
           for (final s in salon.ownServices)
             if (salon.services.contains(s.id)) s,
@@ -160,7 +161,7 @@ class BarberMenuPreviewSheet extends StatelessWidget {
                 Text(service.name,
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
                 const SizedBox(height: 3),
-                Text('${service.minutes} min', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                Text('${shop.minutesOf(service)} min', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
               ],
             ),
           ),

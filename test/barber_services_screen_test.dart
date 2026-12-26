@@ -12,6 +12,7 @@ import 'package:haircut_appointment_booking_system/screens/barber_edit_services.
 import 'package:haircut_appointment_booking_system/viewmodel/shared/shop_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
 import 'package:haircut_appointment_booking_system/widgets/barber_button.dart';
+import 'package:haircut_appointment_booking_system/widgets/barber_menu_preview_sheet.dart';
 import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
 import 'package:provider/provider.dart';
 
@@ -556,6 +557,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('CUSTOMER VIEW'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('preview shows the salon\'s own time for a service', (tester) async {
+    await pumpScreen(tester, ['haircut'], durations: {'haircut': 40});
+    await openPreview(tester);
+    final inSheet = find.descendant(of: find.byType(BarberMenuPreviewSheet), matching: find.text('40 min'));
+    expect(inSheet, findsOneWidget);
   });
 
   testWidgets('preview warns when customers cannot see the menu yet', (tester) async {
