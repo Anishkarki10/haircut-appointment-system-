@@ -1,3 +1,5 @@
+import '../../utils/shared/app_preferences.dart';
+import 'welcome_walkthrough_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -54,6 +56,29 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
     final navigator = Navigator.of(context);
     final home = AuthNavigation.home(context, role, const LoginScreen());
+    // US105: Show the welcome walkthrough only on first launch.
+    bool showWalkthrough = false;
+
+    try {
+      showWalkthrough =
+      !await AppPreferences.hasCompletedWalkthrough();
+    } catch (_) {
+      // Continue normally if local preferences cannot be read.
+      debugPrint('Unable to read walkthrough status.');
+    }
+
+    if (!mounted) return;
+
+    if (showWalkthrough) {
+      navigator.pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => WelcomeWalkthroughScreen(
+            nextScreen: home,
+          ),
+        ),
+      );
+      return;
+    }
 
     final login = home is LoginScreen;
     final reduced = MediaQuery.disableAnimationsOf(context);
