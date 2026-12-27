@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../constants/shared/app_colors.dart';
@@ -7,13 +9,22 @@ import '../../repo/shop_photo_repo.dart';
 
 // The salon's cover photo followed by its extra photos (US33), as slides the
 // customer swipes through. Tapping a slide opens it full screen.
+// With more than one photo it moves on by itself every few seconds.
 class ShopPhotoSlider extends StatefulWidget {
-  const ShopPhotoSlider({super.key, required this.shop, this.topRight, this.height = 300, this.repo});
+  const ShopPhotoSlider({
+    super.key,
+    required this.shop,
+    this.topRight,
+    this.height = 300,
+    this.repo,
+    this.autoSlide = const Duration(milliseconds: 3500),
+  });
 
   final ShopModel shop;
   final Widget? topRight; // e.g. the favourite button
   final double height; // shorter on small screens, see build
   final ShopPhotoRepo? repo; // tests pass their own
+  final Duration autoSlide; // time on each photo before the next one
 
   @override
   State<ShopPhotoSlider> createState() => _ShopPhotoSliderState();
@@ -23,6 +34,7 @@ class _ShopPhotoSliderState extends State<ShopPhotoSlider> {
   final pages = PageController();
   List<ImageProvider> gallery = [];
   int current = 0;
+  Timer? timer;
 
   @override
   void initState() {
@@ -32,8 +44,31 @@ class _ShopPhotoSliderState extends State<ShopPhotoSlider> {
 
   @override
   void dispose() {
+    timer?.cancel();
     pages.dispose();
     super.dispose();
+  }
+
+  // Start (or restart) the countdown to the next photo.
+  void startAutoSlide() {
+    timer?.cancel();
+    if (photos.length < 2) return;
+    timer = Timer.periodic(widget.autoSlide, (_) => nextPhoto());
+  }
+
+  void stopAutoSlide() {
+    timer?.cancel();
+    timer = null;
+  }
+
+  // Move to the next photo, back to the first after the last one.
+  void nextPhoto() {
+    final count = photos.length;
+    if (!mounted || count < 2 || !pages.hasClients) return;
+    // Phones with "reduce motion" turned on don't slide by themselves.
+    if (MediaQuery.of(context).disableAnimations) return;
+    final next = (current + 1) % count;
+    pages.animateToPage(next, duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
   }
 
   // Extra photos are optional: if they fail to load, only the cover shows.
@@ -42,6 +77,7 @@ class _ShopPhotoSliderState extends State<ShopPhotoSlider> {
       final photos = await (widget.repo ?? ShopPhotoRepo()).getGallery(widget.shop.placeId);
       if (!mounted) return;
       setState(() => gallery = [for (final p in photos) MemoryImage(p.bytes)]);
+      startAutoSlide();
     } catch (e) {
       debugPrint('Salon photos: $e');
     }
@@ -59,10 +95,13 @@ class _ShopPhotoSliderState extends State<ShopPhotoSlider> {
 
   List<ImageProvider> get photos => [?cover, ...gallery];
 
-  void openFullScreen(int index) {
-    Navigator.of(context).push(MaterialPageRoute(
+  // No sliding behind the full-screen view; it starts again on the way back.
+  Future<void> openFullScreen(int index) async {
+    stopAutoSlide();
+    await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => ShopPhotoGalleryScreen(photos: photos, initialIndex: index, title: widget.shop.name),
     ));
+    if (mounted) startAutoSlide();
   }
 
   Widget placeholder() => const ColoredBox(
@@ -86,20 +125,26 @@ class _ShopPhotoSliderState extends State<ShopPhotoSlider> {
             if (list.isEmpty)
               placeholder()
             else
-              PageView.builder(
-                controller: pages,
-                itemCount: list.length,
-                onPageChanged: (i) => setState(() => current = i),
-                itemBuilder: (context, i) => Semantics(
-                  button: true,
-                  label: 'Salon photo ${i + 1} of ${list.length}. Open full screen',
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    onTap: () => openFullScreen(i),
-                    child: Image(
-                      image: list[i],
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => placeholder(),
+              // Holding a finger on the photos pauses the sliding.
+              Listener(
+                onPointerDown: (_) => stopAutoSlide(),
+                onPointerUp: (_) => startAutoSlide(),
+                onPointerCancel: (_) => startAutoSlide(),
+                child: PageView.builder(
+                  controller: pages,
+                  itemCount: list.length,
+                  onPageChanged: (i) => setState(() => current = i),
+                  itemBuilder: (context, i) => Semantics(
+                    button: true,
+                    label: 'Salon photo ${i + 1} of ${list.length}. Open full screen',
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      onTap: () => openFullScreen(i),
+                      child: Image(
+                        image: list[i],
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => placeholder(),
+                      ),
                     ),
                   ),
                 ),

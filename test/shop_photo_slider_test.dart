@@ -96,4 +96,67 @@ void main() {
     await tester.pumpAndSettle();
     expect(height(), 144); // 45% of the screen
   });
+
+  testWidgets('photos move on by themselves every 3.5 seconds and loop back', (tester) async {
+    await repo.saveGalleryPhoto('1', tinyPng);
+    await repo.saveGalleryPhoto('2', tinyPng);
+    await pumpSlider(tester, shop(cover: tinyPng));
+    expect(find.text('1/3'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('1/3'), findsOneWidget, reason: 'not yet');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.text('2/3'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 3500));
+    await tester.pumpAndSettle();
+    expect(find.text('3/3'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 3500));
+    await tester.pumpAndSettle();
+    expect(find.text('1/3'), findsOneWidget);
+  });
+
+  testWidgets('holding a finger on the photos pauses the sliding', (tester) async {
+    await repo.saveGalleryPhoto('1', tinyPng);
+    await pumpSlider(tester, shop(cover: tinyPng));
+
+    // A thumb resting on the photo, moving a little but not enough to swipe.
+    final finger = await tester.startGesture(tester.getCenter(find.byType(PageView)));
+    await finger.moveBy(const Offset(-30, 0));
+    await tester.pump(const Duration(seconds: 8));
+    expect(find.text('1/2'), findsOneWidget);
+
+    await finger.up();
+    await tester.pumpAndSettle(); // snaps back to the first photo
+    expect(find.text('1/2'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 3500));
+    await tester.pumpAndSettle();
+    expect(find.text('2/2'), findsOneWidget);
+  });
+
+  testWidgets('no sliding while a photo is open full screen', (tester) async {
+    await repo.saveGalleryPhoto('1', tinyPng);
+    await pumpSlider(tester, shop(cover: tinyPng));
+    await tester.tap(find.bySemanticsLabel('Salon photo 1 of 2. Open full screen'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 2'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('1/2'), findsOneWidget);
+  });
+
+  testWidgets('no sliding when the phone asks for less motion', (tester) async {
+    await repo.saveGalleryPhoto('1', tinyPng);
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpSlider(tester, shop(cover: tinyPng));
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    expect(find.text('1/2'), findsOneWidget);
+  });
 }
