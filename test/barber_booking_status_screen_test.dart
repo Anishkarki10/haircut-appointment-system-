@@ -10,6 +10,7 @@ import 'package:haircut_appointment_booking_system/viewmodel/barber_alerts_view_
 import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/schedule_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
+import 'package:haircut_appointment_booking_system/utils/barber_date_format.dart';
 import 'package:haircut_appointment_booking_system/widgets/barber_button.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -101,7 +102,10 @@ void main() {
     expect(find.text('TODAY'), findsOneWidget);
     expect(find.text('TMRW'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp(r', 2 booked$')), findsOneWidget);
-    expect(find.text('${DateTime.parse(dayKey(5)).day}'), findsNothing);
+    // Look for the date's own tile: just its number can match a count on the page (e.g. on 1 Jan).
+    String tile(int days) => '${formatLongDate(DateTime.parse(dayKey(days)))}, ';
+    expect(find.bySemanticsLabel(RegExp('^${tile(2)}')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^${tile(5)}')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
