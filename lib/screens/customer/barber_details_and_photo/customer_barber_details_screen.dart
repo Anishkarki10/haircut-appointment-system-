@@ -273,7 +273,7 @@ class _BarberDetailsScreenState
   Widget photoSection() {
     return ShopPhotoSlider(
       shop: shop,
-      height: 222,
+      height: 300,
       topRight: ClipOval(
         child: BackdropFilter(
           filter: ImageFilter.blur(
