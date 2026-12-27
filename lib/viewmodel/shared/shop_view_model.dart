@@ -168,6 +168,28 @@ class ShopViewModel extends ChangeNotifier {
     }
   }
 
+  // US96: Show or hide the salon's public phone number ('' hides it).
+  Future<bool> updateShopPhone(String barberId, String phone) async {
+    if (_saving) return false;
+
+    _saving = true;
+    setError(null);
+
+    try {
+      await _shopRepo.updateShopPhone(barberId, phone);
+      _myShop?.phone = phone;
+      // Customers get the new number the next time the list loads.
+      _loaded = false;
+      return true;
+    } catch (e) {
+      setError(e.toString());
+      return false;
+    } finally {
+      _saving = false;
+      notifyListeners();
+    }
+  }
+
   /// Keep the public listing in step with profile edits.
   /// The saved address and coordinates are never touched.
   Future<bool> syncProfile(UserModel barber) async {

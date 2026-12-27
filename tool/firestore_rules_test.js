@@ -43,6 +43,13 @@ const cases = [
   shopWrite('wrong (cheaper) startingPrice rejected', 'DENY', 'b1', shop('b1', { startingPrice: 50 })),
   shopWrite('startingPrice as string rejected', 'DENY', 'b1', shop('b1', { startingPrice: '200' })),
   shopWrite('extra private field rejected', 'DENY', 'b1', shop('b1', { contact: '+9779800000000' })),
+  // US96: an optional public phone, mobile or landline, saved as +977...
+  shopWrite('shop with a mobile phone', 'ALLOW', 'b1', shop('b1', { phone: '+9779812345678' })),
+  shopWrite('shop with a landline phone', 'ALLOW', 'b1', shop('b1', { phone: '+97714412345' }), { method: 'update' }),
+  shopWrite('phone without +977 rejected', 'DENY', 'b1', shop('b1', { phone: '9812345678' })),
+  shopWrite('phone with letters rejected', 'DENY', 'b1', shop('b1', { phone: '+977call me now' })),
+  shopWrite('phone as a number rejected', 'DENY', 'b1', shop('b1', { phone: 9779812345678 })),
+  shopWrite('too long phone rejected', 'DENY', 'b1', shop('b1', { phone: '+97798123456789' })),
   { name: 'verified customer reads shops', expectation: 'ALLOW', request: { auth: auth('c1'), method: 'list', path: `${D}/shops/b1` }, resource: { data: shop('b1') } },
   { name: 'signed-out user cannot read shops', expectation: 'DENY', request: { method: 'get', path: `${D}/shops/b1` }, resource: { data: shop('b1') } },
   { name: 'owner unpublishes (deletes) own shop', expectation: 'ALLOW', request: { auth: auth('b1'), method: 'delete', path: `${D}/shops/b1` }, resource: { data: shop('b1') } },

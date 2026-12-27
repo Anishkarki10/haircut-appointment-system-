@@ -119,4 +119,19 @@ void main() {
     expect(find.text('Add your salon to the map'), findsOneWidget);
     expect(find.text('Pin your salon on the map'), findsOneWidget);
   });
+
+  testWidgets('US96: the salon phone row waits for the map pin', (tester) async {
+    await pumpProfile(tester, owner());
+    expect(find.text('Add your salon to the map first.'), findsOneWidget);
+  });
+
+  testWidgets('US96: the salon phone row asks for a number', (tester) async {
+    await pumpProfile(tester, owner(), myShop: shop());
+    expect(find.text('Not shown. Add a number customers can call.'), findsOneWidget);
+  });
+
+  testWidgets('US96: the salon phone row shows the saved number', (tester) async {
+    await pumpProfile(tester, owner(), myShop: shop()..phone = '+9779812345678');
+    expect(find.text('+977 9812345678'), findsOneWidget);
+  });
 }

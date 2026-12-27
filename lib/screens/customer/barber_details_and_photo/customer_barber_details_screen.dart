@@ -151,7 +151,7 @@ class _BarberDetailsScreenState
     await Clipboard.setData(
       ClipboardData(
         text:
-        '${shop.name}\n${shop.address}\nhttps://www.google.com/maps/search/?api=1&query=${shop.latitude},${shop.longitude}',
+        '${shop.name}\n${shop.address}\n${shop.phone.isEmpty ? '' : '${shop.phoneLabel}\n'}https://www.google.com/maps/search/?api=1&query=${shop.latitude},${shop.longitude}',
       ),
     );
 
@@ -159,6 +159,25 @@ class _BarberDetailsScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Shop details copied'),
+        ),
+      );
+    }
+  }
+
+  // US96: call the salon's public number. If no phone app opens, copy it.
+  Future<void> callShop() async {
+    final uri = Uri(scheme: 'tel', path: shop.phone);
+    try {
+      if (await launchUrl(uri)) return;
+    } catch (_) {
+      // Fall back to copying the number below.
+    }
+
+    await Clipboard.setData(ClipboardData(text: shop.phone));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not open the phone app. ${shop.phoneLabel} copied.'),
         ),
       );
     }
@@ -338,6 +357,27 @@ class _BarberDetailsScreenState
             ),
           ],
         ),
+        // US96: the salon's public number, if it shares one.
+        if (shop.phone.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              const Icon(
+                Icons.call_outlined,
+                size: 17,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                shop.phoneLabel,
+                style: const TextStyle(
+                  color: AppColors.secondary,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 14),
         Wrap(
           spacing: 8,
@@ -362,6 +402,13 @@ class _BarberDetailsScreenState
         Wrap(
           spacing: 8,
           children: [
+            // US96: only when the salon shares a number.
+            if (shop.phone.isNotEmpty)
+              OutlinedButton.icon(
+                onPressed: callShop,
+                icon: const Icon(Icons.call_outlined),
+                label: const Text('Call'),
+              ),
             OutlinedButton.icon(
               onPressed: openDirections,
               icon: const Icon(Icons.directions_outlined),

@@ -156,6 +156,18 @@ class ShopRepoImpl implements ShopRepo {
     });
   }
 
+  // US96: Only the listing has the phone; the profile number stays private.
+  @override
+  Future<void> updateShopPhone(String barberId, String phone) async {
+    final shopRef = collection.doc(barberId);
+    final listing = await shopRef.get(const GetOptions(source: Source.server));
+    if (!listing.exists) throw Exception('shop-not-published');
+
+    await shopRef.update({
+      'phone': phone.isEmpty ? FieldValue.delete() : phone,
+    });
+  }
+
   @override
   Future<void> syncProfile(UserModel barber) async {
     if (!barber.isBarber) return;
