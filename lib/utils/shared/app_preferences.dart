@@ -7,6 +7,25 @@ class AppPreferences {
 
   static Future<SharedPreferences> getPreferences() {
     return SharedPreferences.getInstance();
+
+  }
+  // US105: Remember if the welcome walkthrough is completed.
+  static const walkthroughKey = 'welcome_walkthrough_completed';
+
+  // Check whether the user has already seen the walkthrough.
+  static Future<bool> hasCompletedWalkthrough() async {
+    final prefs = await getPreferences();
+
+    return prefs.getBool(walkthroughKey) ?? false;
+  }
+
+  // Save the status when the user skips or finishes the walkthrough.
+  static Future<void> completeWalkthrough() async {
+    final prefs = await getPreferences();
+
+    if (!await prefs.setBool(walkthroughKey, true)) {
+      throw StateError('Unable to save walkthrough status');
+    }
   }
 
   // Store only the account ID and role, never a password or token.
