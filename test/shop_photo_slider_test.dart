@@ -82,4 +82,18 @@ void main() {
     expect(find.byIcon(Icons.content_cut), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('photos are tall on a phone but leave room on a short screen', (tester) async {
+    double height() => tester.getSize(find.byType(ShopPhotoSlider)).height;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    tester.view.physicalSize = const Size(390, 844);
+    await pumpSlider(tester, shop(cover: tinyPng));
+    expect(height(), 300);
+
+    tester.view.physicalSize = const Size(568, 320); // a small phone turned sideways
+    await tester.pumpAndSettle();
+    expect(height(), 144); // 45% of the screen
+  });
 }

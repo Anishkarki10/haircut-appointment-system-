@@ -8,11 +8,11 @@ import '../../repo/shop_photo_repo.dart';
 // The salon's cover photo followed by its extra photos (US33), as slides the
 // customer swipes through. Tapping a slide opens it full screen.
 class ShopPhotoSlider extends StatefulWidget {
-  const ShopPhotoSlider({super.key, required this.shop, this.topRight, this.height = 240, this.repo});
+  const ShopPhotoSlider({super.key, required this.shop, this.topRight, this.height = 300, this.repo});
 
   final ShopModel shop;
   final Widget? topRight; // e.g. the favourite button
-  final double height;
+  final double height; // shorter on small screens, see build
   final ShopPhotoRepo? repo; // tests pass their own
 
   @override
@@ -73,10 +73,12 @@ class _ShopPhotoSliderState extends State<ShopPhotoSlider> {
   @override
   Widget build(BuildContext context) {
     final list = photos;
+    // Never more than about half of a short screen, so the details still show.
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.45;
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: SizedBox(
-        height: widget.height,
+        height: widget.height < maxHeight ? widget.height : maxHeight,
         width: double.infinity,
         child: Stack(
           fit: StackFit.expand,
