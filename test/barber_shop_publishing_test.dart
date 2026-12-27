@@ -52,6 +52,13 @@ class FakeShopRepo implements ShopRepo {
   }
 
   @override
+  Future<void> updateShopPhone(String barberId, String phone) async {
+    final shop = docs[barberId];
+    if (shop == null) throw Exception('shop-not-published');
+    phone.isEmpty ? shop.remove('phone') : shop['phone'] = phone;
+  }
+
+  @override
   Future<void> deleteMyShop(String id) async => docs.remove(id);
 }
 
@@ -120,6 +127,21 @@ void main() {
       expect(await vm.retrySync(), isTrue);
       expect(vm.needsSync, isFalse);
       expect(repo.docs['b1']!['startingPrice'], 300);
+    });
+
+    test('US96: the salon phone can be shown and hidden again', () async {
+      await vm.saveMyShop(barber(), address: 'Boudha', latitude: 27.72, longitude: 85.36);
+      expect(await vm.updateShopPhone('b1', '+9779812345678'), isTrue);
+      expect(repo.docs['b1']!['phone'], '+9779812345678');
+      expect(vm.myShop!.phone, '+9779812345678');
+      expect(await vm.updateShopPhone('b1', ''), isTrue);
+      expect(repo.docs['b1']!.containsKey('phone'), isFalse);
+      expect(vm.myShop!.phone, '');
+    });
+
+    test('US96: a salon not on the map yet cannot add a phone', () async {
+      expect(await vm.updateShopPhone('b1', '+9779812345678'), isFalse);
+      expect(vm.error, contains('shop-not-published'));
     });
 
     test('removing the shop deletes the listing', () async {
