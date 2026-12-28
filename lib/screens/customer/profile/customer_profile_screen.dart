@@ -1,4 +1,4 @@
-import '../customer_report_problem_screen.dart';
+// Shows the customer profile and links to account, notification and help screens.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -40,14 +40,17 @@ class CustomerProfileScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
+      // Reuse CustomerProfileAccountDialog from customer_profile_account_dialog.dart.
       builder: (_) => const CustomerProfileAccountDialog(isDeleting: false),
     );
     if (confirmed == true && context.mounted) {
+      // Use the shared AppMessage helper from app_message.dart.
       AppMessage.show(context, title: 'Password updated',
           message: 'Your new password has been saved.', type: MessageType.success);
     }
   }
 
+  // Asks for confirmation and verifies the customer before account deletion.
   Future<void> deleteAccount(BuildContext context) async {
     if (context.read<UserViewModel>().loading) return;
     // Keep the navigator because clearing the user can remove this screen.
@@ -59,6 +62,7 @@ class CustomerProfileScreen extends StatelessWidget {
     );
     if (confirmed == true && navigator.mounted) {
       navigator.pushAndRemoveUntil(
+        // Reuse LoginScreen from login_screen.dart.
         MaterialPageRoute(builder: (_) => const LoginScreen()),
             (route) => false,
       );
@@ -71,12 +75,15 @@ class CustomerProfileScreen extends StatelessWidget {
     }
   }
 
+  // Ends the current sign-in session.
   Future<void> signOut(BuildContext context) async {
+    // Get UserViewModel from user_view_model.dart through Provider to call its actions.
     final userViewModel = context.read<UserViewModel>();
     if (userViewModel.loading) return;
 
     final confirmed = await showDialog<bool>(
       context: context,
+      // Reuse CustomerProfileSignOutDialog from customer_profile_signout_dialog.dart.
       builder: (_) => const CustomerProfileSignOutDialog(),
     );
 
@@ -89,6 +96,7 @@ class CustomerProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Watch UserViewModel from user_view_model.dart so the UI updates when its data changes.
     final userViewModel = context.watch<UserViewModel>();
     final loading = userViewModel.loading;
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
@@ -96,25 +104,31 @@ class CustomerProfileScreen extends StatelessWidget {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.fromLTRB(18, 14, 18, 24 + bottomPadding),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // Reuse CustomerPageHeader from customer_page_header.dart.
         const CustomerPageHeader(
           title: 'Your profile',
           eyebrow: 'ACCOUNT',
         ),
         const SizedBox(height: 18),
+        // Reuse CustomerProfileCard from customer_profile_widgets.dart.
         CustomerProfileCard(user: user, loading: loading, onEditProfile: onEditProfile),
         if (loading) ...[
           const SizedBox(height: 12),
           const LinearProgressIndicator(color: AppColors.primary),
         ],
         const SizedBox(height: 30),
+        // Reuse CustomerProfileHeading from customer_profile_widgets.dart.
         const CustomerProfileHeading(title: 'Notifications'),
         const SizedBox(height: 16),
+        // Reuse CustomerProfileRow from customer_profile_widgets.dart.
         CustomerProfileRow(icon: Icons.notifications_none_rounded,
             title: 'Notification settings', subtitle: 'Choose which alerts to receive',
             onTap: loading ? null : () {
+              // Get CustomerNotificationViewModel from customer_notification_view_model.dart through Provider to call its actions.
               final vm = context.read<CustomerNotificationViewModel>();
               Navigator.push(context, MaterialPageRoute(
                 builder: (_) => ChangeNotifierProvider.value(value: vm,
+                    // Reuse CustomerNotificationSettingsScreen from customer_notification_settings_screen.dart.
                     child: const CustomerNotificationSettingsScreen()),
               ));
             }),
@@ -123,6 +137,7 @@ class CustomerProfileScreen extends StatelessWidget {
         CustomerProfileRow(icon: Icons.star_outline_rounded, title: 'My reviews',
             subtitle: 'Ratings and feedback from your visits',
             onTap: loading ? null : () => Navigator.push(context, MaterialPageRoute(
+              // Reuse CustomerMyReviewsScreen from customer_my_reviews_screen.dart.
               builder: (_) => const CustomerMyReviewsScreen(),
             ))),
         const SizedBox(height: 30),
@@ -155,6 +170,7 @@ class CustomerProfileScreen extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute(
+                // Reuse CustomerPrivacyPolicyScreen from customer_privacy_policy_screen.dart.
                 builder: (_) => const CustomerPrivacyPolicyScreen(),
               ),
             );
@@ -168,22 +184,8 @@ class CustomerProfileScreen extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute(
+                // Reuse CustomerAboutScreen from customer_about_screen.dart.
                 builder: (_) => const CustomerAboutScreen(),
-              ),
-            );
-          },
-        ),
-        CustomerProfileRow(
-          icon: Icons.feedback_outlined,
-          title: 'Report a problem',
-          subtitle: 'Tell us about an issue you experienced',
-          onTap: loading ? null : () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => CustomerReportProblemScreen(
-                  customerId: user.id,
-                ),
               ),
             );
           },
