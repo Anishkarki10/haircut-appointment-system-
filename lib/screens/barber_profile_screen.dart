@@ -16,6 +16,7 @@ import '../widgets/barber_switch.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/edit_shop_name_dialog.dart';
 import 'barber_barbers_screen.dart';
+import 'barber_booking_history_screen.dart';
 import 'barber_edit_profile_screen.dart';
 import '../widgets/barber_sync_banner.dart';
 import '../widgets/shared/review_widgets.dart';
@@ -799,6 +800,15 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
               title: 'Barbers',
               subtitle: _barbersSubtitle(context.watch<ScheduleViewModel>().schedule),
               onTap: _openBarbers,
+            ),
+            // US98: past bookings, newest first.
+            _row(
+              icon: Icons.history,
+              title: 'Booking history',
+              subtitle: 'Finished, missed and cancelled bookings.',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => BarberBookingHistoryScreen(barberId: profile.id),
+              )),
             ),
             _row(
               icon: Icons.visibility_outlined,
