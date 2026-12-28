@@ -1,3 +1,4 @@
+// Prepares an appointment for the device calendar.
 import 'package:add_2_calendar/add_2_calendar.dart';
 
 import '../../../constants/shared/service_catalog.dart';
@@ -21,6 +22,7 @@ Event bookingCalendarEvent(CustomerSlotDraft draft, String bookingId, {int? pric
   );
 }
 
+// Converts the confirmed booking to a calendar event.
 Future<bool> addBookingToCalendar(CustomerSlotDraft draft, String bookingId, {int? price, String? bookedServices}) {
   return Add2Calendar.addEvent2Cal(bookingCalendarEvent(draft, bookingId,
       price: price, bookedServices: bookedServices));

@@ -1,3 +1,4 @@
+// Displays placeholder appointment cards while history loads.
 import 'package:flutter/material.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
 import 'package:shimmer/shimmer.dart';
@@ -6,6 +7,7 @@ import 'package:shimmer/shimmer.dart';
 class CustomerAppointmentShimmer extends StatelessWidget {
   const CustomerAppointmentShimmer({super.key});
 
+  // Draws one loading placeholder.
   Widget placeholder(double height, {double? width, double radius = 6}) {
     return Container(
       height: height,
@@ -17,6 +19,7 @@ class CustomerAppointmentShimmer extends StatelessWidget {
     );
   }
 
+  // Draws the placeholder version of an appointment card.
   Widget appointmentPlaceholder() {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),

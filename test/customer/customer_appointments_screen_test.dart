@@ -1,3 +1,4 @@
+// Tests the customer appointments screen behaviour and expected results.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/repo/customer/customer_appointments_repo.dart';
@@ -8,6 +9,7 @@ void main() {
   late int unreadable;
   late int requests;
 
+  // Prepare the test data before running the checks.
   setUp(() {
     openedDiscover = false;
     unreadable = 0;
@@ -30,16 +32,20 @@ void main() {
       watchBookings: loadBookings,
       onDiscover: () => openedDiscover = true,
     );
+    // Build the widget inside the test environment before interacting with it.
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: history)));
+    // Wait for pending rebuilds and animations before checking the result.
     await tester.pumpAndSettle();
   }
 
   testWidgets('switch between upcoming and past visits', (tester) async {
     await openHistory(tester);
+    // Check the result against what this test expects.
     expect(find.text('No upcoming appointments'), findsOneWidget);
     expect(find.byType(RefreshIndicator), findsOneWidget);
     expect(find.byTooltip('Refresh appointments'), findsNothing);
 
+    // Perform the same tap a user would make on the screen.
     await tester.tap(find.text('Past'));
     await tester.pumpAndSettle();
     expect(find.text('No past appointments'), findsOneWidget);

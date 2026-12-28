@@ -1,3 +1,4 @@
+// Keeps the Discover location, shops, filters, favourites and recent bookings together.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ChangeNotifier, ValueChanged;
@@ -54,7 +55,9 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
 
   String? locationMessage;
   ShopFilters filters = const ShopFilters();
+  // Reuse CustomerDiscoverLocationRepo from customer_discover_location_repo.dart.
   final locationRepo = CustomerDiscoverLocationRepo();
+  // Reuse CustomerDiscoverRatingsRepo from customer_discover_ratings_repo.dart.
   final ratings = CustomerDiscoverRatingsRepo();
   bool _ratingSyncScheduled = false;
   final _recentIds = <String>[];
@@ -66,6 +69,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
   void scheduleRatingSync() {
     if (_ratingSyncScheduled) return;
     _ratingSyncScheduled = true;
+    // Wait until the current frame finishes before loading or updating the screen.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _ratingSyncScheduled = false;
       if (_disposed) return;
@@ -73,6 +77,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     });
   }
 
+  // Keeps listeners only for shops that currently need ratings.
   void _syncRatings() {
     final uid = favouriteAccountId;
     final wanted = <String>{};
@@ -85,6 +90,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     ratings.sync(wanted, notifyListeners);
   }
 
+  // Retries the failed rating loads.
   void retryRatings() {
     ratings.clear();
     notifyListeners();
@@ -97,10 +103,14 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     return shops.where((shop) => shop.acceptingClients).map((shop) => shop.placeId).toList();
   }
 
+  // Checks if a shop rating is still loading.
   bool waitingFor(String id) => !ratings.feeds.containsKey(id) && !failedRating(id);
+  // Checks if the displayed shop rating came from the cache.
   bool cachedRating(String id) => ratings.feeds[id]?.isCached == true;
+  // Checks if the rating load failed.
   bool failedRating(String id) => ratings.errors.contains(id);
 
+  // Choose the heading text from the active filters and search.
   String get sectionTitle {
     if (hasSearch) return 'Search results';
     if (browseAll) return 'All shops';
@@ -137,10 +147,12 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     if (userId != null) loadFavourites(userId);
   }
 
+  // Loads saved favourites after pending writes are finished.
   Future<void> loadFavourites(String userId) async {
     try {
       // Finish any pending save before reading the saved list again.
       await favouriteWrites;
+      // Use the shared AppPreferences helper from app_preferences.dart.
       final saved = await AppPreferences.getFavourites(userId);
       if (!isCurrentAccount(userId)) return;
       favouritesReady = true;
@@ -156,6 +168,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     }
   }
 
+  // Updates the favourite state of the selected shop.
   void toggleFavourite(ShopModel shop) {
     final userId = favouriteAccountId;
     if (userId == null || favouritesLoading) return;
@@ -188,6 +201,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     return _recentIds.map((id) => byId[id]).whereType<ShopModel>().take(10).toList();
   }
 
+  // Loads recent shops and other saved customer data.
   Future<void> loadPersonalData(String uid) async {
     try {
       await _recentWrites;
@@ -204,6 +218,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     }
   }
 
+  // Adds a shop to the customer's recent list.
   void rememberShop(ShopModel shop) {
     final uid = favouriteAccountId;
     if (uid == null) return;
@@ -221,6 +236,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     });
   }
 
+  // Listens to appointment history for recommendations and rebooking.
   void watchHistory(String uid) {
     _historySubscription = CustomerAppointmentsRepo().watchMyAppointments(uid).listen((result) {
       if (isCurrentAccount(uid)) {
@@ -235,31 +251,37 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     });
   }
 
+  // Updates the search text and refreshes the shop list.
   void setSearch(String query) {
     listVersion++;
     searchController.text = query;
     notifyListeners();
   }
 
+  // Applies the selected filters and resets the shop list position.
   void setFilters(ShopFilters value) {
     listVersion++;
     filters = value;
     notifyListeners();
   }
 
+  // Returns to the default shop filters.
   void clearFilters() => setFilters(const ShopFilters());
 
+  // Clears the current search or map selection.
   void resetSearch() {
     searchController.clear();
     clearFilters();
   }
 
+  // Removes the nearby distance restriction.
   void showAllShops() {
     listVersion++;
     browseAll = true;
     notifyListeners();
   }
 
+  // Updates the service filters without clearing the other filters.
   void applyServices(List<String> ids) {
     setFilters(ShopFilters(
       sort: filters.sort,
@@ -354,6 +376,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     return results;
   }
 
+  // Calculates a recommendation score using the available review data.
   double shopScore(ShopModel shop, Set<String> preferred) {
     final feed = ratings.feeds[shop.placeId];
     final count = feed?.count ?? 0;
@@ -445,6 +468,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     }
   }
 
+  // Opens the location settings through the location repository.
   Future<void> openLocationSettings() => locationRepo.openLocationSettings();
 
   // The map still uses device GPS for directions.
@@ -457,6 +481,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     if (place == null && !locating) unawaited(locateCustomer());
   }
 
+  // Loads the customer's saved search distance.
   Future<void> _restoreRadius(String uid, int version) async {
     try {
       final prefs = await AppPreferences.getPreferences();
@@ -473,6 +498,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     }
   }
 
+  // Updates the search distance and saves it for this customer.
   Future<void> setRadius(double result) async {
     final uid = favouriteAccountId;
     final version = ++_radiusVersion;
@@ -501,6 +527,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     onMessage = null;
     unawaited(_historySubscription?.cancel());
     ratings.clear();
+    // Release the controllers and listeners when this object is disposed.
     searchController.dispose();
     super.dispose();
   }

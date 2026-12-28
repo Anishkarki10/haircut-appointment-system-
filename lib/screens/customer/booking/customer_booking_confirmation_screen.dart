@@ -1,3 +1,4 @@
+// Reviews the selected booking and confirms it before showing the receipt.
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -24,6 +25,7 @@ class CustomerBookingConfirmationScreen extends StatefulWidget {
 
 class _CustomerBookingConfirmationScreenState
     extends State<CustomerBookingConfirmationScreen> {
+  // Reuse CustomerAvailabilityRepo from availability_repo.dart.
   final repo = CustomerAvailabilityRepo();
   final notesController = TextEditingController();
   late final String requestId;
@@ -45,6 +47,7 @@ class _CustomerBookingConfirmationScreenState
 
   @override
   void dispose() {
+    // Release the controllers and listeners when this object is disposed.
     notesController.dispose();
     super.dispose();
   }
@@ -53,6 +56,7 @@ class _CustomerBookingConfirmationScreenState
   // can turn this screen into a success screen.
   Future<void> confirmBooking() async {
     if (saving || savedId != null || !draft.valid) return;
+    // Close the keyboard before starting the next action.
     FocusScope.of(context).unfocus();
     final notes = notesController.text.trim();
     if (submittedNotes == null && notes.length > 500) {
@@ -68,6 +72,7 @@ class _CustomerBookingConfirmationScreenState
       final id = widget.editing == null
           ? await repo.reserve(draft, bookingId: requestId, notes: submittedNotes!)
           : await repo.reschedule(widget.editing!, draft, submittedNotes!);
+      // The screen may have closed while waiting for an async request.
       if (!mounted) return;
       setState(() => savedId = id);
     } on StateError catch (e) {
@@ -116,6 +121,7 @@ class _CustomerBookingConfirmationScreenState
 
   int get totalPrice => keepsPrice ? widget.editing!.price : draft.price;
 
+  // Opens the review screen for the appointment.
   Future<void> leaveReview() async {
     if (saving || openingCalendar) return;
     if (savedId != null) {
@@ -140,6 +146,7 @@ class _CustomerBookingConfirmationScreenState
     Navigator.pop(context);
   }
 
+  // Displays the bottom actions for the current confirmation state.
   Widget bookingActions(bool confirmed) => CustomerBookingActions(
       gradient: false,
       child: Column(
@@ -172,6 +179,7 @@ class _CustomerBookingConfirmationScreenState
               ),
             ),
             const SizedBox(height: 8),
+            // Reuse PrimaryButton from primary_button.dart.
             PrimaryButton(label: 'Done', icon: Icons.check_rounded,
                 onPressed: openingCalendar ? null : () => Navigator.pop(context, true)),
           ] else
@@ -197,7 +205,9 @@ class _CustomerBookingConfirmationScreenState
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
+        // Reuse CustomerPageBody from customer_page_header.dart.
         body: CustomerPageBody(
+          // Reuse CustomerPageHeader from customer_page_header.dart.
           header: CustomerPageHeader(
             title: confirmed
                 ? 'Booking summary'
@@ -214,8 +224,10 @@ class _CustomerBookingConfirmationScreenState
             children: [
               if (confirmed) CustomerBookingSuccessCard(editing: widget.editing != null, savedId: savedId!) else const CustomerBookingReviewHeader(),
               const SizedBox(height: 18),
+              // Reuse CustomerBookingAppointmentDetails from customer_booking_confirmation_cards.dart.
               CustomerBookingAppointmentDetails(slot: slot),
               const SizedBox(height: 12),
+              // Reuse CustomerBookingServicesDetails from customer_booking_confirmation_cards.dart.
               CustomerBookingServicesDetails(draft: draft, editing: widget.editing,
                 keepsPrice: keepsPrice, totalPrice: totalPrice),
               const SizedBox(height: 12),
@@ -225,6 +237,7 @@ class _CustomerBookingConfirmationScreenState
               else if (submittedNotes?.isNotEmpty == true) CustomerBookingPanel(step: 3, child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Reuse CustomerBookingHeading from customer_booking_layout.dart.
                   const CustomerBookingHeading(text: 'Your notes', fontSize: 17),
                   const SizedBox(height: 8),
                   Text(submittedNotes!),
@@ -232,6 +245,7 @@ class _CustomerBookingConfirmationScreenState
               )),
               if (error != null) ...[
                 const SizedBox(height: 12),
+                // Reuse CustomerBookingError from customer_booking_confirmation_cards.dart.
                 CustomerBookingError(message: error!),
               ],
               const SizedBox(height: 12),

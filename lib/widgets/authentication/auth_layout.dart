@@ -1,4 +1,5 @@
 // Login and registration share this layout.
+// Provides the common scrollable layout of the login and register forms.
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../constants/shared/app_colors.dart';
@@ -112,6 +113,7 @@ class AuthLayout extends StatelessWidget {
                           for (int i = 0; i < (isRegister ? 2 : roles.length); i++) ...[
                             if (i > 0)
                               const SizedBox(width: 10),
+                            // Reuse AuthRoleCard from auth_role_card.dart.
                             AuthRoleCard(
                               label: roles[i],
                               icon: roleIcons[i],

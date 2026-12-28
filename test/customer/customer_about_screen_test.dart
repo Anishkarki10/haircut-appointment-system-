@@ -1,3 +1,4 @@
+// Tests the customer about screen behaviour and expected results.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -14,6 +15,7 @@ void main() {
   );
 
   testWidgets('Displays app version and build number', (tester) async {
+    // Build the widget inside the test environment before interacting with it.
     await tester.pumpWidget(
       MaterialApp(
         home: CustomerAboutScreen(
@@ -22,8 +24,10 @@ void main() {
       ),
     );
 
+    // Wait for pending rebuilds and animations before checking the result.
     await tester.pumpAndSettle();
 
+    // Check the result against what this test expects.
     expect(find.text('About KapalTime'), findsOneWidget);
     expect(find.text('2.4.1'), findsOneWidget);
     expect(find.text('15'), findsOneWidget);
@@ -50,6 +54,7 @@ void main() {
 
     expect(find.text('App version unavailable'), findsOneWidget);
 
+    // Perform the same tap a user would make on the screen.
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
 

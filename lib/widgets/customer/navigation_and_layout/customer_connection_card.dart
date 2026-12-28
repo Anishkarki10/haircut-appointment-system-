@@ -1,3 +1,4 @@
+// Displays the network problem and retry action used on customer screens.
 import 'package:flutter/material.dart';
 
 import '../../../constants/shared/app_colors.dart';
@@ -65,11 +66,13 @@ class CustomerConnectionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
+          // Reuse PrimaryButton from primary_button.dart.
           PrimaryButton(
             label: retrying ? 'Connecting...' : 'Try again',
             icon: retrying ? null : Icons.refresh_rounded,
             onPressed: retrying ? null : onRetry,
           ),
+          // Replace the retry action with loading feedback while reconnecting.
           if (retrying) ...[
             const SizedBox(height: 12),
             const LinearProgressIndicator(color: AppColors.primary),

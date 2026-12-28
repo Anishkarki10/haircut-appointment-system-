@@ -1,3 +1,4 @@
+// Displays the profile photo card and the choose or remove photo sheet.
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
@@ -17,9 +18,11 @@ class CustomerEditProfilePhotoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Reuse CustomerProfilePanel from customer_profile_panel.dart.
     return CustomerProfilePanel(
       child: Row(
         children: [
+          // Reuse CustomerProfileAvatar from customer_profile_avatar.dart.
           CustomerProfileAvatar(
             firstName: firstName, lastName: lastName,
             photo: selectedPhoto, photoUrl: photoUrl,

@@ -1,3 +1,4 @@
+// Displays a shop photo full screen with zoom and image retry.
 import 'package:flutter/material.dart';
 
 class FullScreenShopPhoto extends StatefulWidget {
@@ -21,6 +22,7 @@ class _FullScreenShopPhotoState
   int _imageVersion = 0;
   bool _retrying = false;
 
+  // Returns the photo to its original zoom level.
   void _resetZoom() {
     _transformationController.value = Matrix4.identity();
   }
@@ -39,6 +41,7 @@ class _FullScreenShopPhotoState
       // Attempt to reload even if removing the cached image fails.
     }
 
+    // The screen may have closed while waiting for an async request.
     if (!mounted) return;
 
     _resetZoom();
@@ -51,10 +54,12 @@ class _FullScreenShopPhotoState
 
   @override
   void dispose() {
+    // Release the controllers and listeners when this object is disposed.
     _transformationController.dispose();
     super.dispose();
   }
 
+  // Displays the photo loading state.
   Widget _loadingIndicator({double? progress}) {
     return Center(
       child: Column(
@@ -78,6 +83,7 @@ class _FullScreenShopPhotoState
     );
   }
 
+  // Displays the failed photo load and retry option.
   Widget _errorState() {
     return Center(
       child: Column(

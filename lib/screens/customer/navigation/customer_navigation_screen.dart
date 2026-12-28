@@ -1,3 +1,4 @@
+// Keeps the four customer tabs together and opens related screens.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -71,6 +72,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
     _discoveryClock = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
     });
+    // Wait until the current frame finishes before loading or updating the screen.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) discover.loadDiscover();
     });
@@ -110,6 +112,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
     if (open) changeTab(1);
   }
 
+  // Handles a tab change without recreating the visited tabs.
   void onCustomerTabTap(int index) {
     if (context.read<UserViewModel>().loading || switchingWorkspace) return;
     changeTab(index);
@@ -139,9 +142,11 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
     String title = 'KapalTime',
     MessageType type = MessageType.info,
   }) {
+    // Use the shared AppMessage helper from app_message.dart.
     AppMessage.show(context, title: title, message: message, type: type);
   }
 
+  // Calls the workspace switching helper from the profile widgets.
   Future<void> openWorkspaceSwitcher() async {
     if (switchingWorkspace) return;
     await switchCustomerWorkspace(context, widget.customerHome, (busy) {
@@ -151,6 +156,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
 
   // Keep the loading screen visible until the login page is ready.
   Future<void> signOutCustomer() async {
+    // Get UserViewModel from user_view_model.dart through Provider to call its actions.
     final vm = context.read<UserViewModel>();
     if (signingOut || vm.loading) return;
     final navigator = Navigator.of(context);
@@ -164,6 +170,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
     if (success) {
       navigator.pushAndRemoveUntil(
         PageRouteBuilder<void>(
+          // Reuse LoginScreen from login_screen.dart.
           pageBuilder: (_, _, _) => const LoginScreen(),
           transitionDuration: Duration.zero,
           reverseTransitionDuration: Duration.zero,
@@ -183,8 +190,10 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
     setState(() => isEditingProfile = true);
   }
 
+  // Returns from Edit Profile to the profile tab.
   void closeEditProfile() {
     if (context.read<UserViewModel>().loading) return;
+    // Close the keyboard before starting the next action.
     FocusScope.of(context).unfocus();
     setState(() => isEditingProfile = false);
   }
@@ -274,10 +283,12 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
     refreshFavouriteShops();
   }
 
+  // Returns to the Discover tab.
   void closeFavourites() {
     setState(() => showFavourites = false);
   }
 
+  // Reloads the shops shown in favourites.
   Future<void> refreshFavouriteShops() async {
     await context.read<ShopViewModel>().loadShops();
   }
@@ -293,6 +304,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
       context,
       MaterialPageRoute(
         builder: (_) => StatefulBuilder(
+          // Reuse BarberDetailsScreen from customer_barber_details_screen.dart.
           builder: (details, redraw) => BarberDetailsScreen(
             shop: shop,
             onFavouriteTap: () => toggleFavourite(shop, onUndo: () {
@@ -312,6 +324,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
     Navigator.push(
       context,
       MaterialPageRoute(
+        // Reuse CustomerBookingScreen from customer_booking_screen.dart.
         builder: (_) => CustomerBookingScreen(
           shop: shop,
           isDemo: false,
@@ -349,7 +362,8 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
         // Hidden scroll views must not share the route's primary controller.
         child: PrimaryScrollController.none(
           child: SafeArea(
-            top: !isMap,
+            // Discover paints its own top inset in green.
+            top: !isMap && index != 0,
             bottom: editing,
             child: page,
           ),
@@ -361,7 +375,9 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
   // Main UI
   @override
   Widget build(BuildContext context) {
+    // Watch UserViewModel from user_view_model.dart so the UI updates when its data changes.
     final userViewModel = context.watch<UserViewModel>();
+    // Watch ShopViewModel from shop_view_model.dart so the UI updates when its data changes.
     final shopViewModel = context.watch<ShopViewModel>(); // rebuild when published shops load
     context.watch<CustomerDiscoverViewModel>();
     discover.scheduleRatingSync();
@@ -465,6 +481,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
       ),
       // Mount temporary pages only while they are open.
       if (isFavouritesPage)
+      // Reuse CustomerFavouritesScreen from customer_favourites_screen.dart.
         CustomerFavouritesScreen(
           shops: discover.favouriteShops,
           savedCount: discover.favouriteIds.length,
@@ -481,6 +498,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
       else
         const SizedBox.shrink(),
       if (isEditingProfile)
+      // Reuse EditProfileScreen from customer_edit_profile_screen.dart.
         EditProfileScreen(
           key: editProfileKey,
           user: user,

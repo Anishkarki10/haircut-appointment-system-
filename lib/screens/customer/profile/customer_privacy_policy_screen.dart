@@ -1,3 +1,4 @@
+// Displays the privacy text stored in the app constants.
 import 'package:flutter/material.dart';
 import 'package:haircut_appointment_booking_system/constants/customer/profile/customer_privacy_policy.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/profile/customer_profile_information_layout.dart';
@@ -9,6 +10,7 @@ class CustomerPrivacyPolicyScreen extends StatelessWidget {
   const CustomerPrivacyPolicyScreen({super.key});
 
   @override
+  // Reuse CustomerProfileInformationLayout from customer_profile_information_layout.dart.
   Widget build(BuildContext context) => CustomerProfileInformationLayout(
     title: CustomerPrivacyPolicy.title,
     children: [
@@ -24,6 +26,7 @@ class CustomerPrivacyPolicyIntro extends StatelessWidget {
   const CustomerPrivacyPolicyIntro({super.key});
 
   @override
+  // Reuse CustomerProfileInformationIntro from customer_profile_information_layout.dart.
   Widget build(BuildContext context) => const CustomerProfileInformationIntro(
     icon: Icons.privacy_tip_outlined,
     description: CustomerPrivacyPolicy.introduction,
@@ -36,6 +39,7 @@ class CustomerPrivacyPolicySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Reuse CustomerProfilePanel from customer_profile_panel.dart.
     return CustomerProfilePanel(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(18),

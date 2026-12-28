@@ -1,3 +1,4 @@
+// Shows app information and loads the installed version and build number.
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../../constants/shared/app_colors.dart';
@@ -20,9 +21,11 @@ class _CustomerAboutScreenState extends State<CustomerAboutScreen> {
   @override
   void initState() {
     super.initState();
+    // Set up the initial data or controller when this screen opens.
     packageInfo = loadPackageInfo();
   }
 
+  // Reads the installed version using PackageInfo.
   Future<PackageInfo> loadPackageInfo() async {
     final loader = widget.packageInfoLoader;
     if (loader != null) return loader();
@@ -31,6 +34,7 @@ class _CustomerAboutScreenState extends State<CustomerAboutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Reuse CustomerProfileInformationLayout from customer_profile_information_layout.dart.
     return CustomerProfileInformationLayout(title: 'About KapalTime', children: [
       const CustomerAboutIntro(),
       const SizedBox(height: 18),
@@ -61,6 +65,7 @@ class _CustomerAboutScreenState extends State<CustomerAboutScreen> {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute<void>(
+                // Reuse CustomerPrivacyPolicyScreen from customer_privacy_policy_screen.dart.
                 builder: (_) => const CustomerPrivacyPolicyScreen(),
               ),
             ),
@@ -75,6 +80,7 @@ class CustomerAboutIntro extends StatelessWidget {
   const CustomerAboutIntro({super.key});
 
   @override
+  // Reuse CustomerProfileInformationIntro from customer_profile_information_layout.dart.
   Widget build(BuildContext context) => const CustomerProfileInformationIntro(
     icon: Icons.info_outline_rounded,
     description: 'Discover barber shops, explore their services and '
@@ -119,6 +125,7 @@ class CustomerAboutVersionInformation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Show the current loading, error or result state of the request.
     return FutureBuilder<PackageInfo>(
       future: packageInfo,
       builder: (context, snapshot) {

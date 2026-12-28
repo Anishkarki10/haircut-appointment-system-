@@ -1,3 +1,4 @@
+// Displays the shops in list view and the message for an empty list.
 import 'package:flutter/material.dart';
 
 import '../../../constants/shared/app_colors.dart';
@@ -69,6 +70,7 @@ class CustomerMapList extends StatelessWidget {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
           sliver: SliverList(delegate: SliverChildBuilderDelegate( (context, index) {
+            // Use the empty-state widget instead of building a list with no shops.
             if (shops.isEmpty) {
               return Column(
                 children: [

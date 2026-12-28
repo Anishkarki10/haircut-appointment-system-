@@ -1,3 +1,4 @@
+// Reads a recent location and opens the device location settings.
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
@@ -5,7 +6,9 @@ class CustomerDiscoverLocationRepo {
   // Only use a recent GPS reading if permission is still granted.
   Future<LatLng?> recentDeviceLocation() async {
     try {
+      // Do not use the cached GPS result when location services are disabled.
       if (!await Geolocator.isLocationServiceEnabled()) return null;
+      // Check that the app already has permission before reading the last position.
       final permission = await Geolocator.checkPermission();
       if (permission != LocationPermission.whileInUse &&
           permission != LocationPermission.always) {
@@ -14,6 +17,7 @@ class CustomerDiscoverLocationRepo {
       final position = await Geolocator.getLastKnownPosition()
           .timeout(const Duration(seconds: 2));
       if (position == null) return null;
+      // Reject an old or invalid cached location before showing nearby shops.
       final age = DateTime.now().difference(position.timestamp);
       if (age.isNegative || age > const Duration(minutes: 2) ||
           !position.accuracy.isFinite || position.accuracy < 0 ||

@@ -1,3 +1,4 @@
+// Filters and orders the shops displayed on the map.
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
@@ -13,6 +14,7 @@ List<ShopModel> mapSearchableShops(List<ShopModel> shops) {
   return shops.where(hasShopLocation).toList();
 }
 
+// Filters shops using the current map search.
 List<ShopModel> mapMatchingShops(List<ShopModel> shops, String query) {
   return mapSearchableShops(shops)
       .where((shop) => matchesCustomerSearch(shop, query)).toList();

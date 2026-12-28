@@ -1,3 +1,4 @@
+// Groups the name, contact, email and address fields used on Edit Profile.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:haircut_appointment_booking_system/widgets/shared/validated_fields.dart';
@@ -14,8 +15,10 @@ class CustomerEditProfileFields extends StatelessWidget {
   final bool hasGoogle, enabled;
   final ValueChanged<String> onNameChanged, onSubmitted;
 
+  // Groups the first and last name fields.
   Widget _nameFields() {
     return LayoutBuilder(builder: (context, constraints) {
+      // Reuse NameField from validated_fields.dart.
       final first = NameField(label: 'First name', controller: firstNameController,
           icon: LucideIcons.userRound, hintText: 'First name', onChanged: onNameChanged);
       final last = NameField(label: 'Last name', controller: lastNameController,
@@ -58,6 +61,7 @@ class CustomerEditProfileFields extends StatelessWidget {
       NepalPhoneField(controller: phoneController,
           enabled: enabled),
       const SizedBox(height: 18),
+      // Reuse AddressField from validated_fields.dart.
       AddressField(
         controller: addressController,
         icon: LucideIcons.mapPin,

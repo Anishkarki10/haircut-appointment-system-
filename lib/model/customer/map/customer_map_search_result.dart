@@ -1,3 +1,4 @@
+// Returns the chosen shop or place from the map search sheet.
 import '../../shared/shop_model.dart';
 import '../../../utils/customer/customer_place_search.dart';
 
@@ -5,6 +6,7 @@ import '../../../utils/customer/customer_place_search.dart';
 class CustomerMapSearchResult {
   const CustomerMapSearchResult({required this.query, this.shop, this.place});
 
+  // Keep the search text along with the selected shop or place so Maps can restore the search.
   final String query;
   final ShopModel? shop;
   final CustomerPlace? place;

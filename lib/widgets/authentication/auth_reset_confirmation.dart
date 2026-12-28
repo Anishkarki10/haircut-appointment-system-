@@ -1,3 +1,4 @@
+// Displays the reset email confirmation and resend action.
 import 'package:flutter/material.dart';
 import '../../constants/shared/app_colors.dart';
 import '../shared/primary_button.dart';
@@ -21,6 +22,7 @@ class AuthResetConfirmation extends StatelessWidget {
   final VoidCallback onChangeEmail;
   @override
   Widget build(BuildContext context) {
+    // Reuse AuthEmailPanel from auth_email_panel.dart.
     return AuthEmailPanel(
       padding: 20,
       radius: 24,
@@ -38,6 +40,7 @@ class AuthResetConfirmation extends StatelessWidget {
                 color: AppColors.primary, size: 30),
           ),
           const SizedBox(height: 16),
+          // Reuse AuthTitle from auth_layout.dart.
           const AuthTitle('Check your email'),
           const SizedBox(height: 10),
           Text(email, style: const TextStyle(
@@ -51,9 +54,11 @@ class AuthResetConfirmation extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           if (secondsLeft > 0) ...[
+            // Reuse AuthCooldownProgress from auth_email_panel.dart.
             AuthCooldownProgress(seconds: secondsLeft, radius: 6, background: AppColors.avatar),
             const SizedBox(height: 12),
           ],
+          // Reuse PrimaryButton from primary_button.dart.
           PrimaryButton(
             label: loading ? 'Sending...' : secondsLeft > 0
                 ? 'Resend in ${secondsLeft}s' : 'Resend reset link',

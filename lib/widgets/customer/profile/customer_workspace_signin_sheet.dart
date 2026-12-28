@@ -1,4 +1,5 @@
 // Shared workspace sign-in sheet using the existing authentication flow.
+// Lets the customer sign in to a different workspace.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -71,6 +72,7 @@ class _WorkspaceSignInSheetState
 
   @override
   void dispose() {
+    // Release the controllers and listeners when this object is disposed.
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
@@ -94,6 +96,7 @@ class _WorkspaceSignInSheetState
   // Authenticate before closing the existing sheet.
   Future<void> signIn() async {
     if (signingIn || !(formKey.currentState?.validate() ?? false)) return;
+    // Close the keyboard before starting the next action.
     FocusScope.of(context).unfocus();
     setState(() {
       signingIn = true;
@@ -110,6 +113,7 @@ class _WorkspaceSignInSheetState
     } catch (_) {
       error = 'Unable to switch workspace. Please try again.';
     }
+    // The screen may have closed while waiting for an async request.
     if (!mounted) return;
     setState(() {
       signingIn = false;
@@ -225,6 +229,7 @@ class _WorkspaceSignInSheetState
                     // Common role selection
                     Row(
                       children: [
+                        // Reuse CustomerWorkspaceRoleOption from customer_workspace_signin_widgets.dart.
                         CustomerWorkspaceRoleOption(
                           label: 'Customer', selected: selectedRole == 'Customer',
                           onTap: signingIn ? null : () => selectRole('Customer'),
@@ -245,6 +250,7 @@ class _WorkspaceSignInSheetState
                       ],
                     ),
                     const SizedBox(height: 24),
+                    // Reuse CustomerWorkspaceSignInField from customer_workspace_signin_widgets.dart.
                     CustomerWorkspaceSignInField(
                       label: 'Email', enabled: !signingIn,
                       hint: 'Enter your email address',

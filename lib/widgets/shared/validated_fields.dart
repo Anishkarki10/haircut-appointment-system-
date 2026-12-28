@@ -1,4 +1,5 @@
 // Reuse the same field rules and styling across forms.
+// Shares the validated name, email, phone, address and confirmation fields.
 import 'package:flutter/material.dart';
 import '../../constants/shared/app_colors.dart';
 import '../../utils/shared/app_validators.dart';
@@ -82,6 +83,7 @@ class _ConfirmPasswordFieldState extends State<ConfirmPasswordField> {
   bool hidden = true;
   final fieldKey = GlobalKey<FormFieldState<String>>();
 
+  // Revalidates the confirmation when the original password changes.
   void recheck() {
     if (widget.controller.text.isNotEmpty) fieldKey.currentState?.validate();
   }
@@ -89,6 +91,7 @@ class _ConfirmPasswordFieldState extends State<ConfirmPasswordField> {
   @override
   void initState() {
     super.initState();
+    // Set up the initial data or controller when this screen opens.
     widget.passwordController.addListener(recheck);
   }
 
@@ -103,6 +106,7 @@ class _ConfirmPasswordFieldState extends State<ConfirmPasswordField> {
 
   @override
   void dispose() {
+    // Release the controllers and listeners when this object is disposed.
     widget.passwordController.removeListener(recheck);
     super.dispose();
   }
@@ -124,6 +128,7 @@ class _ConfirmPasswordFieldState extends State<ConfirmPasswordField> {
         keyboardType: TextInputType.visiblePassword,
         textInputAction: TextInputAction.done,
         autovalidateMode: AutovalidateMode.onUserInteraction,
+        // Use the shared AppValidators helper from app_validators.dart.
         validator: (value) => AppValidators.confirmPassword(value, widget.passwordController.text),
         onFieldSubmitted: widget.onSubmitted,
         style: const TextStyle(fontSize: 14, color: AppColors.text),
@@ -160,6 +165,7 @@ class NameField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Reuse CustomTextField from custom_text_field.dart.
     return CustomTextField(
       label: label,
       controller: controller,

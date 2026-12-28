@@ -1,4 +1,5 @@
 // Reuse the email field and send the reset request through the ViewModel.
+// Lets the user request a password reset link and resend it after a short wait.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -23,6 +24,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final emailController = TextEditingController();
   final formKey = GlobalKey<FormState>();
+  // Reuse AuthCooldown from auth_cooldown.dart.
   final cooldown = AuthCooldown();
   String get emailKey => (requestedEmail ?? emailController.text).trim().toLowerCase();
   int get secondsLeft => cooldown.remaining(emailKey);
@@ -32,12 +34,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   void initState() {
     super.initState();
+    // Set up the initial data or controller when this screen opens.
     emailController.text = widget.initialEmail;
     emailController.addListener(syncCooldown);
   }
 
   @override
   void dispose() {
+    // Release the controllers and listeners when this object is disposed.
     cooldown.dispose();
     emailController.removeListener(syncCooldown);
     emailController.dispose();
@@ -46,6 +50,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   // Both the button and the confirmation use the same email deadline.
   void syncCooldown() {
+    // The screen may have closed while waiting for an async request.
     if (!mounted) return;
     setState(() {});
     cooldown.watch(() => emailKey, () {
@@ -53,7 +58,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     });
   }
 
+  // Requests a password reset link for the entered email.
   Future<void> sendResetLink() async {
+    // Get UserViewModel from user_view_model.dart through Provider to call its actions.
     final userViewModel = context.read<UserViewModel>();
     if (sending || userViewModel.loading || secondsLeft > 0) return;
     // A resend uses the previously submitted address, not an editable field.
@@ -61,6 +68,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       return;
     }
     final email = requestedEmail ?? emailController.text.trim();
+    // Close the keyboard before starting the next action.
     FocusScope.of(context).unfocus();
     setState(() => sending = true);
 
@@ -80,6 +88,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       if (accepted) requestedEmail = email;
     });
     syncCooldown();
+    // Use the shared AppMessage helper from app_message.dart.
     AppMessage.show(
       context,
       title: accepted ? 'Reset link requested' : 'Unable to request reset link',
@@ -90,6 +99,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     );
   }
 
+  // Changes the button text while sending or waiting to resend.
   String buttonLabel(bool loading) {
     if (loading) return 'Sending...';
     if (secondsLeft > 0) return 'Try again in ${secondsLeft}s';
@@ -107,15 +117,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Watch UserViewModel from user_view_model.dart so the UI updates when its data changes.
     final loading = context.watch<UserViewModel>().loading || sending;
     return PopScope(
       canPop: !loading,
+      // Reuse AuthPage from auth_layout.dart.
       child: AuthPage(
         body: SafeArea(
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // Reuse AuthBrand from auth_layout.dart.
               const AuthBrand(),
               const SizedBox(height: 36),
               TextButton.icon(
@@ -127,6 +140,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
               const SizedBox(height: 48),
               if (requestedEmail != null)
+                // Reuse AuthResetConfirmation from auth_reset_confirmation.dart.
                 AuthResetConfirmation(
                   email: requestedEmail!,
                   loading: loading,
@@ -146,6 +160,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       child: const Icon(LucideIcons.mail, size: 32, color: AppColors.primary),
                     ),
                     const SizedBox(height: 24),
+                    // Reuse AuthTitle from auth_layout.dart.
                     const AuthTitle('Forgot your password?'),
                     const SizedBox(height: 12),
                     const Text('Enter your registered email address to request a password reset link.',
@@ -153,6 +168,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     const SizedBox(height: 28),
                     AbsorbPointer(
                       absorbing: loading,
+                      // Reuse EmailField from validated_fields.dart.
                       child: EmailField(
                         controller: emailController,
                         icon: LucideIcons.mail,
@@ -161,6 +177,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
+                    // Reuse PrimaryButton from primary_button.dart.
                     PrimaryButton(label: buttonLabel(loading),
                         onPressed: loading || secondsLeft > 0 ? null : sendResetLink),
                   ]),

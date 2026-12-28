@@ -1,3 +1,4 @@
+// Checks and switches between workspaces while handling the current session.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -18,12 +19,17 @@ Future<void> switchCustomerWorkspace(
     Widget customerHome,
     ValueChanged<bool> onSwitching,
     ) async {
+  // Get CustomerDiscoverViewModel from customer_discover_view_model.dart through Provider to call its actions.
   final discover = context.read<CustomerDiscoverViewModel>();
+  // Get UserViewModel from user_view_model.dart through Provider to call its actions.
   final vm = context.read<UserViewModel>();
+  // Get ShopViewModel from shop_view_model.dart through Provider to call its actions.
   final shops = context.read<ShopViewModel>();
+  // Get RegistrationReviewViewModel from registration_review_view_model.dart through Provider to call its actions.
   final reviews = context.read<RegistrationReviewViewModel>();
   final navigator = Navigator.of(context);
   if (vm.loading) return;
+  // Close the keyboard before starting the next action.
   FocusScope.of(context).unfocus();
 
   String? signedInRole;
@@ -43,6 +49,7 @@ Future<void> switchCustomerWorkspace(
           if (error.toString().contains('email-not-verified')) {
             return 'Verify the new email before switching. Your current account is still active.';
           }
+          // Use the shared AppMessage helper from app_message.dart.
           return AppMessage.friendlyError(error.toString(),
               fallback: 'Could not verify this workspace. Your current account is still active.');
         }
@@ -92,6 +99,7 @@ Future<void> switchCustomerWorkspace(
       shops.clear();
       reviews.clear();
       navigator.pushAndRemoveUntil(
+        // Reuse LoginScreen from login_screen.dart.
         MaterialPageRoute(builder: (_) => const LoginScreen()),
             (route) => false,
       );

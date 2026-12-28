@@ -1,3 +1,4 @@
+// Requests the device location and calculates shop distances.
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -51,6 +52,7 @@ double? shopDistanceKm(LatLng? location, ShopModel shop) {
   ) / 1000;
 }
 
+// Formats the distance shown on the shop card.
 String? shopDistanceLabel(LatLng? location, ShopModel shop) {
   final km = shopDistanceKm(location, shop);
   if (km == null) return null;

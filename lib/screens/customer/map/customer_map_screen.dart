@@ -1,3 +1,4 @@
+// Displays the published shops on the map and in the list view.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -80,6 +81,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   bool movedByCustomer = false;
   int cameraAction = 0;
 
+  // Remembers the map camera so switching tabs keeps the same view.
   void keepCamera() {
     movedByCustomer = true;
     cameraAction++;
@@ -146,6 +148,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     });
   }
 
+  // Hides the selected shop preview.
   void closePreview() {
     setState(() => selectedId = null);
   }
@@ -199,6 +202,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     super.didUpdateWidget(oldWidget);
     if (movedByCustomer || selectedId != null) return;
     if (query.isNotEmpty && oldWidget.shops.isEmpty && widget.shops.isNotEmpty) {
+      // Wait until the current frame finishes before loading or updating the screen.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !movedByCustomer && query.isNotEmpty && !showList) centerMap();
       });
@@ -253,6 +257,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   void dispose() {
     areaTimer?.cancel();
     reloadTiles.close();
+    // Release the controllers and listeners when this object is disposed.
     mapController.dispose();
     super.dispose();
   }
@@ -266,6 +271,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     });
   }
 
+  // Retries the failed map tile load.
   void retryMap() {
     setState(() => tileError = false);
     reloadTiles.add(null);
@@ -326,6 +332,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     setState(() => showList = !showList);
   }
 
+  // Uses AppMessage to show a message without repeating the message design.
   void showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
@@ -360,6 +367,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       barrierColor: const Color(0x22000000),
+      // Reuse CustomerMapDirectionsSheet from customer_map_directions_sheet.dart.
       builder: (_) => CustomerMapDirectionsSheet(
         shop: shop,
         isDemo: widget.isDemo,
@@ -384,6 +392,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     } catch (_) {
       // The emulator may not have Google Maps installed.
     }
+    // The screen may have closed while waiting for an async request.
     if (!mounted) return;
     try {
       if (await launchUrl(url, mode: LaunchMode.platformDefault)) return;
@@ -395,6 +404,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
 
   // Both views use this header so the search stays in sync.
   Widget searchBar() {
+    // Reuse CustomerMapHeader from customer_map_header.dart.
     return CustomerMapHeader(
       label: searchLabel,
       showList: showList,
@@ -405,6 +415,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     );
   }
 
+  // Displays the name of the selected map area.
   Widget areaLabel() {
     final count = visibleShops.length;
     String label = '$count ${count == 1 ? 'shop' : 'shops'} in this area';
@@ -419,6 +430,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     }
     final showSettings = widget.currentLocation == null &&
         !widget.locating && widget.locationMessage != null;
+    // Reuse CustomerMapAreaLabel from customer_map_header.dart.
     return CustomerMapAreaLabel(
       label: label,
       shopsError: !widget.shopsLoading && widget.shopsError,
@@ -429,6 +441,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
 
   // Reuse the existing card and its booking/directions actions.
   Widget preview(ShopModel shop, {bool canClose = false}) {
+    // Reuse CustomerMapShopPreview from customer_map_shop_preview.dart.
     return CustomerMapShopPreview(
       shop: shop,
       isDemo: widget.isDemo,
@@ -481,7 +494,9 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
 
   Widget mapView() {
     final shop = selectedShop;
+    // Reuse CustomerMapView from customer_map_view.dart.
     return CustomerMapView(
+      // Reuse CustomerMapCanvas from customer_map_canvas.dart.
       buildMap: (height) => CustomerMapCanvas(
         controller: mapController,
         options: mapOptions(height),
@@ -498,12 +513,14 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       ),
       header: searchBar(),
       areaLabel: areaLabel(),
+      // Reuse CustomerMapLocationButton from customer_map_controls.dart.
       locationButton: CustomerMapLocationButton(
         locating: widget.locating,
         hasLocation: widget.currentLocation != null,
         onLocate: locateMe,
       ),
       tileWarning: tileError ? CustomerMapTileError(onRetry: retryMap) : null,
+      // Reuse CustomerMapCredits from customer_map_controls.dart.
       credits: CustomerMapCredits(
         isDemo: widget.isDemo,
         onTap: () => openLink(
@@ -516,10 +533,12 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   }
 
   Widget listView() {
+    // Reuse CustomerMapList from customer_map_list.dart.
     return CustomerMapList(
       shops: visibleShops,
       header: searchBar(),
       buildShop: (shop) => preview(shop),
+      // Reuse CustomerMapEmptyMessage from customer_map_list.dart.
       emptyMessage: CustomerMapEmptyMessage(
         shopsLoading: widget.shopsLoading,
         shopsError: widget.shopsError,

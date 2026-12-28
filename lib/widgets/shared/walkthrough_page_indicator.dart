@@ -1,3 +1,4 @@
+// Shows the current welcome page and the total number of pages.
 import 'package:flutter/material.dart';
 
 // Shows the current position in the welcome walkthrough.
@@ -20,6 +21,7 @@ class WalkthroughPageIndicator extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: List.generate(pageCount, (index) {
+          // Highlight the dot for the currently visible welcome page.
           final isActive = index == currentPage;
 
           // Make the selected page indicator wider.

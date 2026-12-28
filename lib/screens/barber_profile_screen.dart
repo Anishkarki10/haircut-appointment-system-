@@ -17,6 +17,7 @@ import '../widgets/barber_toast.dart';
 import '../widgets/edit_shop_name_dialog.dart';
 import 'barber_barbers_screen.dart';
 import 'barber_booking_history_screen.dart';
+import 'barber_earnings_screen.dart';
 import 'barber_edit_profile_screen.dart';
 import '../widgets/barber_sync_banner.dart';
 import '../widgets/shared/review_widgets.dart';
@@ -800,6 +801,15 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
               title: 'Barbers',
               subtitle: _barbersSubtitle(context.watch<ScheduleViewModel>().schedule),
               onTap: _openBarbers,
+            ),
+            // US99: earned today, this week and this month.
+            _row(
+              icon: Icons.payments_outlined,
+              title: 'Earnings',
+              subtitle: 'What you earned today, this week and this month.',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => BarberEarningsScreen(barberId: profile.id),
+              )),
             ),
             // US98: past bookings, newest first.
             _row(

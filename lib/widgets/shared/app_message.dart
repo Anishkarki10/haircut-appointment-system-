@@ -1,4 +1,5 @@
 // Common messages so screens show errors and success the same way.
+// Shares success and error messages and converts common errors into readable text.
 import 'package:flutter/material.dart';
 
 import '../../constants/shared/app_colors.dart';
@@ -94,6 +95,7 @@ class AppMessage {
     required String message,
     MessageType type = MessageType.info,
   }) {
+    // Use the current ScaffoldMessenger to show a common app message.
     final messenger = ScaffoldMessenger.of(context);
     final isError = type == MessageType.error;
     final color = isError ? AppColors.danger : AppColors.primary;
@@ -151,6 +153,7 @@ class AppMessage {
     ));
   }
 
+  // Displays an error directly inside the current form.
   static Widget inlineError(String message) {
     return Container(
       padding: const EdgeInsets.all(12),

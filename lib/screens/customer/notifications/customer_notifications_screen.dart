@@ -1,3 +1,4 @@
+// Shows the notification inbox and opens the related booking or review.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../constants/shared/app_colors.dart';
@@ -14,16 +15,21 @@ class CustomerNotificationsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Watch CustomerNotificationViewModel from customer_notification_view_model.dart so the UI updates when its data changes.
     final vm = context.watch<CustomerNotificationViewModel>();
     final notices = vm.notices;
     return Scaffold(
       backgroundColor: AppColors.background,
+      // Reuse CustomerPageBody from customer_page_header.dart.
       body: CustomerPageBody(
+        // Reuse CustomerPageHeader from customer_page_header.dart.
         header: CustomerPageHeader(title: 'Notifications', showBack: true,
             onBack: () => Navigator.pop(context),
+            // Reuse CustomerHeaderButton from customer_page_header.dart.
             action: CustomerHeaderButton(icon: Icons.tune_rounded, tooltip: 'Settings',
                 onPressed: () => Navigator.push(context, MaterialPageRoute(
                   builder: (_) => ChangeNotifierProvider.value(value: vm,
+                      // Reuse CustomerNotificationSettingsScreen from customer_notification_settings_screen.dart.
                       child: const CustomerNotificationSettingsScreen()),
                 )))),
         child: !vm.isCurrent
@@ -50,6 +56,7 @@ class CustomerNotificationsScreen extends StatelessWidget {
                 const Padding(padding: EdgeInsets.only(top: 64),
                     child: Center(child: Text('No notifications yet.'))),
               for (final notice in notices)
+                // Reuse CustomerNotificationCard from customer_notification_card.dart.
                 CustomerNotificationCard(
                   key: ValueKey(notice.id), notice: notice,
                   onOpen: () async {
@@ -73,6 +80,7 @@ class CustomerNotificationsScreen extends StatelessWidget {
                     await vm.markRead(notice.id);
                     if (!context.mounted || !vm.isCurrent) return;
                     await Navigator.push(context, MaterialPageRoute(
+                      // Reuse CustomerBookingScreen from customer_booking_screen.dart.
                       builder: (_) => CustomerBookingScreen(
                         previousBarberId: booking.barberId,
                         previousServiceIds: booking.serviceIds,

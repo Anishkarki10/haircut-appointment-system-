@@ -1,3 +1,4 @@
+// Shares the panel, heading and bottom action area between booking steps.
 import 'package:flutter/material.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
 
@@ -67,6 +68,7 @@ class CustomerBookingActions extends StatelessWidget {
   );
 }
 
+// Checks whether the booking actions need to scroll with the content.
 bool customerBookingScrollActions(BuildContext context, {bool checkWidth = false}) {
   final media = MediaQuery.of(context);
   return media.viewInsets.bottom > 0 ||

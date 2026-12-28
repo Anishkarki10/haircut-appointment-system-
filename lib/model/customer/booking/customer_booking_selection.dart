@@ -1,3 +1,4 @@
+// Keeps the selected services and shop together before choosing a booking time.
 import '../../../constants/shared/service_catalog.dart';
 import '../../shared/shop_model.dart';
 
@@ -140,8 +141,10 @@ class CustomerBookingSelection {
     return serviceLimitMessage([...selectedServices, matches.first], durations: _durations);
   }
 
+  // Checks whether the service selection can be changed.
   bool canToggleService(String id) => blockedReason(id) == null;
 
+  // Adds or removes a service from the booking.
   bool toggleService(String id) {
     if (_serviceIds.remove(id)) return true;
     if (!canToggleService(id)) return false;
@@ -149,6 +152,7 @@ class CustomerBookingSelection {
     return true;
   }
 
+  // Selects an available shop for the chosen services.
   bool selectBarber(String? id) {
     if (id != null && !matchingBarbers.any((barber) => barber.placeId == id)) {
       return false;
@@ -157,6 +161,7 @@ class CustomerBookingSelection {
     return true;
   }
 
+  // Clears the current service selection.
   void clearServices() => _serviceIds.clear();
 
   // What one salon charges for the selected services, at its own prices.

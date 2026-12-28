@@ -1,3 +1,4 @@
+// Recognises network errors so customer screens can show a retry option.
 import 'dart:async';
 import 'dart:io';
 
@@ -11,6 +12,7 @@ class CustomerConnection {
     'deadline-exceeded',
   };
 
+  // Checks if a failed request was caused by the network.
   static bool isConnectionError(Object? error) {
     if (error == null) return false;
     if (error is SocketException || error is TimeoutException) {

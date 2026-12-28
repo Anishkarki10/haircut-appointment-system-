@@ -1,3 +1,4 @@
+// Matches a service to its icon and price in Discover.
 import 'package:flutter/material.dart';
 
 import '../../../constants/shared/service_catalog.dart';
@@ -10,6 +11,7 @@ Map<CatalogService, int> discoverStartingPrices(List<ShopModel> shops) {
     for (final shop in shops) {
       if (!shop.services.contains(service.id)) continue;
       final price = shop.priceOf(service);
+      // Keep the lowest published price found so far for each service.
       final lowest = prices[service];
       if (lowest == null || price < lowest) prices[service] = price;
     }
