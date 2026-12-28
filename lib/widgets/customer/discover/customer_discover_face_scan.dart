@@ -1,25 +1,48 @@
-// Shows the Face Scan button reserved for a future sprint.
+// US17–US21, US54–US56: Open the customer's Face Scan feature from Discover.
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../constants/shared/app_colors.dart';
+import '../../../repo/customer/face_scan/customer_face_scan_repo.dart';
+import '../../../screens/customer/face_scan/customer_face_scan_screen.dart';
+import '../../../viewmodel/customer/customer_discover_view_model.dart';
+import '../../../viewmodel/customer/face_scan/customer_face_scan_view_model.dart';
+import '../../../viewmodel/shared/user_view_model.dart';
+import '../../shared/app_message.dart';
 
-// Face scan will be added in a future sprint.
 class DiscoverFaceScan extends StatelessWidget {
   const DiscoverFaceScan({super.key});
 
+  // Reuse the current account and Discover location, but keep scan data in its own ViewModel.
+  void openFaceScan(BuildContext context) {
+    final uid = context.read<UserViewModel>().userId;
+    if (uid == null || uid.isEmpty) {
+      AppMessage.show(context, title: 'Sign in required', message: 'Sign in to save your face scan.');
+      return;
+    }
+    final discover = context.read<CustomerDiscoverViewModel>();
+    Navigator.push(context, MaterialPageRoute(
+      builder: (_) => ChangeNotifierProvider(
+        create: (_) => CustomerFaceScanViewModel(uid, CustomerFaceScanRepo())..load(),
+        child: CustomerFaceScanScreen(discover: discover),
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Display the Face Scan shortcut without implementing scanning in this widget.
+    // Replace the Coming soon label. The camera still waits for explicit consent.
     return Material(
       color: AppColors.avatar,
       borderRadius: BorderRadius.circular(18),
-      child: const ListTile(
-        enabled: false,
-        leading: Icon(Icons.face_retouching_natural, color: AppColors.primary),
-        title: Text('Face Scan', style: TextStyle(
+      child: ListTile(
+        onTap: () => openFaceScan(context),
+        leading: const Icon(Icons.face_retouching_natural, color: AppColors.primary),
+        title: const Text('Face Scan', style: TextStyle(
           color: AppColors.primary, fontWeight: FontWeight.w700,
         )),
-        trailing: Text('Coming soon', style: TextStyle(color: AppColors.primary)),
+        subtitle: const Text('Find your next hairstyle', style: TextStyle(color: AppColors.primary)),
+        trailing: const Icon(Icons.chevron_right, color: AppColors.primary),
       ),
     );
   }
