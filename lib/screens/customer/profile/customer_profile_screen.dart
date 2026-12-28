@@ -1,3 +1,4 @@
+import '../customer_report_problem_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -168,6 +169,21 @@ class CustomerProfileScreen extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (_) => const CustomerAboutScreen(),
+              ),
+            );
+          },
+        ),
+        CustomerProfileRow(
+          icon: Icons.feedback_outlined,
+          title: 'Report a problem',
+          subtitle: 'Tell us about an issue you experienced',
+          onTap: loading ? null : () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => CustomerReportProblemScreen(
+                  customerId: user.id,
+                ),
               ),
             );
           },
