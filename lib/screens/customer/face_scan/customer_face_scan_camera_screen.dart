@@ -29,7 +29,7 @@ class _CustomerFaceScanCameraScreenState extends State<CustomerFaceScanCameraScr
   bool active = true;
   bool supported = !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
-       defaultTargetPlatform == TargetPlatform.iOS);
+          defaultTargetPlatform == TargetPlatform.iOS);
   String? error;
 
   @override
@@ -45,7 +45,8 @@ class _CustomerFaceScanCameraScreenState extends State<CustomerFaceScanCameraScr
   void didChangeAppLifecycleState(AppLifecycleState state) {
     active = state == AppLifecycleState.resumed;
     if (active) {
-      if (supported && camera == null && !opening && !scanning) {
+      if (mounted) setState(() {});
+      if (supported && camera == null && !opening && !scanning && error == null) {
         unawaited(openCamera());
       }
     } else if (state == AppLifecycleState.inactive ||
@@ -65,31 +66,53 @@ class _CustomerFaceScanCameraScreenState extends State<CustomerFaceScanCameraScr
       opening = true;
       error = null;
     });
-    CameraController? nextCamera;
+    var stage = 'camera list';
     try {
-      // Wait for the old controller to finish closing before opening a new one.
       await closing;
       if (!mounted || !active) return;
       final cameras = await availableCameras();
+      if (!mounted || !active) return;
       final front = cameras.where((item) => item.lensDirection == CameraLensDirection.front);
       if (front.isEmpty) {
-        error = 'No front camera was found on this device.';
+        error = 'No front camera detected. Check the device camera settings.';
         return;
       }
-      // Do not request microphone access for a still photo.
-      nextCamera = CameraController(front.first, ResolutionPreset.high, enableAudio: false);
-      await nextCamera.initialize();
-      if (!mounted || !active) return;
-      camera = nextCamera;
-      nextCamera = null;
-    } on CameraException catch (exception) {
-      error = exception.code.startsWith('CameraAccess')
+
+      // US18: Some front cameras cannot start a high resolution preview.
+      for (final preset in [ResolutionPreset.high, ResolutionPreset.medium]) {
+        if (!mounted || !active) return;
+        stage = 'front camera ${preset.name}';
+        final controller = CameraController(front.first, preset, enableAudio: false);
+        try {
+          await controller.initialize();
+        } catch (failure) {
+          await closeCamera(controller);
+          // A lower resolution cannot fix denied permission.
+          if (failure is CameraException && failure.code.startsWith('CameraAccess')) {
+            rethrow;
+          }
+          if (preset == ResolutionPreset.medium) rethrow;
+          if (kDebugMode) debugPrint('[US18] $stage failed: $failure');
+          continue;
+        }
+
+        // The user may have closed the page while the camera was starting.
+        if (!mounted || !active) {
+          await closeCamera(controller);
+          return;
+        }
+        camera = controller;
+        return;
+      }
+    } on CameraException catch (failure) {
+      if (kDebugMode) debugPrint('[US18] $stage: $failure');
+      error = failure.code.startsWith('CameraAccess')
           ? 'Allow camera access in your device settings, then retry.'
-          : 'Could not open the camera. Please try again.';
-    } catch (_) {
-      error = 'Could not open the camera. Please try again.';
+          : 'Could not start $stage (${failure.code}). Close other camera apps and retry.';
+    } catch (failure) {
+      if (kDebugMode) debugPrint('[US18] $stage: $failure');
+      error = 'Could not start $stage (${failure.runtimeType}). Restart the app and retry.';
     } finally {
-      if (nextCamera != null) await closeCamera(nextCamera);
       if (mounted) setState(() => opening = false);
     }
   }

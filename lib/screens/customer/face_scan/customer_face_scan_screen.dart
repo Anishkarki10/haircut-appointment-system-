@@ -221,7 +221,7 @@ class _CustomerFaceScanScreenState extends State<CustomerFaceScanScreen> {
                     saved: vm.savedIds.contains(style.id),
                     onSave: busy || vm.stylesError != null ? null : () async {
                       final success = await vm.toggleStyle(style.id);
-                      if (!success && mounted) {
+                      if (!success && context.mounted) {
                         AppMessage.show(context, title: 'My Styles', message: 'Could not update your saved style.',
                             type: MessageType.error);
                       }
