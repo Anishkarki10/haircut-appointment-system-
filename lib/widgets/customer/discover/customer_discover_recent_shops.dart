@@ -1,3 +1,4 @@
+// Shows recently viewed shops and opens the full recent list.
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
@@ -29,6 +30,7 @@ class CustomerDiscoverRecentShops extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Reuse DiscoverHeading from customer_discover_widgets.dart.
           DiscoverHeading(
             'Recently viewed',
             action: recent.length > 2
@@ -87,6 +89,7 @@ class CustomerDiscoverRecentShops extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Reuse ShopPhoto from shop_photo.dart.
               SizedBox(height: 90, child: ShopPhoto(shop: shop)),
               Padding(
                 padding: const EdgeInsets.all(11),
@@ -146,6 +149,7 @@ class CustomerDiscoverRecentShops extends StatelessWidget {
     );
   }
 
+  // Opens the full list of recently viewed shops.
   Future<void> _showAll(BuildContext context) async {
     final shop = await showModalBottomSheet<ShopModel>(
       context: context, useSafeArea: true, showDragHandle: true,

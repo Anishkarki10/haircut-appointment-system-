@@ -1,3 +1,4 @@
+// Displays available booking slots grouped by time of day.
 import 'package:flutter/material.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
@@ -12,6 +13,7 @@ class CustomerBookingSlotCard extends StatelessWidget {
   final int price;
   final VoidCallback onSelected;
 
+  // Shows how many chairs are available for the slot.
   Widget capacityLabel(CustomerBookingSlot slot) {
     final lastPlace = slot.freeChairs == 1;
     return Container(
@@ -115,6 +117,7 @@ String _timeGroup(int minute) {
   return 'Evening';
 }
 
+// Builds the available time groups and slot cards.
 List<Widget> customerBookingSlots({
   required List<CustomerBookingSlot> slots,
   required CustomerBookingSlot? selected,

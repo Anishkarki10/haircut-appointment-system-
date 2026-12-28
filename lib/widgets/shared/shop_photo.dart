@@ -1,3 +1,4 @@
+// Displays a shop photo with loading, fallback and full screen options.
 import 'package:flutter/material.dart';
 
 import '../../constants/shared/app_colors.dart';
@@ -22,6 +23,7 @@ class ShopPhoto extends StatelessWidget {
       ) {
     Navigator.of(context).push(
       MaterialPageRoute(
+        // Reuse FullScreenShopPhoto from customer_shop_photo_screen.dart.
         builder: (_) => FullScreenShopPhoto(
           imageProvider: provider,
         ),
@@ -91,6 +93,7 @@ class ShopPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Read both possible image formats from the shop model.
     final bytes = shop.shopPhoto;
     final image = shop.imageUrl.trim();
 

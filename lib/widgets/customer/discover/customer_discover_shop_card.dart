@@ -1,3 +1,4 @@
+// Displays the photo, name, rating, distance and price of a shop.
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
@@ -36,6 +37,7 @@ class CustomerDiscoverShopCard extends StatelessWidget {
         onTap: () => onOpen(shop),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SizedBox(height: height, child: Stack(fit: StackFit.expand, children: [
+            // Reuse ShopPhoto from shop_photo.dart.
             ShopPhoto(shop: shop),
             Positioned(top: 10, right: 10, child: IconButton(
               tooltip: shop.isFavourite ? 'Remove favourite' : 'Add favourite',
@@ -66,6 +68,7 @@ class CustomerDiscoverShopCard extends StatelessWidget {
                   child: ClipRect(child: SizedBox(
                     height: MediaQuery.textScalerOf(context).scale(13) * 1.6 + 4,
                     child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+                        // Reuse ShopRatingRow from review_widgets.dart.
                         child: ShopRatingRow(barberId: shop.placeId, fontSize: 13)),
                   )),
                 )),

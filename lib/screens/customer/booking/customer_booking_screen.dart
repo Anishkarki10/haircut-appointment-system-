@@ -1,3 +1,4 @@
+// Lets the customer choose a shop and services before choosing a time.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -44,6 +45,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
   @override
   void initState() {
     super.initState();
+    // Set up the initial data or controller when this screen opens.
     loadBarbers();
   }
 
@@ -62,6 +64,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
       } else {
         shops = await context.read<ShopRepo>().getShops();
       }
+      // The screen may have closed while waiting for an async request.
       if (!mounted) return;
       setState(() {
         notice = selection.replaceShops(shops);
@@ -93,6 +96,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
       isScrollControlled: true,
       backgroundColor: AppColors.background,
       showDragHandle: true,
+      // Reuse CustomerBookingBarberPicker from customer_booking_barber_picker.dart.
       builder: (_) => CustomerBookingBarberPicker(selection: selection),
     );
     if (!mounted || id == null) return;
@@ -108,6 +112,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
     setState(() => choosingTime = true);
     try {
       final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(
+        // Reuse CustomerBookingTimeScreen from customer_booking_time_screen.dart.
         builder: (_) => CustomerBookingTimeScreen(
           barbers: List.of(selection.candidateBarbers),
           serviceIds: List.of(selection.serviceIds),
@@ -136,6 +141,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
     final scrollActions = customerBookingScrollActions(context);
     final ready = !widget.isDemo && !choosingTime && !loading &&
         error == null && selection.canContinue;
+    // Reuse CustomerBookingServiceSummary from customer_booking_service_widgets.dart.
     final actions = CustomerBookingServiceSummary(
       selection: selection, onContinue: ready ? chooseTime : null,
     );
@@ -168,12 +174,15 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
+        // Reuse CustomerPageBody from customer_page_header.dart.
         body: CustomerPageBody(
+          // Reuse CustomerPageHeader from customer_page_header.dart.
           header: CustomerPageHeader(
             title: 'Book appointment',
             eyebrow: 'STEP 1 OF 3',
             showBack: true,
             onBack: () => Navigator.maybePop(context),
+            // Reuse CustomerHeaderButton from customer_page_header.dart.
             action: CustomerHeaderButton(
               icon: Icons.refresh_rounded,
               tooltip: 'Refresh barbers',
@@ -189,6 +198,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
               const SizedBox(height: 22),
               if (widget.isDemo) const Text('Demo selection only. No booking will be saved.'),
               if (loading)
+                // Reuse CustomerBookingShimmer from customer_booking_shimmer.dart.
                 const CustomerBookingShimmer(services: true)
               else if (error != null) ...[
                 Text(error!, style: const TextStyle(color: AppColors.secondary)),
@@ -198,8 +208,10 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
                   Text(notice!, style: const TextStyle(color: AppColors.secondary, fontSize: 13)),
                   const SizedBox(height: 12),
                 ],
+                // Reuse CustomerBookingHeading from customer_booking_layout.dart.
                 const CustomerBookingHeading(text: 'Choose a barber'),
                 const SizedBox(height: 10),
+                // Reuse CustomerBookingBarberCard from customer_booking_barber_picker.dart.
                 CustomerBookingBarberCard(selection: selection, onChooseBarber: chooseBarber),
                 const SizedBox(height: 20),
                 Row(children: [
@@ -221,6 +233,7 @@ class _CustomerBookingScreenState extends State<CustomerBookingScreen> {
                     ),
                   ),
                 if (selection.availableServices.isEmpty && !canChooseSalonMenu)
+                  // Reuse CustomerBookingPanel from customer_booking_layout.dart.
                   CustomerBookingPanel(child: Text(selection.sharedOnly
                       ? 'Choose a salon offering shared services for this edit.'
                       : 'No published services are available right now. Refresh to try again.',

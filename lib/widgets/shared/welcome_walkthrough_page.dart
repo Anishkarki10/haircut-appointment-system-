@@ -1,3 +1,4 @@
+// Displays one welcome page using the content passed by the walkthrough screen.
 import 'package:flutter/material.dart';
 
 import '../../constants/shared/welcome_walkthrough_content.dart';
@@ -16,6 +17,7 @@ class WelcomeWalkthroughPage extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
+    // Use the available space to size the welcome content.
     return LayoutBuilder(
       builder: (context, constraints) {
         // Allow scrolling on smaller screens.

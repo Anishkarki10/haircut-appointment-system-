@@ -1,3 +1,4 @@
+// Updates the notification inbox from appointments and review status.
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -21,6 +22,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
   final Map<String, bool> _settings = {};
   final Set<String> _unreviewed = {};
   final _reviewListeners = <String, StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>>{};
+  // Reuse CustomerReviewRepo from review_repo.dart.
   final _reviewRepo = CustomerReviewRepo();
 
   String? uid;
@@ -35,6 +37,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
   List<CustomerAppointment> get bookings => _history?.appointments ?? [];
   Future<void> _work = Future.value();
 
+  // Checks if this notification type is enabled.
   bool enabled(CustomerNotificationType type) =>
       _settings[type.name] ?? (type == CustomerNotificationType.reminder
           ? _defaultReminders : type == CustomerNotificationType.review
@@ -60,6 +63,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
   bool get isCurrent => !_disposed && uid != null &&
       FirebaseAuth.instance.currentUser?.uid == uid;
 
+  // Notifies widgets when the notification data changes.
   void _changed() {
     if (!_disposed) notifyListeners();
   }
@@ -89,6 +93,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     });
   }
 
+  // Resets and reloads the inbox for the current account.
   Future<void> _loadAccount(String account) async {
     if (uid != account) {
       final old = uid;
@@ -145,6 +150,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     _changed();
   });
 
+  // Adds a notice only when the matching type is enabled and it is not already saved.
   Future<void> _addNotice(CustomerNotice notice, {bool send = false}) async {
     if (!isCurrent || !enabled(notice.type) ||
         _notices.any((n) => n.id == notice.id)) {
@@ -167,6 +173,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     _changed();
   }
 
+  // Compares current booking states to the saved states to create updates.
   Future<void> _updateBookings() async {
     final now = DateTime.now();
     for (final booking in bookings) {
@@ -203,8 +210,10 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     }
   }
 
+  // Stops the existing review listeners.
   Future<void> _stopReviewChecks() async {
     for (final listener in _reviewListeners.values) {
+      // Stop the previous listener before continuing.
       await listener.cancel();
     }
     _reviewListeners.clear();
@@ -260,6 +269,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     }
   }
 
+  // Updates the local device reminder schedule.
   Future<void> _scheduleReminders({bool force = false}) async {
     if (!isCurrent || _history == null) return;
     try {
@@ -271,6 +281,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     }
   }
 
+  // Updates the notification setting and related notices.
   Future<void> setEnabled(CustomerNotificationType type, bool value) => _queue(() async {
     if (!isCurrent || !_restored) return;
     error = null;
@@ -314,6 +325,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     _changed();
   });
 
+  // Marks the selected notice as read.
   Future<void> markRead(String id) => _queue(() async {
     if (!isCurrent) return;
     for (final notice in _notices.where((n) => n.id == id)) {
@@ -323,6 +335,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     _changed();
   });
 
+  // Marks every notice in the inbox as read.
   Future<void> markAllRead() => _queue(() async {
     if (!isCurrent) return;
     for (final notice in _notices) {
@@ -332,6 +345,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     _changed();
   });
 
+  // Removes a notice from the visible inbox.
   Future<void> dismiss(String id) => _queue(() async {
     if (!isCurrent) return;
     for (final notice in _notices.where((n) => n.id == id)) {
@@ -343,6 +357,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     _changed();
   });
 
+  // Cancels the matching device notification.
   Future<void> _cancelNotice(String id) async {
     if (!isCurrent) return;
     try {
@@ -352,6 +367,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     }
   }
 
+  // Requests permission for exact appointment reminders.
   Future<void> enablePreciseReminders() => _queue(() async {
     if (!isCurrent) return;
     try {
@@ -378,6 +394,7 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     _changed();
   }
 
+  // Clears the account's notifications from this device.
   Future<void> _clearDevice(String account) async {
     try {
       await NotificationService.clearCustomerNotices(account, _notices.map((n) => n.id));

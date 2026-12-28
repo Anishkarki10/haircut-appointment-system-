@@ -1,3 +1,4 @@
+// Shows the nearby shop results, filters and retry or empty states.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -25,15 +26,19 @@ class CustomerDiscoverNearby extends StatelessWidget {
   final ValueChanged<ShopModel> onHeart;
   final ValueChanged<CustomerMapSearchResult?> onMap;
 
+  // Opens the reusable shop filter sheet.
   Future<void> _openFilters(BuildContext context) async {
+    // Get CustomerDiscoverViewModel from customer_discover_view_model.dart through Provider to call its actions.
     final vm = context.read<CustomerDiscoverViewModel>();
     final uid = vm.favouriteAccountId;
+    // Close the keyboard before starting the next action.
     FocusScope.of(context).unfocus();
     final result = await showModalBottomSheet<ShopFilters>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+      // Reuse ShopFilterSheet from customer_shop_filter_sheet.dart.
       builder: (_) => ShopFilterSheet(
         shops: vm.shops,
         searchQuery: vm.searchController.text,
@@ -45,6 +50,7 @@ class CustomerDiscoverNearby extends StatelessWidget {
     }
   }
 
+  // Displays a message when no shops match the current filters.
   Widget _emptyShops(CustomerDiscoverViewModel vm) {
     final noShops = vm.publishedShops.isEmpty;
     final outsideRadius = !noShops && vm.shops.isEmpty &&
@@ -72,7 +78,9 @@ class CustomerDiscoverNearby extends StatelessWidget {
     );
   }
 
+  // Displays the nearby shops using the reusable carousel.
   Widget _shopList(CustomerDiscoverViewModel vm, List<ShopModel> results) {
+    // Reuse LoadingShimmer from customer_loading_shimmer.dart.
     if (vm.discoverLoading) return const LoadingShimmer();
     if (vm.shopDataError) {
       return TextButton(
@@ -81,6 +89,7 @@ class CustomerDiscoverNearby extends StatelessWidget {
       );
     }
     if (results.isNotEmpty) {
+      // Reuse CustomerDiscoverShopCarousel from customer_discover_shop_carousel.dart.
       return CustomerDiscoverShopCarousel(
         key: ValueKey('nearby-${vm.listVersion}-${results.length}'),
         shops: results,
@@ -101,6 +110,7 @@ class CustomerDiscoverNearby extends StatelessWidget {
     return _emptyShops(vm);
   }
 
+  // Displays location, rating or result messages above the shops.
   Widget _shopMessages(CustomerDiscoverViewModel vm, int count) {
     final shops = vm.shopModel;
     final ids = vm.ratingIds;
@@ -123,6 +133,7 @@ class CustomerDiscoverNearby extends StatelessWidget {
             const Expanded(child: Text('Searching all areas')),
             TextButton.icon(
               onPressed: () => onMap(
+                // Reuse CustomerMapSearchResult from customer_map_search_result.dart.
                 CustomerMapSearchResult(query: vm.searchController.text.trim()),
               ),
               icon: const Icon(Icons.map_outlined),
@@ -141,14 +152,17 @@ class CustomerDiscoverNearby extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Watch CustomerDiscoverViewModel from customer_discover_view_model.dart so the UI updates when its data changes.
     final vm = context.watch<CustomerDiscoverViewModel>();
     final ready = !vm.discoverLoading && !vm.shopDataError;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Reuse DiscoverHeading from customer_discover_widgets.dart.
         DiscoverHeading(
           vm.sectionTitle,
+          // Reuse DiscoverIconButton from customer_discover_widgets.dart.
           action: DiscoverIconButton(
             Icons.tune_rounded,
             ready ? () => _openFilters(context) : null,

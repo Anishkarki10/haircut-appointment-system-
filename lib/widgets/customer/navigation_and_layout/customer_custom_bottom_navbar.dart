@@ -1,4 +1,5 @@
 // Shared glass navigation bar for all customer tabs.
+// Shares the bottom navigation between the four main customer tabs.
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ class CustomBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
+  // Builds one bottom navigation item and its selected style.
   Widget navItem({
     required int index,
     required String label,

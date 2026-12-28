@@ -1,4 +1,5 @@
 // Use the same button style across the customer screens.
+// Shares the main button style and disabled state between screens.
 import 'package:flutter/material.dart';
 import '../../constants/shared/app_colors.dart';
 
@@ -64,6 +65,7 @@ class PrimaryButton extends StatelessWidget {
                 letterSpacing: -0.3,
               ),
             )),
+            // The same button supports either an icon and label or just a label.
             if (icon != null) ...[
               const SizedBox(width: 8),
               Icon(icon, size: 18),

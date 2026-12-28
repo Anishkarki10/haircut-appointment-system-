@@ -1,3 +1,4 @@
+// Shows the next appointment and shops from completed bookings.
 import 'package:flutter/material.dart';
 
 import '../../../constants/shared/app_colors.dart';
@@ -43,6 +44,7 @@ class CustomerDiscoverBookAgain extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
+                // Reuse CustomerAppointmentDetailsScreen from customer_appointment_details_screen.dart.
                 builder: (_) => CustomerAppointmentDetailsScreen(
                   appointment: upcoming.first,
                 ),
@@ -59,6 +61,7 @@ class CustomerDiscoverBookAgain extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
+                // Reuse CustomerBookingScreen from customer_booking_screen.dart.
                 builder: (_) => CustomerBookingScreen(
                   previousBarberId: past.first.barberId,
                   previousServiceIds: past.first.serviceIds,

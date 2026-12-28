@@ -1,3 +1,4 @@
+// Displays the service shortcut buttons and selected filters on Discover.
 import 'package:flutter/material.dart';
 
 import '../../../constants/shared/app_colors.dart';
@@ -15,6 +16,7 @@ class DiscoverServices extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Reuse one chip design for the selected service actions.
     Widget shortcut(String label, IconData icon, VoidCallback? onTap) {
       return ActionChip(
         onPressed: onTap,
@@ -30,6 +32,7 @@ class DiscoverServices extends StatelessWidget {
       );
     }
 
+    // Show service shortcuts when no service is selected.
     if (ids.isEmpty) {
       return LayoutBuilder(
         builder: (context, constraints) {
@@ -37,6 +40,7 @@ class DiscoverServices extends StatelessWidget {
           final columns = constraints.maxWidth >= 320 &&
               MediaQuery.textScalerOf(context).scale(12) <= 15 ? 4 : 2;
           const gap = 8.0;
+          // Fit the shortcut tiles to the available screen width.
           final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
 
           Widget tile(String label, IconData icon, VoidCallback? onTap,
@@ -63,6 +67,7 @@ class DiscoverServices extends StatelessWidget {
       );
     }
 
+    // Look up the selected service names from service_catalog.dart instead of storing another list.
     final names = {for (final service in serviceCatalog) service.id: service.name};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

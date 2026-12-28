@@ -1,3 +1,4 @@
+// Opens the related booking or review when a notification is selected.
 import 'package:flutter/material.dart';
 import '../../../model/shared/appointment.dart';
 import '../../../screens/customer/booking/customer_appointment_details_screen.dart';

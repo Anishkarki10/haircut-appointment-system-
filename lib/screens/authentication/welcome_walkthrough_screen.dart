@@ -1,3 +1,4 @@
+// Shows the first-launch welcome pages before opening the screen chosen by SplashScreen.
 import 'package:flutter/material.dart';
 
 import '../../constants/shared/welcome_walkthrough_content.dart';
@@ -23,17 +24,23 @@ class WelcomeWalkthroughScreen extends StatefulWidget {
 
 class _WelcomeWalkthroughScreenState
     extends State<WelcomeWalkthroughScreen> {
+  // Controls the swipeable pages and the Back and Next actions.
   final PageController pageController = PageController();
 
+  // Read the welcome page data from welcome_walkthrough_content.dart.
   final pages = WelcomeWalkthroughContent.pages;
 
+  // Track the visible page for the page indicator and button labels.
   int currentPage = 0;
+  // Disable page changes while saving the completion flag.
   bool saving = false;
 
+  // Switch Next to Get Started on the final welcome page.
   bool get isLastPage => currentPage == pages.length - 1;
 
   @override
   void dispose() {
+    // Release the controllers and listeners when this object is disposed.
     pageController.dispose();
     super.dispose();
   }
@@ -42,6 +49,7 @@ class _WelcomeWalkthroughScreenState
   void goToPage(int index) {
     if (!pageController.hasClients || saving) return;
 
+    // Respect the device setting by jumping instead of animating.
     if (MediaQuery.disableAnimationsOf(context)) {
       pageController.jumpToPage(index);
     } else {
@@ -69,12 +77,15 @@ class _WelcomeWalkthroughScreenState
     setState(() => saving = true);
 
     try {
+      // AppPreferences stores the completion flag locally for the next app launch.
       await AppPreferences.completeWalkthrough();
     } catch (_) {
+      // The screen may have closed while waiting for an async request.
       if (!mounted) return;
 
       setState(() => saving = false);
 
+      // Use the shared AppMessage helper from app_message.dart.
       AppMessage.show(
         context,
         title: 'Unable to continue',
@@ -104,6 +115,7 @@ class _WelcomeWalkthroughScreenState
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
+          // Reuse AppLogo from app_logo.dart.
           title: const AppLogo(showText: false),
           actions: [
             TextButton(
@@ -126,10 +138,12 @@ class _WelcomeWalkthroughScreenState
                   physics: saving
                       ? const NeverScrollableScrollPhysics()
                       : null,
+                  // Update the page state after a swipe or button press.
                   onPageChanged: (index) {
                     setState(() => currentPage = index);
                   },
                   itemBuilder: (context, index) {
+                    // Reuse WelcomeWalkthroughPage from welcome_walkthrough_page.dart.
                     return WelcomeWalkthroughPage(
                       data: pages[index],
                     );
@@ -158,6 +172,7 @@ class _WelcomeWalkthroughScreenState
                     ],
 
                     Expanded(
+                      // Reuse PrimaryButton from primary_button.dart.
                       child: PrimaryButton(
                         label: saving
                             ? 'Saving...'

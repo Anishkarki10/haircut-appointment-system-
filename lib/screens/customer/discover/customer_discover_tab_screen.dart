@@ -1,3 +1,4 @@
+// Builds the scrollable Discover tab from its separate widgets.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -39,6 +40,7 @@ class CustomerDiscoverTabScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Watch CustomerDiscoverViewModel from customer_discover_view_model.dart so the UI updates when its data changes.
     final vm = context.watch<CustomerDiscoverViewModel>();
     context.watch<ShopViewModel>();
     final ready = !vm.discoverLoading && !vm.shopDataError;
@@ -47,6 +49,7 @@ class CustomerDiscoverTabScreen extends StatelessWidget {
     final shops = ready ? vm.filteredShops : <ShopModel>[];
     void openServices() => CustomerServiceSheet.open(context);
 
+    // Keep the existing pull-to-refresh action for this page.
     return RefreshIndicator(
       key: refreshKey,
       color: AppColors.primary,
@@ -62,13 +65,16 @@ class CustomerDiscoverTabScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Reuse CustomerDiscoverHeader from customer_discover_header.dart.
               CustomerDiscoverHeader(
                 onFavourites: onFavourites,
                 onLocation: onLocation,
               ),
               const SizedBox(height: 10),
+              // Reuse CustomerDiscoverSearchBar from customer_discover_search_bar.dart.
               CustomerDiscoverSearchBar(onOpen: onOpen, onMap: onMap),
               const SizedBox(height: 12),
+              // Reuse DiscoverServices from customer_discover_services.dart.
               DiscoverServices(
                 ids: vm.filters.serviceIds,
                 onOpen: ready ? openServices : null,
@@ -76,9 +82,11 @@ class CustomerDiscoverTabScreen extends StatelessWidget {
               ),
               if (!vm.hasSearch) ...[
                 const SizedBox(height: 14),
+                // Reuse DiscoverFaceScan from customer_discover_face_scan.dart.
                 const DiscoverFaceScan(),
               ],
               const SizedBox(height: 12),
+              // Reuse CustomerDiscoverNearby from customer_discover_nearby.dart.
               CustomerDiscoverNearby(
                 shops: shops,
                 onOpen: onOpen,
@@ -88,6 +96,7 @@ class CustomerDiscoverTabScreen extends StatelessWidget {
 
               // Keep search results separate from suggestions.
               if (ready && vm.showPicks) ...[
+                // Reuse CustomerDiscoverRecommended from customer_discover_recommended.dart.
                 CustomerDiscoverRecommended(
                   shops: shops,
                   onOpen: onOpen,
@@ -98,17 +107,20 @@ class CustomerDiscoverTabScreen extends StatelessWidget {
                   history: vm.history,
                   shops: vm.publishedShops,
                 ),
+                // Reuse CustomerDiscoverRecentShops from customer_discover_recent_shops.dart.
                 CustomerDiscoverRecentShops(
                   recent: vm.recentShops,
                   currentLocation: vm.currentLocation,
                   onOpen: onOpen,
                 ),
                 const SizedBox(height: 12),
+                // Reuse CustomerDiscoverExploreByPrice from customer_discover_explore_by_price.dart.
                 CustomerDiscoverExploreByPrice(
                   shops: shops,
                   onSelect: (id) => vm.applyServices([id]),
                   onViewAll: openServices,
                 ),
+                // Reuse CustomerDiscoverMapButton from customer_discover_widgets.dart.
                 CustomerDiscoverMapButton(onTap: () => onMap(null)),
               ],
             ],

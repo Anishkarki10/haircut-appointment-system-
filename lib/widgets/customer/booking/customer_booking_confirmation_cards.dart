@@ -1,3 +1,4 @@
+// Contains the appointment summary, services, notes and booking confirmation cards.
 import 'package:flutter/material.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
@@ -44,9 +45,11 @@ class CustomerBookingAppointmentDetails extends StatelessWidget {
   final CustomerBookingSlot slot;
 
   @override
+  // Reuse CustomerBookingPanel from customer_booking_layout.dart.
   Widget build(BuildContext context) => CustomerBookingPanel(step: 3, child: Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
+      // Reuse CustomerBookingHeading from customer_booking_layout.dart.
       const CustomerBookingHeading(text: 'Appointment details', fontSize: 17),
       const SizedBox(height: 8),
       _detail(Icons.storefront_outlined, 'Barbershop', slot.barber.name),

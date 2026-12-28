@@ -1,3 +1,4 @@
+// Shares the shop carousel and page indicator between Nearby and Recommended.
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
@@ -36,12 +37,14 @@ class _CustomerDiscoverShopCarouselState
 
   @override
   void dispose() {
+    // Release the controllers and listeners when this object is disposed.
     pageController.dispose();
     super.dispose();
   }
 
   // Reuse the same shop card in both sections.
   Widget shopCard(int index, double height) {
+    // Reuse CustomerDiscoverShopCard from customer_discover_shop_card.dart.
     return CustomerDiscoverShopCard(
       shop: widget.shops[index],
       location: widget.location,

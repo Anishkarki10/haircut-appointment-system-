@@ -1,4 +1,5 @@
 // Critical US26 security test. Only uses the local demo emulator.
+// Checks Firestore permissions and write rules for customer cancellation.
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
@@ -11,6 +12,7 @@ async function main() {
   const env = await initializeTestEnvironment({projectId:'demo-kapaltime-us26', firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});
   async function deny(promise) {
     let error;
+    // The write should be rejected by the Firestore security rules.
     await assertFails(promise.catch(e => { error = e; throw e; }));
     assert.ok(!/maximum of 1000 expressions/i.test(error?.message || ''), error?.message);
   }
@@ -22,6 +24,7 @@ async function main() {
     const weekdays = ['mon','tue','wed','thu','fri','sat','sun'];
     const shop = {barberId:'b1',barberName:'Test Barber',shopName:'Test Shop',title:'',specialties:'',acceptingClients:true,address:'Boudha',latitude:27.7,longitude:85.3,services:['haircut','hair_wash'],startingPrice:200};
     const schedule = {barberId:'b1',weeklyHours:Object.fromEntries(weekdays.map(d=>[d,{open:540,close:1080}])),breaks:[],daysOff:[],blockedBlocks:Object.fromEntries(weekdays.map(d=>[d,[]]))};
+    // Create the test records without applying the client security rules during setup.
     await env.withSecurityRulesDisabled(async ctx => {
       const db = ctx.firestore();
       for (const uid of ['c1','c2']) await setDoc(doc(db,'users',uid),{name:uid,contact:'',role:'customer',approvalStatus:'approved'});
@@ -61,6 +64,7 @@ async function main() {
       tx.update(book(db,id),cancellation);
     });
     const occupancy = async () => (await getDocFromServer(day(a))).data().occupied.slice().sort((x,y)=>x-y);
+    // The permitted operation should pass the Firestore security rules.
     await assertSucceeds(reserve(a,'c1',540,idA));
     await assertSucceeds(reserve(b,'c2',600,idB));
     assert.deepEqual(await occupancy(),[18,19,20,21]);
@@ -108,6 +112,7 @@ async function main() {
     assert.deepEqual(await occupancy(),[18,19,20,21]);
     console.log('PASS: completed, no-show and already-started appointments cannot be cancelled');
     console.log('ALL US26 CANCELLATION TESTS PASSED');
+  // Clean up the test environment after the rule checks.
   } finally { await env.cleanup(); }
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

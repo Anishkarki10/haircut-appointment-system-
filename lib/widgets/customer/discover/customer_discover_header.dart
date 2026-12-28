@@ -1,3 +1,4 @@
+// Displays the location, search distance, favourites and notification buttons.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -17,12 +18,16 @@ class CustomerDiscoverHeader extends StatelessWidget {
   final VoidCallback onFavourites;
   final ValueChanged<CustomerMapSearchResult?> onLocation;
 
+  // Opens the location picker screen and uses the returned point.
   Future<void> _chooseLocation(BuildContext context) async {
+    // Get CustomerDiscoverViewModel from customer_discover_view_model.dart through Provider to call its actions.
     final vm = context.read<CustomerDiscoverViewModel>();
+    // Close the keyboard before starting the next action.
     FocusScope.of(context).unfocus();
     final choice = await Navigator.push<CustomerLocationChoice>(
       context,
       MaterialPageRoute<CustomerLocationChoice>(
+        // Reuse CustomerMapLocationPickerScreen from customer_map_location_picker_screen.dart.
         builder: (_) => CustomerMapLocationPickerScreen(
           shops: vm.publishedShops, deviceLocation: vm.deviceLocation, pin: vm.pin,
         ),
@@ -33,6 +38,7 @@ class CustomerDiscoverHeader extends StatelessWidget {
     onLocation(choice.pin == null ? null : CustomerMapSearchResult(query: '', place: choice.pin));
   }
 
+  // Opens the distance range sheet.
   Future<void> _chooseRadius(BuildContext context, CustomerDiscoverViewModel vm) async {
     final uid = vm.favouriteAccountId;
     final result = await showModalBottomSheet<double>(
@@ -45,6 +51,7 @@ class CustomerDiscoverHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Watch CustomerDiscoverViewModel from customer_discover_view_model.dart so the UI updates when its data changes.
     final vm = context.watch<CustomerDiscoverViewModel>();
     final needsLocation = vm.currentLocation == null && !vm.locating && !vm.initialLoading;
     final label = vm.pin?.name ?? (needsLocation ? 'Set location' : 'Current location');
@@ -74,7 +81,9 @@ class CustomerDiscoverHeader extends StatelessWidget {
                     style: const TextStyle(fontSize: 13))),
           ),
         ),
+        // Reuse DiscoverIconButton from customer_discover_widgets.dart.
         DiscoverIconButton(Icons.favorite_border_rounded, onFavourites, tooltip: 'Favourites'),
+        // Reuse CustomerNotificationBell from customer_notification_bell.dart.
         const CustomerNotificationBell(),
       ]),
       if (vm.pin == null && vm.locationMessage != null) ...[
@@ -102,6 +111,7 @@ class _RadiusSheetState extends State<_RadiusSheet> {
 
   @override
   void dispose() {
+    // Release the controllers and listeners when this object is disposed.
     _field.dispose();
     super.dispose();
   }

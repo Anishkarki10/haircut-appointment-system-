@@ -1,3 +1,4 @@
+// Connects the user repository to Firebase Auth and Firestore.
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -55,6 +56,7 @@ class UserRepoImpl implements UserRepo {
     if (user == null) throw FirebaseAuthException(code: 'user-not-found');
     await user.reload();
     final refreshed = getCurrentUser(user.uid);
+    // Block normal sign-in until the account verifies its email.
     if (!refreshed.emailVerified) {
       throw FirebaseAuthException(code: 'email-not-verified');
     }
@@ -65,6 +67,7 @@ class UserRepoImpl implements UserRepo {
   // Wait for Firebase to restore its own session, then check it online.
   @override
   Future<String?> restoreVerifiedSession() async {
+    // Wait for Firebase to restore its saved authentication state.
     final user = await auth.authStateChanges().first;
     if (user == null) return null;
     return requireVerifiedUser(user);
@@ -73,6 +76,7 @@ class UserRepoImpl implements UserRepo {
   // Sign in with email and password.
   @override
   Future<String> login(String email, String password) async {
+    // Check the email and password with Firebase Auth.
     final result = await auth.signInWithEmailAndPassword(
       email: email,
       password: password,
@@ -88,6 +92,7 @@ class UserRepoImpl implements UserRepo {
   // Create a Firebase account.
   @override
   Future<String> register(String email, String password) async {
+    // Create the authentication account before saving the user profile.
     final result = await auth.createUserWithEmailAndPassword(
       email: email,
       password: password,
@@ -100,6 +105,7 @@ class UserRepoImpl implements UserRepo {
   // Sign in using Google.
   @override
   Future<String> googleLogin() async {
+    // Use the Google credential to sign in to Firebase Auth.
     final credential = await googleCredential();
     final result = await auth.signInWithCredential(credential);
     try {
@@ -158,6 +164,7 @@ class UserRepoImpl implements UserRepo {
   // Use the authenticated ID and email before saving.
   void prepareModel(String id, UserModel model) {
     final user = getCurrentUser(id);
+    // Check the size of the older byte-based profile photo before writing it.
     if (model.profilePhoto != null &&
         model.profilePhoto!.lengthInBytes > 384 * 1024) {
       throw Exception('photo-too-large');
@@ -194,11 +201,13 @@ class UserRepoImpl implements UserRepo {
   // Read the latest profile and sync the email if needed.
   @override
   Future<UserModel?> findUserByID(String id) async {
+    // Read the current user profile from Firestore.
     final doc = await collection.doc(id).get(
         const GetOptions(source: Source.server)
     );
     final data = doc.data();
     if (data == null) return null;
+    // Convert the Firestore fields using UserModel from user_model.dart.
     final model = UserModel.fromMap(data);
     final user = auth.currentUser;
     if (user != null &&
@@ -234,6 +243,7 @@ class UserRepoImpl implements UserRepo {
   @override
   Future<bool> isAdmin(String id) async {
     final user = getCurrentUser(id);
+    // Refresh the Firebase token before checking the admin claim.
     final token = await user.getIdTokenResult(true);
     if (token.claims?['admin'] == true) return true;
     final doc = await db.collection('admins').doc(id).get(

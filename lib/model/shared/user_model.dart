@@ -1,3 +1,4 @@
+// Stores user details and converts them to and from the Firebase user document.
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -97,6 +98,7 @@ class UserModel {
     String? approvalStatus,
     String? rejectionReason,
   }) {
+    // Fill the model with the current values and any updated fields.
     return UserModel(
       id: id,
       firstName: firstName ?? this.firstName,
@@ -173,6 +175,7 @@ class UserModel {
     String? photoUrl;
     Uint8List? photo;
     if (saved is String && saved.isNotEmpty) {
+      // New photos use a Cloudinary URL; older saved photos may still contain encoded image bytes.
       if (saved.startsWith('https://res.cloudinary.com/')) {
         photoUrl = saved;
       } else {

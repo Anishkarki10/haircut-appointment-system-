@@ -1,3 +1,4 @@
+// Displays email information and the resend countdown.
 import 'package:flutter/material.dart';
 
 import '../../constants/authentication/auth_constants.dart';
@@ -54,6 +55,7 @@ class AuthCooldownProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
+      // Keep the countdown UI in one place for the email panels.
       child: LinearProgressIndicator(
         value: seconds / AuthConstants.resendSeconds,
         minHeight: height,

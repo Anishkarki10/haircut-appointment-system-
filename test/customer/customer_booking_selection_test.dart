@@ -1,3 +1,4 @@
+// Tests the customer booking selection behaviour and expected results.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
 import 'package:haircut_appointment_booking_system/model/customer/booking/customer_booking_selection.dart';
@@ -16,6 +17,7 @@ void main() {
   late CustomerBookingSelection selection;
   late List<ShopModel> shops;
 
+  // Prepare the test data before running the checks.
   setUp(() {
     shops = [
       shop('a', ['haircut', 'beard', 'hair_wash']),
@@ -33,6 +35,7 @@ void main() {
 
     selection.replaceShops(shops);
 
+    // Check the result against what this test expects.
     expect(selection.barbers.map((shop) => shop.placeId), ['a', 'b', 'c']);
     expect(selection.barbers.first.barberName, 'Barber a');
     expect(selection.canContinue, isFalse);

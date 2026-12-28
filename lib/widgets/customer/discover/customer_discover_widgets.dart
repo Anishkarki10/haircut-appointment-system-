@@ -1,3 +1,4 @@
+// Shares headings, small icon buttons and the map button used by Discover.
 import 'package:flutter/material.dart';
 import '../../../constants/shared/app_colors.dart';
 
@@ -60,6 +61,7 @@ class DiscoverIconButton extends StatelessWidget {
   }
 }
 
+// Keep the map shortcut separate from the rest of the Discover layout.
 class CustomerDiscoverMapButton extends StatelessWidget {
   const CustomerDiscoverMapButton({super.key, required this.onTap});
 

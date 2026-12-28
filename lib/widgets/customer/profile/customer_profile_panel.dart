@@ -1,3 +1,4 @@
+// Shares the rounded card style used throughout customer profile screens.
 import 'package:flutter/material.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
 
@@ -18,6 +19,7 @@ class CustomerProfilePanel extends StatelessWidget {
   final EdgeInsetsGeometry? margin;
 
   @override
+  // Keep the background, corner radius and padding in the shared panel.
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: padding,

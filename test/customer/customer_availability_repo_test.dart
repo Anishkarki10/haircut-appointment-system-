@@ -1,3 +1,4 @@
+// Tests the customer availability repo behaviour and expected results.
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,7 @@ void main() {
   late FakeFirebaseFirestore fakeFirestore;
   late CustomerAvailabilityRepo repo;
 
+  // Prepare the test data before running the checks.
   setUp(() async {
     fakeFirestore = FakeFirebaseFirestore();
     final user = MockUser(
@@ -51,6 +53,7 @@ void main() {
     await fakeFirestore.collection('schedules').doc('b1').set(schedule.toMap());
   });
 
+  // Calculates free slots using the current shop, schedule and occupied blocks.
   Future<List<CustomerBookingSlot>> getSlots() {
     return repo.getSlots(
       barbers: [shop],
@@ -72,6 +75,7 @@ void main() {
 
   test('watchSchedule reads the published opening hours', () async {
     final doc = await repo.watchSchedule('b1').first;
+    // Check the result against what this test expects.
     expect(doc.exists, isTrue);
     expect(doc.data()?['weeklyHours'], isA<Map>());
   });

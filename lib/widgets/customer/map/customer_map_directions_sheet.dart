@@ -1,3 +1,4 @@
+// Displays travel options for reaching the selected shop.
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -102,6 +103,7 @@ class CustomerMapDirectionsSheet extends StatelessWidget {
                     subtitle: distanceLabel == null ? null
                         : Text('$distanceLabel · straight line'),
                   ),
+                  // Make it clear when the selected location is only a sample shop.
                   if (isDemo)
                     const Padding(
                       padding: EdgeInsets.only(bottom: 12),

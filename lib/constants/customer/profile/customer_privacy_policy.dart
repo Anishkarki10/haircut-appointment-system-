@@ -1,11 +1,14 @@
 // Keep the customer privacy notice in one place for easy updates.
+// The text shown on the Privacy Policy screen, including offline.
 class CustomerPrivacyPolicy {
   static const title = 'Privacy Policy';
 
+  // Introductory text shown before the policy sections.
   static const introduction =
       'This policy explains how KapalTime uses your information '
       'when you browse barber shops, manage your profile and book appointments.';
 
+  // Each section supplies its heading and body to the Privacy Policy page.
   static const sections = <Map<String, String>>[
     {
       'title': 'Information we collect',

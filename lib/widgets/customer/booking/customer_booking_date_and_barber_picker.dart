@@ -1,3 +1,4 @@
+// Displays the date selector and available barber options.
 import 'package:flutter/material.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
 import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
@@ -11,6 +12,7 @@ class CustomerBookingDatePicker extends StatelessWidget {
   final ValueChanged<DateTime> onChanged;
   final VoidCallback onPickDate;
 
+  // Displays one date option and marks the selected date.
   Widget dateChip(DateTime day) {
     final active = bookingDay(day) == date;
     return Padding(
@@ -41,6 +43,7 @@ class CustomerBookingDatePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    // Reuse CustomerBookingPanel from customer_booking_layout.dart.
     CustomerBookingPanel(step: 2, child: Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,

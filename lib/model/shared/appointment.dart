@@ -1,3 +1,4 @@
+// Represents a saved appointment and provides labels and status checks for customer screens.
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../constants/shared/service_catalog.dart';
 import 'booking_slot.dart';
@@ -44,6 +45,7 @@ class CustomerAppointment {
     return barberName.trim().isEmpty ? 'Barber not recorded' : 'Shop contact · ${barberName.trim()}';
   }
 
+  // Checks whether the saved booking still matches the earlier version.
   bool sameBooking(CustomerAppointment other) =>
       id == other.id && customerId == other.customerId && status == other.status &&
           barberId == other.barberId && chair == other.chair &&
@@ -98,8 +100,10 @@ class CustomerAppointment {
     return '${day.day} ${months[day.month - 1]} ${day.year}';
   }
 
+  // Formats the appointment time for display.
   String get timeLabel => '${nepalClock(startTime)} – ${nepalClock(endTime)}';
 
+  // Formats the time using Nepal's time zone.
   static String nepalClock(DateTime instant) {
     final time = instant.toUtc().add(nepalOffset);
     final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
@@ -107,6 +111,7 @@ class CustomerAppointment {
   }
 }
 
+// Divides bookings between the upcoming and past tabs.
 List<CustomerAppointment> appointmentsForTab(List<CustomerAppointment> bookings,
     {required bool past, required DateTime now}) {
   final results = bookings.where((b) => b.isUpcoming(now) != past).toList();

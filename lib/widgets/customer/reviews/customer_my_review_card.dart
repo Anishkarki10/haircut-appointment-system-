@@ -1,3 +1,4 @@
+// Displays a review written by the customer with the related shop details.
 import 'package:flutter/material.dart';
 import '../../../constants/shared/app_colors.dart';
 import '../../../repo/shared/review_repo.dart';
@@ -11,6 +12,7 @@ class CustomerMyReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Read the linked booking and review from ReviewTarget.
     final booking = target.appointment;
     final review = target.review!;
     return Card(
@@ -26,9 +28,11 @@ class CustomerMyReviewCard extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const SizedBox(height: 6),
+          // Reuse ReviewStars from review_widgets.dart.
           ReviewStars(rating: review.rating),
           const SizedBox(height: 4),
           Text(reviewDateLabel(review.createdAt)),
+          // Only show the written review if the customer entered a comment.
           if (review.comment.isNotEmpty)
             Text(review.comment, maxLines: 3, overflow: TextOverflow.ellipsis),
         ]),

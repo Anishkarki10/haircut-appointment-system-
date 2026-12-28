@@ -1,3 +1,4 @@
+// Searches shop names and places, and ranks the matching results.
 import 'dart:async';
 import 'dart:convert';
 
@@ -10,6 +11,7 @@ import '../../model/shared/shop_model.dart';
 String normaliseSearch(String value) =>
     value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
+// Checks whether a shop matches the search text.
 bool matchesCustomerSearch(ShopModel shop, String query) {
   final text = normaliseSearch('${shop.name} ${shop.address}');
   return normaliseSearch(query).split(' ').every(text.contains);
@@ -19,6 +21,7 @@ bool matchesCustomerSearch(ShopModel shop, String query) {
 List<ShopModel> findCustomerShops(List<ShopModel> shops, String query) {
   final words = normaliseSearch(query).split(' ');
   final results = shops.where((shop) => matchesCustomerSearch(shop, query)).toList();
+  // Orders matching places by how well they match the search.
   int rank(ShopModel shop) {
     final name = normaliseSearch(shop.name);
     final term = normaliseSearch(query);
@@ -97,12 +100,14 @@ class CustomerPlaceSearch {
     return results;
   }
 
+  // Keeps a lookup result so it can be reused.
   void _remember(String key, List<CustomerPlace> result) {
     if (result.isEmpty) return;
     if (_cache.length >= 60) _cache.remove(_cache.keys.first);
     _cache[key] = List<CustomerPlace>.unmodifiable(result);
   }
 
+  // Requests place results from the search service.
   Future<List<CustomerPlace>> _request(String query, {bool submitted = false}) {
     // Photon uses one endpoint. Geoapify separates autocomplete and submission.
     final key = usesGeoapify && submitted ? 'full:$query' : 'suggest:$query';
@@ -113,6 +118,7 @@ class CustomerPlaceSearch {
     });
   }
 
+  // Loads the place search response.
   Future<List<CustomerPlace>> _fetch(String query, {required bool submitted}) async {
     // Prefer Nepal locations and Kathmandu without sending personal GPS data.
     final url = usesGeoapify
@@ -171,6 +177,7 @@ class CustomerPlaceSearch {
     return result;
   }
 
+  // Converts Geoapify search data to customer place results.
   static List<CustomerPlace> parseGeoapifyPlaces(dynamic data) {
     if (data is! Map || data['results'] is! List) return [];
     final places = <CustomerPlace>[];
@@ -193,6 +200,7 @@ class CustomerPlaceSearch {
     return places;
   }
 
+  // Converts the returned place data to the local model.
   static List<CustomerPlace> parsePlaces(dynamic data) {
     if (data is! Map || data['features'] is! List) return [];
     final places = <CustomerPlace>[];

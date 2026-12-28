@@ -1,3 +1,4 @@
+// Provides the verification messages and resend actions for Login and Register.
 import 'package:flutter/material.dart';
 import '../../constants/shared/app_colors.dart';
 import '../../utils/shared/app_validators.dart';
@@ -27,6 +28,7 @@ class AuthLoginVerificationPanel extends StatelessWidget {
     if (seconds > 0) buttonLabel = 'Resend in ${seconds}s';
     if (resending) buttonLabel = 'Sending verification email...';
 
+    // Reuse AuthEmailPanel from auth_email_panel.dart.
     return AuthEmailPanel(
       padding: 12,
       radius: 16,
@@ -49,6 +51,7 @@ class AuthLoginVerificationPanel extends StatelessWidget {
               style: TextStyle(color: AppColors.secondary, fontSize: 13)),
           const SizedBox(height: 8),
           if (seconds > 0) ...[
+            // Reuse AuthCooldownProgress from auth_email_panel.dart.
             AuthCooldownProgress(seconds: seconds, height: 3),
             const SizedBox(height: 4),
           ],
@@ -143,10 +146,12 @@ class AuthRegisterVerificationPanel extends StatelessWidget {
           ],
           if (verificationError != null && !alreadyVerified) ...[
             const SizedBox(height: 12),
+            // Use the shared AppMessage helper from app_message.dart.
             AppMessage.inlineError(verificationError!),
           ],
           const SizedBox(height: 16),
           if (needsSignOut)
+            // Reuse PrimaryButton from primary_button.dart.
             PrimaryButton(label: loading ? 'Finishing...' : 'Finish registration',
                 onPressed: loading ? null : onFinish)
           else ...[
@@ -158,6 +163,7 @@ class AuthRegisterVerificationPanel extends StatelessWidget {
                 const Text('Re-enter your password to request another email.',
                     style: TextStyle(color: AppColors.secondary, fontSize: 12)),
                 const SizedBox(height: 10),
+                // Reuse PasswordField from custom_text_field.dart.
                 PasswordField(key: const ValueKey('resendPassword'),
                     controller: resendPasswordController,
                     validator: AppValidators.password,

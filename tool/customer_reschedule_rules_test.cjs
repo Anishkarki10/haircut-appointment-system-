@@ -1,4 +1,5 @@
 // Critical US27 security test. Only uses the local demo emulator.
+// Checks Firestore permissions and write rules for customer reschedule.
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
@@ -15,6 +16,7 @@ async function main() {
   const env = await initializeTestEnvironment({projectId:'demo-kapaltime-us27', firestore:{rules}});
   async function deny(promise) {
     let error;
+    // The write should be rejected by the Firestore security rules.
     await assertFails(promise.catch(e => { error = e; throw e; }));
     assert.ok(!/maximum of 1000 expressions/i.test(error?.message || ''), error?.message);
   }
@@ -26,6 +28,7 @@ async function main() {
     const weekdays = ['mon','tue','wed','thu','fri','sat','sun'];
     const shop = {barberId:'b1',barberName:'Test Barber',shopName:'Test Shop',title:'',specialties:'',acceptingClients:true,address:'Boudha',latitude:27.7,longitude:85.3,services:['haircut','hair_wash'],startingPrice:200};
     const schedule = {barberId:'b1',weeklyHours:Object.fromEntries(weekdays.map(d=>[d,{open:540,close:1080}])),breaks:[],daysOff:[],blockedBlocks:Object.fromEntries(weekdays.map(d=>[d,[]]))};
+    // Create the test records without applying the client security rules during setup.
     await env.withSecurityRulesDisabled(async ctx => {
       const db = ctx.firestore();
       for (const uid of ['c1','c2']) await setDoc(doc(db,'users',uid),{name:uid,contact:'',role:'customer',approvalStatus:'approved'});
@@ -69,6 +72,7 @@ async function main() {
       return batch.commit();
     };
     const occupancy=async ref=>(await getDocFromServer(ref)).data().occupied.slice().sort((x,y)=>x-y);
+    // The permitted operation should pass the Firestore security rules.
     await assertSucceeds(reserve(a,'c1',540,idA));
     await assertSucceeds(reserve(b,'c2',600,idB));
     await assertSucceeds(updateDoc(book(a,idA),{notes:'New notes'}));
@@ -173,6 +177,7 @@ async function main() {
       const report=await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-kapaltime-us27:ruleCoverage.html');
       if(report.ok) fs.writeFileSync('booking-rule-coverage.html',await report.text());
     } catch (_) { /* Diagnostic report is optional. */ }
+    // Clean up the test environment after the rule checks.
     await env.cleanup();
   }
 }

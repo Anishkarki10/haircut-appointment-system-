@@ -1,3 +1,4 @@
+// Shows the Face Scan button reserved for a future sprint.
 import 'package:flutter/material.dart';
 
 import '../../../constants/shared/app_colors.dart';
@@ -8,6 +9,7 @@ class DiscoverFaceScan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Display the Face Scan shortcut without implementing scanning in this widget.
     return Material(
       color: AppColors.avatar,
       borderRadius: BorderRadius.circular(18),

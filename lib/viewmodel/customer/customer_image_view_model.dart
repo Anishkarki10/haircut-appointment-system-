@@ -1,3 +1,4 @@
+// Manages the loading state and result of a profile photo upload.
 import 'package:flutter/foundation.dart';
 
 import '../../repo/customer/customer_image_repo.dart';
@@ -9,6 +10,7 @@ class ImageViewModel extends ChangeNotifier {
   bool loading = false;
   String? error;
 
+  // Uploads the selected image through ImageRepo and exposes the result.
   Future<String?> uploadImage(String path) async {
     if (loading) return null;
     loading = true;

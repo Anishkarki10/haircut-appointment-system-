@@ -1,3 +1,4 @@
+// Opens shop and area search from the Discover screen.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -18,7 +19,9 @@ class CustomerDiscoverSearchBar extends StatelessWidget {
   final ValueChanged<ShopModel> onOpen;
   final ValueChanged<CustomerMapSearchResult?> onMap;
 
+  // Opens the place or shop search.
   Future<void> _search(BuildContext context) async {
+    // Get CustomerDiscoverViewModel from customer_discover_view_model.dart through Provider to call its actions.
     final vm = context.read<CustomerDiscoverViewModel>();
     final result = await openCustomerSearch(context,
         shops: vm.searchableShops, initialQuery: vm.searchController.text);
@@ -40,6 +43,7 @@ class CustomerDiscoverSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Watch CustomerDiscoverViewModel from customer_discover_view_model.dart so the UI updates when its data changes.
     final vm = context.watch<CustomerDiscoverViewModel>();
     final controller = vm.searchController;
     final onSearch = vm.discoverLoading ? null : () => _search(context);

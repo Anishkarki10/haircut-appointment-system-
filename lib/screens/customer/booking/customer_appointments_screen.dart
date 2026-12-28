@@ -1,3 +1,4 @@
+// Displays upcoming and past appointments for the signed-in customer.
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -34,9 +35,11 @@ class _CustomerAppointmentsScreenState extends State<CustomerAppointmentsScreen>
     stream: _authChanges,
     builder: (context, snapshot) {
       final user = snapshot.data;
+      // Show the loading state until the first result arrives.
       if (snapshot.connectionState == ConnectionState.waiting) {
         return const SingleChildScrollView(
           padding: EdgeInsets.all(18),
+          // Reuse CustomerAppointmentShimmer from customer_appointment_shimmer.dart.
           child: CustomerAppointmentShimmer(),
         );
       }
@@ -45,6 +48,7 @@ class _CustomerAppointmentsScreenState extends State<CustomerAppointmentsScreen>
       }
       // A different account creates a new list state, not the previous user's history.
       return CustomerAppointmentHistory(key: ValueKey(user.uid), uid: user.uid,
+          // Reuse CustomerAppointmentsRepo from customer_appointments_repo.dart.
           watchBookings: () => CustomerAppointmentsRepo().watchMyAppointments(user.uid),
           onDiscover: widget.onDiscover, onNewBooking: widget.onNewBooking);
     },
@@ -80,6 +84,7 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
   @override
   void initState() {
     super.initState();
+    // Set up the initial data or controller when this screen opens.
     _bookings = widget.watchBookings();
     // Avoid an endless shimmer if the first request never returns.
     _initialWait = Timer(const Duration(seconds: 12), () {
@@ -133,8 +138,10 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
     }
   }
 
+  // Uses the same message card for empty and failed booking lists.
   Widget messageCard(IconData icon, String title, String message,
       {bool allowBooking = false, bool error = false}) {
+    // Reuse CustomerAppointmentMessageCard from customer_appointment_history_widgets.dart.
     return CustomerAppointmentMessageCard(
       icon: icon, title: title, message: message,
       allowBooking: allowBooking, error: error,
@@ -155,6 +162,7 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
             final waiting = snapshot.connectionState == ConnectionState.waiting;
             final hasError = !waiting && snapshot.hasError;
             final connectionError = hasError &&
+                // Use the shared CustomerConnection helper from customer_connection.dart.
                 CustomerConnection.isConnectionError(snapshot.error);
             final received = snapshot.data;
             // Retain the last list only for a connection failure or retry.
@@ -174,6 +182,7 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
               refresh.complete();
             }
             final appointments = result == null ? <CustomerAppointment>[] : appointmentsForTab(result.appointments, past: showPast, now: DateTime.now());
+            // Keep the existing pull-to-refresh action for this page.
             return RefreshIndicator(
               color: AppColors.primary,
               backgroundColor: AppColors.surface,
@@ -183,6 +192,7 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(18, 12, 18, 88 + bottomPadding),
                 children: [
+                  // Reuse CustomerPageHeader from customer_page_header.dart.
                   const CustomerPageHeader(
                     title: 'Appointments',
                     eyebrow: 'MY SCHEDULE',
@@ -191,12 +201,14 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
                   const Text('Manage your visits in one place.',
                       style: TextStyle(color: AppColors.secondary, fontSize: 13)),
                   const SizedBox(height: 18),
+                  // Reuse CustomerAppointmentTabs from customer_appointment_history_widgets.dart.
                   CustomerAppointmentTabs(showPast: showPast, onChanged: (past) => setState(() => showPast = past)),
                   const SizedBox(height: 18),
                   if (hasError && !connectionError)
                     messageCard(Icons.error_outline, 'Could not load appointments',
                         'Try refreshing your appointments.', error: true)
                   else if (result == null && connectionIssue)
+                    // Reuse CustomerConnectionCard from customer_connection_card.dart.
                     CustomerConnectionCard(
                       message: 'Check your connection to load your appointments.',
                       onRetry: retry,
@@ -241,10 +253,12 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
                             for (final b in appointments) CustomerAppointmentCard(key: ValueKey(b.id), appointment: b,
                                 onRepeat: fromServer && b.canRepeat ? () {
                                   if (FirebaseAuth.instance.currentUser?.uid != b.customerId) return;
+                                  // Reuse CustomerBookingScreen from customer_booking_screen.dart.
                                   Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
                                       previousBarberId: b.barberId, previousServiceIds: b.serviceIds)));
                                 } : null,
                                 onDetails: () {
+                                  // Reuse CustomerAppointmentDetailsScreen from customer_appointment_details_screen.dart.
                                   Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerAppointmentDetailsScreen(appointment: b)));
                                 }),
                             if (appointments.isNotEmpty && !showPast && fromServer && widget.onNewBooking != null) PrimaryButton(label: 'New booking', icon: Icons.add_rounded, onPressed: widget.onNewBooking),

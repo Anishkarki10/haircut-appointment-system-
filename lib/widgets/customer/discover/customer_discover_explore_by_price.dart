@@ -1,3 +1,4 @@
+// Displays service starting prices and opens the corresponding filter.
 import 'package:flutter/material.dart';
 
 import '../../../constants/customer/discover/customer_discover_style.dart';
@@ -26,6 +27,7 @@ class CustomerDiscoverExploreByPrice extends StatelessWidget {
       ..sort((a, b) => a.value.compareTo(b.value));
     return Column(children: [
       if (entries.isNotEmpty) ...[
+        // Reuse DiscoverHeading from customer_discover_widgets.dart.
         DiscoverHeading(
           'Explore by price',
           action: TextButton(onPressed: onViewAll, child: const Text('View all')),

@@ -1,3 +1,4 @@
+// Displays the recommended shops using the Discover carousel.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -23,6 +24,7 @@ class CustomerDiscoverRecommended extends StatelessWidget {
   Widget build(BuildContext context) {
     if (shops.isEmpty) return const SizedBox.shrink();
 
+    // Watch CustomerDiscoverViewModel from customer_discover_view_model.dart so the UI updates when its data changes.
     final vm = context.watch<CustomerDiscoverViewModel>();
     // Rank the same shops shown in Nearby.
     final picks = vm.rankShops(shops).take(3).toList();
@@ -30,8 +32,10 @@ class CustomerDiscoverRecommended extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 6),
+        // Reuse DiscoverHeading from customer_discover_widgets.dart.
         const DiscoverHeading('Recommended', icon: Icons.auto_awesome_rounded),
         const SizedBox(height: 12),
+        // Reuse CustomerDiscoverShopCarousel from customer_discover_shop_carousel.dart.
         CustomerDiscoverShopCarousel(
           key: ValueKey('recommended-${vm.listVersion}-${picks.length}'),
           shops: picks,

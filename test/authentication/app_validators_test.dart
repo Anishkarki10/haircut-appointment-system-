@@ -1,3 +1,4 @@
+// Tests the app validators behaviour and expected results.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/utils/shared/app_validators.dart';
 
@@ -6,6 +7,7 @@ void main() {
     test('GIVEN a valid email WHEN checked THEN there is no error', () {
       final result = AppValidators.email('customer@example.com');
 
+      // Check the result against what this test expects.
       expect(result, isNull);
     });
 
