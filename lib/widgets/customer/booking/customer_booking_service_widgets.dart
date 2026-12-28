@@ -1,3 +1,4 @@
+// Displays the service choice card and the selected services summary.
 import 'package:flutter/material.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
@@ -138,6 +139,7 @@ class CustomerBookingServiceSummary extends StatelessWidget {
   final VoidCallback? onContinue;
 
   @override
+  // Reuse CustomerBookingActions from customer_booking_layout.dart.
   Widget build(BuildContext context) => CustomerBookingActions(
     child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -162,6 +164,7 @@ class CustomerBookingServiceSummary extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
+            // Reuse PrimaryButton from primary_button.dart.
             PrimaryButton(label: 'Choose date & time', icon: Icons.arrow_forward_rounded,
                 onPressed: onContinue),
           ],

@@ -1,3 +1,4 @@
+// Loads verified customer reviews, shop ratings and review targets.
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -84,6 +85,7 @@ class CustomerReviewRepo {
       entry.listeners.remove(sink);
       if (entry.listeners.isEmpty) {
         if (identical(_activeFeeds[key], entry)) _activeFeeds.remove(key);
+        // Stop the previous listener before continuing.
         await entry.subscription?.cancel();
       }
     };
@@ -123,6 +125,7 @@ class CustomerReviewRepo {
     });
   });
 
+  // Reads the shop reviews from Firestore.
   Stream<ShopReviewFeed> _watchShopReviews(String barberId) => _reviews
       .where('barberId', isEqualTo: barberId)
       .snapshots(includeMetadataChanges: true).map((snapshot) {
@@ -137,6 +140,7 @@ class CustomerReviewRepo {
         isCached: snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites);
   });
 
+  // Listens to the review for a single completed appointment.
   Stream<DocumentSnapshot<Map<String, dynamic>>> watchBookingReview(String id) =>
       _reviews.doc(id).snapshots(includeMetadataChanges: true);
 

@@ -1,4 +1,5 @@
 // Customer-facing shop details, using the same palette and photo as Discover.
+// Shows the shop information, reviews, opening hours and booking options.
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -42,6 +43,7 @@ class _BarberDetailsScreenState
 
   final _services = <String>{};
 
+  // Converts the opening hour in minutes to a readable time.
   String clock(int minutes) {
     if (minutes == 1440) return 'Midnight';
 
@@ -61,10 +63,12 @@ class _BarberDetailsScreenState
     return '${clock(hours.open)} – ${clock(hours.close)}';
   }
 
+  // Listens to the saved schedule and displays the weekly opening hours.
   Widget openingHours() =>
       StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: _schedule,
         builder: (context, snapshot) {
+          // Handle a failed request separately from an empty result.
           if (snapshot.hasError) {
             return const Text('Opening hours unavailable.');
           }
@@ -147,6 +151,7 @@ class _BarberDetailsScreenState
         },
       );
 
+  // Copies the shop details and map link to the clipboard.
   Future<void> copyShop() async {
     await Clipboard.setData(
       ClipboardData(
@@ -194,6 +199,7 @@ class _BarberDetailsScreenState
     setState(() {});
   }
 
+  // Opens the directions link for the selected shop.
   Future<void> openDirections() async {
     final lat = shop.latitude;
     final lng = shop.longitude;
@@ -203,6 +209,7 @@ class _BarberDetailsScreenState
         lat.abs() > 90 ||
         lng.abs() > 180 ||
         (lat == 0 && lng == 0)) {
+      // Use the shared AppMessage helper from app_message.dart.
       AppMessage.show(
         context,
         title: 'Location unavailable',
@@ -248,7 +255,9 @@ class _BarberDetailsScreenState
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      // Reuse CustomerPageBody from customer_page_header.dart.
       body: CustomerPageBody(
+        // Reuse CustomerPageHeader from customer_page_header.dart.
         header: CustomerPageHeader(
           title: 'Shop details',
           showBack: true,
@@ -275,6 +284,7 @@ class _BarberDetailsScreenState
               const SizedBox(height: 24),
               sectionTitle('Reviews'),
               const SizedBox(height: 8),
+              // Reuse ShopReviewsSection from review_widgets.dart.
               ShopReviewsSection(
                 barberId: shop.placeId,
               ),
@@ -290,6 +300,7 @@ class _BarberDetailsScreenState
   // US33/US50: the cover and extra photos as slides. Tap one to see it
   // full screen and keep swiping there.
   Widget photoSection() {
+    // Reuse ShopPhotoSlider from shop_photo_slider.dart.
     return ShopPhotoSlider(
       shop: shop,
       height: 300,
@@ -322,6 +333,7 @@ class _BarberDetailsScreenState
     );
   }
 
+  // Displays the shop name, address, price, rating and booking status.
   Widget shopInformation() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -438,6 +450,7 @@ class _BarberDetailsScreenState
     );
   }
 
+  // Displays an icon and label using the shared chip container.
   Widget infoChip(IconData icon, String label) {
     return infoChipBox(
       Row(
@@ -464,6 +477,7 @@ class _BarberDetailsScreenState
     );
   }
 
+  // Displays the services available at this shop.
   Widget servicesSection() {
     final services = shop.offeredServices;
 
@@ -542,6 +556,7 @@ class _BarberDetailsScreenState
     setState(() => selected ? _services.add(service.id) : _services.remove(service.id));
   }
 
+  // Displays the name, duration and cost of one service.
   Widget serviceTile(CatalogService service) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 13),
@@ -605,6 +620,7 @@ class _BarberDetailsScreenState
     );
   }
 
+  // Displays the shop address and direction button.
   Widget locationSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -655,6 +671,7 @@ class _BarberDetailsScreenState
     borderRadius: BorderRadius.circular(20),
   );
 
+  // Reuses the section heading style.
   Widget sectionTitle(String title) => Text(
     title,
     style: const TextStyle(
@@ -665,6 +682,7 @@ class _BarberDetailsScreenState
     ),
   );
 
+  // Displays the selected services and opens the booking screen.
   Widget bookingBar() {
     return SafeArea(
       top: false,
@@ -722,6 +740,7 @@ class _BarberDetailsScreenState
                     : () => Navigator.push(
                   context,
                   MaterialPageRoute(
+                    // Reuse CustomerBookingScreen from customer_booking_screen.dart.
                     builder: (_) => CustomerBookingScreen(
                       shop: shop,
                       previousServiceIds: _services.toList(),

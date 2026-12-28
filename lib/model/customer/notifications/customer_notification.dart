@@ -1,3 +1,4 @@
+// Stores a notification and prepares labels and reminder times from bookings.
 import '../../shared/appointment.dart';
 
 // These are the four notifications types shown in Settings.
@@ -26,6 +27,7 @@ class CustomerNotice {
     dismissed: map['dismissed'] == true,
   );
 
+  // Converts the local model to the map used when saving data.
   Map<String, dynamic> toMap() => {
     'id': id, 'appointmentId': appointmentId, 'type': type.name,
     'title': title, 'message': message,
@@ -34,16 +36,20 @@ class CustomerNotice {
   };
 }
 
+// Builds the appointment information used in a notification.
 String appointmentNotificationText(CustomerAppointment booking) =>
     '${booking.shopName.isEmpty ? 'Barbershop' : booking.shopName}'
         '\n${booking.dateLabel} · ${booking.timeLabel}';
 
+// Calculates when the reminder should be shown.
 DateTime appointmentReminderTime(CustomerAppointment booking) =>
     booking.startTime.subtract(const Duration(hours: 24));
 
+// Creates a consistent reminder ID for the appointment.
 String appointmentReminderId(CustomerAppointment booking) =>
     '${booking.id}:reminder:${booking.startTime.millisecondsSinceEpoch}';
 
+// Checks if the booking still needs an appointment reminder.
 bool hasUpcomingReminder(CustomerAppointment booking, DateTime now) =>
     booking.status == 'confirmed' && booking.startTime.isAfter(now);
 

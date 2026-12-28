@@ -1,15 +1,18 @@
+// Shares live review listeners between the Discover shop lists.
 import 'dart:async';
 
 import '../../repo/shared/review_repo.dart';
 
 // One review listener per shop, even if it appears in both lists.
 class CustomerDiscoverRatingsRepo {
+  // Reuse CustomerReviewRepo from review_repo.dart.
   final repo = CustomerReviewRepo();
   final feeds = <String, ShopReviewFeed>{};
   final errors = <String>{};
   final _listeners = <String, StreamSubscription<ShopReviewFeed>>{};
   final _timers = <String, Timer>{};
 
+  // Updates the inbox using the current appointment history.
   void sync(Set<String> ids, void Function() onChanged) {
     for (final id in _listeners.keys.toList()) {
       if (!ids.contains(id)) {
@@ -23,6 +26,7 @@ class CustomerDiscoverRatingsRepo {
     }
   }
 
+  // Starts the rating listener for a shop.
   void _listen(String id, void Function() onChanged) {
     // Let the rest of the shops load if one review request is slow.
     _timers[id] = Timer(const Duration(seconds: 10), () {
@@ -42,6 +46,7 @@ class CustomerDiscoverRatingsRepo {
     });
   }
 
+  // Stops listening to the selected shop.
   void _stop(String id) {
     _timers.remove(id)?.cancel();
     _listeners.remove(id)?.cancel();

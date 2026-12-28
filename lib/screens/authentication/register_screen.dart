@@ -1,4 +1,5 @@
 // Use the same fields and validation as the customer profile.
+// Creates the account and guides the user through email verification.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -44,10 +45,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool verificationSent = false;
   bool alreadyVerified = false;
   String? verificationError;
+  // Reuse AuthCooldown from auth_cooldown.dart.
   final cooldown = AuthCooldown();
 
   int get resendSecondsLeft => cooldown.remaining(registeredEmail ?? '');
 
+  // Starts the waiting time before another verification email can be sent.
   void startResendCooldown() {
     final email = registeredEmail;
     if (email == null) return;
@@ -63,6 +66,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
+    // Release the controllers and listeners when this object is disposed.
     cooldown.dispose();
     resendPasswordController.dispose();
     firstNameController.dispose();
@@ -77,16 +81,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  // Uses AppMessage to show a message without repeating the message design.
   void showMessage(String message) {
+    // Use the shared AppMessage helper from app_message.dart.
     AppMessage.show(context, title: 'Registration', message: message);
   }
 
+  // Returns to LoginScreen when registration is ready.
   void goToLogin() {
     if (isBusy || needsSignOut) return;
     if (Navigator.canPop(context)) {
       Navigator.pop(context);
     } else {
       Navigator.pushReplacement(context,
+          // Reuse LoginScreen from login_screen.dart.
           MaterialPageRoute(builder: (_) => const LoginScreen()));
     }
   }
@@ -94,6 +102,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // Leave the saved account signed out while it awaits verification.
   Future<void> finishRegistration(UserViewModel userViewModel) async {
     final signedOut = await userViewModel.signOut();
+    // The screen may have closed while waiting for an async request.
     if (!mounted) return;
     if (!signedOut) {
       AppMessage.show(context,
@@ -106,6 +115,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => needsSignOut = false);
   }
 
+  // Shows the result of the verification email request.
   void showVerificationAlert() {
     if (verificationSent) {
       AppMessage.show(context,
@@ -131,7 +141,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     if (!(verificationFormKey.currentState?.validate() ?? false)) return;
     final password = resendPasswordController.text;
+    // Get UserViewModel from user_view_model.dart through Provider to call its actions.
     final vm = context.read<UserViewModel>();
+    // Close the keyboard before starting the next action.
     FocusScope.of(context).unfocus();
     setState(() => isSubmitting = true);
     startResendCooldown();
@@ -166,8 +178,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  // Validates the registration form and creates the user through UserViewModel.
   Future<void> createAccount() async {
     final userViewModel = context.read<UserViewModel>();
+    // Ignore another action while the current request is running.
     if (isBusy) return;
 
     // If sign-out previously failed, do not create a duplicate account.
@@ -199,6 +213,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     FocusScope.of(context).unfocus();
 
+    // Reuse UserModel from user_model.dart.
     final model = UserModel(
       id: '',
       firstName: firstNameController.text.trim(),
@@ -250,6 +265,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Watch UserViewModel from user_view_model.dart so the UI updates when its data changes.
     final loading = context.watch<UserViewModel>().loading || isSubmitting;
     String buttonLabel = 'Create account';
     if (needsSignOut) {
@@ -263,6 +279,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       canPop: !loading && !needsSignOut,
       child: AbsorbPointer(
         absorbing: loading,
+        // Reuse AuthLayout from auth_layout.dart.
         child: AuthLayout(
           isRegister: true,
           selectedRole: selectedRole,
@@ -283,6 +300,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           autovalidateMode: registeredEmail == null && validateOnChange
               ? AutovalidateMode.always : AutovalidateMode.disabled,
           children: registeredEmail != null ? [
+            // Reuse AuthRegisterVerificationPanel from auth_verification_panel.dart.
             AuthRegisterVerificationPanel(
               email: registeredEmail!,
               loading: loading,
@@ -298,6 +316,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               onLogin: goToLogin,
             ),
           ] : [
+            // Reuse AuthContactFields from auth_contact_fields.dart.
             AuthContactFields(
               firstName: firstNameController,
               lastName: lastNameController,
@@ -306,20 +325,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
               sideBySide: true,
             ),
             const SizedBox(height: 16),
+            // Reuse EmailField from validated_fields.dart.
             EmailField(controller: emailController),
             const SizedBox(height: 16),
             // Only salon owners need to enter salon details.
             if (isBarber)
+              // Reuse AuthSalonFields from auth_registration_fields.dart.
               AuthSalonFields(
                 shopName: shopNameController,
                 address: salonAddressController,
               )
             else
+              // Reuse AddressField from validated_fields.dart.
               AddressField(
                 key: const ValueKey('customerAddress'),
                 controller: addressController,
               ),
             const SizedBox(height: 16),
+            // Reuse AuthPasswordFields from auth_registration_fields.dart.
             AuthPasswordFields(
               passwordController: passwordController,
               confirmPasswordController: confirmPasswordController,
@@ -328,6 +351,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               onSubmitted: (_) { if (!loading) createAccount(); },
             ),
             const SizedBox(height: 24),
+            // Reuse PrimaryButton from primary_button.dart.
             PrimaryButton(
               label: buttonLabel,
               icon: Icons.login,

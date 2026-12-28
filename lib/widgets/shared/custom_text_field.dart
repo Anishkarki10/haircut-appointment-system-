@@ -1,4 +1,5 @@
 // Shared text input styling for the customer forms.
+// Provides reusable text fields with password visibility and validation options.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -174,6 +175,7 @@ class _PasswordFieldState extends State<PasswordField> {
 
   @override
   Widget build(BuildContext context) {
+    // Reuse CustomTextField for password entry and pass the password-specific options.
     return CustomTextField(
       label: 'Password',
       controller: widget.controller,

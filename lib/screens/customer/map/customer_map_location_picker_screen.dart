@@ -1,3 +1,4 @@
+// Lets the customer choose a location on the map and return it to Discover.
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
@@ -45,16 +46,19 @@ class _CustomerMapLocationPickerScreenState extends State<CustomerMapLocationPic
 
   @override
   void dispose() {
+    // Release the controllers and listeners when this object is disposed.
     _map.dispose();
     super.dispose();
   }
 
+  // Moves the map camera to the chosen point.
   void _move(LatLng point, {CustomerPlace? place}) {
     if (!_ready) return;
     _map.move(point, place == null ? _map.camera.zoom : 15.0);
     setState(() => _place = place);
   }
 
+  // Opens the place or shop search.
   Future<void> _search() async {
     final result = await openCustomerSearch(
       context,
@@ -77,6 +81,7 @@ class _CustomerMapLocationPickerScreenState extends State<CustomerMapLocationPic
     }
   }
 
+  // Returns the selected location to the previous screen.
   void _confirm() {
     if (!_ready) return;
     final center = _map.camera.center;
@@ -97,8 +102,10 @@ class _CustomerMapLocationPickerScreenState extends State<CustomerMapLocationPic
     Navigator.pop(context, CustomerLocationChoice.pinned(pin));
   }
 
+  // Records a map tile loading error.
   void _reportTileError(int version) {
     if (!mounted || _tileError || version != _tileVersion) return;
+    // Wait until the current frame finishes before loading or updating the screen.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && version == _tileVersion && !_tileError) {
         setState(() => _tileError = true);
@@ -122,6 +129,7 @@ class _CustomerMapLocationPickerScreenState extends State<CustomerMapLocationPic
         child: Column(children: [
           Expanded(
             child: Stack(fit: StackFit.expand, children: [
+              // Reuse CustomerMapCanvas from customer_map_canvas.dart.
               CustomerMapCanvas(
                 controller: _map,
                 options: MapOptions(

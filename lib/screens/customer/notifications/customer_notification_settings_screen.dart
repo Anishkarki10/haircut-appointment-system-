@@ -1,3 +1,4 @@
+// Lets the customer choose which types of notifications to receive.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -22,10 +23,13 @@ class CustomerNotificationSettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Watch CustomerNotificationViewModel from customer_notification_view_model.dart so the UI updates when its data changes.
     final vm = context.watch<CustomerNotificationViewModel>();
     return Scaffold(
       backgroundColor: AppColors.background,
+      // Reuse CustomerPageBody from customer_page_header.dart.
       body: CustomerPageBody(
+        // Reuse CustomerPageHeader from customer_page_header.dart.
         header: CustomerPageHeader(title: 'Notification settings', showBack: true,
             onBack: () => Navigator.pop(context)),
         child: !vm.isCurrent ? const Center(child: Text('Sign in first.')) : ListView(

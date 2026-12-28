@@ -1,3 +1,4 @@
+// Reads shop schedules and reserves or moves bookings using Firestore transactions.
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -37,6 +38,7 @@ class CustomerAvailabilityRepo {
   List<int> chairsOn(BarberScheduleModel schedule, DateTime date) =>
       schedule.chairsOn(bookingDay(date));
 
+  // Checks the saved occupied booking blocks.
   Set<int> readOccupied(Map<String, dynamic>? data) {
     if (data == null) return {};
     final blocks = data['occupied'];
@@ -47,6 +49,7 @@ class CustomerAvailabilityRepo {
     return blocks.cast<int>().toSet();
   }
 
+  // Checks and loads a published schedule.
   BarberScheduleModel? readSchedule(String id, Map<String, dynamic>? data) {
     // Never guess opening hours if a barber has not saved their schedule.
     if (data == null || data['barberId'] != id || data['weeklyHours'] is! Map ||
@@ -152,6 +155,7 @@ class CustomerAvailabilityRepo {
     final barberId = slot.barber.placeId;
     final booking = db.collection('bookings').doc(bookingId);
     try {
+      // Apply the related Firestore writes together in one transaction.
       await db.runTransaction((tx) async {
         final profile = (await tx.get(db.collection('users').doc(user.uid))).data();
         final shopData = (await tx.get(db.collection('shops').doc(barberId))).data();

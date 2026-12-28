@@ -1,3 +1,4 @@
+// Displays the map tiles and markers using the passed map controller.
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 
@@ -24,6 +25,7 @@ class CustomerMapCanvas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Pass the shared map controller, tile settings and markers to the map.
     return FlutterMap(
       mapController: controller,
       options: options,
@@ -37,6 +39,7 @@ class CustomerMapCanvas extends StatelessWidget {
           evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
           errorTileCallback: (_, error, stackTrace) => onTileError(error),
         ),
+        // Only draw a marker layer when there are markers to show.
         if (markers.isNotEmpty) MarkerLayer(markers: markers),
       ],
     );

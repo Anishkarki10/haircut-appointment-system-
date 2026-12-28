@@ -1,3 +1,4 @@
+// Tests the customer appointments repo behaviour and expected results.
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ void main() {
   late FakeFirebaseFirestore fakeFirestore;
   late CustomerAppointmentsRepo repo;
 
+  // Prepare the test data before running the checks.
   setUp(() async {
     fakeFirestore = FakeFirebaseFirestore();
     final user = MockUser(
@@ -45,6 +47,7 @@ void main() {
 
     final result = await repo.watchMyAppointments('c1').first;
 
+    // Check the result against what this test expects.
     expect(result.appointments.single.id, 'visit');
     expect(result.unreadable, 0);
   });

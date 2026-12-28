@@ -1,3 +1,4 @@
+// Reads and updates appointments owned by the current customer.
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../model/shared/appointment.dart';
@@ -20,6 +21,7 @@ class CustomerAppointmentsRepo {
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
 
+  // Streams only the appointments belonging to the signed-in customer.
   Stream<CustomerAppointmentsResult> watchMyAppointments(String uid) {
     if (_auth.currentUser?.uid != uid) {
       return Stream.error(StateError('Sign in to view appointments.'));
@@ -56,6 +58,7 @@ class CustomerAppointmentsRepo {
     }
     final booking = _firestore.collection('bookings').doc(bookingId);
     try {
+      // Apply the related Firestore writes together in one transaction.
       await _firestore.runTransaction((transaction) async {
         final data = (await transaction.get(booking)).data();
         if (data == null || data['customerId'] != user.uid) {
@@ -111,6 +114,7 @@ class CustomerAppointmentsRepo {
       rethrow;
     }
   }
+  // Updates only the notes on an appointment that still belongs to the customer.
   Future<void> updateNotes(String bookingId, String notes,
       {CustomerAppointment? original}) async {
     final user = _auth.currentUser;

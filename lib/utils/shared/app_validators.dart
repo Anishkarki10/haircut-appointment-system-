@@ -1,7 +1,9 @@
 // Shared validation for customer and barber forms.
+// Keeps the form validation rules in one place.
 class AppValidators {
   AppValidators._();
 
+  // Checks the name field.
   static String? name(String? value) {
     final text = (value ?? '').trim();
     if (text.isEmpty) return 'Enter your name';
@@ -17,6 +19,7 @@ class AppValidators {
     return null;
   }
 
+  // Checks the email address format.
   static String? email(String? value) {
     final text = (value ?? '').trim();
     if (text.isEmpty) return 'Enter your email address';
@@ -45,6 +48,7 @@ class AppValidators {
     return text;
   }
 
+  // Checks whether the phone number has a valid Nepal format.
   static String? phone(String? value) {
     final number = nationalPhone(value ?? '');
     if (number.isEmpty) return 'Enter your mobile number';
@@ -75,6 +79,7 @@ class AppValidators {
     return '+977$number';
   }
 
+  // Checks the password against the registration rules.
   static String? password(String? value) {
     if ((value ?? '').isEmpty) return 'Enter your password';
     return null;
@@ -86,11 +91,13 @@ class AppValidators {
     return null;
   }
 
+  // Checks that the current password was entered.
   static String? currentPassword(String? value) {
     if ((value ?? '').isEmpty) return 'Enter your current password';
     return null;
   }
 
+  // Validates the replacement password.
   static String? newPassword(String? value) {
     final text = value ?? '';
     if (text.trim().isEmpty) return 'Enter a password';
@@ -99,12 +106,14 @@ class AppValidators {
     return null;
   }
 
+  // Checks whether both password fields match.
   static String? confirmPassword(String? value, String password) {
     if ((value ?? '').isEmpty) return 'Confirm your password';
     if (value != password) return 'Passwords do not match';
     return null;
   }
 
+  // Checks the address field.
   static String? address(String? value) {
     if ((value ?? '').trim().length > 500) return 'Use at most 500 characters';
     return null;
@@ -132,6 +141,7 @@ class AppValidators {
     return null;
   }
 
+  // Checks the salon address field.
   static String? shopAddress(String? value) {
     final text = (value ?? '').trim();
     if (text.isEmpty) return 'Enter your salon address';

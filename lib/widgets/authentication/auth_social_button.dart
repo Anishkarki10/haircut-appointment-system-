@@ -1,4 +1,5 @@
 // Reusable button for social sign-in.
+// Reuses the layout of the Google sign-in button.
 import 'package:flutter/material.dart';
 import '../../constants/shared/app_images.dart';
 import '../../constants/shared/app_colors.dart';
@@ -19,6 +20,7 @@ class AuthSocialButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
+      // Use the same outlined button and callback for the social sign-in action.
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(

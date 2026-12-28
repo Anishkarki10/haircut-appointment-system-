@@ -1,4 +1,5 @@
 // US37: what the customer sees after the salon cancels their booking.
+// Tests the salon cancel customer behaviour and expected results.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/model/shared/appointment.dart';
 import 'package:haircut_appointment_booking_system/model/customer/notifications/customer_notification.dart';
@@ -19,6 +20,7 @@ CustomerAppointment appointment({String status = 'cancelled', String? by, String
 void main() {
   test('reads who cancelled and why', () {
     final a = appointment(by: 'salon', reason: 'The barber is ill today.');
+    // Check the result against what this test expects.
     expect(a.cancelledBySalon, isTrue);
     expect(a.cancelReason, 'The barber is ill today.');
   });

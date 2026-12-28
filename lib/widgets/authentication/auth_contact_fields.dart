@@ -1,3 +1,4 @@
+// Reuses the name, phone and address fields in authentication forms.
 import 'package:flutter/material.dart';
 import '../shared/validated_fields.dart';
 
@@ -20,6 +21,7 @@ class AuthContactFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Reuse NameField from validated_fields.dart.
     final first = NameField(
       label: 'First name',
       controller: firstName,
@@ -52,6 +54,7 @@ class AuthContactFields extends StatelessWidget {
           );
         }),
         const SizedBox(height: 16),
+        // Reuse NepalPhoneField from validated_fields.dart.
         NepalPhoneField(controller: phone, enabled: enabled),
       ],
     );

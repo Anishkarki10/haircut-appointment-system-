@@ -1,3 +1,4 @@
+// Draws the KapalTime brand header used by Splash and the authentication screens.
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
@@ -33,6 +34,7 @@ class KapalBrand extends StatelessWidget {
         child: CustomPaint(painter: _BrandPainter(top, intro, fold, compact)),
       ),
     );
+    // Use the smaller brand header on the authentication form.
     if (compact) return brand;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -58,6 +60,7 @@ class _BrandPainter extends CustomPainter {
     if (size.isEmpty) return;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
+    // Draw the full splash background only for the large brand layout.
     if (!compact) _background(canvas, w, h);
 
     final ink = compact ? const Color(0xFF095444) : Colors.white;
@@ -68,6 +71,7 @@ class _BrandPainter extends CustomPainter {
     final end = Offset(left + 19 * small, compact ? 22 : top + 35);
     // Let the icon lead and the lettering follow so their paths stay apart.
     final arc = math.sin(math.pi * fold);
+    // Move the icon from the splash position to the login header during the transition.
     final icon = Offset.lerp(center - Offset(0, 43 * scale), end, fold)! -
         Offset(34 * arc * scale, 0);
     final word = Offset.lerp(

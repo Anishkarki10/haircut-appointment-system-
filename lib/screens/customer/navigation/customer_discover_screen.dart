@@ -1,3 +1,4 @@
+// Starts the customer workspace with the providers needed by the navigation screen.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -17,10 +18,13 @@ class CustomerDiscoverScreen extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (context) =>
+            // Reuse CustomerDiscoverViewModel from customer_discover_view_model.dart.
             CustomerDiscoverViewModel(context.read<ShopViewModel>())),
         ChangeNotifierProvider(create: (_) =>
+            // Reuse CustomerNotificationViewModel from customer_notification_view_model.dart.
             CustomerNotificationViewModel(notificationRepo: CustomerNotificationRepo())),
       ],
+      // Reuse CustomerNavigationScreen from customer_navigation_screen.dart.
       child: const CustomerNavigationScreen(customerHome: CustomerDiscoverScreen()),
     );
   }

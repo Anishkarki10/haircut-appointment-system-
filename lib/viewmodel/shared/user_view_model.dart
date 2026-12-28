@@ -1,3 +1,4 @@
+// Manages user authentication, profile data and the loading and error states.
 import 'package:flutter/material.dart';
 import '../../model/shared/user_model.dart';
 import '../../repo/shared/user_repo.dart';
@@ -37,16 +38,19 @@ class UserViewModel extends ChangeNotifier {
   bool get needsGoogleProfile =>
       _userId != null && _users == null && hasGoogle;
 
+  // Updates the error message seen by the screens.
   void setError(String? msg) {
     _error = msg;
     notifyListeners();
   }
 
+  // Updates the busy state and notifies the UI.
   void setLoading(bool value) {
     _loading = value;
     notifyListeners();
   }
 
+  // Updates the current user ID.
   void setUserId(String? id) {
     _userId = id;
   }
@@ -82,6 +86,7 @@ class UserViewModel extends ChangeNotifier {
   // Local storage is a convenience, not proof of authorization.
   Future<void> rememberLogin(String uid, String role) async {
     try {
+      // Use the shared AppPreferences helper from app_preferences.dart.
       await AppPreferences.saveLogin(uid, role);
     } catch (_) {
       try {
@@ -92,6 +97,7 @@ class UserViewModel extends ChangeNotifier {
     }
   }
 
+  // Clears the saved session information.
   Future<void> forgetLogin() async {
     clearUser();
 

@@ -1,3 +1,4 @@
+// Displays appointment information, cancellation details and loading or error states.
 import 'package:flutter/material.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
@@ -92,6 +93,7 @@ class CustomerAppointmentStatusContent extends StatelessWidget {
           style: const TextStyle(fontSize: 16, color: AppColors.text)),
       if (signedIn) ...[
         const SizedBox(height: 16),
+        // Reuse PrimaryButton from primary_button.dart.
         PrimaryButton(label: 'Retry', onPressed: onRetry),
       ],
     ]);

@@ -1,3 +1,4 @@
+// Tests the welcome walkthrough screen behaviour and expected results.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,12 +7,15 @@ import 'package:haircut_appointment_booking_system/screens/authentication/welcom
 import 'package:haircut_appointment_booking_system/utils/shared/app_preferences.dart';
 
 void main() {
+  // Prepare the test data before running the checks.
   setUp(() {
+    // Use mock device preferences so the test does not depend on saved app data.
     SharedPreferences.setMockInitialValues({});
   });
 
   // Open the walkthrough without connecting to Firebase.
   Future<void> openWalkthrough(WidgetTester tester) async {
+    // Build the widget inside the test environment before interacting with it.
     await tester.pumpWidget(
       const MaterialApp(
         home: WelcomeWalkthroughScreen(
@@ -24,12 +28,14 @@ void main() {
       ),
     );
 
+    // Wait for pending rebuilds and animations before checking the result.
     await tester.pumpAndSettle();
   }
 
   testWidgets('displays the first welcome page', (tester) async {
     await openWalkthrough(tester);
 
+    // Check the result against what this test expects.
     expect(find.text('Discover barber shops'), findsOneWidget);
     expect(find.text('Next'), findsOneWidget);
     expect(find.text('Skip'), findsOneWidget);
@@ -38,6 +44,7 @@ void main() {
   testWidgets('next button opens the second page', (tester) async {
     await openWalkthrough(tester);
 
+    // Perform the same tap a user would make on the screen.
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 

@@ -1,3 +1,4 @@
+// Asks the customer to confirm before signing out.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
@@ -7,6 +8,7 @@ class CustomerProfileSignOutDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Ask for confirmation before ending the current login session.
     return AlertDialog(
       scrollable: true,
       backgroundColor: AppColors.surface,

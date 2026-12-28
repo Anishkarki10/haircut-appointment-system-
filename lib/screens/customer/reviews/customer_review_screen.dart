@@ -1,3 +1,4 @@
+// Lets the customer rate and review a completed appointment.
 import 'package:flutter/material.dart';
 
 import '../../../constants/shared/app_colors.dart';
@@ -19,6 +20,7 @@ class CustomerReviewScreen extends StatefulWidget {
 }
 
 class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
+  // Reuse CustomerReviewRepo from review_repo.dart.
   final _repo = CustomerReviewRepo();
   final _comment = TextEditingController();
   late Future<ReviewTarget> _target;
@@ -27,6 +29,7 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
   bool saved = false;
   bool get hasDraft => !saved && (rating != 0 || _comment.text.trim().isNotEmpty);
 
+  // Confirms whether to leave without saving the review.
   Future<void> askToDiscard() async {
     if (submitting || !hasDraft || ModalRoute.of(context)?.isCurrent != true) return;
     final discard = await showDialog<bool>(
@@ -50,18 +53,23 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
   @override
   void initState() {
     super.initState();
+    // Set up the initial data or controller when this screen opens.
     _target = _repo.loadTarget(widget.appointmentId);
   }
 
   @override
   void dispose() {
+    // Release the controllers and listeners when this object is disposed.
     _comment.dispose();
     super.dispose();
   }
 
+  // Converts the review error into a message the customer can read.
   String friendly(Object e) => e is ReviewException ? e.message :
+  // Use the shared AppMessage helper from app_message.dart.
   AppMessage.friendlyError(e.toString(), fallback: 'Could not load or save the review. Please try again.');
 
+  // Checks the input and submits it through the relevant action.
   Future<void> submit(ReviewTarget target) async {
     if (saved || submitting || target.review != null) return;
     if (_comment.text.trim().length > 500) {
@@ -72,6 +80,7 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
       setState(() => error = 'Please choose a star rating.');
       return;
     }
+    // Close the keyboard before starting the next action.
     FocusScope.of(context).unfocus();
     setState(() { submitting = true; error = null; });
     try {
@@ -84,6 +93,7 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
       } catch (_) {
         // The review was already saved, even if local reminder cleanup failed.
       }
+      // The screen may have closed while waiting for an async request.
       if (!mounted) return;
       setState(() {
         saved = true;
@@ -103,6 +113,7 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
     }
   }
 
+  // Displays the rating stars and lets the customer select a rating.
   Widget starPicker(int value, {required bool readOnly}) => Wrap(
     alignment: WrapAlignment.center,
     children: List.generate(5, (index) => IconButton(
@@ -116,6 +127,7 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
     )),
   );
 
+  // Shares the card style used in the review form.
   Widget panel(ReviewTarget target) {
     final booking = target.appointment;
     final existing = target.review;
@@ -163,6 +175,7 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
             AppMessage.inlineError(error!),
           ],
           const SizedBox(height: 18),
+          // Reuse PrimaryButton from primary_button.dart.
           PrimaryButton(label: submitting ? 'Submitting…' : 'Submit review',
               icon: Icons.star_outline, onPressed: submitting ? null : () => submit(target)),
         ],
@@ -178,10 +191,13 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
     },
     child: Scaffold(
       backgroundColor: AppColors.background,
+      // Reuse CustomerPageBody from customer_page_header.dart.
       body: CustomerPageBody(
+        // Reuse CustomerPageHeader from customer_page_header.dart.
         header: CustomerPageHeader(title: 'Review appointment', showBack: true,
             onBack: submitting ? null : () => Navigator.maybePop(context)),
         child: FutureBuilder<ReviewTarget>(future: _target, builder: (context, snapshot) {
+          // Show the loading state until the first result arrives.
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator(color: AppColors.primary));
           }

@@ -1,4 +1,5 @@
 // Shared role option for the login and registration screens.
+// Displays one account type option in an authentication form.
 import 'package:flutter/material.dart';
 import '../../constants/shared/app_colors.dart';
 
@@ -18,6 +19,7 @@ class AuthRoleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Use the active colour for the chosen login or registration role.
     final color = selected
         ? AppColors.primary
         : AppColors.secondary;

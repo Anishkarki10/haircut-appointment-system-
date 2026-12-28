@@ -1,3 +1,4 @@
+// Searches the shop list and nearby places before returning a selected result.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -18,6 +19,7 @@ Future<CustomerMapSearchResult?> openCustomerSearch(
       required String initialQuery,
       bool isDemo = false,
     }) {
+  // Open the bottom sheet and return its result to the caller.
   return showModalBottomSheet<CustomerMapSearchResult>(
     context: context,
     isScrollControlled: true,
@@ -43,6 +45,7 @@ class CustomerMapSearchSheet extends StatefulWidget {
 
 class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
   late final TextEditingController searchController;
+  // Reuse CustomerPlaceSearch from customer_place_search.dart.
   final placeSearch = CustomerPlaceSearch();
   Timer? debounce;
   int requestNumber = 0;
@@ -59,6 +62,7 @@ class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
   List<String> recent = [];
   static Future<void> historyWrites = Future<void>.value();
 
+  // Loads the saved recent search terms.
   Future<void> loadRecent() async {
     try {
       await historyWrites;
@@ -70,6 +74,7 @@ class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
     }
   }
 
+  // Saves the latest search term in recent history.
   void saveRecent(String value) {
     final key = historyKey;
     if (key == null) return;
@@ -149,6 +154,7 @@ class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
     final term = query.trim();
     if (term.isNotEmpty && term.length <= 120) saveRecent(term);
     debounce?.cancel();
+    // Close the keyboard before starting the next action.
     FocusScope.of(context).unfocus();
     Navigator.pop(context, CustomerMapSearchResult(query: query.trim(), shop: shop, place: place));
   }
@@ -243,6 +249,7 @@ class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
 
   @override
   void dispose() {
+    // Release the controllers and listeners when this object is disposed.
     debounce?.cancel();
     placeSearch.dispose();
     searchController.dispose();
@@ -255,6 +262,7 @@ class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
         fontWeight: FontWeight.w600, color: AppColors.secondary)),
   );
 
+  // Displays a single selectable search result.
   Widget suggestion({required IconData icon, required String title,
     required String subtitle, required VoidCallback onTap}) {
     return ListTile(

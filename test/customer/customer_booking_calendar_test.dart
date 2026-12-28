@@ -1,3 +1,4 @@
+// Tests the customer booking calendar behaviour and expected results.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
 import 'package:haircut_appointment_booking_system/utils/customer/booking/customer_booking_calendar.dart';
@@ -6,6 +7,7 @@ import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart'
 void main() {
   late CustomerBookingSlot slot;
 
+  // Prepare the test data before running the checks.
   setUp(() {
     final shop = ShopModel(
       placeId: 'b1',
@@ -37,6 +39,7 @@ void main() {
       price: 850,
     );
 
+    // Check the result against what this test expects.
     expect(event.description, contains('Original trim'));
     expect(event.description, contains('Rs. 850'));
     expect(event.description, contains('move123'));

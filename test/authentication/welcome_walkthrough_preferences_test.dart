@@ -1,17 +1,21 @@
+// Tests the welcome walkthrough preferences behaviour and expected results.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:haircut_appointment_booking_system/utils/shared/app_preferences.dart';
 
 void main() {
+  // Initialise the Flutter test binding before using widgets or plugins.
   TestWidgetsFlutterBinding.ensureInitialized();
 
   // Start each test with empty local preferences.
   setUp(() {
+    // Use mock device preferences so the test does not depend on saved app data.
     SharedPreferences.setMockInitialValues({});
   });
 
   test('walkthrough is incomplete on first launch', () async {
+    // Check the result against what this test expects.
     expect(
       await AppPreferences.hasCompletedWalkthrough(),
       isFalse,

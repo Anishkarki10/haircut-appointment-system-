@@ -1,3 +1,4 @@
+// Stores the filters and applies them to the list of published shops.
 import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../../constants/shared/service_catalog.dart';
@@ -23,9 +24,11 @@ class ShopFilters {
   final int? maxPrice;
   final bool favouritesOnly;
   final double? minimumRating;
+  // Request review information only when the filter or sort needs it.
   bool get needsRatings => minimumRating != null ||
       sort == ShopSort.highestRated || sort == ShopSort.mostReviewed;
 
+  // Count the active choices for the filter badge.
   int get activeCount {
     int count = 0;
     if (sort != ShopSort.recommended) count++;
@@ -50,17 +53,21 @@ class ShopFilters {
     return total;
   }
 
+  // Apply the search, service, budget, favourite and rating choices to the shops.
   List<ShopModel> apply(List<ShopModel> shops, String search,
       {Map<String, ShopReviewFeed> ratings = const {}, LatLng? location}) {
     final results = <ShopModel>[];
     final prices = <ShopModel, int?>{};
     for (final shop in shops) {
+      // Skip shops that do not match the search or are not taking bookings.
       if (!matchesCustomerSearch(shop, search)) continue;
       if (!shop.acceptingClients) continue;
       final price = priceFor(shop);
       if (serviceIds.isNotEmpty && price == null) continue;
+      // Skip shops outside the chosen budget.
       if (maxPrice != null && (price == null || price > maxPrice!)) continue;
       if (favouritesOnly && !shop.isFavourite) continue;
+      // Use the live rating feed for the minimum rating filter.
       final feed = ratings[shop.placeId];
       if (minimumRating != null && (feed == null || feed.count == 0 ||
           feed.average < minimumRating!)) {
@@ -87,6 +94,7 @@ class ShopFilters {
         return order == 0 ? position[a]!.compareTo(position[b]!) : order;
       });
     }
+    // Put shops with a known lower price first and preserve the order of ties.
     if (sort == ShopSort.lowestPrice) {
       results.sort((a, b) {
         final aPrice = prices[a];
@@ -99,6 +107,7 @@ class ShopFilters {
         return order == 0 ? originalOrder : order;
       });
     }
+    // Order by stars or review count, then use the other value to break ties.
     if (sort == ShopSort.highestRated || sort == ShopSort.mostReviewed) {
       results.sort((a, b) {
         final x = ratings[a.placeId];

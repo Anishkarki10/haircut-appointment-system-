@@ -1,3 +1,4 @@
+// Lets the customer select or clear services in a bottom sheet.
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -22,7 +23,9 @@ class CustomerServiceSheet extends StatefulWidget {
 
   // All services and View all open the same picker.
   static Future<void> open(BuildContext context) async {
+    // Get CustomerDiscoverViewModel from customer_discover_view_model.dart through Provider to call its actions.
     final vm = context.read<CustomerDiscoverViewModel>();
+    // Close the keyboard before starting the next action.
     FocusScope.of(context).unfocus();
     final ids = await CustomerServiceSheet.show(
       context,

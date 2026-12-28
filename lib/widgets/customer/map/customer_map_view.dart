@@ -1,3 +1,4 @@
+// Arranges the map, header, controls and shop preview.
 import 'package:flutter/material.dart';
 
 // Keep the map controls and preview in the same responsive layout.
@@ -25,6 +26,7 @@ class CustomerMapView extends StatelessWidget {
   Widget mapCanvas() {
     return LayoutBuilder(builder: (context, constraints) {
       final topInset = MediaQuery.paddingOf(context).top;
+      // Adjust the map controls when the available height is small.
       final compact = constraints.maxHeight - topInset < 280;
       final map = Stack(
         children: [
@@ -58,6 +60,7 @@ class CustomerMapView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
+      // Show the preview beside the map when there is enough width.
       final wide = constraints.maxWidth >= 640;
       final card = preview;
       return Flex(

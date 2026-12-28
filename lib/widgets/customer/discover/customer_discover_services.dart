@@ -1,3 +1,4 @@
+// Displays the service shortcut buttons and selected filters on Discover.
 import 'package:flutter/material.dart';
 
 import '../../../constants/shared/app_colors.dart';
@@ -15,6 +16,7 @@ class DiscoverServices extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Reuse one chip design for the selected service actions.
     Widget shortcut(String label, IconData icon, VoidCallback? onTap) {
       return ActionChip(
         onPressed: onTap,
@@ -30,6 +32,7 @@ class DiscoverServices extends StatelessWidget {
       );
     }
 
+    // Show service shortcuts when no service is selected.
     if (ids.isEmpty) {
       return LayoutBuilder(
         builder: (context, constraints) {
@@ -37,6 +40,7 @@ class DiscoverServices extends StatelessWidget {
           final columns = constraints.maxWidth >= 320 &&
               MediaQuery.textScalerOf(context).scale(12) <= 15 ? 4 : 2;
           const gap = 8.0;
+          // Fit the shortcut tiles to the available screen width.
           final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
 
           Widget tile(String label, IconData icon, VoidCallback? onTap,
@@ -63,6 +67,7 @@ class DiscoverServices extends StatelessWidget {
       );
     }
 
+    // Look up the selected service names from service_catalog.dart instead of storing another list.
     final names = {for (final service in serviceCatalog) service.id: service.name};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,7 +81,7 @@ class DiscoverServices extends StatelessWidget {
               shortcut('Edit services', Icons.tune_rounded, onOpen),
               TextButton(
                 onPressed: () => onChanged(const []),
-                style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
                 child: Text(ids.length == 1 ? 'Clear service' : 'Clear all services'),
               ),
             ],
@@ -126,8 +131,8 @@ class DiscoverServiceTile extends StatelessWidget {
     return OutlinedButton(
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
-        foregroundColor: primary ? Colors.white : AppColors.primary,
-        backgroundColor: primary ? AppColors.primary : AppColors.selected,
+        foregroundColor: primary ? AppColors.primary : Colors.white,
+        backgroundColor: primary ? Colors.white : Colors.white10,
         disabledBackgroundColor: AppColors.muted,
         disabledForegroundColor: AppColors.secondary,
         minimumSize: const Size(0, 68),
@@ -135,7 +140,7 @@ class DiscoverServiceTile extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         side: BorderSide(
-          color: primary && onTap != null ? AppColors.primary : AppColors.border,
+          color: primary ? Colors.white : Colors.white38,
         ),
         textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
       ),

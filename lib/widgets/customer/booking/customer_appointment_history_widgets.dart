@@ -1,3 +1,4 @@
+// Contains the appointment tabs and the message card used for empty or failed loads.
 import 'package:flutter/material.dart';
 import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
 import 'package:haircut_appointment_booking_system/widgets/shared/primary_button.dart';
@@ -8,6 +9,7 @@ class CustomerAppointmentTabs extends StatelessWidget {
   final bool showPast;
   final ValueChanged<bool> onChanged;
 
+  // Displays a single appointment tab.
   Widget appointmentTab(String label, bool isPast) {
     final selected = showPast == isPast;
     return Expanded(child: Material(color: selected ? AppColors.surface : Colors.transparent,

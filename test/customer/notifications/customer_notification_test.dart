@@ -1,3 +1,4 @@
+// Tests the customer notification behaviour and expected results.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/model/customer/notifications/customer_notification.dart';
 import 'package:haircut_appointment_booking_system/model/shared/appointment.dart';
@@ -25,6 +26,7 @@ void main() {
 
   test('reminder is due 24 hours before the visit', () {
     final appointment = booking('confirmed', start);
+    // Check the result against what this test expects.
     expect(appointmentReminderTime(appointment), DateTime.utc(2027, 1, 1, 9));
     expect(hasUpcomingReminder(appointment, now), isTrue);
   });

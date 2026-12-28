@@ -1,3 +1,4 @@
+// Shows the reviews left by the current customer.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../constants/shared/app_colors.dart';
@@ -16,6 +17,7 @@ class CustomerMyReviewsScreen extends StatefulWidget {
 }
 
 class _CustomerMyReviewsScreenState extends State<CustomerMyReviewsScreen> {
+  // Reuse CustomerReviewRepo from review_repo.dart.
   final repo = CustomerReviewRepo();
   late Future<List<ReviewTarget>> reviews;
   bool opening = false;
@@ -23,6 +25,7 @@ class _CustomerMyReviewsScreenState extends State<CustomerMyReviewsScreen> {
   @override
   void initState() {
     super.initState();
+    // Set up the initial data or controller when this screen opens.
     reviews = repo.loadMyReviews();
   }
 
@@ -41,14 +44,18 @@ class _CustomerMyReviewsScreenState extends State<CustomerMyReviewsScreen> {
     if (opening) return;
     setState(() => opening = true);
     try {
+      // Get ShopRepo from shop_repo.dart through Provider to call its actions.
       final shop = await context.read<ShopRepo>().getMyShop(target.appointment.barberId);
+      // The screen may have closed while waiting for an async request.
       if (!mounted) return;
       if (shop == null) {
+        // Use the shared AppMessage helper from app_message.dart.
         AppMessage.show(context, title: 'Shop unavailable',
             message: 'This shop is no longer published.', type: MessageType.info);
         return;
       }
       await Navigator.push(context, MaterialPageRoute(
+        // Reuse BarberDetailsScreen from customer_barber_details_screen.dart.
         builder: (_) => BarberDetailsScreen(shop: shop),
       ));
     } catch (_) {
@@ -65,20 +72,25 @@ class _CustomerMyReviewsScreenState extends State<CustomerMyReviewsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
+      // Reuse CustomerPageBody from customer_page_header.dart.
       body: CustomerPageBody(
+        // Reuse CustomerPageHeader from customer_page_header.dart.
         header: CustomerPageHeader(title: 'My reviews', showBack: true,
             onBack: () => Navigator.pop(context)),
         child: FutureBuilder<List<ReviewTarget>>(
           future: reviews,
           builder: (context, snapshot) {
+            // Show the loading state until the first result arrives.
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             }
+            // Handle a failed request separately from an empty result.
             if (snapshot.hasError) {
               return Center(child: TextButton(onPressed: refresh,
                   child: const Text('Could not load reviews. Retry')));
             }
             final items = snapshot.data ?? [];
+            // Keep the existing pull-to-refresh action for this page.
             return RefreshIndicator(
               onRefresh: refresh,
               child: ListView(
@@ -89,6 +101,7 @@ class _CustomerMyReviewsScreenState extends State<CustomerMyReviewsScreen> {
                     const Padding(padding: EdgeInsets.only(top: 64),
                         child: Center(child: Text('You have not reviewed any visits yet.'))),
                   for (final item in items)
+                    // Reuse CustomerMyReviewCard from customer_my_review_card.dart.
                     CustomerMyReviewCard(target: item,
                         onTap: opening ? null : () => openShop(item)),
                 ],

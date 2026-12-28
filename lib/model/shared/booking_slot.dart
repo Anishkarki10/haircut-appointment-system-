@@ -1,3 +1,4 @@
+// Calculates valid booking times and the chair blocks needed for each service.
 import '../../constants/shared/service_catalog.dart';
 import 'shop_model.dart';
 import '../barber_schedule_model.dart';
@@ -7,17 +8,21 @@ const nepalOffset = Duration(hours: 5, minutes: 45);
 const bookingBlockMinutes = 30;
 const bookingHorizonDays = 60;
 
+// Returns today's date in Nepal.
 DateTime nepalToday([DateTime? now]) {
   final local = (now ?? DateTime.now()).toUtc().add(nepalOffset);
   return DateTime.utc(local.year, local.month, local.day);
 }
 
+// Removes the time portion from the selected date.
 DateTime bookingDay(DateTime date) =>
     DateTime.utc(date.year, date.month, date.day);
 
+// Converts a date and minute of the day into the booking instant.
 DateTime bookingInstant(DateTime day, int minute) =>
     bookingDay(day).subtract(nepalOffset).add(Duration(minutes: minute));
 
+// Rounds the service duration to the booking block size.
 int reservedMinutesFor(int minutes) =>
     ((minutes + bookingBlockMinutes - 1) ~/ bookingBlockMinutes) *
         bookingBlockMinutes;

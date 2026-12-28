@@ -1,3 +1,4 @@
+// Keeps the text and images for the welcome pages in one place.
 import 'package:flutter/material.dart';
 
 // Stores the information for each welcome page.
@@ -15,6 +16,7 @@ class WalkthroughPageData {
 
 // US105: Content displayed during the first launch.
 class WelcomeWalkthroughContent {
+  // The welcome screen reads these pages in order.
   static const pages = [
     WalkthroughPageData(
       title: 'Discover barber shops',
