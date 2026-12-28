@@ -299,6 +299,47 @@ service cloud.firestore {
     }
     // Admins are added by hand in the Firebase console.
     // A user can only check whether they are an admin themselves.
+        // US106: Private customer problem reports.
+        match /users/{userId}/problemReports/{reportId} {
+
+          // Allow users to check their own report when retrying.
+          allow get: if (isOwner(userId) && verified()) || isAdmin();
+
+          // Only admins can list the customer's reports.
+          allow list: if isAdmin();
+
+          // Only verified customers can submit valid reports.
+          allow create: if isOwner(userId)
+            && verified()
+            && get(/databases/$(database)/documents/users/$(userId)).data.role == 'customer'
+
+            && request.resource.data.keys().hasAll([
+              'customerId', 'category', 'description', 'createdAt'
+            ])
+
+            && request.resource.data.keys().hasOnly([
+              'customerId', 'category', 'description', 'createdAt'
+            ])
+
+            && request.resource.data.customerId == userId
+
+            && request.resource.data.category in [
+              'booking', 'account', 'technical', 'other'
+            ]
+
+            && request.resource.data.description is string
+            && request.resource.data.description.size() >= 10
+            && request.resource.data.description.size() <= 1000
+            && request.resource.data.description.matches('(?s)[^[:space:]].*[^[:space:]]')
+
+            && request.resource.data.createdAt == request.time;
+
+          // Submitted reports cannot be edited.
+          allow update: if false;
+
+          // Admins can remove reports when necessary.
+          allow delete: if isAdmin();
+        }
     match /admins/{userId} {
       allow get: if isOwner(userId) && verified();
       allow write: if false;
