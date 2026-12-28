@@ -57,6 +57,24 @@ class AppValidators {
   // Call only after validation, or when phone(value) == null.
   static String internationalPhone(String value) => '+977${nationalPhone(value)}';
 
+  // US96: the salon's public number. A mobile (98XXXXXXXX) or a landline with
+  // its area code (01-4412345, 061-123456). Empty is fine: the salon hides it.
+  static String? shopPhone(String? value) {
+    final number = nationalPhone(value ?? '');
+    if (number.isEmpty) return null;
+    if (RegExp(r'^9[678][0-9]{8}$').hasMatch(number)) return null;
+    if (RegExp(r'^0?[1-9][0-9]{7}$').hasMatch(number)) return null;
+    return 'Enter a mobile number or a landline with its area code';
+  }
+
+  // The salon number as it is saved: +977 and no leading 0, or '' for none.
+  static String shopPhoneToSave(String value) {
+    var number = nationalPhone(value);
+    if (number.isEmpty) return '';
+    if (number.startsWith('0')) number = number.substring(1);
+    return '+977$number';
+  }
+
   static String? password(String? value) {
     if ((value ?? '').isEmpty) return 'Enter your password';
     return null;

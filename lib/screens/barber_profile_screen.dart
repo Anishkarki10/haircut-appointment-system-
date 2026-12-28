@@ -16,10 +16,12 @@ import '../widgets/barber_switch.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/edit_shop_name_dialog.dart';
 import 'barber_barbers_screen.dart';
+import 'barber_booking_history_screen.dart';
 import 'barber_edit_profile_screen.dart';
 import '../widgets/barber_sync_banner.dart';
 import '../widgets/shared/review_widgets.dart';
 import 'barber_shop_location_screen.dart';
+import 'barber_shop_phone_screen.dart';
 import 'barber_shop_photo_screen.dart';
 
 class BarberProfileScreen extends StatefulWidget {
@@ -164,6 +166,17 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     if (saved == true && mounted) {
       showBarberToast(context, 'Salon location saved');
     }
+  }
+
+  // US96: the phone customers can call. Only a salon on the map has a listing.
+  Future<void> _openPhone() async {
+    if (context.read<ShopViewModel>().myShop == null) {
+      showBarberToast(context, 'Add your salon to the map first');
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => BarberShopPhoneScreen(barber: profile)),
+    );
   }
 
   Future<void> _openBarbers() async {
@@ -771,12 +784,31 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                   : 'Customers can only find you once your pin is set.',
               onTap: _openLocation,
             ),
+            _row(
+              icon: Icons.call_outlined,
+              title: 'Salon phone',
+              subtitle: !_onMap
+                  ? 'Add your salon to the map first.'
+                  : context.watch<ShopViewModel>().myShop!.phone.isEmpty
+                      ? 'Not shown. Add a number customers can call.'
+                      : context.watch<ShopViewModel>().myShop!.phoneLabel,
+              onTap: _openPhone,
+            ),
             // Named barbers customers can choose from.
             _row(
               icon: Icons.groups_outlined,
               title: 'Barbers',
               subtitle: _barbersSubtitle(context.watch<ScheduleViewModel>().schedule),
               onTap: _openBarbers,
+            ),
+            // US98: past bookings, newest first.
+            _row(
+              icon: Icons.history,
+              title: 'Booking history',
+              subtitle: 'Finished, missed and cancelled bookings.',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => BarberBookingHistoryScreen(barberId: profile.id),
+              )),
             ),
             _row(
               icon: Icons.visibility_outlined,

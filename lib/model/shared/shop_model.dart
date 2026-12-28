@@ -33,6 +33,8 @@ class ShopModel {
   // Services the salon added itself and offers now.
   List<CatalogService> ownServices;
   bool acceptingClients;
+  // US96: the salon's public number (+977...), or '' if it doesn't share one.
+  String phone;
 
   bool isFavourite;
 
@@ -56,6 +58,7 @@ class ShopModel {
     this.durations = const {},
     this.ownServices = const [],
     this.acceptingClients = true,
+    this.phone = '',
   });
 
   // A shop a barber published from the app (Firestore `shops/{barberId}`).
@@ -74,6 +77,7 @@ class ShopModel {
       durations: readPrices(map['durations']),
       ownServices: readOwnServices(map['ownServices']),
       acceptingClients: map['acceptingClients'] == true,
+      phone: map['phone'] as String? ?? '',
     );
   }
 
@@ -142,6 +146,9 @@ class ShopModel {
         ? 'Haircut · ${formatRupees(price)}'
         : 'From ${formatRupees(price)}';
   }
+
+  // US96: the number as customers read it, e.g. "+977 9812345678".
+  String get phoneLabel => phone.startsWith('+977') ? '+977 ${phone.substring(4)}' : phone;
 
   // Older shop documents have no prices. Anything that is not a whole number
   // is ignored, so a bad value falls back to the catalog price.

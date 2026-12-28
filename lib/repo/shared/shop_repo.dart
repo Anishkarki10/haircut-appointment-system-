@@ -23,6 +23,9 @@ abstract class ShopRepo {
       String newName,
       );
 
+  // US96: Barbers: show [phone] (+977...) on the listing, or hide it with ''.
+  Future<void> updateShopPhone(String barberId, String phone);
+
   // Barbers: copy name/title/accepting/services changes to the listing,
   // if one exists.
   Future<void> syncProfile(UserModel barber);

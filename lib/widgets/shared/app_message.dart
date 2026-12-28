@@ -68,6 +68,9 @@ class AppMessage {
     if (has('invalid-shop-location')) {
       return 'Place the pin on your salon before saving.';
     }
+    if (has('shop-not-published')) {
+      return 'Add your salon to the map first.';
+    }
     if (has('invalid-shop-address')) {
       return 'Enter your salon address before saving.';
     }
