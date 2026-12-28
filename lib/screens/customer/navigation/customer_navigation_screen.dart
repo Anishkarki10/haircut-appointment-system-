@@ -362,7 +362,8 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
         // Hidden scroll views must not share the route's primary controller.
         child: PrimaryScrollController.none(
           child: SafeArea(
-            top: !isMap,
+            // Discover paints its own top inset in green.
+            top: !isMap && index != 0,
             bottom: editing,
             child: page,
           ),
@@ -480,7 +481,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
       ),
       // Mount temporary pages only while they are open.
       if (isFavouritesPage)
-        // Reuse CustomerFavouritesScreen from customer_favourites_screen.dart.
+      // Reuse CustomerFavouritesScreen from customer_favourites_screen.dart.
         CustomerFavouritesScreen(
           shops: discover.favouriteShops,
           savedCount: discover.favouriteIds.length,
@@ -497,7 +498,7 @@ class _CustomerNavigationState extends State<CustomerNavigationScreen>
       else
         const SizedBox.shrink(),
       if (isEditingProfile)
-        // Reuse EditProfileScreen from customer_edit_profile_screen.dart.
+      // Reuse EditProfileScreen from customer_edit_profile_screen.dart.
         EditProfileScreen(
           key: editProfileKey,
           user: user,

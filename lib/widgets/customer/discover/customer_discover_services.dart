@@ -81,7 +81,7 @@ class DiscoverServices extends StatelessWidget {
               shortcut('Edit services', Icons.tune_rounded, onOpen),
               TextButton(
                 onPressed: () => onChanged(const []),
-                style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
                 child: Text(ids.length == 1 ? 'Clear service' : 'Clear all services'),
               ),
             ],
@@ -131,8 +131,8 @@ class DiscoverServiceTile extends StatelessWidget {
     return OutlinedButton(
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
-        foregroundColor: primary ? Colors.white : AppColors.primary,
-        backgroundColor: primary ? AppColors.primary : AppColors.selected,
+        foregroundColor: primary ? AppColors.primary : Colors.white,
+        backgroundColor: primary ? Colors.white : Colors.white10,
         disabledBackgroundColor: AppColors.muted,
         disabledForegroundColor: AppColors.secondary,
         minimumSize: const Size(0, 68),
@@ -140,7 +140,7 @@ class DiscoverServiceTile extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         side: BorderSide(
-          color: primary && onTap != null ? AppColors.primary : AppColors.border,
+          color: primary ? Colors.white : Colors.white38,
         ),
         textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
       ),
