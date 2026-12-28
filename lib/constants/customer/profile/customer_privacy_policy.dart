@@ -49,6 +49,18 @@ class CustomerPrivacyPolicy {
           'previously loaded information may also be cached for offline use. '
           'Signing out does not necessarily remove all saved local information.',
     },
+    // US17, US55, US56: Explain the optional face scan and local storage.
+    {
+      'title': 'Face Scan and My Styles',
+      'body': 'Face Scan asks for your consent before opening the camera. '
+          'Face geometry is processed on your device to estimate face shape, '
+          'not to identify you. The last photo and result are saved in local '
+          'app storage until replaced or deleted in Face Scan. They are not '
+          'uploaded by KapalTime. Saved hairstyle choices are stored separately '
+          'on your device. Device backups may retain local app data. Signing '
+          'out or deleting your account does not automatically erase local scans; '
+          'delete them in Face Scan first.',
+    },
     {
       'title': 'Managing your privacy',
       'body': 'You can edit your profile, change notification preferences '
