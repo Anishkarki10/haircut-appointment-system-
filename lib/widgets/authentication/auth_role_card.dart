@@ -1,7 +1,8 @@
-// Shared role option for the login and registration screens.
 import 'package:flutter/material.dart';
-import '../../constants/shared/app_colors.dart';
 
+import '../../constants/shared/app_palette.dart';
+
+// Reusable role selection card for light and dark mode.
 class AuthRoleCard extends StatelessWidget {
   const AuthRoleCard({
     super.key,
@@ -18,42 +19,58 @@ class AuthRoleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppPalette.of(context);
+
     final color = selected
-        ? AppColors.primary
-        : AppColors.secondary;
+        ? colors.primary
+        : colors.secondary;
 
     return Expanded(
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
+
         child: Container(
           constraints: const BoxConstraints(minHeight: 80),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+
+          padding: const EdgeInsets.symmetric(
+            vertical: 10,
+            horizontal: 4,
+          ),
+
           decoration: BoxDecoration(
             color: selected
-                ? AppColors.selected
-                : AppColors.surface,
+                ? colors.selected
+                : colors.surface,
+
             borderRadius: BorderRadius.circular(16),
+
             border: Border.all(
               color: selected
-                  ? AppColors.primary
-                  : AppColors.border,
+                  ? colors.primary
+                  : colors.border,
+
               width: selected ? 2 : 1,
             ),
           ),
+
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
+
             children: [
               Icon(
                 icon,
                 size: 22,
                 color: color,
               ),
+
               const SizedBox(height: 8),
+
               Text(
                 label,
                 textAlign: TextAlign.center,
+
                 style: TextStyle(
                   color: color,
                   fontSize: 12,
