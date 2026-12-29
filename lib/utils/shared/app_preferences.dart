@@ -27,6 +27,23 @@ class AppPreferences {
       throw StateError('Unable to save walkthrough status');
     }
   }
+  // US107: Remember the selected app appearance.
+  static const darkModeKey = 'dark_mode_enabled';
+
+  // Use light mode by default.
+  static Future<bool> getDarkMode() async {
+    final prefs = await getPreferences();
+    return prefs.getBool(darkModeKey) ?? false;
+  }
+
+  // Save the theme preference for future app launches.
+  static Future<void> saveDarkMode(bool enabled) async {
+    final prefs = await getPreferences();
+
+    if (!await prefs.setBool(darkModeKey, enabled)) {
+      throw StateError('Unable to save theme preference');
+    }
+  }
 
   // Store only the account ID and role, never a password or token.
   static Future<void> saveLogin(String uid, String role) async {
