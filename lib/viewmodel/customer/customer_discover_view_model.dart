@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../model/shared/shop_model.dart';
 import '../../repo/customer/customer_appointments_repo.dart';
+import '../../repo/customer/customer_listing_repo.dart';
 import '../../repo/customer/customer_discover_location_repo.dart';
 import '../../repo/customer/customer_discover_ratings_repo.dart';
 import '../../utils/customer/customer_location.dart';
@@ -65,7 +66,36 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
   CustomerAppointmentsResult? _history;
   StreamSubscription<CustomerAppointmentsResult>? _historySubscription;
 
-  // Both carousels use the same list of reviews.
+  // Load dates once per account and again on refresh, never once per card.
+  final listingRepo = CustomerListingRepo();
+  Map<String, DateTime> listingDates = {};
+  bool datesLoading = false;
+  bool datesFailed = false;
+  int _dateRequest = 0;
+
+  List<ShopModel> newListings(List<ShopModel> shops) =>
+      CustomerListingRepo.newest(shops, listingDates, DateTime.now());
+
+  Future<void> loadDates() async {
+    final uid = favouriteAccountId;
+    if (uid == null || _disposed) return;
+    final request = ++_dateRequest;
+    datesLoading = true;
+    datesFailed = false;
+    try {
+      final dates = await listingRepo.loadDates(uid);
+      if (isCurrentAccount(uid) && request == _dateRequest) listingDates = dates;
+    } catch (_) {
+      if (isCurrentAccount(uid) && request == _dateRequest) datesFailed = true;
+    } finally {
+      if (isCurrentAccount(uid) && request == _dateRequest) {
+        datesLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  // All four sections share the same rating feeds.
   void scheduleRatingSync() {
     if (_ratingSyncScheduled) return;
     _ratingSyncScheduled = true;
@@ -82,7 +112,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     final uid = favouriteAccountId;
     final wanted = <String>{};
     if (uid != null && (filters.needsRatings || showPicks)) {
-      final source = filters.needsRatings ? publishedShops : shops;
+      final source = publishedShops;
       for (final shop in source) {
         if (shop.acceptingClients) wanted.add(shop.placeId);
       }
@@ -100,7 +130,7 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     if ((!filters.needsRatings && !showPicks) || discoverLoading || shopDataError) {
       return [];
     }
-    return shops.where((shop) => shop.acceptingClients).map((shop) => shop.placeId).toList();
+    return publishedShops.where((shop) => shop.acceptingClients).map((shop) => shop.placeId).toList();
   }
 
   // Checks if a shop rating is still loading.
@@ -136,8 +166,12 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     ratings.clear();
     filters = const ShopFilters();
     _recentIds.clear();
+    listingDates = {};
+    datesFailed = false;
+    datesLoading = false;
     favouriteAccountId = userId;
     if (userId != null) {
+      unawaited(loadDates());
       watchHistory(userId);
       unawaited(loadPersonalData(userId));
     }
@@ -347,7 +381,14 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
   List<ShopModel> get searchableShops => filters.apply(publishedShops, '', ratings: ratings.feeds, location: currentLocation);
 
   List<ShopModel> get filteredShops =>
-      filters.apply(shops, searchController.text, ratings: ratings.feeds, location: currentLocation);
+      filters.apply(publishedShops, searchController.text, ratings: ratings.feeds, location: currentLocation);
+
+  // Only Nearby follows the chosen radius. The other rows include every area.
+  List<ShopModel> nearbyMatches(List<ShopModel> matches) {
+    if (currentLocation == null) return [];
+    final ids = matches.map((shop) => shop.placeId).toSet();
+    return shops.where((shop) => ids.contains(shop.placeId)).toList();
+  }
 
   // A completed booking tells us which services the customer likes.
   List<ShopModel> rankShops(List<ShopModel> matches) {
@@ -407,7 +448,9 @@ class CustomerDiscoverViewModel extends ChangeNotifier {
     if (_pin == null && !browseAll && !locating && !hasSearch) {
       unawaited(locateCustomer());
     }
+    final dates = loadDates();
     await shopModel.loadShops();
+    await dates;
   }
 
   // Use a recent reading immediately, then request a fresh GPS position.

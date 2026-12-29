@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../../constants/shared/app_colors.dart';
 import '../../../model/shared/shop_model.dart';
+import '../../../model/customer/discover/customer_shop_filters.dart';
 import '../../../viewmodel/customer/customer_discover_view_model.dart';
 import '../../../viewmodel/shared/shop_view_model.dart';
 import '../../../model/customer/map/customer_map_search_result.dart';
@@ -31,16 +32,25 @@ class CustomerDiscoverTabScreen extends StatelessWidget {
   final ValueChanged<CustomerMapSearchResult?> onMap;
   final ValueChanged<CustomerMapSearchResult?> onLocation;
 
+  Widget _nearbyHelp(CustomerDiscoverViewModel vm) {
+    if (vm.currentLocation == null) {
+      return TextButton(
+        onPressed: vm.locating ? null : vm.locateCustomer,
+        child: const Text('Use my location or choose an area above'),
+      );
+    }
+    return TextButton(
+      onPressed: vm.showAllShops,
+      child: Text('No shops within ${vm.kmLabel}. Show all shops'),
+    );
+  }
+
   // Displays a message when no shops match the current filters.
   Widget _emptyShops(CustomerDiscoverViewModel vm) {
     final noShops = vm.publishedShops.isEmpty;
-    final outsideRadius = !noShops && vm.shops.isEmpty &&
-        vm.currentLocation != null && !vm.browseAll;
     String message = 'Try a different search or change your filters.';
     if (noShops) {
       message = 'No barber shops have published a location yet.';
-    } else if (outsideRadius) {
-      message = 'No published shops within ${vm.kmLabel} of you.';
     }
     return Padding(
       padding: const EdgeInsets.all(20),
@@ -50,8 +60,6 @@ class CustomerDiscoverTabScreen extends StatelessWidget {
         const SizedBox(height: 12),
         const Text('No shops found', style: TextStyle(fontWeight: FontWeight.w700)),
         Text(message, textAlign: TextAlign.center),
-        if (outsideRadius)
-          TextButton(onPressed: vm.showAllShops, child: const Text('Show all shops')),
         TextButton(onPressed: vm.shopModel.loadShops, child: const Text('Refresh shops')),
         if (vm.filters.activeCount > 0 || vm.hasSearch)
           TextButton(onPressed: vm.resetSearch, child: const Text('Clear search and filters')),
@@ -116,8 +124,31 @@ class CustomerDiscoverTabScreen extends StatelessWidget {
     final vm = context.watch<CustomerDiscoverViewModel>();
     final ready = !vm.discoverLoading && !vm.shopDataError;
     final shops = ready ? vm.filteredShops : <ShopModel>[];
-    final showPicks = ready && vm.showPicks;
-    final recent = showPicks ? vm.recentShops : <ShopModel>[];
+    final browsing = ready && vm.showPicks;
+    final ranked = vm.filters.sort == ShopSort.recommended
+        ? vm.rankShops(shops) : shops;
+    final recent = browsing ? vm.recentShops : <ShopModel>[];
+    final newest = browsing ? vm.newListings(shops) : <ShopModel>[];
+    final nearby = browsing ? vm.nearbyMatches(shops) : <ShopModel>[];
+
+    // One widget handles the three photo rows and the vertical list.
+    Widget section(String title, List<ShopModel> items, {
+      bool vertical = false, bool isNew = false, Widget? message,
+    }) {
+      return DiscoverShopSection(
+        key: ValueKey('$title-${vm.listVersion}'),
+        title: title,
+        shops: items,
+        vertical: vertical,
+        isNew: isNew,
+        message: message,
+        onOpen: onOpen,
+        onHeart: onHeart,
+        onMap: vertical ? () => onMap(vm.hasSearch
+            ? CustomerMapSearchResult(query: vm.searchController.text.trim())
+            : null) : null,
+      );
+    }
 
     // Keep the status bar green while the rest of Discover scrolls.
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -148,41 +179,34 @@ class CustomerDiscoverTabScreen extends StatelessWidget {
                       child: DiscoverFaceScan(),
                     )),
 
-                  // Show every search or filter match. Normal browsing starts with two shops.
-                  DiscoverShopSection(
-                    key: ValueKey('nearby-${vm.listVersion}'),
-                    title: vm.sectionTitle,
-                    shops: shops,
-                    preview: showPicks,
-                    onOpen: onOpen,
-                    onHeart: onHeart,
-                    onMap: () => onMap(vm.hasSearch
-                        ? CustomerMapSearchResult(query: vm.searchController.text.trim())
-                        : null),
-                    message: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      if (ready) _shopMessages(vm, shops.length),
-                      if (shops.isEmpty) _status(vm),
-                    ]),
-                  ),
-
-                  // Keep the existing top three and the customer's own viewing order.
-                  if (showPicks && shops.isNotEmpty)
-                    DiscoverShopSection(
-                      key: ValueKey('recommended-${vm.listVersion}'),
-                      title: 'Recommended',
-                      shops: vm.rankShops(shops).take(3).toList(),
-                      onOpen: onOpen,
-                      onHeart: onHeart,
-                    ),
-                  if (recent.isNotEmpty)
-                    DiscoverShopSection(
-                      key: const ValueKey('recent'),
-                      title: 'Recently viewed',
-                      shops: recent,
-                      recent: true,
-                      onOpen: onOpen,
-                      onHeart: onHeart,
-                    ),
+                  if (ready)
+                    SliverToBoxAdapter(child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: _shopMessages(vm, shops.length),
+                    )),
+                  if (!ready || shops.isEmpty)
+                    SliverToBoxAdapter(child: Padding(
+                      padding: const EdgeInsets.all(16), child: _status(vm),
+                    ))
+                  else if (!browsing)
+                    section(vm.hasSearch ? 'Search results' : 'Matching shops',
+                        ranked, vertical: true)
+                  else ...[
+                      // Swipe through the full catalogue, including distant shops.
+                      section('Recommended', ranked),
+                      if (recent.isNotEmpty) section('Recently viewed', recent),
+                      if (newest.isNotEmpty || vm.datesLoading || vm.datesFailed)
+                        section('New to KapalTime', newest, isNew: true,
+                            message: vm.datesFailed
+                                ? TextButton(
+                              onPressed: vm.loadDates,
+                              child: const Text('Could not refresh listing dates. Retry'),
+                            )
+                                : vm.datesLoading && newest.isEmpty
+                                ? const LinearProgressIndicator() : null),
+                      section('Nearby', nearby, vertical: true,
+                          message: nearby.isNotEmpty ? null : _nearbyHelp(vm)),
+                    ],
 
                   // Leave room for the existing floating bottom navigation.
                   SliverToBoxAdapter(child: SizedBox(

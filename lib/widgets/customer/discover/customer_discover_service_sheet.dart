@@ -21,7 +21,7 @@ class CustomerServiceSheet extends StatefulWidget {
   final List<ShopModel> shops;
   final List<String> initialIds;
 
-  // All services and View all open the same picker.
+  // The picker covers the same shops as Recommended.
   static Future<void> open(BuildContext context) async {
     // Get CustomerDiscoverViewModel from customer_discover_view_model.dart through Provider to call its actions.
     final vm = context.read<CustomerDiscoverViewModel>();
@@ -29,7 +29,7 @@ class CustomerServiceSheet extends StatefulWidget {
     FocusScope.of(context).unfocus();
     final ids = await CustomerServiceSheet.show(
       context,
-      shops: vm.shops.where((shop) => shop.acceptingClients).toList(),
+      shops: vm.publishedShops.where((shop) => shop.acceptingClients).toList(),
       initialIds: vm.filters.serviceIds,
     );
     if (context.mounted && ids != null) {
