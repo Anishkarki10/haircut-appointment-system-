@@ -1,7 +1,7 @@
 // Common messages so screens show errors and success the same way.
 import 'package:flutter/material.dart';
 
-import '../../constants/shared/app_colors.dart';
+import '../../constants/shared/app_palette.dart';
 import '../../model/shared/user_model.dart';
 
 enum MessageType { success, error, info }
@@ -86,86 +86,150 @@ class AppMessage {
     return fallback ?? 'Something went wrong. Please try again.';
   }
 
-  static void show(BuildContext context, {
-    required String title,
-    required String message,
-    MessageType type = MessageType.info,
-  }) {
+  static void show(
+      BuildContext context, {
+        required String title,
+        required String message,
+        MessageType type = MessageType.info,
+      }) {
+    final colors = AppPalette.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final isError = type == MessageType.error;
-    final color = isError ? AppColors.danger : AppColors.primary;
+    final color = isError ? colors.danger : colors.primary;
+
     messenger.clearSnackBars();
-    messenger.showSnackBar(SnackBar(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: AppColors.surface,
-      elevation: 4,
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-      duration: Duration(seconds: isError ? 6 : 4),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: color.withValues(alpha: 0.18)),
-      ),
-      content: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              isError ? Icons.error_outline : type == MessageType.success
-                  ? Icons.check_circle_outline : Icons.info_outline,
-              color: color, size: 20,
-            ),
+
+    messenger.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: colors.surface,
+        elevation: 4,
+
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+        duration: Duration(seconds: isError ? 6 : 4),
+
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: color.withValues(alpha: 0.18),
           ),
-          const SizedBox(width: 12),
-          Expanded(child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: TextStyle(
-                fontFamily: 'Inter', color: color, fontSize: 13,
-                fontWeight: FontWeight.w700,
-              )),
-              const SizedBox(height: 4),
-              Text(message, style: const TextStyle(
-                fontFamily: 'Inter', color: AppColors.secondary,
-                fontSize: 12, height: 1.4,
-              )),
-            ],
-          )),
-          IconButton(
-            tooltip: 'Dismiss',
-            onPressed: messenger.hideCurrentSnackBar,
-            icon: const Icon(Icons.close, size: 17, color: AppColors.secondary),
-          ),
-        ],
+        ),
+
+        content: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(12),
+              ),
+
+              child: Icon(
+                isError
+                    ? Icons.error_outline
+                    : type == MessageType.success
+                    ? Icons.check_circle_outline
+                    : Icons.info_outline,
+                color: color,
+                size: 20,
+              ),
+            ),
+
+            const SizedBox(width: 12),
+
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: color,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+
+                  const SizedBox(height: 4),
+
+                  Text(
+                    message,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: colors.secondary,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            IconButton(
+              tooltip: 'Dismiss',
+              onPressed: messenger.hideCurrentSnackBar,
+              icon: Icon(
+                Icons.close,
+                size: 17,
+                color: colors.secondary,
+              ),
+            ),
+          ],
+        ),
       ),
-    ));
+    );
   }
 
+  // Display inline errors using the current theme.
   static Widget inlineError(String message) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.danger.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.danger.withValues(alpha: 0.18)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.error_outline, color: AppColors.danger, size: 18),
-          const SizedBox(width: 8),
-          Expanded(child: Text(message, style: const TextStyle(
-            fontFamily: 'Inter', color: AppColors.danger, fontSize: 12, height: 1.4,
-          ))),
-        ],
-      ),
+    return Builder(
+      builder: (context) {
+        final colors = AppPalette.of(context);
+
+        return Container(
+          padding: const EdgeInsets.all(12),
+
+          decoration: BoxDecoration(
+            color: colors.danger.withValues(alpha: 0.07),
+            borderRadius: BorderRadius.circular(12),
+
+            border: Border.all(
+              color: colors.danger.withValues(alpha: 0.18),
+            ),
+          ),
+
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.error_outline,
+                color: colors.danger,
+                size: 18,
+              ),
+
+              const SizedBox(width: 8),
+
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    color: colors.danger,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
