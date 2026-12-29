@@ -1,4 +1,6 @@
-
+import 'constants/shared/app_theme.dart';
+import 'utils/shared/app_preferences.dart';
+import 'viewmodel/shared/theme_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
@@ -34,9 +36,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Initialize Firebase
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Initialize local notifications
   try {
@@ -45,66 +45,70 @@ Future<void> main() async {
     debugPrint('Notification setup: $error');
   }
 
-  runApp(const MyApp());
+  // US107: Restore the saved theme before opening the app.
+  bool darkMode = false;
+
+  try {
+    darkMode = await AppPreferences.getDarkMode();
+  } catch (_) {
+    debugPrint('Unable to load theme preference.');
+  }
+
+  runApp(MyApp(darkMode: darkMode));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final bool darkMode;
+
+  const MyApp({super.key, this.darkMode = false});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider<ThemeViewModel>(
+          create: (_) => ThemeViewModel(darkMode: darkMode),
+        ),
         Provider<ImageRepo>(create: (_) => ImageRepoImpl()),
         ChangeNotifierProvider<ImageViewModel>(
-          create: (context) => ImageViewModel(
-            imageRepo: context.read<ImageRepo>(),
-          ),
+          create: (context) =>
+              ImageViewModel(imageRepo: context.read<ImageRepo>()),
         ),
-        Provider<UserRepo>(
-          create: (_) => UserRepoImpl(),
-        ),
+        Provider<UserRepo>(create: (_) => UserRepoImpl()),
 
         ChangeNotifierProvider<UserViewModel>(
-          create: (context) => UserViewModel(
-            userRepo: context.read<UserRepo>(),
-          ),
+          create: (context) =>
+              UserViewModel(userRepo: context.read<UserRepo>()),
         ),
         ChangeNotifierProvider<RegistrationReviewViewModel>(
-          create: (context) => RegistrationReviewViewModel(
-            userRepo: context.read<UserRepo>(),
-          ),
+          create: (context) =>
+              RegistrationReviewViewModel(userRepo: context.read<UserRepo>()),
         ),
         // Admin panel figures across every salon.
         Provider<AdminRepo>(create: (_) => AdminRepoImpl()),
         ChangeNotifierProvider<AdminDashboardViewModel>(
-          create: (context) => AdminDashboardViewModel(
-            adminRepo: context.read<AdminRepo>(),
-          ),
+          create: (context) =>
+              AdminDashboardViewModel(adminRepo: context.read<AdminRepo>()),
         ),
         ChangeNotifierProvider<AdminBookingsViewModel>(
-          create: (context) => AdminBookingsViewModel(
-            adminRepo: context.read<AdminRepo>(),
-          ),
+          create: (context) =>
+              AdminBookingsViewModel(adminRepo: context.read<AdminRepo>()),
         ),
         // US #44: overlapping bookings and schedule clashes.
         ChangeNotifierProvider<AdminConflictsViewModel>(
-          create: (context) => AdminConflictsViewModel(
-            adminRepo: context.read<AdminRepo>(),
-          ),
+          create: (context) =>
+              AdminConflictsViewModel(adminRepo: context.read<AdminRepo>()),
         ),
         Provider<ShopRepo>(create: (_) => ShopRepoImpl()),
         ChangeNotifierProvider<ShopViewModel>(
-          create: (context) => ShopViewModel(
-            shopRepo: context.read<ShopRepo>(),
-          ),
+          create: (context) =>
+              ShopViewModel(shopRepo: context.read<ShopRepo>()),
         ),
         // Barber working hours, breaks and days off (Hours tab).
         Provider<ScheduleRepo>(create: (_) => ScheduleRepoImpl()),
         ChangeNotifierProvider<ScheduleViewModel>(
-          create: (context) => ScheduleViewModel(
-            scheduleRepo: context.read<ScheduleRepo>(),
-          ),
+          create: (context) =>
+              ScheduleViewModel(scheduleRepo: context.read<ScheduleRepo>()),
         ),
         // The salon's bookings for the Today tab.
         Provider<BarberBookingRepo>(create: (_) => BarberBookingRepoImpl()),
@@ -121,28 +125,17 @@ class MyApp extends StatelessWidget {
         ),
       ],
 
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'KapalTime',
+      child: Consumer<ThemeViewModel>(
+        builder: (context, themeViewModel, _) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'KapalTime',
 
-        theme: ThemeData(
-          useMaterial3: true,
-          fontFamily: 'Inter',
-          scaffoldBackgroundColor: AppColors.background,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: themeViewModel.themeMode,
 
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: AppColors.primary,
-            brightness: Brightness.light,
-          ),
-
-          appBarTheme: const AppBarThemeData(
-            backgroundColor: AppColors.background,
-            elevation: 0,
-            surfaceTintColor: Colors.transparent,
-          ),
+          home: const SplashScreen(),
         ),
-
-        home: const SplashScreen(),
       ),
     );
   }
