@@ -1,7 +1,8 @@
-// Use the same button style across the customer screens.
 import 'package:flutter/material.dart';
-import '../../constants/shared/app_colors.dart';
 
+import '../../constants/shared/app_palette.dart';
+
+// Reuse the same button style in light and dark mode.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -22,48 +23,65 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppPalette.of(context);
+
     return Container(
       width: double.infinity,
       constraints: BoxConstraints(minHeight: height),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
+
         boxShadow: softShadow && onPressed != null
-            ? const [
+            ? [
           BoxShadow(
-            color: Color(0x25235F46),
+            color: colors.primary.withValues(alpha: 0.15),
             blurRadius: 22,
             spreadRadius: 0,
-            offset: Offset(0, 8),
+            offset: const Offset(0, 8),
           ),
         ]
             : [],
       ),
+
       child: ElevatedButton(
         onPressed: onPressed,
+
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.disabled,
-          disabledForegroundColor: Colors.white,
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+
+          disabledBackgroundColor: colors.disabled,
+          disabledForegroundColor:
+          colors.isDark ? colors.text : Colors.white,
+
           elevation: 0,
           minimumSize: Size(0, height),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+
+          padding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
+
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
         ),
+
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Flexible(child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: fontSize,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                ),
               ),
-            )),
+            ),
+
             if (icon != null) ...[
               const SizedBox(width: 8),
               Icon(icon, size: 18),
