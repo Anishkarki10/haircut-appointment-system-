@@ -4,11 +4,11 @@ import 'welcome_walkthrough_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../viewmodel/shared/user_view_model.dart';
+import '../../viewmodel/user_view_model.dart';
 
 import '../../widgets/authentication/kapal_brand.dart';
 import '../../utils/authentication/auth_navigation.dart';
-import '../../constants/shared/app_colors.dart';
+import '../../constants/app_colors.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {

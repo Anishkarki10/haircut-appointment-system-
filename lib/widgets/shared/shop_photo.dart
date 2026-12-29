@@ -1,10 +1,10 @@
 // Displays a shop photo with loading, fallback and full screen options.
 import 'package:flutter/material.dart';
 
-import '../../constants/shared/app_colors.dart';
-import '../../constants/shared/app_images.dart';
-import '../../screens/customer/barber_details_and_photo/customer_shop_photo_screen.dart';
-import '../../model/shared/shop_model.dart';
+import '../../constants/app_colors.dart';
+import '../../constants/app_images.dart';
+import '../../screens/customer/discover/customer_shop_photo_screen.dart';
+import '../../model/shop_model.dart';
 
 class ShopPhoto extends StatelessWidget {
   const ShopPhoto({

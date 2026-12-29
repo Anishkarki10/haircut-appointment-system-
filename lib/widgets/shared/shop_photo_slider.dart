@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../constants/shared/app_colors.dart';
-import '../../constants/shared/app_images.dart';
-import '../../model/shared/shop_model.dart';
+import '../../constants/app_colors.dart';
+import '../../constants/app_images.dart';
+import '../../model/shop_model.dart';
 import '../../repo/shop_photo_repo.dart';
 
 // The salon's cover photo followed by its extra photos (US33), as slides the

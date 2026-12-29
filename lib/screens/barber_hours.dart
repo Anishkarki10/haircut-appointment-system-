@@ -5,7 +5,7 @@ import '../constants/barber_theme.dart';
 import '../model/barber_schedule_model.dart';
 import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
-import '../viewmodel/shared/user_view_model.dart';
+import '../viewmodel/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/barber_booking_warning.dart';
 import '../widgets/barber_heading.dart';

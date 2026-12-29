@@ -1,9 +1,11 @@
+// Used by Barber · Booking History.
+// Loads past appointments for the selected history view.
 // US98: the salon's past bookings, newest first, 30 days at a time.
 import 'package:flutter/material.dart';
 
 import '../model/barber_booking_model.dart';
 import '../model/barber_schedule_model.dart';
-import '../model/shared/booking_slot.dart';
+import '../model/booking_slot.dart';
 import '../repo/barber_booking_repo.dart';
 
 class BookingHistoryViewModel extends ChangeNotifier {

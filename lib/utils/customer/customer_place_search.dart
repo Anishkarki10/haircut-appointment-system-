@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
-import '../../model/shared/shop_model.dart';
+import '../../model/shop_model.dart';
 
 // Search ignores case and repeated spaces. Each word may match anywhere.
 String normaliseSearch(String value) =>

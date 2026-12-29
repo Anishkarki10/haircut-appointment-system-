@@ -3,8 +3,8 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/constants/customer/face_scan/customer_face_scan_styles.dart';
-import 'package:haircut_appointment_booking_system/model/customer/face_scan/customer_face_scan_result.dart';
+import 'package:haircut_appointment_booking_system/constants/customer_face_scan_styles.dart';
+import 'package:haircut_appointment_booking_system/model/customer_face_scan_result.dart';
 import 'package:haircut_appointment_booking_system/utils/customer/face_scan/customer_face_shape.dart';
 
 void main() {

@@ -1,7 +1,7 @@
 // Asks for the current password before sensitive account changes.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 import '../../../utils/shared/app_validators.dart';
 
 // Displays a password confirmation dialog and returns the entered password.

@@ -1,3 +1,5 @@
+// Used by Barber · Appointments and Booking History.
+// Defines how the barber loads and updates appointments.
 import '../model/barber_booking_model.dart';
 
 abstract class BarberBookingRepo {

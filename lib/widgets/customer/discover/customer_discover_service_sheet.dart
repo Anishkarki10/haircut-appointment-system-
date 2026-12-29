@@ -4,12 +4,12 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../constants/customer/discover/customer_discover_style.dart';
-import '../../../constants/shared/app_colors.dart';
-import '../../../constants/shared/service_catalog.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../constants/customer_discover_style.dart';
+import '../../../constants/app_colors.dart';
+import '../../../constants/service_catalog.dart';
+import '../../../model/shop_model.dart';
 import '../../../utils/customer/discover/customer_discover_service_utils.dart';
-import '../../../viewmodel/customer/customer_discover_view_model.dart';
+import '../../../viewmodel/customer_discover_view_model.dart';
 
 class CustomerServiceSheet extends StatefulWidget {
   const CustomerServiceSheet({

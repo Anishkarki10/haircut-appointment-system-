@@ -1,7 +1,7 @@
 // Displays the profile photo card and the choose or remove photo sheet.
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/profile/customer_profile_avatar.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/profile/customer_profile_panel.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';

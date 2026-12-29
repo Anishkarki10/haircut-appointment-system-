@@ -2,13 +2,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 import '../notifications/customer_notification_bell.dart';
-import '../../../viewmodel/customer/customer_discover_view_model.dart';
+import '../../../viewmodel/customer_discover_view_model.dart';
 import '../../../screens/customer/map/customer_map_location_picker_screen.dart';
-import '../../../model/customer/map/customer_map_search_result.dart';
+import '../../../model/customer_map_search_result.dart';
 
-import '../../../model/shared/shop_model.dart';
+import '../../../model/shop_model.dart';
 import '../map/customer_map_search_sheet.dart';
 import 'customer_shop_filter_sheet.dart';
 import 'customer_discover_widgets.dart';

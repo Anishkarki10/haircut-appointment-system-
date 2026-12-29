@@ -1,9 +1,9 @@
 // US96: the salon sets the public phone customers can call.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
+import 'package:haircut_appointment_booking_system/model/user_model.dart';
 import 'package:haircut_appointment_booking_system/screens/barber_shop_phone_screen.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/shared/shop_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/shop_view_model.dart';
 import 'package:provider/provider.dart';
 
 import 'barber_shop_publishing_test.dart' show FakeShopRepo;

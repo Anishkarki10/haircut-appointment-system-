@@ -2,14 +2,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../repo/customer/customer_workspace_check.dart';
+import '../../../repo/customer_workspace_check.dart';
 import '../../../screens/admin_home_screen.dart';
 import '../../../screens/authentication/login_screen.dart';
 import '../../../screens/barber_home_screen.dart';
-import '../../../viewmodel/customer/customer_discover_view_model.dart';
+import '../../../viewmodel/customer_discover_view_model.dart';
 import '../../../viewmodel/registration_review_view_model.dart';
-import '../../../viewmodel/shared/shop_view_model.dart';
-import '../../../viewmodel/shared/user_view_model.dart';
+import '../../../viewmodel/shop_view_model.dart';
+import '../../../viewmodel/user_view_model.dart';
 import 'customer_workspace_signin_sheet.dart';
 import '../../shared/app_message.dart';
 

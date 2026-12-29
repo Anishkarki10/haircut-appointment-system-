@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
-import '../model/shared/user_model.dart';
+import '../model/user_model.dart';
 import '../utils/shared/app_validators.dart';
-import '../viewmodel/shared/shop_view_model.dart';
+import '../viewmodel/shop_view_model.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_toast.dart';
 import '../widgets/barber_top_bar.dart';

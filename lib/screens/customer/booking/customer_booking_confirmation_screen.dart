@@ -1,13 +1,15 @@
+// Used by Customer · Bookings · Confirmation.
+// Checks the booking details before saving the appointment.
 // Reviews the selected booking and confirms it before showing the receipt.
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../widgets/customer/booking/customer_booking_confirmation_cards.dart';
 import '../../../widgets/customer/booking/customer_booking_layout.dart';
-import '../../../constants/shared/app_colors.dart';
-import '../../../model/shared/booking_slot.dart';
-import '../../../model/shared/appointment.dart';
-import '../../../repo/shared/availability_repo.dart';
+import '../../../constants/app_colors.dart';
+import '../../../model/booking_slot.dart';
+import '../../../model/appointment.dart';
+import '../../../repo/availability_repo.dart';
 import '../../../utils/customer/booking/customer_booking_calendar.dart';
 import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../widgets/shared/primary_button.dart';
@@ -96,6 +98,7 @@ class _CustomerBookingConfirmationScreenState
   }
 
   // Calendar failure does not change the confirmed Firestore booking.
+  // The calendar action is separate from saving the appointment.
   Future<void> openCalendar() async {
     final id = savedId;
     if (id == null || openingCalendar) return;

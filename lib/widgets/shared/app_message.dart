@@ -2,8 +2,8 @@
 // Shares success and error messages and converts common errors into readable text.
 import 'package:flutter/material.dart';
 
-import '../../constants/shared/app_colors.dart';
-import '../../model/shared/user_model.dart';
+import '../../constants/app_colors.dart';
+import '../../model/user_model.dart';
 
 enum MessageType { success, error, info }
 

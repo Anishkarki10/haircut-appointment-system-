@@ -3,8 +3,8 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
-import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
-import 'package:haircut_appointment_booking_system/repo/customer/customer_appointments_repo.dart';
+import 'package:haircut_appointment_booking_system/model/booking_slot.dart';
+import 'package:haircut_appointment_booking_system/repo/customer_appointments_repo.dart';
 
 void main() {
   late DateTime day;

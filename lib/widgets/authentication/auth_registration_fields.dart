@@ -1,6 +1,6 @@
 // Contains the password and salon fields used on Register.
 import 'package:flutter/material.dart';
-import '../../constants/shared/app_colors.dart';
+import '../../constants/app_colors.dart';
 import '../../utils/shared/app_validators.dart';
 import '../shared/validated_fields.dart';
 import '../shared/custom_text_field.dart';

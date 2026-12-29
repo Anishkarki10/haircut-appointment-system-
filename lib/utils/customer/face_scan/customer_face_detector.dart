@@ -1,7 +1,7 @@
 // US19: Detect a single face on the device and estimate its shape.
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 
-import '../../../model/customer/face_scan/customer_face_scan_result.dart';
+import '../../../model/customer_face_scan_result.dart';
 import 'customer_face_shape.dart';
 
 class CustomerFaceScanException implements Exception {

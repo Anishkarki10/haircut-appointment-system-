@@ -1,3 +1,5 @@
+// Used by Barber · Alerts.
+// Turns a booking event into the notification shown to the barber.
 import '../utils/barber_date_format.dart';
 import 'booking_event.dart';
 

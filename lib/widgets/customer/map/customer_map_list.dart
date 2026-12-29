@@ -1,8 +1,8 @@
 // Displays the shops in list view and the message for an empty list.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../constants/app_colors.dart';
+import '../../../model/shop_model.dart';
 
 // List mode uses the same header and preview card as map mode.
 class CustomerMapList extends StatelessWidget {

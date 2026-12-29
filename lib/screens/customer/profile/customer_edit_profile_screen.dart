@@ -1,3 +1,5 @@
+// Used by Customer · Profile · Edit Profile.
+// Checks changes to personal details and the selected picture before saving.
 // Edit the current user without changing the saved field names.
 // Lets the signed-in customer edit their details and profile photo.
 import 'dart:typed_data';
@@ -7,15 +9,15 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import '../../../viewmodel/customer/customer_image_view_model.dart';
-import '../../../viewmodel/shared/user_view_model.dart';
-import '../../../constants/shared/app_colors.dart';
-import '../../../model/shared/user_model.dart';
+import '../../../viewmodel/customer_image_view_model.dart';
+import '../../../viewmodel/user_view_model.dart';
+import '../../../constants/app_colors.dart';
+import '../../../model/user_model.dart';
 import '../../../utils/shared/app_validators.dart';
 import '../../../widgets/shared/app_message.dart';
 import '../../../widgets/shared/primary_button.dart';
 import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
-import '../../../constants/customer/profile/customer_profile_constants.dart';
+import '../../../constants/customer_profile_constants.dart';
 import '../../../widgets/customer/profile/customer_edit_profile_photo.dart';
 import '../../../widgets/customer/profile/customer_edit_profile_fields.dart';
 import '../../../widgets/customer/profile/customer_password_dialog.dart';
@@ -273,6 +275,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
   bool _confirmingExit = false;
 
   // Checks for unsaved profile changes before leaving.
+  // Check for unsaved changes before returning to Profile.
   Future<void> confirmBack() async {
     if (isBusy || _confirmingExit) return;
     if (!hasUnsavedChanges) {

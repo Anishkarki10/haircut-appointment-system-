@@ -1,10 +1,10 @@
 // Checks whether an appointment has been reviewed and opens the review screen.
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import '../../../constants/shared/app_colors.dart';
-import '../../../model/shared/appointment.dart';
-import '../../../repo/shared/review_repo.dart';
-import '../../../screens/customer/reviews/customer_review_screen.dart';
+import '../../../constants/app_colors.dart';
+import '../../../model/appointment.dart';
+import '../../../repo/review_repo.dart';
+import '../../../screens/customer/booking/customer_review_screen.dart';
 import '../../shared/review_widgets.dart';
 
 // Review status follows the document, not a local flag, including other devices.

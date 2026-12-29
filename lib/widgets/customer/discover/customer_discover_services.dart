@@ -1,6 +1,6 @@
 // The header passes the same selected IDs used by the full service picker.
 import 'package:flutter/material.dart';
-import '../../../constants/shared/service_catalog.dart';
+import '../../../constants/service_catalog.dart';
 
 class DiscoverServices extends StatelessWidget {
   const DiscoverServices({

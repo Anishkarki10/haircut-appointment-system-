@@ -1,8 +1,8 @@
 // Tests the customer booking calendar behaviour and expected results.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
+import 'package:haircut_appointment_booking_system/model/booking_slot.dart';
 import 'package:haircut_appointment_booking_system/utils/customer/booking/customer_booking_calendar.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
 
 void main() {
   late CustomerBookingSlot slot;

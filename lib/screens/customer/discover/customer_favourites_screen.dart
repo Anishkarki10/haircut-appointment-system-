@@ -1,9 +1,11 @@
+// Used by Customer · Discover · Favourites.
+// Lists saved shops and lets the customer remove a favourite.
 // Displays shops saved by the current customer.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../model/shop_model.dart';
 import '../../../utils/customer/customer_connection.dart';
 import '../../../widgets/customer/navigation_and_layout/customer_connection_card.dart';
 import '../../../widgets/customer/discover/customer_loading_shimmer.dart';

@@ -1,7 +1,7 @@
 // Shows the first-launch welcome pages before opening the screen chosen by SplashScreen.
 import 'package:flutter/material.dart';
 
-import '../../constants/shared/welcome_walkthrough_content.dart';
+import '../../constants/welcome_walkthrough_content.dart';
 import '../../utils/shared/app_preferences.dart';
 import '../../widgets/shared/app_logo.dart';
 import '../../widgets/shared/app_message.dart';

@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/constants/service_catalog.dart';
 import 'package:haircut_appointment_booking_system/model/barber_booking_model.dart';
 import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
-import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
-import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
+import 'package:haircut_appointment_booking_system/model/booking_slot.dart';
+import 'package:haircut_appointment_booking_system/model/user_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
-import 'package:haircut_appointment_booking_system/repo/shared/shop_repo.dart';
-import 'package:haircut_appointment_booking_system/repo/shared/user_repo.dart';
+import 'package:haircut_appointment_booking_system/repo/shop_repo.dart';
+import 'package:haircut_appointment_booking_system/repo/user_repo.dart';
 import 'package:haircut_appointment_booking_system/screens/barber_edit_services.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/shared/shop_view_model.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/shop_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/user_view_model.dart';
 import 'package:haircut_appointment_booking_system/widgets/barber_button.dart';
 import 'package:haircut_appointment_booking_system/widgets/barber_menu_preview_sheet.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
 import 'package:provider/provider.dart';
 
 import 'barber_booking_view_model_test.dart' show FakeBookingRepo;

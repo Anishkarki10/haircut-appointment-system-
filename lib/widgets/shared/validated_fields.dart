@@ -1,7 +1,7 @@
 // Reuse the same field rules and styling across forms.
 // Shares the validated name, email, phone, address and confirmation fields.
 import 'package:flutter/material.dart';
-import '../../constants/shared/app_colors.dart';
+import '../../constants/app_colors.dart';
 import '../../utils/shared/app_validators.dart';
 import 'custom_text_field.dart';
 

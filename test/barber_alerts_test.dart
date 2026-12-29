@@ -7,7 +7,7 @@ import 'package:haircut_appointment_booking_system/screens/barber_booking_alerts
 import 'package:haircut_appointment_booking_system/utils/shared/app_preferences.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/barber_alerts_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/user_view_model.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

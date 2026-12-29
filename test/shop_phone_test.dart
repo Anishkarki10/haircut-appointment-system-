@@ -1,9 +1,9 @@
 // US96: a salon can show a public phone number on its listing.
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
-import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
-import 'package:haircut_appointment_booking_system/repo/shared/shop_repo_impl.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/user_model.dart';
+import 'package:haircut_appointment_booking_system/repo/shop_repo_impl.dart';
 import 'package:haircut_appointment_booking_system/utils/shared/app_validators.dart';
 
 void main() {

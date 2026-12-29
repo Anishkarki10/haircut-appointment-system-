@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'package:haircut_appointment_booking_system/utils/customer/customer_place_search.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
 
 ShopModel shop(String id, String name, String address) {
   return ShopModel(

@@ -1,3 +1,5 @@
+// Used by Barber · Booking Alerts.
+// Holds the booking change shown in an alert.
 import 'barber_booking_model.dart';
 
 // US36: something a customer did that the salon should know about.

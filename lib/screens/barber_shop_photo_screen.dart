@@ -9,7 +9,7 @@ import '../repo/shop_photo_repo.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';
 import '../widgets/barber_top_bar.dart';
-import '../model/shared/shop_model.dart';
+import '../model/shop_model.dart';
 import '../widgets/shared/shop_photo.dart';
 
 // A separate page for the public shop photo, not the personal profile photo.

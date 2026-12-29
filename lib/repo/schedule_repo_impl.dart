@@ -1,3 +1,5 @@
+// Used by Barber · Hours and Staff.
+// Reads and updates the salon schedule in Firestore.
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../model/barber_schedule_model.dart';

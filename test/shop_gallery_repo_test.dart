@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/repo/shared/shop_repo_impl.dart';
+import 'package:haircut_appointment_booking_system/repo/shop_repo_impl.dart';
 import 'package:haircut_appointment_booking_system/repo/shop_photo_repo.dart';
 
 void main() {

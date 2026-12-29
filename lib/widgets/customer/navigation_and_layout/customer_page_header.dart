@@ -1,6 +1,6 @@
 // Provides the page heading, back button and layout used by customer screens.
 import 'package:flutter/material.dart';
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 
 // The same clean heading is used on customer pages.
 class CustomerPageHeader extends StatelessWidget {

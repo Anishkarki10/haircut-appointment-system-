@@ -1,7 +1,7 @@
 // Displays the network problem and retry action used on customer screens.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 import '../../shared/primary_button.dart';
 
 // Reusable connection error and retry card for customer screens.

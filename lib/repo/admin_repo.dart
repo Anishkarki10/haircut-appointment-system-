@@ -1,3 +1,5 @@
+// Used by Admin · Dashboard and Bookings.
+// Lists the data requests available to the admin view models.
 import '../model/admin_booking.dart';
 import '../model/admin_stats.dart';
 import '../model/barber_schedule_model.dart';

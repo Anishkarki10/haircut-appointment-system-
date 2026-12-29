@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
-import '../viewmodel/shared/shop_view_model.dart';
+import '../viewmodel/shop_view_model.dart';
 import 'shared/app_message.dart';
 import 'barber_toast.dart';
 

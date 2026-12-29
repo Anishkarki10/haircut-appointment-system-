@@ -1,7 +1,7 @@
 // US19: Estimate a face shape from outline proportions, not a person's identity.
 import 'dart:math';
 
-import '../../../model/customer/face_scan/customer_face_scan_result.dart';
+import '../../../model/customer_face_scan_result.dart';
 
 // Keep the rules separate from the camera so they can be unit tested.
 CustomerFaceShape classifyFaceShape({

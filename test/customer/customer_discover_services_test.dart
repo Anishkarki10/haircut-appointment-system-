@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/discover/customer_discover_services.dart';
 
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
-import 'package:haircut_appointment_booking_system/repo/customer/customer_listing_repo.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
+import 'package:haircut_appointment_booking_system/repo/customer_listing_repo.dart';
 
 void main() {
   // The date comes from the shop document, even when its details changed later.

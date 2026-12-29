@@ -2,7 +2,7 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
-import '../../../model/shared/shop_model.dart';
+import '../../../model/shop_model.dart';
 import '../customer_location.dart';
 import '../customer_place_search.dart';
 

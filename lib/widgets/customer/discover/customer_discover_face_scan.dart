@@ -2,12 +2,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../constants/shared/app_colors.dart';
-import '../../../repo/customer/face_scan/customer_face_scan_repo.dart';
-import '../../../screens/customer/face_scan/customer_face_scan_screen.dart';
-import '../../../viewmodel/customer/customer_discover_view_model.dart';
-import '../../../viewmodel/customer/face_scan/customer_face_scan_view_model.dart';
-import '../../../viewmodel/shared/user_view_model.dart';
+import '../../../constants/app_colors.dart';
+import '../../../repo/customer_face_scan_repo.dart';
+import '../../../screens/customer/discover/customer_face_scan_screen.dart';
+import '../../../viewmodel/customer_discover_view_model.dart';
+import '../../../viewmodel/customer_face_scan_view_model.dart';
+import '../../../viewmodel/user_view_model.dart';
 import '../../shared/app_message.dart';
 
 class DiscoverFaceScan extends StatelessWidget {

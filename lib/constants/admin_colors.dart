@@ -1,3 +1,5 @@
+// Used by Admin · Home, Bookings and Overview.
+// Keeps admin colours consistent across pages and status labels.
 import 'package:flutter/material.dart';
 
 class AdminColors {

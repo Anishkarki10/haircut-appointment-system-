@@ -2,8 +2,8 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
-import 'package:haircut_appointment_booking_system/repo/shared/user_repo_impl.dart';
+import 'package:haircut_appointment_booking_system/model/user_model.dart';
+import 'package:haircut_appointment_booking_system/repo/user_repo_impl.dart';
 
 void main() {
   late FakeFirebaseFirestore fakeFirestore;

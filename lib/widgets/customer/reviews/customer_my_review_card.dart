@@ -1,7 +1,7 @@
 // Displays a review written by the customer with the related shop details.
 import 'package:flutter/material.dart';
-import '../../../constants/shared/app_colors.dart';
-import '../../../repo/shared/review_repo.dart';
+import '../../../constants/app_colors.dart';
+import '../../../repo/review_repo.dart';
 import '../../shared/review_widgets.dart';
 
 class CustomerMyReviewCard extends StatelessWidget {

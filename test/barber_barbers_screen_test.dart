@@ -6,7 +6,7 @@ import 'package:haircut_appointment_booking_system/screens/barber_barbers_screen
 import 'package:haircut_appointment_booking_system/screens/barber_hours.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/schedule_view_model.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/user_view_model.dart';
 import 'package:provider/provider.dart';
 
 import 'barber_booking_status_screen_test.dart' show FakeUserRepo;

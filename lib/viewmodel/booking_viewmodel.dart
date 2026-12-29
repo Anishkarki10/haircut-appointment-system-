@@ -1,3 +1,5 @@
+// Used by Barber · Today.
+// Updates today's appointments when the barber changes a booking.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';

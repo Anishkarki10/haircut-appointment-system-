@@ -2,7 +2,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
 import 'package:haircut_appointment_booking_system/utils/customer/profile/customer_profile_initials.dart';
 
 // Used in both Profile and Edit Profile.

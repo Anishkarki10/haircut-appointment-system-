@@ -3,10 +3,10 @@
 import 'package:flutter/material.dart';
 
 import '../constants/barber_theme.dart';
-import '../constants/shared/app_colors.dart';
-import '../constants/shared/service_catalog.dart';
-import '../model/shared/shop_model.dart';
-import '../model/shared/user_model.dart';
+import '../constants/app_colors.dart';
+import '../constants/service_catalog.dart';
+import '../model/shop_model.dart';
+import '../model/user_model.dart';
 
 class BarberMenuPreviewSheet extends StatelessWidget {
   const BarberMenuPreviewSheet({super.key, required this.salon, this.note});

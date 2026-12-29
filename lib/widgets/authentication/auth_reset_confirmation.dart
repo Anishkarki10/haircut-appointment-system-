@@ -1,6 +1,6 @@
 // Displays the reset email confirmation and resend action.
 import 'package:flutter/material.dart';
-import '../../constants/shared/app_colors.dart';
+import '../../constants/app_colors.dart';
 import '../shared/primary_button.dart';
 import 'auth_email_panel.dart';
 import 'auth_layout.dart';

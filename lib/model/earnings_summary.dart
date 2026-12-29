@@ -1,3 +1,5 @@
+// Used by Barber · Earnings.
+// Groups earnings for the selected period.
 // US99: what the salon earned in a period, from its bookings.
 // Only completed bookings count as earned.
 import 'barber_booking_model.dart';

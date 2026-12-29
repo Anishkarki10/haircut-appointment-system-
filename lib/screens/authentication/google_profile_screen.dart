@@ -2,16 +2,16 @@
 // Completes the missing profile details after Google sign-in.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../constants/shared/app_colors.dart';
+import '../../constants/app_colors.dart';
 import '../../utils/shared/app_validators.dart';
 import '../../widgets/shared/validated_fields.dart';
-import '../../model/shared/user_model.dart';
-import '../../viewmodel/shared/user_view_model.dart';
+import '../../model/user_model.dart';
+import '../../viewmodel/user_view_model.dart';
 import '../../widgets/authentication/auth_layout.dart';
 import '../../widgets/authentication/auth_contact_fields.dart';
 import '../../widgets/shared/app_message.dart';
 import '../../widgets/shared/primary_button.dart';
-import '../customer/navigation/customer_discover_screen.dart';
+import '../customer/customer_discover_screen.dart';
 
 class GoogleProfileScreen extends StatefulWidget {
   const GoogleProfileScreen({super.key});

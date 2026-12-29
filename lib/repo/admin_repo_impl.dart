@@ -1,9 +1,11 @@
+// Used by Admin · Dashboard and Bookings.
+// Reads the Firestore records behind the admin totals and booking checks.
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../model/admin_booking.dart';
 import '../model/admin_stats.dart';
 import '../model/barber_schedule_model.dart';
-import '../model/shared/booking_slot.dart';
+import '../model/booking_slot.dart';
 import 'admin_repo.dart';
 
 // firestore.rules lets admins list users and bookings, and any signed in

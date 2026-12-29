@@ -1,3 +1,5 @@
+// Used by Barber · Appointments.
+// Keeps booking actions and the appointment list in sync.
 import 'package:flutter/material.dart';
 
 import '../model/barber_booking_model.dart';

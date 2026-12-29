@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
-import '../constants/shared/service_catalog.dart';
+import '../constants/service_catalog.dart';
 import '../model/barber_booking_model.dart';
 import '../model/barber_schedule_model.dart';
-import '../model/shared/booking_slot.dart';
+import '../model/booking_slot.dart';
 import '../utils/barber_date_format.dart';
 import '../viewmodel/barber_alerts_view_model.dart';
 import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
-import '../viewmodel/shared/user_view_model.dart';
+import '../viewmodel/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/barber_badge.dart';
 import '../widgets/barber_alerts_bell.dart';
