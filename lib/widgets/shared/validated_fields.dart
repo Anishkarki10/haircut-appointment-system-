@@ -1,89 +1,162 @@
-// Reuse the same field rules and styling across forms.
 import 'package:flutter/material.dart';
-import '../../constants/shared/app_colors.dart';
+
+import '../../constants/shared/app_palette.dart';
 import '../../utils/shared/app_validators.dart';
 import 'custom_text_field.dart';
 
-OutlineInputBorder _fieldBorder(Color color) => OutlineInputBorder(
-  borderRadius: BorderRadius.circular(14),
-  borderSide: BorderSide(color: color),
-);
+// Shared field border.
+OutlineInputBorder _fieldBorder(Color color) {
+  return OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: BorderSide(color: color),
+  );
+}
 
-InputDecoration _decoration(String hint) => InputDecoration(
-  hintText: hint,
-  hintStyle: const TextStyle(fontSize: 14, color: AppColors.secondary),
-  filled: true,
-  fillColor: AppColors.surface,
-  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-  border: _fieldBorder(AppColors.border),
-  enabledBorder: _fieldBorder(AppColors.border),
-  focusedBorder: _fieldBorder(AppColors.primary),
-  errorBorder: _fieldBorder(AppColors.danger),
-  focusedErrorBorder: _fieldBorder(AppColors.danger),
-  errorMaxLines: 2,
-);
+// Shared decoration for light and dark mode.
+InputDecoration _decoration(String hint, AppPalette colors) {
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: TextStyle(
+      fontSize: 14,
+      color: colors.secondary,
+    ),
+    filled: true,
+    fillColor: colors.surface,
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: 14,
+      vertical: 15,
+    ),
+    border: _fieldBorder(colors.border),
+    enabledBorder: _fieldBorder(colors.border),
+    focusedBorder: _fieldBorder(colors.primary),
+    errorBorder: _fieldBorder(colors.danger),
+    focusedErrorBorder: _fieldBorder(colors.danger),
+    errorMaxLines: 2,
+  );
+}
 
+// Reusable Nepal phone number field.
 class NepalPhoneField extends StatelessWidget {
-  const NepalPhoneField({super.key, required this.controller,
-    this.enabled = true, this.onChanged});
+  const NepalPhoneField({
+    super.key,
+    required this.controller,
+    this.enabled = true,
+    this.onChanged,
+  });
+
   final TextEditingController controller;
   final bool enabled;
   final ValueChanged<String>? onChanged;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const Text('Phone number', style: TextStyle(fontSize: 13,
-          fontWeight: FontWeight.w600, color: AppColors.text)),
-      const SizedBox(height: 8),
-      TextFormField(
-        controller: controller,
-        readOnly: !enabled,
-        keyboardType: TextInputType.phone,
-        textInputAction: TextInputAction.next,
-        autofillHints: const [AutofillHints.telephoneNumberNational],
-        autocorrect: false,
-        autovalidateMode: AutovalidateMode.onUserInteraction,
-        validator: AppValidators.phone,
-        onChanged: onChanged,
-        style: const TextStyle(fontSize: 14, color: AppColors.text),
-        decoration: _decoration('98XXXXXXXX').copyWith(
-          prefixIcon: Padding(
-            padding: const EdgeInsets.only(left: 12, right: 10),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Text('🇳🇵 +977', style: TextStyle(fontSize: 14,
-                  fontWeight: FontWeight.w600, color: AppColors.primary)),
-              const SizedBox(width: 10),
-              Container(width: 1, height: 24, color: AppColors.border),
-            ]),
+  Widget build(BuildContext context) {
+    final colors = AppPalette.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Phone number',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: colors.text,
           ),
-          prefixIconConstraints: const BoxConstraints(minHeight: 48),
-          helperText: 'Enter your 10-digit Nepal mobile number',
         ),
-      ),
-    ],
-  );
+
+        const SizedBox(height: 8),
+
+        TextFormField(
+          controller: controller,
+          readOnly: !enabled,
+          keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [
+            AutofillHints.telephoneNumberNational,
+          ],
+          autocorrect: false,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          validator: AppValidators.phone,
+          onChanged: onChanged,
+
+          style: TextStyle(
+            fontSize: 14,
+            color: colors.text,
+          ),
+
+          decoration: _decoration(
+            '98XXXXXXXX',
+            colors,
+          ).copyWith(
+            prefixIcon: Padding(
+              padding: const EdgeInsets.only(
+                left: 12,
+                right: 10,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '🇳🇵 +977',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: colors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 1,
+                    height: 24,
+                    color: colors.border,
+                  ),
+                ],
+              ),
+            ),
+
+            prefixIconConstraints:
+            const BoxConstraints(minHeight: 48),
+
+            helperText:
+            'Enter your 10-digit Nepal mobile number',
+          ),
+        ),
+      ],
+    );
+  }
 }
 
+// Reusable confirm password field.
 class ConfirmPasswordField extends StatefulWidget {
-  const ConfirmPasswordField({super.key, required this.controller,
-    required this.passwordController, this.enabled = true, this.onSubmitted});
+  const ConfirmPasswordField({
+    super.key,
+    required this.controller,
+    required this.passwordController,
+    this.enabled = true,
+    this.onSubmitted,
+  });
+
   final TextEditingController controller;
   final TextEditingController passwordController;
   final bool enabled;
   final ValueChanged<String>? onSubmitted;
 
   @override
-  State<ConfirmPasswordField> createState() => _ConfirmPasswordFieldState();
+  State<ConfirmPasswordField> createState() =>
+      _ConfirmPasswordFieldState();
 }
 
-class _ConfirmPasswordFieldState extends State<ConfirmPasswordField> {
+class _ConfirmPasswordFieldState
+    extends State<ConfirmPasswordField> {
   bool hidden = true;
+
   final fieldKey = GlobalKey<FormFieldState<String>>();
 
+  // Revalidate when the original password changes.
   void recheck() {
-    if (widget.controller.text.isNotEmpty) fieldKey.currentState?.validate();
+    if (widget.controller.text.isNotEmpty) {
+      fieldKey.currentState?.validate();
+    }
   }
 
   @override
@@ -93,9 +166,13 @@ class _ConfirmPasswordFieldState extends State<ConfirmPasswordField> {
   }
 
   @override
-  void didUpdateWidget(covariant ConfirmPasswordField oldWidget) {
+  void didUpdateWidget(
+      covariant ConfirmPasswordField oldWidget,
+      ) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.passwordController != widget.passwordController) {
+
+    if (oldWidget.passwordController !=
+        widget.passwordController) {
       oldWidget.passwordController.removeListener(recheck);
       widget.passwordController.addListener(recheck);
     }
@@ -108,40 +185,81 @@ class _ConfirmPasswordFieldState extends State<ConfirmPasswordField> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const Text('Confirm password', style: TextStyle(fontSize: 13,
-          fontWeight: FontWeight.w600, color: AppColors.text)),
-      const SizedBox(height: 8),
-      TextFormField(
-        key: fieldKey,
-        controller: widget.controller,
-        readOnly: !widget.enabled,
-        obscureText: hidden,
-        autocorrect: false,
-        enableSuggestions: false,
-        keyboardType: TextInputType.visiblePassword,
-        textInputAction: TextInputAction.done,
-        autovalidateMode: AutovalidateMode.onUserInteraction,
-        validator: (value) => AppValidators.confirmPassword(value, widget.passwordController.text),
-        onFieldSubmitted: widget.onSubmitted,
-        style: const TextStyle(fontSize: 14, color: AppColors.text),
-        decoration: _decoration('Re-enter your password').copyWith(
-          prefixIcon: const Icon(Icons.lock_outline, color: AppColors.secondary, size: 20),
-          suffixIcon: IconButton(
-            tooltip: hidden ? 'Show password' : 'Hide password',
-            onPressed: !widget.enabled ? null : () => setState(() => hidden = !hidden),
-            icon: Icon(hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                color: AppColors.secondary, size: 20),
+  Widget build(BuildContext context) {
+    final colors = AppPalette.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Confirm password',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: colors.text,
           ),
         ),
-      ),
-    ],
-  );
+
+        const SizedBox(height: 8),
+
+        TextFormField(
+          key: fieldKey,
+          controller: widget.controller,
+          readOnly: !widget.enabled,
+          obscureText: hidden,
+          autocorrect: false,
+          enableSuggestions: false,
+          keyboardType: TextInputType.visiblePassword,
+          textInputAction: TextInputAction.done,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+
+          validator: (value) => AppValidators.confirmPassword(
+            value,
+            widget.passwordController.text,
+          ),
+
+          onFieldSubmitted: widget.onSubmitted,
+
+          style: TextStyle(
+            fontSize: 14,
+            color: colors.text,
+          ),
+
+          decoration: _decoration(
+            'Re-enter your password',
+            colors,
+          ).copyWith(
+            prefixIcon: Icon(
+              Icons.lock_outline,
+              color: colors.secondary,
+              size: 20,
+            ),
+
+            suffixIcon: IconButton(
+              tooltip: hidden
+                  ? 'Show password'
+                  : 'Hide password',
+
+              onPressed: !widget.enabled
+                  ? null
+                  : () => setState(() => hidden = !hidden),
+
+              icon: Icon(
+                hidden
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                color: colors.secondary,
+                size: 20,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
-// Same name validation on registration, Google profile and edit profile.
+// Same name validation across customer forms.
 class NameField extends StatelessWidget {
   const NameField({
     super.key,
@@ -172,7 +290,7 @@ class NameField extends StatelessWidget {
   }
 }
 
-// Keep email validation and keyboard type the same on every form.
+// Reusable email field.
 class EmailField extends StatelessWidget {
   const EmailField({
     super.key,
@@ -204,7 +322,7 @@ class EmailField extends StatelessWidget {
   }
 }
 
-// Address is optional on all customer forms.
+// Address remains optional.
 class AddressField extends StatelessWidget {
   const AddressField({
     super.key,
