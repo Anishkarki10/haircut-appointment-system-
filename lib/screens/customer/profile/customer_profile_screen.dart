@@ -1,4 +1,5 @@
 // Shows the customer profile and links to account, notification and help screens.
+import 'package:haircut_appointment_booking_system/widgets/shared/app_theme_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -176,6 +177,10 @@ class CustomerProfileScreen extends StatelessWidget {
             );
           },
         ),
+        // US107: Allow customers to change the app appearance.
+        AppThemeSwitch(enabled: !loading),
+
+        const SizedBox(height: 12),
         CustomerProfileRow(
           icon: Icons.info_outline,
           title: 'About KapalTime',
