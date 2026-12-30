@@ -63,7 +63,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
             onBack: onBack,
           ),
           const SizedBox(height: 12),
-          const Text('Keep your favourite barber shops in one place.',
+          Text('Keep your favourite barber shops in one place.',
               style: TextStyle(fontSize: 13, color: AppColors.secondary)),
           const SizedBox(height: 18),
           if (loading || (refreshing && shops.isEmpty))
@@ -71,7 +71,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
             const LoadingShimmer()
           else ...[
             if (refreshing) ...[
-              const LinearProgressIndicator(color: AppColors.primary),
+              LinearProgressIndicator(color: AppColors.primary),
               const SizedBox(height: 12),
             ],
             if (CustomerConnection.isConnectionError(shopError)) ...[
@@ -122,7 +122,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 4, bottom: 12),
                   child: Text(
                     '$unavailableCount saved ${unavailableCount == 1 ? 'shop is' : 'shops are'} currently unavailable.',
-                    style: const TextStyle(fontSize: 12, color: AppColors.secondary),
+                    style: TextStyle(fontSize: 12, color: AppColors.secondary),
                   ),
                 ),
             ],
@@ -152,18 +152,18 @@ class CustomerFavouritesScreen extends StatelessWidget {
           Container(
             width: 48,
             height: 48,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.selected,
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: AppColors.primary, size: 24),
           ),
           const SizedBox(height: 14),
-          Text(title, textAlign: TextAlign.center, style: const TextStyle(
+          Text(title, textAlign: TextAlign.center, style: TextStyle(
             fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text,
           )),
           const SizedBox(height: 6),
-          Text(message, textAlign: TextAlign.center, style: const TextStyle(
+          Text(message, textAlign: TextAlign.center, style: TextStyle(
             color: AppColors.secondary, fontSize: 13,
           )),
           const SizedBox(height: 12),
@@ -171,7 +171,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
             onPressed: onAction,
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.onPrimary,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: Text(action),

@@ -360,7 +360,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const SizedBox(height: 12),
             Center(child: TextButton(
               onPressed: loading || needsSignOut ? null : goToLogin,
-              child: const Text('Already have an account? Log in',
+              child: Text('Already have an account? Log in',
                   style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
             )),
           ],

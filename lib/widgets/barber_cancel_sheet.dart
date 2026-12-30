@@ -24,7 +24,7 @@ class BarberCancelSheet extends StatefulWidget {
     return showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: BarberColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -96,7 +96,7 @@ class _BarberCancelSheetState extends State<BarberCancelSheet> {
                       ActionChip(
                         label: Text(reason, style: barberText(12)),
                         backgroundColor: BarberColors.soft,
-                        side: const BorderSide(color: BarberColors.line),
+                        side: BorderSide(color: BarberColors.line),
                         onPressed: () => pick(reason),
                       ),
                   ],
@@ -117,7 +117,7 @@ class _BarberCancelSheetState extends State<BarberCancelSheet> {
                     fillColor: BarberColors.paper,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: BarberColors.line),
+                      borderSide: BorderSide(color: BarberColors.line),
                     ),
                   ),
                 ),

@@ -258,7 +258,7 @@ class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
 
   Widget section(String title) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-    child: Text(title, style: const TextStyle(fontSize: 12,
+    child: Text(title, style: TextStyle(fontSize: 12,
         fontWeight: FontWeight.w600, color: AppColors.secondary)),
   );
 
@@ -271,10 +271,10 @@ class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
       leading: CircleAvatar(backgroundColor: AppColors.selected,
           child: Icon(icon, color: AppColors.primary, size: 20)),
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w600)),
+          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w600)),
       subtitle: subtitle.isEmpty ? null : Text(subtitle, maxLines: 2,
-          overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.secondary)),
-      trailing: const Icon(Icons.north_west_rounded, size: 17, color: AppColors.secondary),
+          overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.secondary)),
+      trailing: Icon(Icons.north_west_rounded, size: 17, color: AppColors.secondary),
       onTap: onTap,
     );
   }
@@ -315,7 +315,7 @@ class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
                         prefixIcon: IconButton(
                             tooltip: 'Search',
                             onPressed: submitting ? null : submit,
-                            icon: const Icon(Icons.search_rounded, color: AppColors.primary)),
+                            icon: Icon(Icons.search_rounded, color: AppColors.primary)),
                         suffixIcon: !hasQuery ? null : IconButton(
                             tooltip: 'Clear search',
                             onPressed: () { searchController.clear(); scheduleLookup(''); },
@@ -323,12 +323,12 @@ class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
                         filled: true, fillColor: AppColors.surface,
                         contentPadding: const EdgeInsets.symmetric(vertical: 12),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(28),
-                            borderSide: const BorderSide(color: AppColors.border)),
+                            borderSide: BorderSide(color: AppColors.border)),
                       ),
                     )),
                   ]),
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(height: 1, color: AppColors.border),
                 if (!hasQuery && recent.isNotEmpty) ...[
                   Row(children: [
                     Expanded(child: section('Recent searches')),
@@ -340,7 +340,7 @@ class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
                   for (final text in recent)
                     ListTile(
                       dense: true,
-                      leading: const Icon(Icons.history, color: AppColors.primary),
+                      leading: Icon(Icons.history, color: AppColors.primary),
                       title: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
                       onTap: () {
                         searchController.value = TextEditingValue(text: text,
@@ -368,7 +368,7 @@ class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
                   suggestion(icon: Icons.content_cut_rounded, title: shop.name,
                       subtitle: shop.address, onTap: () => finish(shop: shop)),
                 if (hasQuery) ...[
-                  const Divider(color: AppColors.border),
+                  Divider(color: AppColors.border),
                   section('Places · ${placeSearch.providerName}'),
                   if (normaliseSearch(query).length < 3 && !submitting && !submittedNoResults)
                     section('Type at least 3 characters for live suggestions, or press Search.'),
@@ -396,7 +396,7 @@ class _CustomerMapSearchSheetState extends State<CustomerMapSearchSheet> {
                 ],
                 Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
                     child: Text('Place queries are sent to ${placeSearch.providerName}. Map data © OpenStreetMap contributors.',
-                        style: const TextStyle(fontSize: 11, color: AppColors.secondary))),
+                        style: TextStyle(fontSize: 11, color: AppColors.secondary))),
                 if (placeSearch.usesGeoapify)
                   TextButton(onPressed: () async {
                     await launchUrl(Uri.parse('https://www.geoapify.com/'),

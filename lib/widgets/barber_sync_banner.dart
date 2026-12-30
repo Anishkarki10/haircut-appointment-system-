@@ -32,7 +32,7 @@ class BarberSyncBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.sync_problem, size: 20, color: BarberColors.amber),
+          Icon(Icons.sync_problem, size: 20, color: BarberColors.amber),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

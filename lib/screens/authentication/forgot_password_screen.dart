@@ -157,13 +157,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       width: 76, height: 76,
                       decoration: BoxDecoration(color: AppColors.avatar,
                           borderRadius: BorderRadius.circular(22)),
-                      child: const Icon(LucideIcons.mail, size: 32, color: AppColors.primary),
+                      child: Icon(LucideIcons.mail, size: 32, color: AppColors.primary),
                     ),
                     const SizedBox(height: 24),
                     // Reuse AuthTitle from auth_layout.dart.
                     const AuthTitle('Forgot your password?'),
                     const SizedBox(height: 12),
-                    const Text('Enter your registered email address to request a password reset link.',
+                    Text('Enter your registered email address to request a password reset link.',
                         style: TextStyle(color: AppColors.secondary, fontSize: 14, height: 1.5)),
                     const SizedBox(height: 28),
                     AbsorbPointer(

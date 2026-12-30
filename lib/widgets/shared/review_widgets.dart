@@ -99,16 +99,16 @@ class ShopReviewsSection extends StatelessWidget {
       builder: (context, snapshot, retry) {
         if (snapshot.hasError) {
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Could not load reviews.', style: TextStyle(color: AppColors.secondary)),
+            Text('Could not load reviews.', style: TextStyle(color: AppColors.secondary)),
             TextButton(onPressed: retry, child: const Text('Retry')),
           ]);
         }
         final feed = snapshot.data;
         if (feed == null || (feed.isCached && feed.count == 0)) {
-          return const Text('Checking reviews…', style: TextStyle(color: AppColors.secondary));
+          return Text('Checking reviews…', style: TextStyle(color: AppColors.secondary));
         }
         if (feed.count == 0) {
-          return const Text('No reviews yet. Reviews appear after completed visits.',
+          return Text('No reviews yet. Reviews appear after completed visits.',
               style: TextStyle(color: AppColors.secondary, fontSize: 13));
         }
         return _ReviewList(key: ValueKey(barberId), feed: feed);
@@ -139,11 +139,11 @@ class _ReviewListState extends State<_ReviewList> {
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        const Icon(Icons.star_rounded, color: AppColors.star, size: 27),
-        Text('${feed.average.toStringAsFixed(1)}/5', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.text)),
-        Text('${feed.count} ${feed.count == 1 ? 'review' : 'reviews'}', style: const TextStyle(color: AppColors.secondary)),
+        Icon(Icons.star_rounded, color: AppColors.star, size: 27),
+        Text('${feed.average.toStringAsFixed(1)}/5', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.text)),
+        Text('${feed.count} ${feed.count == 1 ? 'review' : 'reviews'}', style: TextStyle(color: AppColors.secondary)),
       ]),
-      if (feed.isCached) const Text('Showing saved reviews.', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+      if (feed.isCached) Text('Showing saved reviews.', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
       const SizedBox(height: 12),
       for (int star = 5; star >= 1; star--)
         Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Row(children: [
@@ -169,17 +169,17 @@ class _ReviewListState extends State<_ReviewList> {
           decoration: BoxDecoration(color: AppColors.surface,
               borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [Icon(Icons.verified_outlined, color: AppColors.primary, size: 17),
+            Row(children: [Icon(Icons.verified_outlined, color: AppColors.primary, size: 17),
               SizedBox(width: 6), Expanded(child: Text('Verified customer',
                   style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)))]),
             const SizedBox(height: 8),
             ReviewStars(rating: review.rating),
             if (review.createdAt != null) ...[
-              const SizedBox(height: 4), Text(reviewDateLabel(review.createdAt), style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
+              const SizedBox(height: 4), Text(reviewDateLabel(review.createdAt), style: TextStyle(color: AppColors.secondary, fontSize: 12)),
             ],
             const SizedBox(height: 8),
             Text(review.comment.isEmpty ? 'Rating only' : review.comment,
-                style: const TextStyle(fontSize: 14, height: 1.4, color: AppColors.text)),
+                style: TextStyle(fontSize: 14, height: 1.4, color: AppColors.text)),
           ]),
         ),
       if (_limit < feed.count)

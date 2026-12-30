@@ -6,14 +6,14 @@ class CustomerProfilePanel extends StatelessWidget {
   const CustomerProfilePanel({
     super.key,
     required this.child,
-    this.color = AppColors.surface,
+    this.color,
     this.padding = const EdgeInsets.all(16),
     this.radius = 20,
     this.margin,
   });
 
   final Widget child;
-  final Color color;
+  final Color? color; // defaults to AppColors.surface
   final EdgeInsetsGeometry padding;
   final double radius;
   final EdgeInsetsGeometry? margin;
@@ -25,7 +25,7 @@ class CustomerProfilePanel extends StatelessWidget {
     padding: padding,
     margin: margin,
     decoration: BoxDecoration(
-      color: color,
+      color: color ?? AppColors.surface,
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: AppColors.border),
     ),

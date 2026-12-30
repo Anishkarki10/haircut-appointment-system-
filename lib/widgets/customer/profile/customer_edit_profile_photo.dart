@@ -29,7 +29,7 @@ class CustomerEditProfilePhotoCard extends StatelessWidget {
             radius: 30, fontSize: 15, fontFamily: 'Inter',
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -71,7 +71,7 @@ class CustomerEditProfilePhotoCard extends StatelessWidget {
                 minimumSize: const Size(64, 40),
                 tapTargetSize:
                 MaterialTapTargetSize.shrinkWrap,
-                side: const BorderSide(
+                side: BorderSide(
                   color: AppColors.border,
                 ),
                 shape: RoundedRectangleBorder(
@@ -107,18 +107,18 @@ class CustomerProfilePhotoSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Profile photo', style: TextStyle(
+              Text('Profile photo', style: TextStyle(
                   fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text)),
               const SizedBox(height: 16),
               ListTile(
-                leading: const Icon(LucideIcons.image, color: AppColors.primary),
+                leading: Icon(LucideIcons.image, color: AppColors.primary),
                 title: const Text('Choose from gallery'),
                 onTap: () => Navigator.pop(context, 'gallery'),
               ),
               if (hasPhoto)
                 ListTile(
-                  leading: const Icon(LucideIcons.trash2, color: AppColors.danger),
-                  title: const Text('Remove photo', style: TextStyle(color: AppColors.danger)),
+                  leading: Icon(LucideIcons.trash2, color: AppColors.danger),
+                  title: Text('Remove photo', style: TextStyle(color: AppColors.danger)),
                   onTap: () => Navigator.pop(context, 'remove'),
                 ),
             ],

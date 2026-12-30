@@ -131,7 +131,7 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
                     // Reuse AuthTitle from auth_layout.dart.
                     const AuthTitle('Complete your profile'),
                     const SizedBox(height: 12),
-                    Text('Signed in with ${vm.currentEmail}', style: const TextStyle(color: AppColors.secondary, fontSize: 14)),
+                    Text('Signed in with ${vm.currentEmail}', style: TextStyle(color: AppColors.secondary, fontSize: 14)),
                     const SizedBox(height: 28),
                     // Reuse AuthContactFields from auth_contact_fields.dart.
                     AuthContactFields(
@@ -149,7 +149,7 @@ class _GoogleProfileScreenState extends State<GoogleProfileScreen> {
                     // Reuse PrimaryButton from primary_button.dart.
                     PrimaryButton(label: vm.loading ? 'Saving...' : 'Continue', onPressed: vm.loading ? null : save),
                     Center(child: TextButton(onPressed: vm.loading ? null : cancel,
-                        child: const Text('Cancel and sign out', style: TextStyle(color: AppColors.primary)))),
+                        child: Text('Cancel and sign out', style: TextStyle(color: AppColors.primary)))),
                   ],
                 ))),
           )),

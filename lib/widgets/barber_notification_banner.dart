@@ -77,11 +77,11 @@ class _BarberNotificationBannerState extends State<BarberNotificationBanner> {
             child: n == null
                 ? const SizedBox.shrink()
                 : Material(
-              color: Colors.white,
+              color: BarberColors.surface,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
-                side: const BorderSide(color: BarberColors.line),
+                side: BorderSide(color: BarberColors.line),
               ),
               shadowColor: Colors.transparent,
               child: InkWell(
@@ -111,7 +111,7 @@ class _BarberNotificationBannerState extends State<BarberNotificationBanner> {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: cancelled ? const Color(0xFFF9E5E3) : BarberColors.mint,
+                          color: cancelled ? BarberColors.redSoft : BarberColors.mint,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
@@ -134,7 +134,7 @@ class _BarberNotificationBannerState extends State<BarberNotificationBanner> {
                       ),
                       IconButton(
                         tooltip: 'Dismiss',
-                        icon: const Icon(Icons.close, size: 18, color: BarberColors.muted),
+                        icon: Icon(Icons.close, size: 18, color: BarberColors.muted),
                         onPressed: _hide,
                       ),
                     ],

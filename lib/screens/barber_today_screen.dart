@@ -150,7 +150,7 @@ class BarberTodayScreen extends StatelessWidget {
               ),
 
               if (vm.isLoading && appointments.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 40),
                   child: Center(child: CircularProgressIndicator(color: BarberColors.green)),
                 )
@@ -220,7 +220,7 @@ class _AlertsBell extends StatelessWidget {
                 ),
                 child: Text(
                   unread > 9 ? '9+' : '$unread',
-                  style: barberText(9, weight: FontWeight.w800, color: Colors.white, height: 1),
+                  style: barberText(9, weight: FontWeight.w800, color: BarberColors.onRed, height: 1),
                 ),
               ),
             ),

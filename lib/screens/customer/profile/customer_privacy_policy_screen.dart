@@ -53,7 +53,7 @@ class CustomerPrivacyPolicySection extends StatelessWidget {
             header: true,
             child: Text(
               section['title']!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: AppColors.text,
@@ -63,7 +63,7 @@ class CustomerPrivacyPolicySection extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             section['body']!,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               height: 1.6,
               color: AppColors.secondary,

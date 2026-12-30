@@ -315,7 +315,7 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
               ],
               if (_isCached) ...[
                 const SizedBox(height: 12),
-                const Text('Showing saved details. Waiting for the latest server update.',
+                Text('Showing saved details. Waiting for the latest server update.',
                     style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                 Align(alignment: Alignment.centerLeft, child: TextButton(
                     onPressed: _busy ? null : watchAppointment, child: const Text('Retry connection'))),
@@ -325,12 +325,12 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
               CustomerAppointmentDetailsCard(appointment: b),
               const SizedBox(height: 18),
               // US87: the short number to give KapalTime or the salon when asking about a booking.
-              const Text('Booking number', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+              Text('Booking number', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
               const SizedBox(height: 5), SelectableText(bookingNumber(b.id),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
               const SizedBox(height: 12),
-              const Text('Booking reference', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-              const SizedBox(height: 5), SelectableText(b.id, style: const TextStyle(fontSize: 13, color: AppColors.text)),
+              Text('Booking reference', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+              const SizedBox(height: 5), SelectableText(b.id, style: TextStyle(fontSize: 13, color: AppColors.text)),
               if (_canEdit) ...[
                 const SizedBox(height: 24),
                 // Reuse PrimaryButton from primary_button.dart.
@@ -341,9 +341,9 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
                 SizedBox(height: 50, child: OutlinedButton.icon(
                   onPressed: _busy ? null : cancelBooking,
                   style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger,
-                      side: const BorderSide(color: AppColors.danger),
+                      side: BorderSide(color: AppColors.danger),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                  icon: _busy ? const SizedBox(width: 18, height: 18,
+                  icon: _busy ? SizedBox(width: 18, height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.danger)) : const Icon(Icons.event_busy_outlined),
                   label: Text(_busy ? 'Please wait...' : 'Cancel appointment'),
                 )),
@@ -355,7 +355,7 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
               ],
               if (_canRepeat) ...[
                 const SizedBox(height: 20),
-                const Text('Repeat this visit using the current service menu and a new available time. Previous notes and price are not copied.',
+                Text('Repeat this visit using the current service menu and a new available time. Previous notes and price are not copied.',
                     style: TextStyle(fontSize: 13, color: AppColors.secondary)),
                 const SizedBox(height: 12),
                 PrimaryButton(label: 'Book again', icon: Icons.replay_rounded, onPressed: _busy ? null : () async {

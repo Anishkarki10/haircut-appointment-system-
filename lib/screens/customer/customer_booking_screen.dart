@@ -157,7 +157,7 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
-    return Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter,
+    return Container(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter,
         end: Alignment.bottomCenter, colors: [AppColors.selected, AppColors.background, AppColors.background], stops: [0, 0.48, 1])),
         child: StreamBuilder<CustomerAppointmentsResult>(
           stream: _bookings,
@@ -201,7 +201,7 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
                     eyebrow: 'MY SCHEDULE',
                   ),
                   const SizedBox(height: 8),
-                  const Text('Manage your visits in one place.',
+                  Text('Manage your visits in one place.',
                       style: TextStyle(color: AppColors.secondary, fontSize: 13)),
                   const SizedBox(height: 18),
                   // Reuse CustomerAppointmentTabs from customer_appointment_history_widgets.dart.
@@ -233,7 +233,7 @@ class _CustomerAppointmentHistoryState extends State<CustomerAppointmentHistory>
                           ),
                           const SizedBox(height: 12),
                         ] else if (_refresh != null && !fromServer) ...[
-                          const Text('Refreshing appointments…', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+                          Text('Refreshing appointments…', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                           const SizedBox(height: 12),
                         ],
                         if (result.unreadable > 0 && appointments.isNotEmpty)

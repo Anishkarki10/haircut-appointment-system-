@@ -13,7 +13,7 @@ class CustomerAppointmentShimmer extends StatelessWidget {
       height: height,
       width: width,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(radius),
       ),
     );
@@ -30,8 +30,8 @@ class CustomerAppointmentShimmer extends StatelessWidget {
         border: Border.all(color: AppColors.border),
       ),
       child: Shimmer.fromColors(
-        baseColor: Colors.grey.shade300,
-        highlightColor: Colors.grey.shade100,
+        baseColor: AppColors.shimmerBase,
+        highlightColor: AppColors.shimmerHighlight,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -59,7 +59,7 @@ class CustomerAppointmentShimmer extends StatelessWidget {
             FractionallySizedBox(widthFactor: 0.85, alignment: Alignment.centerLeft, child: placeholder(12)),
             const SizedBox(height: 4),
             placeholder(10, width: 100),
-            const Divider(height: 24, color: AppColors.border),
+            Divider(height: 24, color: AppColors.border),
             Row(children: [
               placeholder(17, width: 65),
               const Spacer(),

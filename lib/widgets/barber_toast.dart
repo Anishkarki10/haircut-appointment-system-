@@ -17,9 +17,9 @@ void showBarberToast(BuildContext context, String message) {
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.check, size: 16, color: Colors.white),
+          Icon(Icons.check, size: 16, color: BarberColors.paper),
           const SizedBox(width: 7),
-          Flexible(child: Text(message, style: barberText(13, color: Colors.white))),
+          Flexible(child: Text(message, style: barberText(13, color: BarberColors.paper))),
         ],
       ),
     ));

@@ -102,28 +102,28 @@ class _BarberShopPhoneScreenState extends State<BarberShopPhoneScreen> {
                 decoration: InputDecoration(
                   hintText: '98XXXXXXXX or 01-4412345',
                   hintStyle: barberText(14, color: BarberColors.muted),
-                  prefixIcon: const Icon(Icons.call_outlined, size: 19, color: BarberColors.muted),
+                  prefixIcon: Icon(Icons.call_outlined, size: 19, color: BarberColors.muted),
                   prefixText: '+977 ',
                   prefixStyle: barberText(14.5, weight: FontWeight.w600, color: BarberColors.muted),
                   errorMaxLines: 2,
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: BarberColors.surface,
                   contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: BarberColors.line),
+                    borderSide: BorderSide(color: BarberColors.line),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: BarberColors.green, width: 1.5),
+                    borderSide: BorderSide(color: BarberColors.green, width: 1.5),
                   ),
                   errorBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: BarberColors.red),
+                    borderSide: BorderSide(color: BarberColors.red),
                   ),
                   focusedErrorBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: BarberColors.red, width: 1.5),
+                    borderSide: BorderSide(color: BarberColors.red, width: 1.5),
                   ),
                 ),
               ),
@@ -133,7 +133,7 @@ class _BarberShopPhoneScreenState extends State<BarberShopPhoneScreen> {
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
                     onPressed: () => setState(() => phone.text = _accountNumber),
-                    icon: const Icon(Icons.person_outline, size: 18, color: BarberColors.green),
+                    icon: Icon(Icons.person_outline, size: 18, color: BarberColors.green),
                     label: Text('Use my account number ($_accountNumber)',
                         style: barberText(13, weight: FontWeight.w600, color: BarberColors.green)),
                   ),
@@ -145,7 +145,7 @@ class _BarberShopPhoneScreenState extends State<BarberShopPhoneScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.lock_outline, size: 18, color: BarberColors.green),
+                    Icon(Icons.lock_outline, size: 18, color: BarberColors.green),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text('This number is public. Your account number stays private unless you use it here.',

@@ -27,7 +27,7 @@ class BarberStaffSheet extends StatefulWidget {
     return showModalBottomSheet<BarberStaffResult>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: BarberColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (_) => BarberStaffSheet(chair: chair, barber: barber, takenNames: takenNames),
     );
@@ -124,7 +124,7 @@ class _BarberStaffSheetState extends State<BarberStaffSheet> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(_short[day]!,
-                      style: barberText(12.5, weight: FontWeight.w600, color: off ? Colors.white : BarberColors.ink)),
+                      style: barberText(12.5, weight: FontWeight.w600, color: off ? BarberColors.onRed : BarberColors.ink)),
                 ),
               ),
             ),
@@ -176,7 +176,7 @@ class _BarberStaffSheetState extends State<BarberStaffSheet> {
                   decoration: InputDecoration(
                     hintText: 'e.g. Ram',
                     hintStyle: barberText(14, color: BarberColors.muted),
-                    prefixIcon: const Icon(Icons.person_outline, size: 19, color: BarberColors.muted),
+                    prefixIcon: Icon(Icons.person_outline, size: 19, color: BarberColors.muted),
                     counterText: '',
                     filled: true,
                     fillColor: BarberColors.soft,
@@ -195,7 +195,7 @@ class _BarberStaffSheetState extends State<BarberStaffSheet> {
                     Expanded(child: _label('Dates off')),
                     TextButton.icon(
                       onPressed: offDates.length >= SalonBarber.maxOffDates ? null : _addDate,
-                      icon: const Icon(Icons.add, size: 18, color: BarberColors.green),
+                      icon: Icon(Icons.add, size: 18, color: BarberColors.green),
                       label: Text('Add date', style: barberText(13, weight: FontWeight.w700, color: BarberColors.green)),
                     ),
                   ],
@@ -210,7 +210,7 @@ class _BarberStaffSheetState extends State<BarberStaffSheet> {
                       for (final d in offDates)
                         InputChip(
                           label: Text(formatLongDate(DateTime.parse(d)), style: barberText(12.5, weight: FontWeight.w600)),
-                          avatar: const Icon(Icons.event_busy_outlined, size: 16, color: BarberColors.red),
+                          avatar: Icon(Icons.event_busy_outlined, size: 16, color: BarberColors.red),
                           backgroundColor: BarberColors.soft,
                           side: BorderSide.none,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

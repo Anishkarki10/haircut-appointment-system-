@@ -39,18 +39,18 @@ class DiscoverFaceScan extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         onTap: () => openFaceScan(context),
-        leading: const SizedBox.square(
+        leading: SizedBox.square(
           dimension: 32,
           child: Stack(alignment: Alignment.center, children: [
             Icon(Icons.crop_free_rounded, size: 32, color: AppColors.primary),
             Icon(Icons.sentiment_satisfied_alt_rounded, size: 18, color: AppColors.primary),
           ]),
         ),
-        title: const Text('Face Scan', style: TextStyle(
+        title: Text('Face Scan', style: TextStyle(
           color: AppColors.primary, fontWeight: FontWeight.w700,
         )),
-        subtitle: const Text('Find your next hairstyle', style: TextStyle(color: AppColors.secondary, fontSize: 13)),
-        trailing: const Icon(Icons.chevron_right, color: AppColors.primary),
+        subtitle: Text('Find your next hairstyle', style: TextStyle(color: AppColors.secondary, fontSize: 13)),
+        trailing: Icon(Icons.chevron_right, color: AppColors.primary),
       ),
     );
   }
