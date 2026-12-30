@@ -7,6 +7,7 @@ import '../model/customer_problem_report.dart';
 import '../viewmodel/admin_reports_view_model.dart';
 import '../widgets/admin_report_card.dart';
 import '../widgets/shared/app_message.dart';
+import 'admin_report_details_screen.dart';
 
 class AdminReportsScreen extends StatefulWidget {
   const AdminReportsScreen({super.key});
@@ -214,6 +215,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               key: ValueKey(report.id),
               report: report,
               customer: vm.customerOf(report),
+              onTap: () => AdminReportDetailsScreen.open(context, report),
             ),
         ],
       ),
