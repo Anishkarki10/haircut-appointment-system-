@@ -7,6 +7,7 @@ import '../constants/barber_theme.dart';
 import '../constants/service_catalog.dart';
 import '../model/barber_booking_model.dart';
 import '../utils/barber_date_format.dart';
+import '../utils/booking_number.dart';
 import '../viewmodel/barber_booking_view_model.dart';
 import '../widgets/barber_badge.dart';
 import '../widgets/barber_button.dart';
@@ -228,7 +229,9 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
           _row(Icons.schedule, 'TIME', '${_hhmm(b.startMinute)} – ${_hhmm(end)}  ·  ${b.durationMinutes} min'),
           if (widget.barberName != null) _row(Icons.person_outline, 'BARBER', widget.barberName!),
           _row(Icons.content_cut, 'SERVICES', b.service.isEmpty ? 'Not saved' : b.service),
-          _row(Icons.payments_outlined, 'PRICE', formatRupees(b.price), last: true),
+          _row(Icons.payments_outlined, 'PRICE', formatRupees(b.price)),
+          // US87: the number the customer and KapalTime see too.
+          _row(Icons.tag, 'BOOKING NUMBER', bookingNumber(b.id), last: true),
         ],
       ),
     );
