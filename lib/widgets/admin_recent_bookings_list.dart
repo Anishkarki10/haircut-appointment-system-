@@ -69,6 +69,34 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
     );
   }
 
+  // All, then each status in turn.
+  Widget statusFilters(AdminRecentBookingsViewModel vm) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final status in [null, ...AdminRecentBookingsViewModel.statuses])
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(status == null ? 'All' : AdminBooking.labelOf(status)),
+                selected: vm.status == status,
+                onSelected: (_) => vm.setStatus(status),
+                showCheckmark: false,
+                backgroundColor: AdminColors.surface,
+                selectedColor: AdminColors.primary,
+                side: const BorderSide(color: AdminColors.border),
+                labelStyle: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: vm.status == status ? Colors.white : AdminColors.text),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget message(IconData icon, String title, String text, {Widget? action}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
@@ -130,7 +158,9 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
                 'New bookings from every salon will show up here.')
           else ...[
             searchBox(vm),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
+            statusFilters(vm),
+            const SizedBox(height: 8),
             if (vm.visible.isEmpty)
               message(Icons.search_off, 'No matching bookings',
                   'Nothing fits in the newest ${vm.bookings.length} bookings.'),

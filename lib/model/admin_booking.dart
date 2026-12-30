@@ -87,7 +87,9 @@ class AdminBooking {
           _ => 'the customer',
         };
 
-  String get statusLabel => switch (status) {
+  String get statusLabel => labelOf(status);
+
+  static String labelOf(String status) => switch (status) {
         'pending' => 'Pending',
         'completed' => 'Completed',
         'noShow' => 'No-show',
