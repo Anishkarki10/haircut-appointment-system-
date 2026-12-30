@@ -421,7 +421,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 14, 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(18),
       ),
@@ -562,7 +562,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
         duration: const Duration(milliseconds: 180),
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: on ? const Color(0xFFF2F8F4) : Colors.white,
+          color: on ? BarberColors.greenSoft : BarberColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: on ? BarberColors.green.withValues(alpha: 0.45) : BarberColors.line,
@@ -592,7 +592,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(_serviceIcons[s.id] ?? Icons.star_outline, size: 20,
-                            color: on ? Colors.white : BarberColors.muted),
+                            color: on ? BarberColors.onGreen : BarberColors.muted),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -682,7 +682,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
           constraints: const BoxConstraints(minHeight: 46),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: on ? Colors.white.withValues(alpha: 0.7) : BarberColors.paper,
+            color: on ? BarberColors.surface.withValues(alpha: 0.7) : BarberColors.paper,
             border: Border(top: BorderSide(color: BarberColors.line)),
           ),
           child: Row(
@@ -752,7 +752,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
           selected: show == value,
           showCheckmark: false,
           selectedColor: BarberColors.mint,
-          backgroundColor: Colors.white,
+          backgroundColor: BarberColors.surface,
           side: BorderSide(color: show == value ? BarberColors.green : BarberColors.line),
           labelStyle: barberText(12.5, weight: FontWeight.w700,
               color: show == value ? BarberColors.green : BarberColors.ink),
@@ -782,7 +782,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                       onPressed: () => setState(search.clear),
                     ),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: BarberColors.surface,
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(vertical: 13),
               enabledBorder: OutlineInputBorder(
@@ -817,7 +817,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
       margin: const EdgeInsets.only(top: 18),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(14),
       ),
@@ -871,7 +871,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
 
   Widget _shopCard(ShopModel? shop, String shopName, String address) {
     return Material(
-      color: Colors.white,
+      color: BarberColors.surface,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: _editShop,
@@ -1112,7 +1112,7 @@ class _PriceSheetState extends State<_PriceSheet> {
       child: Container(
         margin: const EdgeInsets.all(12),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: BarberColors.surface, borderRadius: BorderRadius.circular(22)),
         child: SafeArea(
           top: false,
           // Scrolls on small phones with the keyboard open.
@@ -1201,7 +1201,7 @@ class _PriceSheetState extends State<_PriceSheet> {
                     disabledBackgroundColor: BarberColors.green.withValues(alpha: 0.4),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: Text('Save', style: barberText(15, weight: FontWeight.w700, color: Colors.white)),
+                  child: Text('Save', style: barberText(15, weight: FontWeight.w700, color: BarberColors.onGreen)),
                 ),
               ),
               if (!wasStandard || !standard)

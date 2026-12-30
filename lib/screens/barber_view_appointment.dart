@@ -95,7 +95,7 @@ class BarberViewAppointmentScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: BarberColors.surface,
                       border: Border.all(color: BarberColors.line),
                       borderRadius: BorderRadius.circular(18),
                     ),
@@ -235,7 +235,7 @@ class _DashedBorderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFB8C1BA)
+      ..color = BarberColors.outline
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)));

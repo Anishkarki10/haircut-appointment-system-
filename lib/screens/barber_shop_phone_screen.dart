@@ -107,7 +107,7 @@ class _BarberShopPhoneScreenState extends State<BarberShopPhoneScreen> {
                   prefixStyle: barberText(14.5, weight: FontWeight.w600, color: BarberColors.muted),
                   errorMaxLines: 2,
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: BarberColors.surface,
                   contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),

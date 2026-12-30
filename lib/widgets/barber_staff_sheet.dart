@@ -27,7 +27,7 @@ class BarberStaffSheet extends StatefulWidget {
     return showModalBottomSheet<BarberStaffResult>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: BarberColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (_) => BarberStaffSheet(chair: chair, barber: barber, takenNames: takenNames),
     );
@@ -124,7 +124,7 @@ class _BarberStaffSheetState extends State<BarberStaffSheet> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(_short[day]!,
-                      style: barberText(12.5, weight: FontWeight.w600, color: off ? Colors.white : BarberColors.ink)),
+                      style: barberText(12.5, weight: FontWeight.w600, color: off ? BarberColors.onRed : BarberColors.ink)),
                 ),
               ),
             ),

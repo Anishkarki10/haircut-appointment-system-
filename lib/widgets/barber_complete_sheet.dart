@@ -18,7 +18,7 @@ Future<BookingStatus?> showCompleteAppointmentSheet(
     builder: (ctx) => Container(
       margin: const EdgeInsets.all(20),
       padding: const EdgeInsets.fromLTRB(21, 25, 21, 18),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(23)),
+      decoration: BoxDecoration(color: BarberColors.surface, borderRadius: BorderRadius.circular(23)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -72,7 +72,7 @@ Future<bool> confirmNoShow(BuildContext context, BookingModel booking) async {
     builder: (ctx) => Container(
       margin: const EdgeInsets.all(20),
       padding: const EdgeInsets.fromLTRB(21, 25, 21, 18),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(23)),
+      decoration: BoxDecoration(color: BarberColors.surface, borderRadius: BorderRadius.circular(23)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -81,7 +81,7 @@ Future<bool> confirmNoShow(BuildContext context, BookingModel booking) async {
             child: Container(
               width: 48,
               height: 48,
-              decoration: const BoxDecoration(color: Color(0xFFF9E5E3), shape: BoxShape.circle),
+              decoration: BoxDecoration(color: BarberColors.redSoft, shape: BoxShape.circle),
               child: Icon(Icons.person_off_outlined, color: BarberColors.red, size: 23),
             ),
           ),

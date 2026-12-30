@@ -260,7 +260,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
   Future<void> openGalleryPhoto(ShopGalleryPhoto photo) async {
     final choice = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: BarberColors.surface,
       builder: (sheet) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -288,7 +288,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
   Widget photoTag(String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.92),
+          color: BarberColors.surface.withValues(alpha: 0.92),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(text, style: barberText(11, weight: FontWeight.w700, color: BarberColors.ink)),
@@ -323,7 +323,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
                       label: Text(currentShop.shopPhoto == null ? 'Add cover' : 'Change',
                           style: barberText(13.5, weight: FontWeight.w600, color: BarberColors.ink)),
                       style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
+                        backgroundColor: BarberColors.surface,
                         foregroundColor: BarberColors.ink,
                         minimumSize: const Size(48, 44),
                       ),
@@ -412,7 +412,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
             onTap: savingSlot == null ? addGalleryPhotos : null,
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: BarberColors.surface,
                 border: Border.all(color: BarberColors.green.withValues(alpha: 0.35), width: 1.5),
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -454,7 +454,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
                       Container(
                         margin: const EdgeInsets.only(top: 14),
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: const Color(0xFFFBEDEC), borderRadius: BorderRadius.circular(12)),
+                        decoration: BoxDecoration(color: BarberColors.redSoft, borderRadius: BorderRadius.circular(12)),
                         child: Text(error!, style: barberText(13, color: BarberColors.red, height: 1.3)),
                       ),
                     if (currentShop == null) ...[
@@ -462,7 +462,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: BarberColors.surface,
                           border: Border.all(color: BarberColors.line),
                           borderRadius: BorderRadius.circular(18),
                         ),

@@ -220,7 +220,7 @@ class _AlertsBell extends StatelessWidget {
                 ),
                 child: Text(
                   unread > 9 ? '9+' : '$unread',
-                  style: barberText(9, weight: FontWeight.w800, color: Colors.white, height: 1),
+                  style: barberText(9, weight: FontWeight.w800, color: BarberColors.onRed, height: 1),
                 ),
               ),
             ),

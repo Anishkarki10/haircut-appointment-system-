@@ -27,7 +27,7 @@ class BarberBrandHeader extends StatelessWidget {
                 height: 38,
                 color: BarberColors.green,
                 alignment: Alignment.center,
-                child: Text('K', style: barberText(18, weight: FontWeight.w800, color: Colors.white)),
+                child: Text('K', style: barberText(18, weight: FontWeight.w800, color: BarberColors.onGreen)),
               ),
             ),
           ),

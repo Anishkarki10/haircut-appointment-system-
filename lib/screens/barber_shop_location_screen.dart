@@ -197,7 +197,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
       ..showSnackBar(SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: BarberColors.ink,
-        content: Text(message, style: barberText(13, color: Colors.white)),
+        content: Text(message, style: barberText(13, color: BarberColors.paper)),
         action: action == null
             ? null
             : SnackBarAction(label: action, textColor: BarberColors.mint, onPressed: () => onAction?.call()),
@@ -297,7 +297,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
 
   Widget _mapButton(IconData icon, String tooltip, VoidCallback onTap) {
     return Material(
-      color: Colors.white,
+      color: BarberColors.surface,
       shape: CircleBorder(side: BorderSide(color: BarberColors.line)),
       child: IconButton(
         tooltip: tooltip,
@@ -512,7 +512,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: BarberColors.surface,
                       border: Border.all(color: BarberColors.line),
                       borderRadius: BorderRadius.circular(18),
                     ),
@@ -551,7 +551,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                       helperMaxLines: 2,
                       prefixIcon: Icon(Icons.place_outlined, size: 19, color: BarberColors.muted),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: BarberColors.surface,
                       contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -631,7 +631,7 @@ class _ConfirmSheet extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.all(12),
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: BarberColors.surface, borderRadius: BorderRadius.circular(22)),
       child: SafeArea(
         top: false,
         child: Column(

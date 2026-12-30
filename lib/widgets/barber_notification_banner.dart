@@ -77,7 +77,7 @@ class _BarberNotificationBannerState extends State<BarberNotificationBanner> {
             child: n == null
                 ? const SizedBox.shrink()
                 : Material(
-              color: Colors.white,
+              color: BarberColors.surface,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
@@ -111,7 +111,7 @@ class _BarberNotificationBannerState extends State<BarberNotificationBanner> {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: cancelled ? const Color(0xFFF9E5E3) : BarberColors.mint,
+                          color: cancelled ? BarberColors.redSoft : BarberColors.mint,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(

@@ -392,7 +392,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
               for (final r in _staffReasons)
                 ChoiceChip(
                   label: Text(r, style: barberText(13, weight: FontWeight.w700,
-                      color: staffReason == r ? Colors.white : BarberColors.ink)),
+                      color: staffReason == r ? BarberColors.onGreen : BarberColors.ink)),
                   selected: staffReason == r,
                   showCheckmark: false,
                   selectedColor: BarberColors.green,
@@ -533,7 +533,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
 
   Widget _box({required Widget child, VoidCallback? onTap}) {
     return Material(
-      color: Colors.white,
+      color: BarberColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(13),
         side: BorderSide(color: BarberColors.line),
@@ -574,7 +574,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(13, 14, 13, 13),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -589,12 +589,12 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
         onPressed: onPressed,
         style: FilledButton.styleFrom(
           backgroundColor: BarberColors.green,
-          foregroundColor: Colors.white,
+          foregroundColor: BarberColors.onGreen,
           elevation: 3,
           shadowColor: BarberColors.green.withValues(alpha: 0.3),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
         ),
-        child: Text(label, style: barberText(14, weight: FontWeight.w700, color: Colors.white)),
+        child: Text(label, style: barberText(14, weight: FontWeight.w700, color: BarberColors.onGreen)),
       ),
     );
   }
@@ -622,7 +622,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF9E5E3),
+                      color: BarberColors.redSoft,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text('Closed', style: barberText(11, weight: FontWeight.w700, color: BarberColors.red)),
@@ -742,7 +742,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
       margin: const EdgeInsets.only(bottom: 18),
       padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -809,7 +809,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
       margin: const EdgeInsets.only(bottom: 18),
       padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -889,7 +889,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: BarberColors.surface,
                     border: Border.all(color: BarberColors.line),
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -1007,7 +1007,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                     margin: const EdgeInsets.only(top: 8),
                     padding: const EdgeInsets.fromLTRB(13, 4, 4, 4),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: BarberColors.surface,
                       border: Border.all(color: BarberColors.line),
                       borderRadius: BorderRadius.circular(12),
                     ),

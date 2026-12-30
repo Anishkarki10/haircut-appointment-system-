@@ -134,7 +134,7 @@ class _BarberOwnServiceSheetState extends State<BarberOwnServiceSheet> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text('$length',
-                      style: barberText(13, weight: FontWeight.w600, color: chosen ? Colors.white : BarberColors.ink)),
+                      style: barberText(13, weight: FontWeight.w600, color: chosen ? BarberColors.onGreen : BarberColors.ink)),
                 ),
               ),
             ),
@@ -151,7 +151,7 @@ class _BarberOwnServiceSheetState extends State<BarberOwnServiceSheet> {
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
         margin: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: BarberColors.surface, borderRadius: BorderRadius.circular(22)),
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(

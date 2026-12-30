@@ -131,7 +131,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
                     height: 40,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: vm.period == p ? Colors.white : Colors.transparent,
+                      color: vm.period == p ? BarberColors.surface : Colors.transparent,
                       borderRadius: BorderRadius.circular(11),
                       boxShadow: vm.period == p
                           ? [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 6, offset: const Offset(0, 2))]
@@ -165,17 +165,17 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Earned', style: barberText(13, weight: FontWeight.w600, color: Colors.white70)),
+            Text('Earned', style: barberText(13, weight: FontWeight.w600, color: BarberColors.onGreen.withValues(alpha: 0.75))),
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(formatRupees(s.earned),
-                  style: barberText(34, weight: FontWeight.w700, color: Colors.white, spacing: -0.8)),
+                  style: barberText(34, weight: FontWeight.w700, color: BarberColors.onGreen, spacing: -0.8)),
             ),
             const SizedBox(height: 4),
             Text(s.visits == 0 ? 'No completed visits yet' : '$visits · about ${formatRupees(s.average)} each',
-                style: barberText(13, color: Colors.white)),
+                style: barberText(13, color: BarberColors.onGreen)),
           ],
         ),
       ),
@@ -191,7 +191,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
       const SizedBox(height: 12),
       Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: BarberColors.surface,
           border: Border.all(color: BarberColors.line),
           borderRadius: BorderRadius.circular(16),
         ),
@@ -228,7 +228,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(16),
       ),

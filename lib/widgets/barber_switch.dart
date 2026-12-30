@@ -21,7 +21,7 @@ class BarberSwitch extends StatelessWidget {
           height: 27,
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            color: value ? BarberColors.green : const Color(0xFFCBD1CC),
+            color: value ? BarberColors.green : BarberColors.outline,
             borderRadius: BorderRadius.circular(20),
           ),
           child: AnimatedAlign(

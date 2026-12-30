@@ -60,7 +60,7 @@ class BarberBookingWarning extends StatelessWidget {
         : this.message ?? "Their bookings stay confirmed, so you'll need to tell them or keep the time free for them.";
 
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: BarberColors.surface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(

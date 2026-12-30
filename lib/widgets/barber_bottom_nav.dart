@@ -77,7 +77,7 @@ class BarberBottomNav extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(5),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: BarberColors.surface,
                 borderRadius: radius,
                 border: Border.all(color: BarberColors.line),
                 boxShadow: [

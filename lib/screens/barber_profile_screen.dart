@@ -308,7 +308,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
         margin: const EdgeInsets.all(20),
         padding: const EdgeInsets.fromLTRB(21, 25, 21, 18),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: BarberColors.surface,
           borderRadius: BorderRadius.circular(23),
         ),
         child: Column(
@@ -372,7 +372,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: BarberColors.line),
       ),
@@ -487,7 +487,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(18),
       ),

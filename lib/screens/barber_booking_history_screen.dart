@@ -134,7 +134,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(18),
       ),
@@ -154,7 +154,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
                   ? '1 booking was never marked done or no-show.'
                   : '${vm.notMarked} bookings were never marked done or no-show.',
               textAlign: TextAlign.center,
-              style: barberText(12, color: const Color(0xFF7C4D11)),
+              style: barberText(12, color: BarberColors.amberText),
             ),
           ],
         ],
@@ -178,7 +178,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
             side: BorderSide.none,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             labelStyle: barberText(13,
-                weight: FontWeight.w600, color: vm.filter == key ? Colors.white : BarberColors.ink),
+                weight: FontWeight.w600, color: vm.filter == key ? BarberColors.onGreen : BarberColors.ink),
             visualDensity: VisualDensity.compact,
             onSelected: (_) => vm.setFilter(key),
           ),
@@ -252,7 +252,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
         ),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: BarberColors.surface,
             border: Border.all(color: BarberColors.line),
             borderRadius: BorderRadius.circular(16),
           ),

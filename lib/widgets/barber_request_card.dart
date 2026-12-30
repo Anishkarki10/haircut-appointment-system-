@@ -27,8 +27,8 @@ class BarberRequestCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFAF0),
-        border: Border.all(color: const Color(0xFFEAD9BC)),
+        color: BarberColors.creamSoft,
+        border: Border.all(color: BarberColors.creamLine),
         borderRadius: BorderRadius.circular(15),
       ),
       child: Row(

@@ -209,7 +209,7 @@ class _BarberBarbersScreenState extends State<BarberBarbersScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: Colors.white,
+        color: BarberColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: BarberColors.line),

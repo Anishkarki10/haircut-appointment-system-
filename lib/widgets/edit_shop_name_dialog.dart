@@ -68,7 +68,7 @@ class _EditShopNameDialogState
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: BarberColors.surface,
       surfaceTintColor: Colors.transparent,
       scrollable: true,
       shape: RoundedRectangleBorder(
@@ -154,7 +154,7 @@ class _EditShopNameDialogState
           onPressed: _saveName,
           style: FilledButton.styleFrom(
             backgroundColor: BarberColors.green,
-            foregroundColor: Colors.white,
+            foregroundColor: BarberColors.onGreen,
             padding: const EdgeInsets.symmetric(
               horizontal: 24,
               vertical: 12,

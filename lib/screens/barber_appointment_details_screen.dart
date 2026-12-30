@@ -158,7 +158,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(18),
       ),
@@ -218,7 +218,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(18),
       ),
@@ -354,7 +354,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9E5E3),
+        color: BarberColors.redSoft,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -393,7 +393,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border(top: BorderSide(color: BarberColors.line)),
       ),
       child: Column(

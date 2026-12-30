@@ -89,7 +89,7 @@ class _AlertTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: n.isRead ? Colors.white : BarberColors.soft,
+        color: n.isRead ? BarberColors.surface : BarberColors.soft,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(color: BarberColors.line),
@@ -106,7 +106,7 @@ class _AlertTile extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: cancelled ? const Color(0xFFF9E5E3) : BarberColors.mint,
+                    color: cancelled ? BarberColors.redSoft : BarberColors.mint,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(

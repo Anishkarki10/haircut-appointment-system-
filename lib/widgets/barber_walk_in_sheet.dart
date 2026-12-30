@@ -80,7 +80,7 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
   Widget _barberChip(String label, int? value) {
     final active = chair == value;
     return ChoiceChip(
-      label: Text(label, style: barberText(12.5, weight: FontWeight.w600, color: active ? Colors.white : BarberColors.ink)),
+      label: Text(label, style: barberText(12.5, weight: FontWeight.w600, color: active ? BarberColors.onGreen : BarberColors.ink)),
       selected: active,
       showCheckmark: false,
       selectedColor: BarberColors.green,
@@ -126,7 +126,7 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
         child: Container(
           margin: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+          decoration: BoxDecoration(color: BarberColors.surface, borderRadius: BorderRadius.circular(22)),
           child: SafeArea(
             top: false,
             child: Column(
@@ -273,7 +273,7 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
-            color: on ? const Color(0xFFF1F8F4) : Colors.white,
+            color: on ? BarberColors.greenSoft : BarberColors.surface,
             border: Border.all(color: on ? BarberColors.green : BarberColors.line),
             borderRadius: BorderRadius.circular(13),
           ),
