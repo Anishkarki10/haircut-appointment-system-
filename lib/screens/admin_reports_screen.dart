@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/admin_colors.dart';
+import '../model/customer_problem_report.dart';
 import '../viewmodel/admin_reports_view_model.dart';
 import '../widgets/admin_report_card.dart';
 import '../widgets/shared/app_message.dart';
@@ -51,6 +52,34 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     );
   }
 
+  // All, then each type of problem.
+  Widget categoryFilters(AdminReportsViewModel vm) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final category in [null, ...ProblemCategory.values])
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(category?.label ?? 'All'),
+                selected: vm.category == category,
+                onSelected: (_) => vm.setCategory(category),
+                showCheckmark: false,
+                backgroundColor: AdminColors.surface,
+                selectedColor: AdminColors.primary,
+                side: BorderSide(color: AdminColors.border),
+                labelStyle: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: vm.category == category ? AdminColors.onPrimary : AdminColors.text),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget message(IconData icon, String title, String text, {Widget? action}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
@@ -73,6 +102,9 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   }
 
   Widget emptyMessage(AdminReportsViewModel vm) {
+    if (vm.category != null) {
+      return message(Icons.search_off, 'No matching reports', 'Try another type, or show all of them.');
+    }
     if (vm.reports.isNotEmpty) {
       return vm.showSorted
           ? message(Icons.inbox_outlined, 'Nothing sorted yet', 'Reports you mark as sorted move here.')
@@ -130,7 +162,9 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             ),
           if (vm.reports.isNotEmpty) ...[
             openOrSorted(vm),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
+            categoryFilters(vm),
+            const SizedBox(height: 8),
           ],
           if (vm.visible.isEmpty) emptyMessage(vm),
           for (final report in vm.visible)
