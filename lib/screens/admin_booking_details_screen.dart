@@ -22,11 +22,17 @@ class AdminBookingDetailsScreen extends StatelessWidget {
   Widget header(BuildContext context) {
     return Row(
       children: [
-        Expanded(
+        Flexible(
           child: Text(booking.number,
               style: const TextStyle(
                   fontSize: 24, fontWeight: FontWeight.w700, color: AdminColors.text)),
         ),
+        IconButton(
+          tooltip: 'Copy booking number',
+          onPressed: () => copy(context, booking.number, 'Booking number copied'),
+          icon: const Icon(Icons.copy_outlined, size: 18, color: AdminColors.secondary),
+        ),
+        const Spacer(),
         AdminBookingStatusChip(booking: booking),
       ],
     );
