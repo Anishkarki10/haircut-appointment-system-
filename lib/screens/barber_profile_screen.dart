@@ -8,6 +8,7 @@ import '../viewmodel/barber_alerts_view_model.dart';
 import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
 import '../viewmodel/shop_view_model.dart';
+import '../viewmodel/theme_view_model.dart';
 import '../viewmodel/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/barber_button.dart';
@@ -675,6 +676,51 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     );
   }
 
+  // US107: switch the whole app between light and dark.
+  Widget _darkModeRow() {
+    final themeVm = context.watch<ThemeViewModel?>();
+    // Screen tests may not provide the theme view model.
+    if (themeVm == null) return const SizedBox.shrink();
+    final on = themeVm.isDarkMode;
+
+    Future<void> toggle(bool value) async {
+      if (themeVm.saving) return;
+      final ok = await themeVm.setDarkMode(value);
+      if (!mounted || ok) return;
+      showBarberToast(context, 'Could not change the look. Try again.');
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Row(
+            children: [
+              Icon(on ? Icons.dark_mode_outlined : Icons.light_mode_outlined, size: 21, color: BarberColors.green),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Dark mode', style: barberText(14, weight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text('Easier on the eyes at night.', style: barberText(12, color: BarberColors.muted, height: 1.4)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Semantics(
+                label: 'Dark mode',
+                child: BarberSwitch(value: on, onChanged: toggle),
+              ),
+            ],
+          ),
+        ),
+        Divider(height: 1, thickness: 1, color: BarberColors.line),
+      ],
+    );
+  }
+
   // Only shown until the profile is complete, listing what is still missing.
   Widget _profileHealth() {
     final missing = _healthItems.where((i) => !i.$1).toList();
@@ -831,6 +877,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             const SizedBox(height: 8),
             ShopReviewsSection(barberId: profile.id),
             _sectionHeading('Account'),
+            _darkModeRow(),
             _row(
               icon: Icons.logout_rounded,
               title: 'Log out',
