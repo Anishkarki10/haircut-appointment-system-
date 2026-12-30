@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../constants/barber_theme.dart';
-import '../constants/shared/service_catalog.dart';
+import '../constants/service_catalog.dart';
 import '../model/barber_booking_model.dart';
 import '../utils/barber_date_format.dart';
 import '../viewmodel/barber_booking_view_model.dart';

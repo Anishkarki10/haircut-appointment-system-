@@ -1,8 +1,8 @@
 // Displays a shop picker and the shop cards used in it.
 import 'package:flutter/material.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
-import 'package:haircut_appointment_booking_system/model/customer/booking/customer_booking_selection.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/customer_booking_selection.dart';
 import 'package:haircut_appointment_booking_system/widgets/shared/shop_photo.dart';
 import 'package:haircut_appointment_booking_system/utils/customer/booking/customer_booking_labels.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/booking/customer_booking_layout.dart';

@@ -3,13 +3,13 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
-import '../../../constants/shared/service_catalog.dart';
-import '../../../model/customer/discover/customer_shop_filters.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../constants/app_colors.dart';
+import '../../../constants/service_catalog.dart';
+import '../../../model/customer_shop_filters.dart';
+import '../../../model/shop_model.dart';
 
 // Existing callers can still import the filter sheet.
-export '../../../model/customer/discover/customer_shop_filters.dart';
+export '../../../model/customer_shop_filters.dart';
 
 class ShopFilterSheet extends StatefulWidget {
   const ShopFilterSheet({

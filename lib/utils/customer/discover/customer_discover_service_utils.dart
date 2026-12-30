@@ -1,8 +1,8 @@
 // Matches a service to its icon and price in Discover.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/service_catalog.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../constants/service_catalog.dart';
+import '../../../model/shop_model.dart';
 
 // Use the same published services and prices as the shop filters.
 Map<CatalogService, int> discoverStartingPrices(List<ShopModel> shops) {

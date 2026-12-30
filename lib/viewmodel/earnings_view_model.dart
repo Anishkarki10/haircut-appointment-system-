@@ -1,10 +1,12 @@
+// Used by Barber · Earnings.
+// Refreshes the earnings summary when the reporting period changes.
 // US99: the salon's earnings for today, this week and this month.
 import 'package:flutter/material.dart';
 
 import '../model/barber_booking_model.dart';
 import '../model/barber_schedule_model.dart';
 import '../model/earnings_summary.dart';
-import '../model/shared/booking_slot.dart';
+import '../model/booking_slot.dart';
 import '../repo/barber_booking_repo.dart';
 
 class EarningsViewModel extends ChangeNotifier {

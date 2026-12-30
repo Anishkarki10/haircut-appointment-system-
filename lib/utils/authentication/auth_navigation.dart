@@ -4,10 +4,10 @@ import 'package:provider/provider.dart';
 
 import '../../screens/admin_home_screen.dart';
 import '../../screens/barber_home_screen.dart';
-import '../../screens/customer/navigation/customer_discover_screen.dart';
+import '../../screens/customer/customer_discover_screen.dart';
 import '../../viewmodel/registration_review_view_model.dart';
-import '../../viewmodel/shared/shop_view_model.dart';
-import '../../viewmodel/shared/user_view_model.dart';
+import '../../viewmodel/shop_view_model.dart';
+import '../../viewmodel/user_view_model.dart';
 
 // Called only after the ViewModel has checked the signed-in role.
 class AuthNavigation {

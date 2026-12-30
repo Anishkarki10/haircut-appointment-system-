@@ -1,8 +1,8 @@
 // Displays email information and the resend countdown.
 import 'package:flutter/material.dart';
 
-import '../../constants/authentication/auth_constants.dart';
-import '../../constants/shared/app_colors.dart';
+import '../../constants/auth_constants.dart';
+import '../../constants/app_colors.dart';
 
 // The verification and reset messages use the same glass card.
 class AuthEmailPanel extends StatelessWidget {

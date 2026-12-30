@@ -3,12 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
 import '../model/barber_schedule_model.dart';
-import '../model/shared/user_model.dart';
+import '../model/user_model.dart';
 import '../viewmodel/barber_alerts_view_model.dart';
 import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
-import '../viewmodel/shared/shop_view_model.dart';
-import '../viewmodel/shared/user_view_model.dart';
+import '../viewmodel/shop_view_model.dart';
+import '../viewmodel/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/barber_button.dart';
 import '../widgets/barber_heading.dart';

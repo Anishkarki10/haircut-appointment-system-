@@ -1,7 +1,7 @@
 // Displays map search controls and selected area information.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 
 // The map and list use the same search bar and view toggle.
 class CustomerMapHeader extends StatelessWidget {

@@ -1,9 +1,9 @@
 // US21: Match real salon services to the selected hairstyle.
 import 'package:latlong2/latlong.dart';
 
-import '../../../constants/shared/service_catalog.dart';
-import '../../../model/customer/face_scan/customer_haircut_style.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../constants/service_catalog.dart';
+import '../../../model/customer_haircut_style.dart';
+import '../../../model/shop_model.dart';
 import '../customer_location.dart';
 
 class CustomerStyleShopMatch {

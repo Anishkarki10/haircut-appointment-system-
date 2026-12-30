@@ -1,7 +1,7 @@
 // Tests the customer privacy policy screen behaviour and expected results.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/constants/customer/profile/customer_privacy_policy.dart';
+import 'package:haircut_appointment_booking_system/constants/customer_privacy_policy.dart';
 import 'package:haircut_appointment_booking_system/screens/customer/profile/customer_privacy_policy_screen.dart';
 
 void main() {

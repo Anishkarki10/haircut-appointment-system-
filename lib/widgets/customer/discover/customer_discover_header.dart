@@ -2,13 +2,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 import '../notifications/customer_notification_bell.dart';
-import '../../../viewmodel/customer/customer_discover_view_model.dart';
+import '../../../viewmodel/customer_discover_view_model.dart';
 import '../../../screens/customer/map/customer_map_location_picker_screen.dart';
-import '../../../model/customer/map/customer_map_search_result.dart';
+import '../../../model/customer_map_search_result.dart';
 
-import '../../../model/shared/shop_model.dart';
+import '../../../model/shop_model.dart';
 import '../map/customer_map_search_sheet.dart';
 import 'customer_shop_filter_sheet.dart';
 import 'customer_discover_widgets.dart';
@@ -94,7 +94,7 @@ class CustomerDiscoverHeader extends StatelessWidget {
       backgroundColor: Colors.transparent,
       // Reuse ShopFilterSheet from customer_shop_filter_sheet.dart.
       builder: (_) => ShopFilterSheet(
-        shops: vm.shops,
+        shops: vm.publishedShops,
         searchQuery: vm.searchController.text,
         initialFilters: vm.filters,
       ),
@@ -120,7 +120,7 @@ class CustomerDiscoverHeader extends StatelessWidget {
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(22)),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
         child: Column(children: [
           Row(children: [
             Expanded(
@@ -205,7 +205,7 @@ class CustomerDiscoverHeader extends StatelessWidget {
               ),
             ),
           ]),
-          const SizedBox(height: 14),
+          const SizedBox(height: 6),
           // The picker and quick shortcuts update the same service filter.
           DiscoverServices(
             ids: vm.filters.serviceIds,

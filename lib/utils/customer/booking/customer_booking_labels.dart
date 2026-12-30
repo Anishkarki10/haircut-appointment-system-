@@ -1,5 +1,5 @@
 // Formats the barber, time and duration shown in the booking screens.
-import '../../../model/shared/shop_model.dart';
+import '../../../model/shop_model.dart';
 
 // Formats the barber name for display.
 String barberLabel(ShopModel barber) {

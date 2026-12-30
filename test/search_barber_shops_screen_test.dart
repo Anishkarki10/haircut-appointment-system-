@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
-import 'package:haircut_appointment_booking_system/repo/shared/review_repo.dart';
+import 'package:haircut_appointment_booking_system/repo/review_repo.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/discover/customer_shop_filter_sheet.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
 
 ShopModel shop(String id, {
   int price = 400, bool saved = true, double latitude = 27.7,

@@ -4,9 +4,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:haircut_appointment_booking_system/model/customer/face_scan/customer_face_scan_result.dart';
-import 'package:haircut_appointment_booking_system/repo/customer/face_scan/customer_face_scan_repo.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/customer/face_scan/customer_face_scan_view_model.dart';
+import 'package:haircut_appointment_booking_system/model/customer_face_scan_result.dart';
+import 'package:haircut_appointment_booking_system/repo/customer_face_scan_repo.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/customer_face_scan_view_model.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

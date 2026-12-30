@@ -1,13 +1,15 @@
+// Used by Customer · Map · Location Picker.
+// Returns a selected pin to Discover without changing the device location.
 // Lets the customer choose a location on the map and return it to Discover.
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../constants/shared/app_colors.dart';
-import '../../../constants/customer/map/customer_map_constants.dart';
+import '../../../constants/app_colors.dart';
+import '../../../constants/customer_map_constants.dart';
 import '../../../widgets/customer/map/customer_map_canvas.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../model/shop_model.dart';
 import '../../../utils/customer/customer_place_search.dart';
 import '../../../widgets/customer/map/customer_map_search_sheet.dart';
 
@@ -82,6 +84,7 @@ class _CustomerMapLocationPickerScreenState extends State<CustomerMapLocationPic
   }
 
   // Returns the selected location to the previous screen.
+  // Return the chosen area to the caller after the customer confirms it.
   void _confirm() {
     if (!_ready) return;
     final center = _map.camera.center;

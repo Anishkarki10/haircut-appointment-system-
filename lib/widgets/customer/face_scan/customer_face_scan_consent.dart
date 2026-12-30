@@ -1,7 +1,7 @@
 // US17: Ask for consent before opening the front camera.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 
 // Return false when the customer declines, presses Back or closes the dialog.
 Future<bool> askFaceScanConsent(BuildContext context) async {

@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
-import '../../../constants/shared/app_colors.dart';
-import '../../../constants/shared/service_catalog.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../constants/app_colors.dart';
+import '../../../constants/service_catalog.dart';
+import '../../../model/shop_model.dart';
 import '../../../utils/customer/map/customer_map_shop_utils.dart';
 
 // Draw lightweight Flutter markers at the actual shop coordinates.

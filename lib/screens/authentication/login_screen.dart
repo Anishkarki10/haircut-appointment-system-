@@ -3,11 +3,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../constants/shared/app_colors.dart';
+import '../../constants/app_colors.dart';
 import '../../utils/shared/app_validators.dart';
 import 'google_profile_screen.dart';
 import '../../widgets/shared/app_message.dart';
-import '../../constants/shared/app_images.dart';
+import '../../constants/app_images.dart';
 import '../../widgets/authentication/auth_layout.dart';
 import '../../widgets/authentication/auth_verification_panel.dart';
 import '../../utils/authentication/auth_cooldown.dart';
@@ -16,7 +16,7 @@ import '../../widgets/shared/custom_text_field.dart';
 import '../../widgets/shared/validated_fields.dart';
 import '../../widgets/shared/primary_button.dart';
 import '../../widgets/authentication/auth_social_button.dart';
-import '../../viewmodel/shared/user_view_model.dart';
+import '../../viewmodel/user_view_model.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
 

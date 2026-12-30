@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
-import '../constants/shared/service_catalog.dart';
+import '../constants/service_catalog.dart';
 import '../model/earnings_summary.dart';
-import '../model/shared/booking_slot.dart';
+import '../model/booking_slot.dart';
 import '../repo/barber_booking_repo.dart';
 import '../repo/barber_booking_repo_impl.dart';
 import '../viewmodel/earnings_view_model.dart';

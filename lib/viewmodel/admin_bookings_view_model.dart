@@ -1,8 +1,10 @@
+// Used by Admin · Bookings.
+// Keeps the current booking results and loading state.
 import 'package:flutter/material.dart';
 
 import '../model/admin_booking.dart';
 import '../model/barber_schedule_model.dart';
-import '../model/shared/booking_slot.dart';
+import '../model/booking_slot.dart';
 import '../repo/admin_repo.dart';
 
 // Admin bookings tab: today's bookings across every salon.

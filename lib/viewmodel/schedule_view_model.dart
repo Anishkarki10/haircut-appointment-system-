@@ -1,3 +1,5 @@
+// Used by Barber · Hours and Staff.
+// Tracks changes to the saved salon schedule.
 import 'package:flutter/material.dart';
 
 import '../model/barber_schedule_model.dart';

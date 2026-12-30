@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 import 'customer_workspace_signin_widgets.dart';
 
 class WorkspaceSignInSheet extends StatefulWidget {

@@ -1,3 +1,5 @@
+// Used by Barber · Today and Alerts.
+// Defines the requests used to follow daily bookings and status changes.
 import '../model/booking_event.dart';
 import '../model/booking_model.dart';
 

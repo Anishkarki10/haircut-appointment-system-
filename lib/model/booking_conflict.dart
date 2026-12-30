@@ -1,3 +1,5 @@
+// Used by Admin · Conflicts.
+// Describes bookings that need a schedule check.
 import 'admin_booking.dart';
 
 // Why a booking can't go ahead as booked (US #44).

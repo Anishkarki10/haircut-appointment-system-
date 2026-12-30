@@ -1,8 +1,8 @@
 // Displays the service choice card and the selected services summary.
 import 'package:flutter/material.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
-import 'package:haircut_appointment_booking_system/model/customer/booking/customer_booking_selection.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
+import 'package:haircut_appointment_booking_system/constants/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/model/customer_booking_selection.dart';
 import 'package:haircut_appointment_booking_system/utils/customer/booking/customer_booking_labels.dart';
 import 'package:haircut_appointment_booking_system/widgets/shared/primary_button.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/booking/customer_booking_layout.dart';

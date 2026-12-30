@@ -1,8 +1,8 @@
 // Displays the date selector and available barber options.
 import 'package:flutter/material.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
 import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
-import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
+import 'package:haircut_appointment_booking_system/model/booking_slot.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/booking/customer_booking_layout.dart';
 
 class CustomerBookingDatePicker extends StatelessWidget {

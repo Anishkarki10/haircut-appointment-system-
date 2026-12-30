@@ -1,9 +1,9 @@
 // US21: Test the same nearby salon matching used before booking a suggested style.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:haircut_appointment_booking_system/constants/customer/face_scan/customer_face_scan_styles.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
+import 'package:haircut_appointment_booking_system/constants/customer_face_scan_styles.dart';
+import 'package:haircut_appointment_booking_system/constants/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
 import 'package:haircut_appointment_booking_system/utils/customer/face_scan/customer_face_style_shops.dart';
 
 void main() {

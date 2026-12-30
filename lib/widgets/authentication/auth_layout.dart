@@ -1,11 +1,11 @@
-// Login and registration share this layout.
-// Provides the common scrollable layout of the login and register forms.
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../constants/shared/app_colors.dart';
+
+import '../../constants/app_palette.dart';
 import 'kapal_brand.dart';
 import 'auth_role_card.dart';
 
+// Login and registration share this layout.
 class AuthLayout extends StatelessWidget {
   const AuthLayout({
     super.key,
@@ -38,29 +38,28 @@ class AuthLayout extends StatelessWidget {
   final List<Widget> children;
   final AutovalidateMode autovalidateMode;
 
-  Widget tab(String title, bool selected) {
+  // Shared login and registration tab styling.
+  Widget tab(String title, bool selected, AppPalette colors) {
     return Expanded(
       child: GestureDetector(
         onTap: selected ? null : onSwitch,
         child: Container(
           constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          padding: const EdgeInsets.symmetric(
+            vertical: 10,
+            horizontal: 4,
+          ),
           decoration: BoxDecoration(
-            color: selected
-                ? AppColors.surface
-                : Colors.transparent,
+            color: selected ? colors.surface : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Center(
             child: Text(
               title,
               style: TextStyle(
-                color: selected
-                    ? AppColors.text
-                    : AppColors.secondary,
-                fontWeight: selected
-                    ? FontWeight.bold
-                    : FontWeight.normal,
+                color: selected ? colors.text : colors.secondary,
+                fontWeight:
+                selected ? FontWeight.bold : FontWeight.normal,
               ),
             ),
           ),
@@ -71,6 +70,8 @@ class AuthLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppPalette.of(context);
+
     return AuthPage(
       body: SafeArea(
         top: false,
@@ -80,7 +81,9 @@ class AuthLayout extends StatelessWidget {
           ScrollViewKeyboardDismissBehavior.onDrag,
           child: Column(
             children: [
-              KapalBrand.header(top: MediaQuery.paddingOf(context).top),
+              KapalBrand.header(
+                top: MediaQuery.paddingOf(context).top,
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 6, 24, 32),
                 child: Form(
@@ -91,29 +94,35 @@ class AuthLayout extends StatelessWidget {
                     children: [
                       _AuthHeader(isRegister: isRegister),
                       const SizedBox(height: 24),
-                      // Login and Register tabs
+
+                      // Login and registration tabs.
                       Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: AppColors.muted,
+                          color: colors.muted,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Row(
                           children: [
-                            tab('Log in', !isRegister),
-                            tab('Register', isRegister),
+                            tab('Log in', !isRegister, colors),
+                            tab('Register', isRegister, colors),
                           ],
                         ),
                       ),
+
                       const SizedBox(height: 14),
-                      // Role selection. Admin is only for logging in:
-                      // the super admin account is made by the team.
+
+                      // Admin is only available for login.
                       Row(
                         children: [
-                          for (int i = 0; i < (isRegister ? 2 : roles.length); i++) ...[
+                          for (
+                          int i = 0;
+                          i < (isRegister ? 2 : roles.length);
+                          i++
+                          ) ...[
                             if (i > 0)
                               const SizedBox(width: 10),
-                            // Reuse AuthRoleCard from auth_role_card.dart.
+
                             AuthRoleCard(
                               label: roles[i],
                               icon: roleIcons[i],
@@ -123,8 +132,10 @@ class AuthLayout extends StatelessWidget {
                           ],
                         ],
                       ),
+
                       const SizedBox(height: 20),
-                      // Individual page content
+
+                      // Content supplied by each auth screen.
                       ...children,
                     ],
                   ),
@@ -138,15 +149,20 @@ class AuthLayout extends StatelessWidget {
   }
 }
 
-// Only authentication pages override the app's Inter text theme.
+// Shared background and font for authentication pages.
 class AuthPage extends StatelessWidget {
-  const AuthPage({super.key, required this.body});
+  const AuthPage({
+    super.key,
+    required this.body,
+  });
 
   final Widget body;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppPalette.of(context);
+
     return Theme(
       data: theme.copyWith(
         textTheme: theme.textTheme.apply(
@@ -154,7 +170,7 @@ class AuthPage extends StatelessWidget {
         ),
       ),
       child: Scaffold(
-        backgroundColor: AppColors.authBackground,
+        backgroundColor: colors.authBackground,
         resizeToAvoidBottomInset: true,
         body: body,
       ),
@@ -162,6 +178,7 @@ class AuthPage extends StatelessWidget {
   }
 }
 
+// Reuse the existing KapalTime brand.
 class AuthBrand extends StatelessWidget {
   const AuthBrand({super.key});
 
@@ -171,6 +188,7 @@ class AuthBrand extends StatelessWidget {
   }
 }
 
+// Shared authentication heading.
 class AuthTitle extends StatelessWidget {
   const AuthTitle(this.title, {super.key});
 
@@ -178,10 +196,12 @@ class AuthTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppPalette.of(context);
+
     return Text(
       title,
       style: GoogleFonts.playfairDisplay(
-        color: AppColors.text,
+        color: colors.text,
         fontSize: 24,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.45,
@@ -192,33 +212,45 @@ class AuthTitle extends StatelessWidget {
 }
 
 class _AuthHeader extends StatelessWidget {
-  const _AuthHeader({required this.isRegister});
+  const _AuthHeader({
+    required this.isRegister,
+  });
 
   final bool isRegister;
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppPalette.of(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'WELCOME',
           style: TextStyle(
-            color: AppColors.primary,
+            color: colors.primary,
             fontSize: 11,
             fontWeight: FontWeight.w600,
             letterSpacing: 1.8,
           ),
         ),
+
         const SizedBox(height: 5),
-        AuthTitle(isRegister ? 'Create your account.' : 'Good to see you.'),
+
+        AuthTitle(
+          isRegister
+              ? 'Create your account.'
+              : 'Good to see you.',
+        ),
+
         const SizedBox(height: 7),
+
         Text(
           isRegister
               ? "A few details and you're ready to get started."
               : 'Choose your role, then sign in.',
-          style: const TextStyle(
-            color: AppColors.secondary,
+          style: TextStyle(
+            color: colors.secondary,
             fontSize: 14,
             height: 1.4,
           ),

@@ -1,6 +1,6 @@
 // Provides the verification messages and resend actions for Login and Register.
 import 'package:flutter/material.dart';
-import '../../constants/shared/app_colors.dart';
+import '../../constants/app_colors.dart';
 import '../../utils/shared/app_validators.dart';
 import '../shared/primary_button.dart';
 import 'auth_email_panel.dart';

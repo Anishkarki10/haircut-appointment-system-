@@ -1,8 +1,8 @@
 // US20, US21, US54: Reuse one hairstyle card in the results and My Styles.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
-import '../../../model/customer/face_scan/customer_haircut_style.dart';
+import '../../../constants/app_colors.dart';
+import '../../../model/customer_haircut_style.dart';
 
 class CustomerFaceStyleCard extends StatelessWidget {
   const CustomerFaceStyleCard({

@@ -1,3 +1,5 @@
+// Used by Admin · No Shows.
+// Groups missed appointments by customer.
 import 'admin_booking.dart';
 
 // US38: one customer's missed bookings, for the admin's No-shows list.

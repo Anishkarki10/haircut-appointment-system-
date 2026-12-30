@@ -1,3 +1,5 @@
+// Used by Customer · Bookings · Appointment Details.
+// Shows one appointment and its available actions.
 // Shows a live appointment and its available actions.
 import 'dart:async';
 
@@ -5,16 +7,16 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../widgets/customer/booking/customer_appointment_details_card.dart';
-import '../../../constants/shared/app_colors.dart';
-import '../../../model/shared/appointment.dart';
-import '../../../repo/customer/customer_appointments_repo.dart';
+import '../../../constants/app_colors.dart';
+import '../../../model/appointment.dart';
+import '../../../repo/customer_appointments_repo.dart';
 import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../widgets/customer/booking/customer_appointment_card.dart';
 import '../../../widgets/customer/reviews/customer_review_action.dart';
 import '../../../widgets/shared/primary_button.dart';
-import 'customer_booking_screen.dart';
+import 'customer_booking_service_screen.dart';
 import 'customer_booking_time_screen.dart';
-import '../../../repo/shared/availability_repo.dart';
+import '../../../repo/availability_repo.dart';
 
 class CustomerAppointmentDetailsScreen extends StatefulWidget {
   const CustomerAppointmentDetailsScreen({super.key, required this.appointment});
@@ -75,6 +77,7 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
   }
 
   // Listens to the latest appointment data from Firestore.
+  // Listen to this appointment so a status change reaches the details page while it is open.
   void watchAppointment() {
     final version = ++_watchVersion;
     _bookingSubscription?.cancel();
@@ -250,6 +253,7 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
   }
 
   // Opens the booking flow using the current appointment details.
+  // Pass the existing booking into the same screens used to pick a new slot.
   Future<void> reschedule() async {
     final b = _appointment;
     if (_busy || !_canEdit || b == null) return;
@@ -257,7 +261,7 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
     try {
       final Widget screen;
       if (b.status == 'pending') {
-        screen = CustomerBookingScreen(previousBarberId: b.barberId,
+        screen = CustomerBookingServiceScreen(previousBarberId: b.barberId,
             previousServiceIds: b.serviceIds, editing: b);
       } else {
         // Reuse CustomerAvailabilityRepo from availability_repo.dart.
@@ -350,8 +354,8 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
                 const SizedBox(height: 12),
                 PrimaryButton(label: 'Book again', icon: Icons.replay_rounded, onPressed: _busy ? null : () async {
                   if (!_canRepeat || !sameAppointment(b)) return;
-                  // Reuse CustomerBookingScreen from customer_booking_screen.dart.
-                  final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CustomerBookingScreen(
+                  // Reuse CustomerBookingServiceScreen from customer_booking_service_screen.dart.
+                  final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CustomerBookingServiceScreen(
                       previousBarberId: b.barberId, previousServiceIds: b.serviceIds)));
                   if (confirmed == true && context.mounted) Navigator.pop(context);
                 }),

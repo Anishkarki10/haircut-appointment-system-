@@ -1,3 +1,5 @@
+// Used by Barber · Alerts and Today.
+// Describes a booking change before it becomes a notification.
 import 'booking_model.dart';
 
 enum BookingEventType {

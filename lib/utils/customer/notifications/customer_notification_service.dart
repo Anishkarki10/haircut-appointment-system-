@@ -7,8 +7,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
-import '../../../model/shared/appointment.dart';
-import '../../../model/customer/notifications/customer_notification.dart';
+import '../../../model/appointment.dart';
+import '../../../model/customer_notification.dart';
 
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _notifications =

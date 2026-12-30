@@ -1,3 +1,5 @@
+// Used by Customer · Bookings · Booking Time.
+// Finds slots that fit the selected services.
 // Lets the customer select a date, barber and available time slot.
 import 'dart:async';
 
@@ -7,15 +9,15 @@ import '../../../widgets/customer/booking/customer_booking_slots.dart';
 import '../../../widgets/customer/booking/customer_booking_date_and_barber_picker.dart';
 import '../../../widgets/customer/booking/customer_booking_shimmer.dart';
 import '../../../widgets/customer/booking/customer_booking_layout.dart';
-import '../../../constants/shared/app_colors.dart';
-import '../../../constants/shared/service_catalog.dart';
+import '../../../constants/app_colors.dart';
+import '../../../constants/service_catalog.dart';
 import '../../../model/barber_schedule_model.dart';
-import '../../../model/shared/booking_slot.dart';
-import '../../../model/shared/appointment.dart';
-import '../../../repo/shared/availability_repo.dart';
+import '../../../model/booking_slot.dart';
+import '../../../model/appointment.dart';
+import '../../../repo/availability_repo.dart';
 import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../widgets/shared/primary_button.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../model/shop_model.dart';
 import 'customer_booking_confirmation_screen.dart';
 
 class CustomerBookingTimeScreen extends StatefulWidget {
@@ -182,6 +184,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
   }
 
   // Ignore older requests if the customer changes the date quickly.
+  // Refresh the available times for the current date and barber.
   Future<void> loadSlots({DateTime? newDate, bool reloadTeam = false}) async {
     final id = ++loadId;
     setState(() {

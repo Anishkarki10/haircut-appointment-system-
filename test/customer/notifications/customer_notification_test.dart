@@ -1,7 +1,7 @@
 // Tests the customer notification behaviour and expected results.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/model/customer/notifications/customer_notification.dart';
-import 'package:haircut_appointment_booking_system/model/shared/appointment.dart';
+import 'package:haircut_appointment_booking_system/model/customer_notification.dart';
+import 'package:haircut_appointment_booking_system/model/appointment.dart';
 
 CustomerAppointment booking(String status, DateTime start, {String by = ''}) {
   return CustomerAppointment.fromMap('visit', {

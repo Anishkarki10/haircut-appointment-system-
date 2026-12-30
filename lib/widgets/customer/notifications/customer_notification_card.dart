@@ -1,7 +1,7 @@
 // Displays an inbox notification, its time and read status.
 import 'package:flutter/material.dart';
-import '../../../constants/shared/app_colors.dart';
-import '../../../model/customer/notifications/customer_notification.dart';
+import '../../../constants/app_colors.dart';
+import '../../../model/customer_notification.dart';
 import '../../shared/review_widgets.dart';
 
 class CustomerNotificationCard extends StatelessWidget {

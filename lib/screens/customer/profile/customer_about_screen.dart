@@ -1,7 +1,9 @@
+// Used by Customer · Profile · About.
+// Shows the app version and links to the privacy policy.
 // Shows app information and loads the installed version and build number.
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 import 'customer_privacy_policy_screen.dart';
 import '../../../widgets/customer/profile/customer_profile_information_layout.dart';
 
@@ -26,6 +28,7 @@ class _CustomerAboutScreenState extends State<CustomerAboutScreen> {
   }
 
   // Reads the installed version using PackageInfo.
+  // Read the installed app version so the About page stays accurate after an update.
   Future<PackageInfo> loadPackageInfo() async {
     final loader = widget.packageInfoLoader;
     if (loader != null) return loader();

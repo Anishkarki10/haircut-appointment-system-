@@ -1,9 +1,9 @@
 // Displays the selected shop with directions, booking and detail actions.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 import '../../shared/shop_photo.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../model/shop_model.dart';
 import '../../shared/review_widgets.dart';
 
 // The map and list both use this card to show a shop.

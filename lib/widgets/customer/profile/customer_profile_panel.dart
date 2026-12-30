@@ -1,6 +1,6 @@
 // Shares the rounded card style used throughout customer profile screens.
 import 'package:flutter/material.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
 
 class CustomerProfilePanel extends StatelessWidget {
   const CustomerProfilePanel({

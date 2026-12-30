@@ -1,8 +1,8 @@
 // Shares live rating rows, stars and review lists across shop screens.
 import 'package:flutter/material.dart';
 
-import '../../constants/shared/app_colors.dart';
-import '../../repo/shared/review_repo.dart';
+import '../../constants/app_colors.dart';
+import '../../repo/review_repo.dart';
 
 // Stable subscription, so typing, scrolling and parent rebuilds do not
 // restart the review listener. Each shop has its own query.

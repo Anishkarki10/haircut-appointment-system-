@@ -1,8 +1,8 @@
 // Opens the related booking or review when a notification is selected.
 import 'package:flutter/material.dart';
-import '../../../model/shared/appointment.dart';
+import '../../../model/appointment.dart';
 import '../../../screens/customer/booking/customer_appointment_details_screen.dart';
-import '../../../screens/customer/reviews/customer_review_screen.dart';
+import '../../../screens/customer/booking/customer_review_screen.dart';
 
 // Both the inbox and device notifications use the same destination.
 Future<void> openCustomerNotification(BuildContext context,

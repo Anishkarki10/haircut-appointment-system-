@@ -1,6 +1,6 @@
 // Tests the customer notification repo behaviour and expected results.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/repo/customer/notifications/customer_notification_repo.dart';
+import 'package:haircut_appointment_booking_system/repo/customer_notification_repo.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   // Initialise the Flutter test binding before using widgets or plugins.

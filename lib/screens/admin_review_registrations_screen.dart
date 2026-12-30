@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/admin_colors.dart';
-import '../constants/shared/service_catalog.dart';
-import '../model/shared/user_model.dart';
+import '../constants/service_catalog.dart';
+import '../model/user_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/admin_reject_sheet.dart';
 import '../widgets/shared/app_message.dart';

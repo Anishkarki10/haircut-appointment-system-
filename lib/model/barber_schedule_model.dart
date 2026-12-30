@@ -1,3 +1,5 @@
+// Used by Barber and customer · Hours and Booking Time.
+// Describes working hours, closures and salon staff used to calculate availability.
 /// A salon's working schedule: weekly opening hours, recurring breaks,
 /// blocked days off, and how many barbers (chairs) work each day — that many
 /// customers can book the same 30-minute slot. Stored publicly in Firestore at `schedules/{barberId}` so

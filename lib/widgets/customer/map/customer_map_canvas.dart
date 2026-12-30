@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 
-import '../../../constants/customer/map/customer_map_constants.dart';
+import '../../../constants/customer_map_constants.dart';
 
 // Both customer maps use the same tiles and error handling.
 class CustomerMapCanvas extends StatelessWidget {

@@ -1,9 +1,11 @@
+// Used by Admin · Conflicts.
+// Tracks overlapping bookings and the result of each conflict check.
 import 'package:flutter/material.dart';
 
 import '../model/admin_booking.dart';
 import '../model/barber_schedule_model.dart';
 import '../model/booking_conflict.dart';
-import '../model/shared/booking_slot.dart';
+import '../model/booking_slot.dart';
 import '../repo/admin_repo.dart';
 import '../utils/booking_conflicts.dart';
 

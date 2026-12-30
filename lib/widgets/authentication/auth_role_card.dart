@@ -1,8 +1,8 @@
-// Shared role option for the login and registration screens.
-// Displays one account type option in an authentication form.
 import 'package:flutter/material.dart';
-import '../../constants/shared/app_colors.dart';
 
+import '../../constants/app_palette.dart';
+
+// Reusable role selection card for light and dark mode.
 class AuthRoleCard extends StatelessWidget {
   const AuthRoleCard({
     super.key,
@@ -19,10 +19,11 @@ class AuthRoleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Use the active colour for the chosen login or registration role.
+    final colors = AppPalette.of(context);
+
     final color = selected
-        ? AppColors.primary
-        : AppColors.secondary;
+        ? colors.primary
+        : colors.secondary;
 
     return Expanded(
       child: InkWell(
@@ -30,16 +31,15 @@ class AuthRoleCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: Container(
           constraints: const BoxConstraints(minHeight: 80),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          padding: const EdgeInsets.symmetric(
+            vertical: 10,
+            horizontal: 4,
+          ),
           decoration: BoxDecoration(
-            color: selected
-                ? AppColors.selected
-                : AppColors.surface,
+            color: selected ? colors.selected : colors.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected
-                  ? AppColors.primary
-                  : AppColors.border,
+              color: selected ? colors.primary : colors.border,
               width: selected ? 2 : 1,
             ),
           ),

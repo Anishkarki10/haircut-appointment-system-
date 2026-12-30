@@ -1,8 +1,8 @@
 // Displays appointment information, cancellation details and loading or error states.
 import 'package:flutter/material.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
-import 'package:haircut_appointment_booking_system/model/shared/appointment.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
+import 'package:haircut_appointment_booking_system/constants/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/model/appointment.dart';
 import 'package:haircut_appointment_booking_system/widgets/shared/primary_button.dart';
 
 // Read-only details. Editing and cancellation stay in the screen.

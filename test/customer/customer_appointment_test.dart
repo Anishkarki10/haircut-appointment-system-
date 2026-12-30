@@ -1,8 +1,8 @@
 // Tests the customer appointment behaviour and expected results.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/model/shared/appointment.dart';
-import 'package:haircut_appointment_booking_system/model/customer/booking/customer_booking_selection.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/appointment.dart';
+import 'package:haircut_appointment_booking_system/model/customer_booking_selection.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
 
 void main() {
   final now = DateTime.utc(2026, 12, 14, 5);

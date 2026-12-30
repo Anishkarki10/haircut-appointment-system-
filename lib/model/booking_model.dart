@@ -1,3 +1,5 @@
+// Used by Barber · Today and Appointment Details.
+// Stores appointment times and booking status for the daily list.
 
 enum BookingStatus { pending, confirmed, completed, noShow, cancelled }
 

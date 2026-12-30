@@ -1,3 +1,5 @@
+// Used by Admin · Bookings.
+// Reads the appointment details used to check booking status.
 // One booking as the admin sees it: any salon, any customer.
 class AdminBooking {
   const AdminBooking({

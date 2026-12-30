@@ -7,10 +7,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 import '../../../utils/customer/customer_place_search.dart';
-import '../../../model/shared/shop_model.dart';
-import '../../../model/customer/map/customer_map_search_result.dart';
+import '../../../model/shop_model.dart';
+import '../../../model/customer_map_search_result.dart';
 
 // Both customer screens open this same search sheet.
 Future<CustomerMapSearchResult?> openCustomerSearch(

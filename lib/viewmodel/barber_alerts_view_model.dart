@@ -1,3 +1,5 @@
+// Used by Barber · Booking Alerts.
+// Updates the alert list when bookings change.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
