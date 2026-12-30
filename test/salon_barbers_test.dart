@@ -1,8 +1,8 @@
 // Named barbers: each has a chair and their own days off.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
-import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/booking_slot.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
 
 final monday = DateTime(2099, 1, 5); // a Monday
 final sunday = DateTime(2099, 1, 4);

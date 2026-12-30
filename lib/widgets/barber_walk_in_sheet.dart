@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 
 import '../constants/barber_theme.dart';
 import '../model/barber_schedule_model.dart';
-import '../constants/shared/service_catalog.dart';
-import '../model/shared/booking_slot.dart';
+import '../constants/service_catalog.dart';
+import '../model/booking_slot.dart';
 import 'barber_button.dart';
 
 // What the owner entered. The screen saves it.

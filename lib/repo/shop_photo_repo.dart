@@ -1,10 +1,12 @@
+// Used by Barber and customer · Shop Photos and Shop Details.
+// Manages the shop gallery separately from the main listing photo.
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-import '../model/shared/shop_model.dart';
+import '../model/shop_model.dart';
 
 // One extra shop photo in slot '1' to '5' (US33).
 class ShopGalleryPhoto {

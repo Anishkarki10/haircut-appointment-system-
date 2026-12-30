@@ -1,5 +1,6 @@
+// Contains the password and salon fields used on Register.
 import 'package:flutter/material.dart';
-import '../../constants/shared/app_colors.dart';
+import '../../constants/app_colors.dart';
 import '../../utils/shared/app_validators.dart';
 import '../shared/validated_fields.dart';
 import '../shared/custom_text_field.dart';
@@ -47,6 +48,7 @@ class AuthPasswordFields extends StatelessWidget {
       builder: (context, value, child) {
         final password = value.text;
         final started = password.isNotEmpty;
+        // Use the shared AppValidators helper from app_validators.dart.
         final valid = AppValidators.newPassword(password) == null;
         final progress = (password.length / 8).clamp(0.0, 1.0).toDouble();
         return Container(
@@ -140,6 +142,7 @@ class AuthPasswordFields extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Reuse PasswordField from custom_text_field.dart.
         PasswordField(
           key: ValueKey('register-password-$selectedRole'),
           controller: passwordController,
@@ -148,6 +151,7 @@ class AuthPasswordFields extends StatelessWidget {
         const SizedBox(height: 8),
         passwordRequirements(),
         const SizedBox(height: 16),
+        // Reuse ConfirmPasswordField from validated_fields.dart.
         ConfirmPasswordField(
           key: ValueKey('register-confirm-$selectedRole'),
           controller: confirmPasswordController,
@@ -170,6 +174,7 @@ class AuthSalonFields extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        // Reuse CustomTextField from custom_text_field.dart.
         CustomTextField(
           label: 'Salon name',
           controller: shopName,

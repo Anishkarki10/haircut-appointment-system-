@@ -1,10 +1,11 @@
+// Builds the map markers for the shops and the customer's location.
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
-import '../../../constants/shared/app_colors.dart';
-import '../../../constants/shared/service_catalog.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../constants/app_colors.dart';
+import '../../../constants/service_catalog.dart';
+import '../../../model/shop_model.dart';
 import '../../../utils/customer/map/customer_map_shop_utils.dart';
 
 // Draw lightweight Flutter markers at the actual shop coordinates.
@@ -39,6 +40,7 @@ List<Marker> customerMapMarkers({
           color: AppColors.primary, size: 36),
     ));
   }
+  // Keep the selected shop separate so its marker can be drawn above the other shops.
   final selected = selectedShop;
   // Draw the selected marker last so its highlight stays visible.
   final shops = [
@@ -47,6 +49,7 @@ List<Marker> customerMapMarkers({
     ?selected,
   ];
   for (final shop in shops) {
+    // Highlight the pin for the currently selected shop.
     final active = shop.placeId == selected?.placeId;
     // Show the cheapest offered service at the salon's own prices.
     final price = isDemo

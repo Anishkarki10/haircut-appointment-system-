@@ -1,3 +1,6 @@
+// Used by Customer · Bookings · Booking Time.
+// Finds slots that fit the selected services.
+// Lets the customer select a date, barber and available time slot.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -6,15 +9,15 @@ import '../../../widgets/customer/booking/customer_booking_slots.dart';
 import '../../../widgets/customer/booking/customer_booking_date_and_barber_picker.dart';
 import '../../../widgets/customer/booking/customer_booking_shimmer.dart';
 import '../../../widgets/customer/booking/customer_booking_layout.dart';
-import '../../../constants/shared/app_colors.dart';
-import '../../../constants/shared/service_catalog.dart';
+import '../../../constants/app_colors.dart';
+import '../../../constants/service_catalog.dart';
 import '../../../model/barber_schedule_model.dart';
-import '../../../model/shared/booking_slot.dart';
-import '../../../model/shared/appointment.dart';
-import '../../../repo/shared/availability_repo.dart';
+import '../../../model/booking_slot.dart';
+import '../../../model/appointment.dart';
+import '../../../repo/availability_repo.dart';
 import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
 import '../../../widgets/shared/primary_button.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../model/shop_model.dart';
 import 'customer_booking_confirmation_screen.dart';
 
 class CustomerBookingTimeScreen extends StatefulWidget {
@@ -32,6 +35,7 @@ class CustomerBookingTimeScreen extends StatefulWidget {
 }
 
 class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> with WidgetsBindingObserver {
+  // Reuse CustomerAvailabilityRepo from availability_repo.dart.
   final repo = CustomerAvailabilityRepo();
   DateTime date = nepalToday();
   List<CustomerBookingSlot> slots = [];
@@ -60,12 +64,14 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     if (foreground) unawaited(refreshSlots());
   }
 
+  // Checks whether the selected shop or services are still available.
   String? menuError(List<CustomerBookingSlot> times) {
     // A confirmed move keeps its booked duration even after a menu change.
     if (bookedMinutes != null) return null;
     final checked = <String>{};
     for (final time in times) {
       if (!checked.add(time.barber.placeId)) continue;
+      // Reuse CustomerSlotDraft from booking_slot.dart.
       final draft = CustomerSlotDraft(slot: time, serviceIds: widget.serviceIds);
       if (!draft.valid) {
         return 'The service menu changed. Go back and review your services.';
@@ -74,6 +80,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     return null;
   }
 
+  // Refreshes the times when the page is opened again.
   Future<void> refreshSlots({bool returning = false}) async {
     if (!mounted || !foreground || loading || error != null || (refreshing && !returning) ||
         ModalRoute.of(context)?.isCurrent != true) {
@@ -132,6 +139,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
   @override
   void initState() {
     super.initState();
+    // Set up the initial data or controller when this screen opens.
     WidgetsBinding.instance.addObserver(this);
     refreshTimer = Timer.periodic(const Duration(minutes: 1), (_) => refreshSlots());
     loadSlots(reloadTeam: true);
@@ -140,6 +148,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
   bool teamReady = false;
   bool restoreChoice = true;
 
+  // Reads the available shop barbers for the time picker.
   Future<void> loadTeam(int id) async {
     if (widget.barbers.length != 1) return;
     final shop = widget.barbers.single;
@@ -167,6 +176,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     }
   }
 
+  // Lets the customer choose one of the available barbers or shops.
   void chooseBarber(SalonBarber? barber) {
     if (barber?.chair == chosenBarber?.chair) return;
     setState(() => chosenBarber = barber);
@@ -174,6 +184,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
   }
 
   // Ignore older requests if the customer changes the date quickly.
+  // Refresh the available times for the current date and barber.
   Future<void> loadSlots({DateTime? newDate, bool reloadTeam = false}) async {
     final id = ++loadId;
     setState(() {
@@ -213,6 +224,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
     }
   }
 
+  // Opens the calendar to select the appointment date.
   Future<void> pickDate() async {
     final today = nepalToday();
     final last = today.add(const Duration(days: bookingHorizonDays));
@@ -315,11 +327,13 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
       }
       setState(() => loading = false);
       final confirmed = await Navigator.push<bool>(context, MaterialPageRoute(
+        // Reuse CustomerBookingConfirmationScreen from customer_booking_confirmation_screen.dart.
         builder: (_) => CustomerBookingConfirmationScreen(
           draft: CustomerSlotDraft(slot: checked, serviceIds: draft.serviceIds, bookedMinutes: bookedMinutes),
           editing: widget.editing,
         ),
       ));
+      // The screen may have closed while waiting for an async request.
       if (!mounted) return;
       if (confirmed == true) {
         Navigator.pop(context, true);
@@ -340,18 +354,23 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
   Widget build(BuildContext context) {
     final today = nepalToday();
     final scrollActions = customerBookingScrollActions(context);
+    // Reuse CustomerBookingActions from customer_booking_layout.dart.
     final actions = CustomerBookingActions(
+      // Reuse PrimaryButton from primary_button.dart.
       child: PrimaryButton(label: loading && selected != null
           ? 'Checking selected time…' : 'Continue to review', icon: Icons.arrow_forward_rounded,
           onPressed: !loading && error == null && selected != null ? reviewSlot : null),
     );
     return Scaffold(backgroundColor: AppColors.background,
+      // Reuse CustomerPageBody from customer_page_header.dart.
       body: CustomerPageBody(
+        // Reuse CustomerPageHeader from customer_page_header.dart.
         header: CustomerPageHeader(
           title: 'Choose date & time',
           eyebrow: 'STEP 2 OF 3',
           showBack: true,
           onBack: () => Navigator.maybePop(context),
+          // Reuse CustomerHeaderButton from customer_page_header.dart.
           action: CustomerHeaderButton(
             icon: Icons.refresh_rounded,
             tooltip: 'Refresh availability',
@@ -362,9 +381,11 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
           const Text('Available times follow the barber’s saved schedule. All times are Nepal time.',
               style: TextStyle(color: AppColors.secondary, fontSize: 13)),
           const SizedBox(height: 18),
+          // Reuse CustomerBookingDatePicker from customer_booking_date_and_barber_picker.dart.
           CustomerBookingDatePicker(date: date, today: today,
             onChanged: (day) => loadSlots(newDate: day), onPickDate: pickDate),
           const SizedBox(height: 18),
+          // Reuse CustomerBookingPanel from customer_booking_layout.dart.
           CustomerBookingPanel(step: 2, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('$minutesLabel of services · $priceLabel',
                 style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
@@ -383,6 +404,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
                 padding: EdgeInsets.only(bottom: 8),
                 child: Text('Checking your selected time…', style: TextStyle(color: AppColors.secondary, fontSize: 12)),
               ),
+            // Reuse CustomerBookingShimmer from customer_booking_shimmer.dart.
             const CustomerBookingShimmer(),
           ]
           else if (error != null) CustomerBookingPanel(step: 2, child: Column(children: [Text(error!),

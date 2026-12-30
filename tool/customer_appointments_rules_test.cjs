@@ -1,4 +1,5 @@
 // This tests US25 reads only, in a separate local demo project.
+// Checks Firestore permissions and write rules for customer appointments.
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
@@ -12,6 +13,7 @@ async function main() {
     firestore: { rules: fs.readFileSync('firestore.rules', 'utf8') } });
   try {
     await env.clearFirestore();
+    // Create the test records without applying the client security rules during setup.
     await env.withSecurityRulesDisabled(async ctx => {
       const db = ctx.firestore();
       for (const uid of ['c1','c2']) {
@@ -29,6 +31,7 @@ async function main() {
     const other = await assertSucceeds(getDocsFromServer(mine(b,'c2')));
     assert.deepEqual(other.docs.map(d=>d.id), ['c']);
     console.log('PASS: each customer lists only their own appointments');
+    // The write should be rejected by the Firestore security rules.
     await assertFails(getDocsFromServer(mine(a,'c2')));
     await assertFails(getDocsFromServer(collection(a,'bookings')));
     await assertFails(getDocFromServer(doc(a,'bookings','c')));
@@ -37,6 +40,7 @@ async function main() {
     await assertFails(getDocsFromServer(mine(env.authenticatedContext('c1',{email_verified:false}).firestore(),'c1')));
     console.log('PASS: anonymous and unverified reads rejected');
     console.log('ALL US25 APPOINTMENT READ TESTS PASSED');
+  // Clean up the test environment after the rule checks.
   } finally { await env.cleanup(); }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,12 +1,13 @@
 // Customers pick a named barber (or any free one) when booking.
+// Tests the customer choose barber behaviour and expected results.
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
-import 'package:haircut_appointment_booking_system/model/shared/appointment.dart';
-import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
-import 'package:haircut_appointment_booking_system/repo/shared/availability_repo.dart';
+import 'package:haircut_appointment_booking_system/model/appointment.dart';
+import 'package:haircut_appointment_booking_system/model/booking_slot.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
+import 'package:haircut_appointment_booking_system/repo/availability_repo.dart';
 
 void main() {
   late DateTime day;
@@ -25,6 +26,7 @@ void main() {
     await db.collection('schedules').doc('b1').set(schedule.toMap());
   }
 
+  // Prepare the test data before running the checks.
   setUp(() async {
     db = FakeFirebaseFirestore();
     final auth = MockFirebaseAuth(signedIn: true,
@@ -46,6 +48,7 @@ void main() {
       repo.getSlots(barbers: [shop], serviceIds: ['haircut'], serviceMinutes: 30, date: day, chosen: chosen);
 
   test('the salon\'s barbers are listed', () async {
+    // Check the result against what this test expects.
     expect((await repo.getBarbers('b1')).map((b) => b.name), ['Ram', 'Sita']);
   });
 

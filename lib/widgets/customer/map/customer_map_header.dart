@@ -1,6 +1,7 @@
+// Displays map search controls and selected area information.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 
 // The map and list use the same search bar and view toggle.
 class CustomerMapHeader extends StatelessWidget {
@@ -85,12 +86,14 @@ class CustomerMapAreaLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Show a retry chip if the shop request failed.
     if (shopsError) {
       return ActionChip(
         label: const Text('Could not load shops · Retry'),
         onPressed: onRefresh,
       );
     }
+    // Show the location settings action when permission needs attention.
     if (onLocationSettings != null) {
       return Wrap(alignment: WrapAlignment.center, children: [
         Chip(label: Text(label, style: const TextStyle(fontSize: 12))),

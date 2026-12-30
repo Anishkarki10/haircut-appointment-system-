@@ -1,11 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/service_catalog.dart';
-import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
-import 'package:haircut_appointment_booking_system/repo/shared/shop_repo.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/shared/shop_view_model.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
+import 'package:haircut_appointment_booking_system/constants/service_catalog.dart';
+import 'package:haircut_appointment_booking_system/model/user_model.dart';
+import 'package:haircut_appointment_booking_system/repo/shop_repo.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/shop_view_model.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
 
 // In-memory ShopRepo that can be told to fail, to test the view model.
 class FakeShopRepo implements ShopRepo {
@@ -49,6 +49,13 @@ class FakeShopRepo implements ShopRepo {
   Future<void> syncProfile(UserModel b) async {
     if (failSync) throw Exception('unavailable');
     if (docs[b.id] != null) docs[b.id]!.addAll(_profile(b));
+  }
+
+  @override
+  Future<void> updateShopPhone(String barberId, String phone) async {
+    final shop = docs[barberId];
+    if (shop == null) throw Exception('shop-not-published');
+    phone.isEmpty ? shop.remove('phone') : shop['phone'] = phone;
   }
 
   @override
@@ -120,6 +127,21 @@ void main() {
       expect(await vm.retrySync(), isTrue);
       expect(vm.needsSync, isFalse);
       expect(repo.docs['b1']!['startingPrice'], 300);
+    });
+
+    test('US96: the salon phone can be shown and hidden again', () async {
+      await vm.saveMyShop(barber(), address: 'Boudha', latitude: 27.72, longitude: 85.36);
+      expect(await vm.updateShopPhone('b1', '+9779812345678'), isTrue);
+      expect(repo.docs['b1']!['phone'], '+9779812345678');
+      expect(vm.myShop!.phone, '+9779812345678');
+      expect(await vm.updateShopPhone('b1', ''), isTrue);
+      expect(repo.docs['b1']!.containsKey('phone'), isFalse);
+      expect(vm.myShop!.phone, '');
+    });
+
+    test('US96: a salon not on the map yet cannot add a phone', () async {
+      expect(await vm.updateShopPhone('b1', '+9779812345678'), isFalse);
+      expect(vm.error, contains('shop-not-published'));
     });
 
     test('removing the shop deletes the listing', () async {

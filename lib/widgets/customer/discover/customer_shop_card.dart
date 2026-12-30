@@ -1,8 +1,9 @@
 // A compact shop card shared by Discover and Favourites.
+// Displays a compact shop card with the shop information and available actions.
 import 'package:flutter/material.dart';
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 import '../../shared/shop_photo.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../model/shop_model.dart';
 import '../../shared/review_widgets.dart';
 
 class ShopCard extends StatelessWidget {
@@ -43,6 +44,7 @@ class ShopCard extends StatelessWidget {
                   child: SizedBox(
                     width: 94,
                     height: 126,
+                    // Reuse ShopPhoto from shop_photo.dart.
                     child: ShopPhoto(shop: shop),
                   ),
                 ),
@@ -56,6 +58,7 @@ class ShopCard extends StatelessWidget {
     );
   }
 
+  // Displays the shop name, address, price, rating and booking status.
   Widget shopInformation() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,6 +88,7 @@ class ShopCard extends StatelessWidget {
             maxLines: 2, overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
         const SizedBox(height: 5),
+        // Reuse ShopRatingRow from review_widgets.dart.
         ShopRatingRow(barberId: shop.placeId, fontSize: 11),
         if (distanceLabel != null) ...[
           const SizedBox(height: 4),

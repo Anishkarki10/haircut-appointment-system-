@@ -1,8 +1,11 @@
+// Used by Customer · Discover · Favourites.
+// Lists saved shops and lets the customer remove a favourite.
+// Displays shops saved by the current customer.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../model/shop_model.dart';
 import '../../../utils/customer/customer_connection.dart';
 import '../../../widgets/customer/navigation_and_layout/customer_connection_card.dart';
 import '../../../widgets/customer/discover/customer_loading_shimmer.dart';
@@ -43,6 +46,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final unavailableCount = savedCount - shops.length;
 
+    // Keep the existing pull-to-refresh action for this page.
     return RefreshIndicator(
       color: AppColors.primary,
       onRefresh: onRefresh,
@@ -50,6 +54,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(18, 14, 18, 20 + bottomPadding),
         children: [
+          // Reuse CustomerPageHeader from customer_page_header.dart.
           CustomerPageHeader(
             title: 'Favourites',
             subtitle: loading ? 'Loading…' : '$savedCount saved',
@@ -62,6 +67,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
               style: TextStyle(fontSize: 13, color: AppColors.secondary)),
           const SizedBox(height: 18),
           if (loading || (refreshing && shops.isEmpty))
+            // Reuse LoadingShimmer from customer_loading_shimmer.dart.
             const LoadingShimmer()
           else ...[
             if (refreshing) ...[
@@ -69,6 +75,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             if (CustomerConnection.isConnectionError(shopError)) ...[
+              // Reuse CustomerConnectionCard from customer_connection_card.dart.
               CustomerConnectionCard(
                 message: shops.isEmpty
                     ? 'Check your connection to load your saved favourites.'
@@ -101,6 +108,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
                 )
               else
                 for (final shop in shops)
+                  // Reuse ShopCard from customer_shop_card.dart.
                   ShopCard(
                     key: ValueKey(shop.placeId),
                     shop: shop,

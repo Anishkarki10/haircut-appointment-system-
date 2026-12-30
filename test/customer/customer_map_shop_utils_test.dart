@@ -1,8 +1,9 @@
+// Tests the customer map shop utils behaviour and expected results.
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
 import 'package:haircut_appointment_booking_system/utils/customer/map/customer_map_shop_utils.dart';
 
 void main() {
@@ -20,6 +21,7 @@ void main() {
   );
 
   test('map search skips shops without a location', () {
+    // Check the result against what this test expects.
     expect(mapSearchableShops([near, far, invalid]), [near, far]);
     expect(mapMatchingShops([near, far, invalid], 'BOUDHA'), [near]);
   });

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:haircut_appointment_booking_system/model/customer/customer_problem_report.dart';
+import 'package:haircut_appointment_booking_system/model/customer_problem_report.dart';
 
 void main() {
   CustomerProblemReport createReport(String description) {

@@ -1,6 +1,7 @@
+// Displays an inbox notification, its time and read status.
 import 'package:flutter/material.dart';
-import '../../../constants/shared/app_colors.dart';
-import '../../../model/customer/notifications/customer_notification.dart';
+import '../../../constants/app_colors.dart';
+import '../../../model/customer_notification.dart';
 import '../../shared/review_widgets.dart';
 
 class CustomerNotificationCard extends StatelessWidget {
@@ -51,6 +52,7 @@ class CustomerNotificationCard extends StatelessWidget {
           trailing: Icon(notice.read ? Icons.chevron_right : Icons.circle,
               size: notice.read ? 20 : 9, color: AppColors.primary),
         ),
+        // Show extra actions only when they are available for this notification.
         if (onDismiss != null || onRebook != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),

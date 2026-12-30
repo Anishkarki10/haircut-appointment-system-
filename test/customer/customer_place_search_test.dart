@@ -1,3 +1,4 @@
+// Tests the customer place search behaviour and expected results.
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -5,7 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'package:haircut_appointment_booking_system/utils/customer/customer_place_search.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
 
 ShopModel shop(String id, String name, String address) {
   return ShopModel(
@@ -21,6 +22,7 @@ void main() {
   test('shop search ignores case and matches parts of words', () {
     final salon = shop('1', 'Modern Barber Studio', 'Boudha');
 
+    // Check the result against what this test expects.
     expect(matchesCustomerSearch(salon, 'BARBer'), isTrue);
     expect(matchesCustomerSearch(salon, 'dErN   BOU'), isTrue);
     expect(matchesCustomerSearch(salon, 'Thamel'), isFalse);
@@ -59,6 +61,7 @@ void main() {
 
   // Each test supplies a local response and can inspect the requested URLs.
   final requests = <Uri>[];
+  // Prepare the test data before running the checks.
   setUp(() {
     requests.clear();
   });

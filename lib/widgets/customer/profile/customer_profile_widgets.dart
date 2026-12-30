@@ -1,7 +1,8 @@
+// Contains the profile summary card, section headings and setting rows.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
-import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
+import 'package:haircut_appointment_booking_system/model/user_model.dart';
 import 'package:haircut_appointment_booking_system/utils/shared/app_validators.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/profile/customer_profile_avatar.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/profile/customer_profile_panel.dart';
@@ -19,9 +20,11 @@ class CustomerProfileCard extends StatelessWidget {
     if (AppValidators.phone(phone) == null) {
       phone = AppValidators.internationalPhone(phone);
     }
+    // Reuse CustomerProfilePanel from customer_profile_panel.dart.
     return CustomerProfilePanel(
       color: AppColors.background,
       child: Row(children: [
+        // Reuse CustomerProfileAvatar from customer_profile_avatar.dart.
         CustomerProfileAvatar(
           firstName: user.firstName, lastName: user.lastName,
           photo: user.profilePhoto, photoUrl: user.profilePhotoUrl,

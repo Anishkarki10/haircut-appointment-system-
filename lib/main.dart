@@ -1,35 +1,35 @@
-import 'constants/shared/app_theme.dart';
+import 'constants/app_theme.dart';
 import 'utils/shared/app_preferences.dart';
-import 'viewmodel/shared/theme_view_model.dart';
+import 'viewmodel/theme_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 
 import 'utils/customer/notifications/customer_notification_service.dart';
 import 'firebase_options.dart';
-import 'constants/shared/app_colors.dart';
+
 import 'repo/admin_repo.dart';
 import 'repo/admin_repo_impl.dart';
 import 'repo/barber_booking_repo.dart';
 import 'repo/barber_booking_repo_impl.dart';
-import 'repo/customer/customer_image_repo.dart';
-import 'repo/customer/customer_image_repo_impl.dart';
+import 'repo/customer_image_repo.dart';
+import 'repo/customer_image_repo_impl.dart';
 import 'repo/schedule_repo.dart';
 import 'repo/schedule_repo_impl.dart';
-import 'repo/shared/shop_repo.dart';
-import 'repo/shared/shop_repo_impl.dart';
-import 'repo/shared/user_repo.dart';
-import 'repo/shared/user_repo_impl.dart';
+import 'repo/shop_repo.dart';
+import 'repo/shop_repo_impl.dart';
+import 'repo/user_repo.dart';
+import 'repo/user_repo_impl.dart';
 import 'viewmodel/admin_bookings_view_model.dart';
 import 'viewmodel/admin_conflicts_view_model.dart';
 import 'viewmodel/admin_dashboard_view_model.dart';
 import 'viewmodel/barber_alerts_view_model.dart';
 import 'viewmodel/barber_booking_view_model.dart';
-import 'viewmodel/customer/customer_image_view_model.dart';
+import 'viewmodel/customer_image_view_model.dart';
 import 'viewmodel/registration_review_view_model.dart';
 import 'viewmodel/schedule_view_model.dart';
-import 'viewmodel/shared/shop_view_model.dart';
-import 'viewmodel/shared/user_view_model.dart';
+import 'viewmodel/shop_view_model.dart';
+import 'viewmodel/user_view_model.dart';
 import 'screens/authentication/splash_screen.dart';
 
 Future<void> main() async {

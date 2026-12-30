@@ -1,3 +1,5 @@
+// Used by Barber · Appointments.
+// Reads the customer and service details for a booking.
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 // One customer booking, as the salon sees it on the Today tab.

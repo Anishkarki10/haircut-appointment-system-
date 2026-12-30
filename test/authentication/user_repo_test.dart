@@ -1,14 +1,16 @@
+// Tests the user repo behaviour and expected results.
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
-import 'package:haircut_appointment_booking_system/repo/shared/user_repo_impl.dart';
+import 'package:haircut_appointment_booking_system/model/user_model.dart';
+import 'package:haircut_appointment_booking_system/repo/user_repo_impl.dart';
 
 void main() {
   late FakeFirebaseFirestore fakeFirestore;
   late UserRepoImpl repo;
   late UserModel customer;
 
+  // Prepare the test data before running the checks.
   setUp(() {
     fakeFirestore = FakeFirebaseFirestore();
     final user = MockUser(
@@ -31,6 +33,7 @@ void main() {
     await repo.addUser('c1', customer);
 
     final saved = await fakeFirestore.collection('users').doc('c1').get();
+    // Check the result against what this test expects.
     expect(saved.exists, isTrue);
     expect(saved['firstName'], 'Bikrant');
     expect(saved['role'], 'customer');

@@ -1,12 +1,14 @@
+// Displays placeholder shop cards while the Discover results load.
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 
 // Match the size and shape of the real Discover shop cards.
 class LoadingShimmer extends StatelessWidget {
   const LoadingShimmer({super.key});
 
+  // Draws one loading placeholder.
   Widget placeholder({
     required double height,
     double? width,
@@ -22,6 +24,7 @@ class LoadingShimmer extends StatelessWidget {
     );
   }
 
+  // Draws the shop card loading placeholder.
   Widget shopPlaceholder() {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),

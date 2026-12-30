@@ -1,4 +1,7 @@
+// Used by Customer · Profile · Edit Profile.
+// Checks changes to personal details and the selected picture before saving.
 // Edit the current user without changing the saved field names.
+// Lets the signed-in customer edit their details and profile photo.
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -6,15 +9,15 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import '../../../viewmodel/customer/customer_image_view_model.dart';
-import '../../../viewmodel/shared/user_view_model.dart';
-import '../../../constants/shared/app_colors.dart';
-import '../../../model/shared/user_model.dart';
+import '../../../viewmodel/customer_image_view_model.dart';
+import '../../../viewmodel/user_view_model.dart';
+import '../../../constants/app_colors.dart';
+import '../../../model/user_model.dart';
 import '../../../utils/shared/app_validators.dart';
 import '../../../widgets/shared/app_message.dart';
 import '../../../widgets/shared/primary_button.dart';
 import '../../../widgets/customer/navigation_and_layout/customer_page_header.dart';
-import '../../../constants/customer/profile/customer_profile_constants.dart';
+import '../../../constants/customer_profile_constants.dart';
 import '../../../widgets/customer/profile/customer_edit_profile_photo.dart';
 import '../../../widgets/customer/profile/customer_edit_profile_fields.dart';
 import '../../../widgets/customer/profile/customer_password_dialog.dart';
@@ -84,6 +87,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
 
   // Actions
   Future<void> pickProfilePhoto() async {
+    // Ignore another action while the current request is running.
     if (isBusy) return;
     setState(() => isPickingPhoto = true);
     try {
@@ -98,6 +102,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
       final size = await image.length();
       if (!mounted || widget.user.id != accountId) return;
       if (size <= 0 || size > customerProfilePhotoMaxBytes) {
+        // Use the shared AppMessage helper from app_message.dart.
         AppMessage.show(context, title: 'Photo not supported',
             message: 'Choose a non-empty photo up to 384 KiB.', type: MessageType.error);
         return;
@@ -115,6 +120,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
         photoUrl = null;
       });
     } catch (e) {
+      // The screen may have closed while waiting for an async request.
       if (!mounted) return;
       AppMessage.show(context, title: 'Unable to select photo',
           message: 'Please try again.', type: MessageType.error);
@@ -123,8 +129,10 @@ class EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  // Opens the profile photo options.
   Future<void> changePhoto() async {
     if (isBusy) return;
+    // Close the keyboard before starting the next action.
     FocusScope.of(context).unfocus();
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -134,6 +142,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
+      // Reuse CustomerProfilePhotoSheet from customer_edit_profile_photo.dart.
       builder: (_) => CustomerProfilePhotoSheet(
         hasPhoto: selectedPhoto != null || photoUrl != null,
       ),
@@ -150,14 +159,17 @@ class EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  // Validates the form and uploads a new photo before saving.
   Future<void> saveChanges() async {
     if (isBusy) return;
+    // Stop here if any form field fails validation.
     if (!(formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
     if (widget.user.id != accountId) return;
     // Upload on Save so discarding the preview never uploads a photo.
     final image = pendingPhoto;
     if (image != null) {
+      // Get ImageViewModel from customer_image_view_model.dart through Provider to call its actions.
       final images = context.read<ImageViewModel>();
       final url = await images.uploadImage(image.path);
       if (!mounted || widget.user.id != accountId) return;
@@ -184,6 +196,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
   // Save profile details, but keep the current email until Firebase verifies
   // the new one. Navigation only closes this page after a successful save.
   Future<void> saveProfile() async {
+    // Get UserViewModel from user_view_model.dart through Provider to call its actions.
     final vm = context.read<UserViewModel>();
     final user = vm.users;
     if (isBusy || user == null || user.id != accountId) return;
@@ -195,6 +208,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
     }
 
     final email = emailController.text.trim();
+    // Reuse UserModel from user_model.dart.
     final model = UserModel(
       id: user.id,
       firstName: firstNameController.text.trim(),
@@ -260,6 +274,8 @@ class EditProfileScreenState extends State<EditProfileScreen> {
 
   bool _confirmingExit = false;
 
+  // Checks for unsaved profile changes before leaving.
+  // Check for unsaved changes before returning to Profile.
   Future<void> confirmBack() async {
     if (isBusy || _confirmingExit) return;
     if (!hasUnsavedChanges) {
@@ -295,7 +311,9 @@ class EditProfileScreenState extends State<EditProfileScreen> {
   // Main UI
   @override
   Widget build(BuildContext context) {
+    // Watch ImageViewModel from customer_image_view_model.dart so the UI updates when its data changes.
     final uploading = context.watch<ImageViewModel>().loading;
+    // Watch UserViewModel from user_view_model.dart so the UI updates when its data changes.
     final loading = context.watch<UserViewModel>().loading || isSaving || uploading;
     return ColoredBox(
       color: AppColors.background,
@@ -312,6 +330,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Reuse CustomerPageHeader from customer_page_header.dart.
                 CustomerPageHeader(
                   title: 'Edit profile',
                   showBack: true,
@@ -328,6 +347,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
+                // Reuse CustomerEditProfilePhotoCard from customer_edit_profile_photo.dart.
                 CustomerEditProfilePhotoCard(
                   firstName: firstNameController.text, lastName: lastNameController.text,
                   selectedPhoto: selectedPhoto, photoUrl: photoUrl,
@@ -335,6 +355,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
                   onChangePhoto: isBusy ? null : changePhoto,
                 ),
                 const SizedBox(height: 26),
+                // Reuse CustomerEditProfileFields from customer_edit_profile_fields.dart.
                 CustomerEditProfileFields(
                   firstNameController: firstNameController,
                   lastNameController: lastNameController,

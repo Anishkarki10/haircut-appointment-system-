@@ -1,10 +1,11 @@
+// Displays the form for changing a password or deleting an account.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
 import 'package:haircut_appointment_booking_system/utils/shared/app_validators.dart';
 import 'package:haircut_appointment_booking_system/widgets/shared/app_message.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/user_view_model.dart';
 
 // Reusable Password Dialog
 class CustomerProfileAccountDialog extends StatefulWidget {
@@ -20,6 +21,7 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
   @override
   void initState() {
     super.initState();
+    // Set up the initial data or controller when this screen opens.
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -40,21 +42,26 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    // Release the controllers and listeners when this object is disposed.
     currentController.dispose();
     newController.dispose();
     confirmController.dispose();
     super.dispose();
   }
 
+  // Checks the input and submits it through the relevant action.
   Future<void> submit() async {
+    // Get UserViewModel from user_view_model.dart through Provider to call its actions.
     final userViewModel = context.read<UserViewModel>();
     if (userViewModel.loading) return;
+    // Stop here if any form field fails validation.
     if (!(formKey.currentState?.validate() ?? false)) return;
     final id = userViewModel.userId;
     if (id == null || id.isEmpty) {
       setState(() => submitError = 'Please sign in again');
       return;
     }
+    // Close the keyboard before starting the next action.
     FocusScope.of(context).unfocus();
     setState(() => submitError = null);
 
@@ -66,6 +73,7 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
         id, currentController.text, newController.text,
       );
     }
+    // The screen may have closed while waiting for an async request.
     if (!mounted) return;
     if (success) {
       Navigator.pop(context, true);
@@ -76,6 +84,7 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
     }
   }
 
+  // Displays a password entry field with its validation.
   Widget passwordField({
     required String label,
     required TextEditingController controller,
@@ -131,6 +140,7 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
 
   @override
   Widget build(BuildContext context) {
+    // Watch UserViewModel from user_view_model.dart so the UI updates when its data changes.
     final loading = context.watch<UserViewModel>().loading;
     final isDeleting = widget.isDeleting;
     final useGoogle = isDeleting && !context.watch<UserViewModel>().hasPassword;
@@ -165,6 +175,7 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
                   const SizedBox(height: 16),
                   passwordField(label: 'New password', controller: newController, loading: loading,
                       validator: (value) {
+                        // Use the shared AppValidators helper from app_validators.dart.
                         final error = AppValidators.newPassword(value);
                         if (error != null) return error;
                         if (value == currentController.text) return 'Choose a different password';
@@ -181,6 +192,7 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
                 const SizedBox(height: 8),
                 if (submitError != null) ...[
                   const SizedBox(height: 12),
+                  // Use the shared AppMessage helper from app_message.dart.
                   AppMessage.inlineError(submitError!),
                 ],
               ]),

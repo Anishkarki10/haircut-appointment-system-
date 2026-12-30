@@ -1,7 +1,8 @@
+// Provides the location button, map tile error and map attribution controls.
 import 'package:flutter/material.dart';
 
-import '../../../constants/customer/map/customer_map_constants.dart';
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/customer_map_constants.dart';
+import '../../../constants/app_colors.dart';
 
 // Refresh GPS and move to the device location.
 class CustomerMapLocationButton extends StatelessWidget {

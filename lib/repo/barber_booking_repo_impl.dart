@@ -1,12 +1,14 @@
+// Used by Barber · Appointments and Booking History.
+// Reads bookings and saves barber actions in Firestore.
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../model/barber_booking_model.dart';
 import '../model/barber_schedule_model.dart';
-import '../model/shared/booking_slot.dart';
-import '../model/shared/shop_model.dart';
+import '../model/booking_slot.dart';
+import '../model/shop_model.dart';
 import 'barber_booking_repo.dart';
-import 'shared/availability_repo.dart';
+import 'availability_repo.dart';
 
 class BarberBookingRepoImpl implements BarberBookingRepo {
   final db = FirebaseFirestore.instance;

@@ -1,5 +1,6 @@
+// Provides the page heading, back button and layout used by customer screens.
 import 'package:flutter/material.dart';
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 
 // The same clean heading is used on customer pages.
 class CustomerPageHeader extends StatelessWidget {
@@ -28,6 +29,7 @@ class CustomerPageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
+        // Add the back button only on pages that need it.
         if (showBack) ...[
           CustomerHeaderButton(
             icon: backIcon,
@@ -80,6 +82,7 @@ class CustomerPageHeader extends StatelessWidget {
             ],
           ),
         ),
+        // Allow each screen to supply an optional action on the right.
         if (action != null) ...[
           const SizedBox(width: 8),
           action!,

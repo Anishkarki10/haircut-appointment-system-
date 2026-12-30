@@ -1,14 +1,15 @@
+// Lets the customer select or clear services in a bottom sheet.
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../constants/customer/discover/customer_discover_style.dart';
-import '../../../constants/shared/app_colors.dart';
-import '../../../constants/shared/service_catalog.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../constants/customer_discover_style.dart';
+import '../../../constants/app_colors.dart';
+import '../../../constants/service_catalog.dart';
+import '../../../model/shop_model.dart';
 import '../../../utils/customer/discover/customer_discover_service_utils.dart';
-import '../../../viewmodel/customer/customer_discover_view_model.dart';
+import '../../../viewmodel/customer_discover_view_model.dart';
 
 class CustomerServiceSheet extends StatefulWidget {
   const CustomerServiceSheet({
@@ -20,13 +21,15 @@ class CustomerServiceSheet extends StatefulWidget {
   final List<ShopModel> shops;
   final List<String> initialIds;
 
-  // All services and View all open the same picker.
+  // The picker covers the same shops as Recommended.
   static Future<void> open(BuildContext context) async {
+    // Get CustomerDiscoverViewModel from customer_discover_view_model.dart through Provider to call its actions.
     final vm = context.read<CustomerDiscoverViewModel>();
+    // Close the keyboard before starting the next action.
     FocusScope.of(context).unfocus();
     final ids = await CustomerServiceSheet.show(
       context,
-      shops: vm.shops.where((shop) => shop.acceptingClients).toList(),
+      shops: vm.publishedShops.where((shop) => shop.acceptingClients).toList(),
       initialIds: vm.filters.serviceIds,
     );
     if (context.mounted && ids != null) {

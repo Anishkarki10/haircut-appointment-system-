@@ -1,14 +1,15 @@
+// Lets the customer change sorting, budget, rating, and service filters.
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
-import '../../../constants/shared/service_catalog.dart';
-import '../../../model/customer/discover/customer_shop_filters.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../constants/app_colors.dart';
+import '../../../constants/service_catalog.dart';
+import '../../../model/customer_shop_filters.dart';
+import '../../../model/shop_model.dart';
 
 // Existing callers can still import the filter sheet.
-export '../../../model/customer/discover/customer_shop_filters.dart';
+export '../../../model/customer_shop_filters.dart';
 
 class ShopFilterSheet extends StatefulWidget {
   const ShopFilterSheet({
@@ -46,6 +47,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
 
   @override
   void dispose() {
+    // Release the controllers and listeners when this object is disposed.
     budgetController.dispose();
     super.dispose();
   }
@@ -58,6 +60,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
         (amount == null || amount < 0);
   }
 
+  // Reuse ShopFilters from customer_shop_filters.dart.
   ShopFilters get selectedFilters => ShopFilters(
     sort: sort,
     serviceIds: List.of(serviceIds),
@@ -66,6 +69,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     minimumRating: minimumRating,
   );
 
+  // Resets the filter choices to their default values.
   void resetFilters() {
     setState(() {
       sort = ShopSort.recommended;
@@ -130,6 +134,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     );
   }
 
+  // Reuses the section heading style.
   Widget sectionTitle(IconData icon, String title) {
     return Row(children: [
       Icon(icon, size: 17, color: AppColors.primary),
@@ -140,6 +145,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     ]);
   }
 
+  // Shares the same panel style between filter sections.
   Widget sectionCard({required Widget child}) {
     return Container(
       width: double.infinity,
@@ -153,6 +159,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     );
   }
 
+  // Displays one sorting option and its selected state.
   Widget sortChip(String label, ShopSort value) {
     final selected = sort == value;
     return ChoiceChip(
@@ -170,6 +177,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     );
   }
 
+  // Displays the budget input and range options.
   Widget budgetCard() {
     final upper = budgetUpper;
     final label = invalidBudget || maxPrice == null

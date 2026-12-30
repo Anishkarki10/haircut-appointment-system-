@@ -1,5 +1,6 @@
+// Shares the introductory panel and page layout between About and Privacy Policy.
 import 'package:flutter/material.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/navigation_and_layout/customer_page_header.dart';
 import 'customer_profile_panel.dart';
 
@@ -17,7 +18,9 @@ class CustomerProfileInformationLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.background,
+    // Reuse CustomerPageBody from customer_page_header.dart.
     body: CustomerPageBody(
+      // Reuse CustomerPageHeader from customer_page_header.dart.
       header: CustomerPageHeader(
         title: title,
         showBack: true,
@@ -43,6 +46,7 @@ class CustomerProfileInformationIntro extends StatelessWidget {
   final String description;
 
   @override
+  // Reuse CustomerProfilePanel from customer_profile_panel.dart.
   Widget build(BuildContext context) => CustomerProfilePanel(
     color: AppColors.selected,
     radius: 20,

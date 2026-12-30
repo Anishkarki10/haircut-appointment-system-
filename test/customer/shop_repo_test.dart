@@ -1,11 +1,13 @@
+// Tests the shop repo behaviour and expected results.
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/repo/shared/shop_repo_impl.dart';
+import 'package:haircut_appointment_booking_system/repo/shop_repo_impl.dart';
 
 void main() {
   late FakeFirebaseFirestore fakeFirestore;
   late ShopRepoImpl repo;
 
+  // Prepare the test data before running the checks.
   setUp(() {
     fakeFirestore = FakeFirebaseFirestore();
     repo = ShopRepoImpl(firestore: fakeFirestore);
@@ -14,6 +16,7 @@ void main() {
   test('getShops returns an empty list when no shops exist', () async {
     final shops = await repo.getShops();
 
+    // Check the result against what this test expects.
     expect(shops, isEmpty);
   });
 

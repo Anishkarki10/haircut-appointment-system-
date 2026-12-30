@@ -1,6 +1,7 @@
+// Provides the role option and sign-in field used by the workspace sheet.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
 import 'package:haircut_appointment_booking_system/utils/shared/app_validators.dart';
 
 // One card for every workspace choice.
@@ -64,6 +65,7 @@ class CustomerWorkspaceRoleOption extends StatelessWidget {
   }
 }
 
+// Share the field design for the email and password in the workspace sheet.
 class CustomerWorkspaceSignInField extends StatelessWidget {
   const CustomerWorkspaceSignInField({super.key, required this.label,
     required this.hint, required this.controller, required this.icon,

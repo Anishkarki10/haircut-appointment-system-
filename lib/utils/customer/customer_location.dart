@@ -1,7 +1,8 @@
+// Requests the device location and calculates shop distances.
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../model/shared/shop_model.dart';
+import '../../model/shop_model.dart';
 
 // Keep the nearby radius in one place so it can be changed later.
 const double nearbyRadiusKm = 10;
@@ -51,6 +52,7 @@ double? shopDistanceKm(LatLng? location, ShopModel shop) {
   ) / 1000;
 }
 
+// Formats the distance shown on the shop card.
 String? shopDistanceLabel(LatLng? location, ShopModel shop) {
   final km = shopDistanceKm(location, shop);
   if (km == null) return null;

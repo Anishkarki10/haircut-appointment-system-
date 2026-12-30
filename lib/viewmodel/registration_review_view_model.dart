@@ -1,7 +1,9 @@
+// Used by Admin · Review Registrations.
+// Loads pending barbers and records approval or rejection.
 import 'package:flutter/material.dart';
 
-import '../model/shared/user_model.dart';
-import '../repo/shared/user_repo.dart';
+import '../model/user_model.dart';
+import '../repo/user_repo.dart';
 
 // Admin side: the list of barbers waiting for approval.
 class RegistrationReviewViewModel extends ChangeNotifier {

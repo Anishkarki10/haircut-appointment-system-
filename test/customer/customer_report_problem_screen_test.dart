@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 
-import 'package:haircut_appointment_booking_system/model/customer/customer_problem_report.dart';
-import 'package:haircut_appointment_booking_system/repo/customer/customer_problem_report_repo.dart';
-import 'package:haircut_appointment_booking_system/screens/customer/customer_report_problem_screen.dart';
+import 'package:haircut_appointment_booking_system/model/customer_problem_report.dart';
+import 'package:haircut_appointment_booking_system/repo/customer_problem_report_repo.dart';
+import 'package:haircut_appointment_booking_system/screens/customer/profile/customer_report_problem_screen.dart';
 
 void main() {
   late FakeFirebaseFirestore firestore;

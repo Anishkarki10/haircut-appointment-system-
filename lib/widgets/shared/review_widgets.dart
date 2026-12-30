@@ -1,7 +1,8 @@
+// Shares live rating rows, stars and review lists across shop screens.
 import 'package:flutter/material.dart';
 
-import '../../constants/shared/app_colors.dart';
-import '../../repo/shared/review_repo.dart';
+import '../../constants/app_colors.dart';
+import '../../repo/review_repo.dart';
 
 // Stable subscription, so typing, scrolling and parent rebuilds do not
 // restart the review listener. Each shop has its own query.
@@ -15,6 +16,7 @@ class ShopReviewBuilder extends StatefulWidget {
 }
 
 class _ShopReviewBuilderState extends State<ShopReviewBuilder> {
+  // Reuse CustomerReviewRepo from review_repo.dart.
   final _repo = CustomerReviewRepo();
   late Stream<ShopReviewFeed> _stream;
   int _version = 0;
@@ -22,6 +24,7 @@ class _ShopReviewBuilderState extends State<ShopReviewBuilder> {
   @override
   void initState() {
     super.initState();
+    // Set up the initial data or controller when this screen opens.
     _stream = _repo.watchShopReviews(widget.barberId);
   }
 
@@ -57,6 +60,7 @@ class ShopRatingRow extends StatelessWidget {
         final feed = snapshot.hasError ? null : snapshot.data;
         final hasReviews = feed != null && feed.count > 0;
         final String label;
+        // Handle a failed request separately from an empty result.
         if (snapshot.hasError) {
           label = 'Rating unavailable';
         } else if (feed == null || (feed.isCached && feed.count == 0)) {
@@ -184,6 +188,7 @@ class _ReviewListState extends State<_ReviewList> {
   }
 }
 
+// Formats the date displayed with a review.
 String reviewDateLabel(DateTime? date) {
   if (date == null) return '';
   final nepal = date.toUtc().add(const Duration(hours: 5, minutes: 45));

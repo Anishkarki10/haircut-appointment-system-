@@ -3,13 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/barber_theme.dart';
-import '../constants/shared/service_catalog.dart';
+import '../constants/service_catalog.dart';
 import '../model/barber_schedule_model.dart';
-import '../model/shared/booking_slot.dart';
-import '../model/shared/user_model.dart';
+import '../model/booking_slot.dart';
+import '../model/user_model.dart';
 import '../viewmodel/barber_booking_view_model.dart';
-import '../viewmodel/shared/shop_view_model.dart';
-import '../viewmodel/shared/user_view_model.dart';
+import '../viewmodel/shop_view_model.dart';
+import '../viewmodel/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/barber_booking_warning.dart';
 import '../widgets/barber_button.dart';
@@ -19,7 +19,7 @@ import '../widgets/barber_own_service_sheet.dart';
 import '../widgets/barber_switch.dart';
 import '../widgets/barber_sync_banner.dart';
 import '../widgets/barber_toast.dart';
-import '../model/shared/shop_model.dart';
+import '../model/shop_model.dart';
 import '../widgets/shared/shop_photo.dart';
 import 'barber_shop_location_screen.dart';
 

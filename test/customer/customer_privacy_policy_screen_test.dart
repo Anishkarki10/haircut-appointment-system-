@@ -1,16 +1,20 @@
+// Tests the customer privacy policy screen behaviour and expected results.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/constants/customer/profile/customer_privacy_policy.dart';
+import 'package:haircut_appointment_booking_system/constants/customer_privacy_policy.dart';
 import 'package:haircut_appointment_booking_system/screens/customer/profile/customer_privacy_policy_screen.dart';
 
 void main() {
   testWidgets('displays all privacy policy sections without a connection',
       (tester) async {
+    // Build the widget inside the test environment before interacting with it.
     await tester.pumpWidget(
       const MaterialApp(home: CustomerPrivacyPolicyScreen()),
     );
+    // Wait for pending rebuilds and animations before checking the result.
     await tester.pumpAndSettle();
 
+    // Check the result against what this test expects.
     expect(find.text(CustomerPrivacyPolicy.title), findsOneWidget);
     expect(find.text(CustomerPrivacyPolicy.introduction), findsOneWidget);
 
@@ -51,6 +55,7 @@ void main() {
       ),
     );
 
+    // Perform the same tap a user would make on the screen.
     await tester.tap(find.text('Open privacy policy'));
     await tester.pumpAndSettle();
 

@@ -1,8 +1,10 @@
+// Tests the customer booking labels behaviour and expected results.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/utils/customer/booking/customer_booking_labels.dart';
 
 void main() {
   test('Shows service duration in minutes and hours', () {
+    // Check the result against what this test expects.
     expect(durationLabel(30), '30 min');
     expect(durationLabel(60), '1 hr');
     expect(durationLabel(90), '1 hr 30 min');

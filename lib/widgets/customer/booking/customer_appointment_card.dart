@@ -1,8 +1,9 @@
+// Displays an appointment summary with the status and available actions.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
-import '../../../constants/shared/service_catalog.dart';
-import '../../../model/shared/appointment.dart';
+import '../../../constants/app_colors.dart';
+import '../../../constants/service_catalog.dart';
+import '../../../model/appointment.dart';
 import '../reviews/customer_review_action.dart';
 
 class CustomerAppointmentStatus extends StatelessWidget {
@@ -84,6 +85,7 @@ class CustomerAppointmentCard extends StatelessWidget {
             ]),
             if (b.status == 'completed') ...[
               const SizedBox(height: 12),
+              // Reuse CustomerReviewAction from customer_review_action.dart.
               CustomerReviewAction(key: ValueKey(b.id), appointment: b),
               if (onRepeat != null) ...[
                 const SizedBox(height: 8),

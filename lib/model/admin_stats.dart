@@ -1,3 +1,5 @@
+// Used by Admin · Overview.
+// Stores dashboard totals, daily counts and items needing attention.
 // Platform-wide figures shown on the admin overview (US #42).
 class AdminStats {
   const AdminStats({

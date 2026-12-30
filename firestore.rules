@@ -160,7 +160,7 @@ service cloud.firestore {
                   'acceptingClients', 'address', 'latitude', 'longitude',
                   'services', 'startingPrice'];
       let own = data.get('ownServices', noOwnServices());
-      return data.keys().hasAll(keys) && data.keys().hasOnly(keys.concat(['shopPhoto', 'prices', 'ownServices', 'durations']))
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys.concat(['shopPhoto', 'prices', 'ownServices', 'durations', 'phone']))
       && (data.get('shopPhoto', null) == null
         || (data.shopPhoto is string && data.shopPhoto.size() > 0 && data.shopPhoto.size() <= 218456))
       && data.barberId == barberId
@@ -169,6 +169,9 @@ service cloud.firestore {
       && data.title is string && data.title.size() <= 60
       && data.specialties is string && data.specialties.size() <= 200
       && data.acceptingClients is bool
+      // US96: optional public number, a Nepali mobile or landline saved as +977...
+      && (!('phone' in data) || (data.phone is string
+        && data.phone.matches('^[+]977(9[678][0-9]{8}|[1-9][0-9]{7})$')))
       && data.address is string && data.address.size() > 0 && data.address.size() <= 500
       // Same range the customer map accepts (Web Mercator); 0,0 means "no location".
       && data.latitude is number && data.latitude >= -85.05112878 && data.latitude <= 85.05112878

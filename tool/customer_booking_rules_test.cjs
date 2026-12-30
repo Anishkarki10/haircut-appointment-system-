@@ -1,5 +1,6 @@
 // Run only with a local Firestore emulator, using a demo project.
 // This test does not access or mutate the live KapalTime database.
+// Checks Firestore permissions and write rules for customer booking.
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
@@ -21,6 +22,7 @@ async function main() {
     firestore: {rules}});
   async function deny(promise) {
     let error;
+    // The write should be rejected by the Firestore security rules.
     await assertFails(promise.catch(e => { error = e; throw e; }));
     assert.ok(!/maximum of 1000 expressions/i.test(error?.message || ''),
       'Denial exceeded rule expression budget: ' + error?.message);
@@ -50,6 +52,7 @@ async function main() {
       teamSize:1,dayBarbers:{},staffChanges:{}};
     const shop = {barberId:'b1', barberName:'Test Barber', shopName:'Test Shop', title:'', specialties:'',
       acceptingClients:true, address:'Boudha', latitude:27.7, longitude:85.3, services:['haircut','hair_wash'], startingPrice:200};
+    // Create the test records without applying the client security rules during setup.
     await env.withSecurityRulesDisabled(async ctx => {
       const db = ctx.firestore();
       for (const uid of ['c1','c2','c3']) await setDoc(doc(db,'users',uid), {name:uid,contact:'',role:'customer',approvalStatus:'approved'});
@@ -60,6 +63,7 @@ async function main() {
     const customer = uid => env.authenticatedContext(uid,{email_verified:true,email:`${uid}@example.test`}).firestore();
     const barberDb=customer('b1');
     const scheduleRef=db=>doc(db,'schedules','b1');
+    // The permitted operation should pass the Firestore security rules.
     await assertSucceeds(setDoc(scheduleRef(barberDb),initialSchedule));
     console.log('PASS: approved barber can publish blocked slot map');
     await deny(setDoc(scheduleRef(customer('c1')),initialSchedule));
@@ -233,6 +237,7 @@ async function main() {
     } catch (error) {
       console.error('Could not save rule coverage:', error.message);
     } finally {
+      // Clean up the test environment after the rule checks.
       await env.cleanup();
     }
   }

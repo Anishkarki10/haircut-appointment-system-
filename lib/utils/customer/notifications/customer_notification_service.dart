@@ -1,4 +1,5 @@
 
+// Creates, schedules and cancels local customer device notifications.
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,8 +7,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
-import '../../../model/shared/appointment.dart';
-import '../../../model/customer/notifications/customer_notification.dart';
+import '../../../model/appointment.dart';
+import '../../../model/customer_notification.dart';
 
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _notifications =
@@ -83,6 +84,7 @@ class NotificationService {
     }
   }
 
+  // Reads the customer ID from the notification.
   static int customerId(String uid, String noticeId) =>
       _generateNotificationId('customer:$uid:$noticeId');
 
@@ -94,6 +96,7 @@ class NotificationService {
     iOS: const DarwinNotificationDetails(),
   );
 
+  // Displays a customer notice on the device.
   static Future<void> showCustomerNotice(String uid, CustomerNotice notice) async {
     await _notifications.show(
       id: customerId(uid, notice.id),
@@ -151,6 +154,7 @@ class NotificationService {
     }
   }
 
+  // Clears notifications belonging to the specified customer.
   static Future<void> clearCustomerNotices(String uid, Iterable<String> ids) async {
     await syncAppointmentReminders(uid, const [], false);
     for (final id in ids) {
@@ -158,12 +162,14 @@ class NotificationService {
     }
   }
 
+  // Requests permission to schedule reminders at exact times.
   static Future<bool> requestExactAlarms() async {
     final android = _notifications.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     return await android?.requestExactAlarmsPermission() ?? false;
   }
 
+  // Cancels the selected notice on the device.
   static Future<void> cancelCustomerNotice(String uid, String id) =>
       _notifications.cancel(id: customerId(uid, id));
 

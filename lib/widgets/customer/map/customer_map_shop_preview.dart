@@ -1,8 +1,9 @@
+// Displays the selected shop with directions, booking and detail actions.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 import '../../shared/shop_photo.dart';
-import '../../../model/shared/shop_model.dart';
+import '../../../model/shop_model.dart';
 import '../../shared/review_widgets.dart';
 
 // The map and list both use this card to show a shop.
@@ -28,6 +29,7 @@ class CustomerMapShopPreview extends StatelessWidget {
 
   // Use the haircut price for real listings and retain the old demo format.
   String get priceLabel {
+    // Use the actual published price for a real shop.
     if (!isDemo) return shop.priceLabel;
     final price = shop.startingPrice;
     return price == null ? 'Services not listed' : 'From £$price';
@@ -38,6 +40,7 @@ class CustomerMapShopPreview extends StatelessWidget {
 
   // Don't display a zero-star rating when the shop has no reviews yet.
   Widget ratingRow() {
+    // Reuse ShopRatingRow from review_widgets.dart for the live shop rating.
     if (!isDemo) return ShopRatingRow(barberId: shop.placeId);
     final hasReviews = shop.reviewCount > 0 && shop.rating > 0;
     return Row(

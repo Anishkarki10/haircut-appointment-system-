@@ -1,8 +1,10 @@
+// Tests the customer profile initials behaviour and expected results.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/utils/customer/profile/customer_profile_initials.dart';
 
 void main() {
   test('Shows initials from both names', () {
+    // Check the result against what this test expects.
     expect(customerProfileInitials(' Bikrant ', 'Basnet'), 'BB');
   });
 

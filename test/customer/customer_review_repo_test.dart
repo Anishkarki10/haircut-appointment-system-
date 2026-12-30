@@ -1,12 +1,14 @@
+// Tests the customer review repo behaviour and expected results.
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/repo/shared/review_repo.dart';
+import 'package:haircut_appointment_booking_system/repo/review_repo.dart';
 
 void main() {
   late FakeFirebaseFirestore fakeFirestore;
   late CustomerReviewRepo repo;
 
+  // Prepare the test data before running the checks.
   setUp(() async {
     fakeFirestore = FakeFirebaseFirestore();
     final user = MockUser(
@@ -42,6 +44,7 @@ void main() {
     final result = await submitReview(5);
 
     final saved = await fakeFirestore.collection('verifiedReviews').doc('visit').get();
+    // Check the result against what this test expects.
     expect(result, isTrue);
     expect(saved['barberId'], 'b1');
     expect(saved['rating'], 5);

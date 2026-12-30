@@ -1,10 +1,10 @@
 // US33: the salon can drag its map pin to the exact spot.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
 import 'package:haircut_appointment_booking_system/screens/barber_shop_location_screen.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/shared/shop_view_model.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/shop_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/user_view_model.dart';
 import 'package:provider/provider.dart';
 
 import 'barber_services_screen_test.dart' show FakeShopRepo, FakeUserRepo, barber;

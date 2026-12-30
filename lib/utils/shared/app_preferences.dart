@@ -1,3 +1,4 @@
+// Stores login information and customer preferences on the device.
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Keep simple local preferences in one place, using the same API as class.
@@ -5,6 +6,7 @@ class AppPreferences {
   static const userIdKey = 'userId';
   static const roleKey = 'userRole';
 
+  // Opens the SharedPreferences store.
   static Future<SharedPreferences> getPreferences() {
     return SharedPreferences.getInstance();
 
@@ -58,11 +60,13 @@ class AppPreferences {
     }
   }
 
+  // Reads the last saved user ID.
   static Future<String?> getUserId() async {
     final prefs = await getPreferences();
     return prefs.getString(userIdKey);
   }
 
+  // Reads the last saved account role.
   static Future<String?> getRole() async {
     final prefs = await getPreferences();
     return prefs.getString(roleKey);
@@ -81,11 +85,13 @@ class AppPreferences {
   // US36: when the salon last opened its alerts (milliseconds), per account.
   static String alertsSeenKey(String uid) => 'barber_alerts_seen_$uid';
 
+  // Reads alerts already seen by the account.
   static Future<int?> getAlertsSeen(String uid) async {
     final prefs = await getPreferences();
     return prefs.getInt(alertsSeenKey(uid));
   }
 
+  // Saves the alerts already seen by the account.
   static Future<void> saveAlertsSeen(String uid, int millis) async {
     final prefs = await getPreferences();
     await prefs.setInt(alertsSeenKey(uid), millis);
@@ -94,11 +100,13 @@ class AppPreferences {
   // Preserve the existing key so customers do not lose their saved shops.
   static String favouritesKey(String uid) => 'customer_favourites_$uid';
 
+  // Loads the customer's saved shop IDs.
   static Future<List<String>> getFavourites(String uid) async {
     final prefs = await getPreferences();
     return prefs.getStringList(favouritesKey(uid)) ?? [];
   }
 
+  // Stores the customer's favourite shop IDs.
   static Future<void> saveFavourites(String uid, List<String> ids) async {
     final prefs = await getPreferences();
     if (!await prefs.setStringList(favouritesKey(uid), ids)) {
@@ -106,6 +114,7 @@ class AppPreferences {
     }
   }
 
+  // Clears favourites belonging to this customer.
   static Future<void> clearFavourites(String uid) async {
     final prefs = await getPreferences();
     if (!await prefs.remove(favouritesKey(uid))) {
@@ -118,6 +127,7 @@ class AppPreferences {
     return prefs.getStringList('customer_recent_$uid') ?? [];
   }
 
+  // Saves the recently opened shops for this customer.
   static Future<void> saveRecentShops(String uid, List<String> ids) async {
     final prefs = await getPreferences();
     if (!await prefs.setStringList('customer_recent_$uid', ids.take(10).toList())) {
@@ -125,11 +135,13 @@ class AppPreferences {
     }
   }
 
+  // Loads the saved read notification IDs.
   static Future<Set<String>> getReadNotices(String uid) async {
     final prefs = await getPreferences();
     return (prefs.getStringList('customer_read_notices_$uid') ?? []).toSet();
   }
 
+  // Stores the read notification IDs.
   static Future<void> saveReadNotices(String uid, Set<String> ids) async {
     final prefs = await getPreferences();
     if (!await prefs.setStringList('customer_read_notices_$uid', ids.toList())) {

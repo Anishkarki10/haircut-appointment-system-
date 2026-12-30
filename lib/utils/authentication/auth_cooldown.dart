@@ -1,17 +1,20 @@
+// Keeps track of the resend deadline for each email address.
 import 'dart:async';
 
-import '../../constants/authentication/auth_constants.dart';
+import '../../constants/auth_constants.dart';
 
 // Each screen keeps its own countdown for each email address.
 class AuthCooldown {
   final _deadlines = <String, DateTime>{};
   Timer? _timer;
 
+  // Stores the resend deadline for this email.
   void start(String email) {
     _deadlines[email.trim().toLowerCase()] =
         DateTime.now().add(AuthConstants.resendCooldown);
   }
 
+  // Calculates the seconds left from the saved deadline.
   int remaining(String email) {
     final deadline = _deadlines[email.trim().toLowerCase()];
     if (deadline == null) return 0;

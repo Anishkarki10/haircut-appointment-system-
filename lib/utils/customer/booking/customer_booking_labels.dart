@@ -1,9 +1,12 @@
-import '../../../model/shared/shop_model.dart';
+// Formats the barber, time and duration shown in the booking screens.
+import '../../../model/shop_model.dart';
 
+// Formats the barber name for display.
 String barberLabel(ShopModel barber) {
   return barber.barberName.trim().isEmpty ? barber.name : barber.barberName;
 }
 
+// Formats the appointment duration for display.
 String durationLabel(int minutes) {
   if (minutes < 60) return '$minutes min';
   final hours = minutes ~/ 60;
@@ -18,6 +21,7 @@ String minutesLabel((int, int) range) {
 }
 
 
+// Formats the appointment time for display.
 String timeLabel(int minute) {
   final h = minute ~/ 60;
   final m = (minute % 60).toString().padLeft(2, '0');

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/shared/app_palette.dart';
+import '../../constants/app_palette.dart';
 import '../../utils/shared/app_validators.dart';
 import 'custom_text_field.dart';
 
@@ -78,12 +78,10 @@ class NepalPhoneField extends StatelessWidget {
           autovalidateMode: AutovalidateMode.onUserInteraction,
           validator: AppValidators.phone,
           onChanged: onChanged,
-
           style: TextStyle(
             fontSize: 14,
             color: colors.text,
           ),
-
           decoration: _decoration(
             '98XXXXXXXX',
             colors,
@@ -113,12 +111,9 @@ class NepalPhoneField extends StatelessWidget {
                 ],
               ),
             ),
-
             prefixIconConstraints:
             const BoxConstraints(minHeight: 48),
-
-            helperText:
-            'Enter your 10-digit Nepal mobile number',
+            helperText: 'Enter your 10-digit Nepal mobile number',
           ),
         ),
       ],
@@ -212,19 +207,15 @@ class _ConfirmPasswordFieldState
           keyboardType: TextInputType.visiblePassword,
           textInputAction: TextInputAction.done,
           autovalidateMode: AutovalidateMode.onUserInteraction,
-
           validator: (value) => AppValidators.confirmPassword(
             value,
             widget.passwordController.text,
           ),
-
           onFieldSubmitted: widget.onSubmitted,
-
           style: TextStyle(
             fontSize: 14,
             color: colors.text,
           ),
-
           decoration: _decoration(
             'Re-enter your password',
             colors,
@@ -234,16 +225,13 @@ class _ConfirmPasswordFieldState
               color: colors.secondary,
               size: 20,
             ),
-
             suffixIcon: IconButton(
               tooltip: hidden
                   ? 'Show password'
                   : 'Hide password',
-
               onPressed: !widget.enabled
                   ? null
                   : () => setState(() => hidden = !hidden),
-
               icon: Icon(
                 hidden
                     ? Icons.visibility_off_outlined

@@ -1,3 +1,4 @@
+// Displays placeholders while the booking service information loads.
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/booking/customer_booking_layout.dart';
@@ -6,6 +7,7 @@ class CustomerBookingShimmer extends StatelessWidget {
   const CustomerBookingShimmer({super.key, this.services = false});
   final bool services;
 
+  // Draws one loading placeholder.
   Widget placeholder(double height, {double? width}) => Container(
     height: height,
     width: width,
@@ -20,6 +22,7 @@ class CustomerBookingShimmer extends StatelessWidget {
         for (int i = 0; i < 4; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
+            // Reuse CustomerBookingPanel from customer_booking_layout.dart.
             child: CustomerBookingPanel(
               step: services ? 1 : 2,
               child: Shimmer.fromColors(

@@ -1,15 +1,17 @@
+// Tests the customer appointments repo behaviour and expected results.
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
-import 'package:haircut_appointment_booking_system/model/shared/booking_slot.dart';
-import 'package:haircut_appointment_booking_system/repo/customer/customer_appointments_repo.dart';
+import 'package:haircut_appointment_booking_system/model/booking_slot.dart';
+import 'package:haircut_appointment_booking_system/repo/customer_appointments_repo.dart';
 
 void main() {
   late DateTime day;
   late FakeFirebaseFirestore fakeFirestore;
   late CustomerAppointmentsRepo repo;
 
+  // Prepare the test data before running the checks.
   setUp(() async {
     fakeFirestore = FakeFirebaseFirestore();
     final user = MockUser(
@@ -45,6 +47,7 @@ void main() {
 
     final result = await repo.watchMyAppointments('c1').first;
 
+    // Check the result against what this test expects.
     expect(result.appointments.single.id, 'visit');
     expect(result.unreadable, 0);
   });

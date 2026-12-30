@@ -1,3 +1,5 @@
+// Used by Barber · Alerts and Today.
+// Updates the notification banner when a booking event arrives.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';

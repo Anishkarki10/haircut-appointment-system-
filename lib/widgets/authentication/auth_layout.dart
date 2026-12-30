@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../constants/shared/app_palette.dart';
+import '../../constants/app_palette.dart';
 import 'kapal_brand.dart';
 import 'auth_role_card.dart';
 
@@ -39,40 +39,27 @@ class AuthLayout extends StatelessWidget {
   final AutovalidateMode autovalidateMode;
 
   // Shared login and registration tab styling.
-  Widget tab(
-      String title,
-      bool selected,
-      AppPalette colors,
-      ) {
+  Widget tab(String title, bool selected, AppPalette colors) {
     return Expanded(
       child: GestureDetector(
         onTap: selected ? null : onSwitch,
-
         child: Container(
           constraints: const BoxConstraints(minHeight: 44),
-
           padding: const EdgeInsets.symmetric(
             vertical: 10,
             horizontal: 4,
           ),
-
           decoration: BoxDecoration(
-            color: selected
-                ? colors.surface
-                : Colors.transparent,
+            color: selected ? colors.surface : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
-
           child: Center(
             child: Text(
               title,
               style: TextStyle(
-                color: selected
-                    ? colors.text
-                    : colors.secondary,
-                fontWeight: selected
-                    ? FontWeight.bold
-                    : FontWeight.normal,
+                color: selected ? colors.text : colors.secondary,
+                fontWeight:
+                selected ? FontWeight.bold : FontWeight.normal,
               ),
             ),
           ),
@@ -88,47 +75,33 @@ class AuthLayout extends StatelessWidget {
     return AuthPage(
       body: SafeArea(
         top: false,
-
         child: SingleChildScrollView(
           padding: EdgeInsets.zero,
-
           keyboardDismissBehavior:
           ScrollViewKeyboardDismissBehavior.onDrag,
-
           child: Column(
             children: [
               KapalBrand.header(
                 top: MediaQuery.paddingOf(context).top,
               ),
-
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  24, 6, 24, 32,
-                ),
-
+                padding: const EdgeInsets.fromLTRB(24, 6, 24, 32),
                 child: Form(
                   key: formKey,
                   autovalidateMode: autovalidateMode,
-
                   child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
-
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _AuthHeader(isRegister: isRegister),
-
                       const SizedBox(height: 24),
 
                       // Login and registration tabs.
                       Container(
                         padding: const EdgeInsets.all(4),
-
                         decoration: BoxDecoration(
                           color: colors.muted,
-                          borderRadius:
-                          BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(16),
                         ),
-
                         child: Row(
                           children: [
                             tab('Log in', !isRegister, colors),
@@ -139,7 +112,7 @@ class AuthLayout extends StatelessWidget {
 
                       const SizedBox(height: 14),
 
-                      // Select the account role.
+                      // Admin is only available for login.
                       Row(
                         children: [
                           for (
@@ -196,7 +169,6 @@ class AuthPage extends StatelessWidget {
           fontFamily: GoogleFonts.dmSans().fontFamily,
         ),
       ),
-
       child: Scaffold(
         backgroundColor: colors.authBackground,
         resizeToAvoidBottomInset: true,
@@ -252,7 +224,6 @@ class _AuthHeader extends StatelessWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-
       children: [
         Text(
           'WELCOME',
@@ -278,7 +249,6 @@ class _AuthHeader extends StatelessWidget {
           isRegister
               ? "A few details and you're ready to get started."
               : 'Choose your role, then sign in.',
-
           style: TextStyle(
             color: colors.secondary,
             fontSize: 14,

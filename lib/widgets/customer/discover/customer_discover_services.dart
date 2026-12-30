@@ -1,9 +1,7 @@
+// The header passes the same selected IDs used by the full service picker.
 import 'package:flutter/material.dart';
+import '../../../constants/service_catalog.dart';
 
-import '../../../constants/shared/app_colors.dart';
-import '../../../constants/shared/service_catalog.dart';
-
-// Clearing services leaves the price, rating and favourite filters alone.
 class DiscoverServices extends StatelessWidget {
   const DiscoverServices({
     super.key, required this.ids, required this.onOpen, required this.onChanged,
@@ -15,137 +13,87 @@ class DiscoverServices extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget shortcut(String label, IconData icon, VoidCallback? onTap) {
-      return ActionChip(
-        onPressed: onTap,
-        avatar: Icon(icon, size: 17, color: AppColors.primary),
-        label: Text(label),
-        labelStyle: const TextStyle(
-          fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.text,
-        ),
-        shape: const StadiumBorder(),
-        side: const BorderSide(color: AppColors.avatar),
-        backgroundColor: AppColors.selected,
-        labelPadding: const EdgeInsets.symmetric(horizontal: 5),
-      );
-    }
+    const shortcuts = {'haircut': 'Haircut', 'beard': 'Beard', 'hair_wash': 'Hair wash'};
+    final custom = ids.length > 1 || (ids.isNotEmpty && !shortcuts.containsKey(ids.first));
 
-    if (ids.isEmpty) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          // Four equal tiles on phones, two per row when space is limited.
-          final columns = constraints.maxWidth >= 320 &&
-              MediaQuery.textScalerOf(context).scale(12) <= 15 ? 4 : 2;
-          const gap = 8.0;
-          final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+    // Keep the four tabs visible. Tap an active shortcut again to clear it.
+    return Column(children: [
+      LayoutBuilder(builder: (context, bounds) {
+        final row = Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          DiscoverServiceTile(label: 'All services', selected: ids.isEmpty || custom,
+              picker: true, onTap: onOpen),
+          for (final entry in shortcuts.entries)
+            DiscoverServiceTile(
+              label: entry.value,
+              selected: !custom && ids.contains(entry.key),
+              onTap: onOpen == null ? null : () =>
+                  onChanged(!custom && ids.contains(entry.key) ? [] : [entry.key]),
+            ),
+        ]);
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: bounds.maxWidth),
+            child: row,
+          ),
+        );
+      }),
+      // A service picked from the sheet might have no shortcut of its own.
+      if (custom)
+        Wrap(spacing: 6, children: [
+          for (final id in ids)
+            InputChip(
+              label: Text(serviceCatalog.where((s) => s.id == id).firstOrNull?.name ?? id),
+              onDeleted: () => onChanged(ids.where((item) => item != id).toList()),
+            ),
+          TextButton(
+            onPressed: () => onChanged([]),
+            style: TextButton.styleFrom(foregroundColor: Colors.white),
+            child: const Text('Clear all'),
+          ),
+        ]),
+    ]);
+  }
+}
 
-          Widget tile(String label, IconData icon, VoidCallback? onTap,
-              {bool primary = false}) {
-            return SizedBox(
-              width: width,
-              child: DiscoverServiceTile(
-                label: label, icon: icon, onTap: onTap, primary: primary,
-              ),
-            );
-          }
+class DiscoverServiceTile extends StatelessWidget {
+  const DiscoverServiceTile({
+    super.key, required this.label, required this.selected,
+    required this.onTap, this.picker = false,
+  });
 
-          return Wrap(
-            spacing: gap,
-            runSpacing: gap,
+  final String label;
+  final bool selected;
+  final bool picker;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true, selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              tile('All services', Icons.grid_view_rounded, onOpen, primary: true),
-              tile('Haircut', Icons.content_cut_rounded, () => onChanged(['haircut'])),
-              tile('Beard', Icons.face_rounded, () => onChanged(['beard'])),
-              tile('Hair wash', Icons.water_drop_outlined, () => onChanged(['hair_wash'])),
-            ],
-          );
-        },
-      );
-    }
-
-    final names = {for (final service in serviceCatalog) service.id: service.name};
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: double.infinity,
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              shortcut('Edit services', Icons.tune_rounded, onOpen),
-              TextButton(
-                onPressed: () => onChanged(const []),
-                style: TextButton.styleFrom(foregroundColor: AppColors.primary),
-                child: Text(ids.length == 1 ? 'Clear service' : 'Clear all services'),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(label, style: TextStyle(fontSize: 13,
+                    color: selected ? Colors.white : Colors.white.withValues(alpha: .88),
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+                if (picker) const Icon(Icons.expand_more, size: 16, color: Colors.white),
+              ]),
+              const SizedBox(height: 7),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: selected ? 32 : 0, height: 3,
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4)),
               ),
             ],
           ),
         ),
-        Wrap(
-          spacing: 6,
-          children: [
-            for (final id in ids)
-              InputChip(
-                label: Text(names[id] ?? id, overflow: TextOverflow.ellipsis),
-                labelStyle: const TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary,
-                ),
-                backgroundColor: AppColors.avatar,
-                shape: const StadiumBorder(),
-                side: BorderSide.none,
-                deleteIcon: const Icon(Icons.close_rounded, size: 18),
-                deleteIconColor: AppColors.primary,
-                deleteButtonTooltipMessage: 'Remove ${names[id] ?? id}',
-                onDeleted: () => onChanged(ids.where((item) => item != id).toList()),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-// The service shortcuts share the same size, colours and tap style.
-class DiscoverServiceTile extends StatelessWidget {
-  const DiscoverServiceTile({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.onTap,
-    this.primary = false,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback? onTap;
-  final bool primary;
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: primary ? Colors.white : AppColors.primary,
-        backgroundColor: primary ? AppColors.primary : AppColors.selected,
-        disabledBackgroundColor: AppColors.muted,
-        disabledForegroundColor: AppColors.secondary,
-        minimumSize: const Size(0, 68),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        side: BorderSide(
-          color: primary && onTap != null ? AppColors.primary : AppColors.border,
-        ),
-        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 21),
-          const SizedBox(height: 5),
-          Text(label, textAlign: TextAlign.center, maxLines: 2),
-        ],
       ),
     );
   }

@@ -1,11 +1,14 @@
+// Asks for the current password before sensitive account changes.
 import 'package:flutter/material.dart';
 
-import '../../../constants/shared/app_colors.dart';
+import '../../../constants/app_colors.dart';
 import '../../../utils/shared/app_validators.dart';
 
+// Displays a password confirmation dialog and returns the entered password.
 Future<String?> askCurrentPassword(BuildContext context) {
   String password = '';
   final formKey = GlobalKey<FormState>();
+  // Open the dialog and return the selected result.
   return showDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(

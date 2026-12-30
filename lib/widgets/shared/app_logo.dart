@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/shared/app_images.dart';
-import '../../constants/shared/app_palette.dart';
+import '../../constants/app_images.dart';
+import '../../constants/app_palette.dart';
 
 // Reuse the KapalTime logo in both light and dark mode.
 class AppLogo extends StatelessWidget {
@@ -20,11 +20,9 @@ class AppLogo extends StatelessWidget {
 
     return Row(
       mainAxisSize: MainAxisSize.min,
-
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
-
           child: Image.asset(
             AppImages.logo,
             height: size,
@@ -32,9 +30,9 @@ class AppLogo extends StatelessWidget {
           ),
         ),
 
+        // Allow screens to hide the app name.
         if (showText) ...[
           const SizedBox(width: 12),
-
           Text(
             'KapalTime',
             style: TextStyle(

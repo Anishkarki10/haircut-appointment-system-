@@ -1,10 +1,12 @@
+// Used by Admin · Home and Overview.
+// Loads the totals shown on the admin dashboard.
 import 'package:flutter/material.dart';
 
 import '../model/admin_booking.dart';
 import '../model/admin_no_show.dart';
 import '../model/admin_stats.dart';
 import '../model/barber_schedule_model.dart';
-import '../model/shared/booking_slot.dart';
+import '../model/booking_slot.dart';
 import '../repo/admin_repo.dart';
 
 // Admin overview: platform figures for the dashboard.

@@ -1,3 +1,5 @@
+// Used by Barber · Hours and Staff.
+// Defines the requests for opening hours and staff schedules.
 import '../model/barber_schedule_model.dart';
 
 /// Barber working schedules (weekly hours, breaks, days off), stored at

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../viewmodel/shared/theme_view_model.dart';
+import '../../viewmodel/theme_view_model.dart';
 import 'app_message.dart';
 
 // US107: Reusable switch for changing the app appearance.

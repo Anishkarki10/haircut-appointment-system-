@@ -4,14 +4,14 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haircut_appointment_booking_system/model/shared/shop_model.dart';
-import 'package:haircut_appointment_booking_system/model/shared/user_model.dart';
+import 'package:haircut_appointment_booking_system/model/shop_model.dart';
+import 'package:haircut_appointment_booking_system/model/user_model.dart';
 import 'package:haircut_appointment_booking_system/screens/barber_profile_screen.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/barber_alerts_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/schedule_view_model.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/shared/shop_view_model.dart';
-import 'package:haircut_appointment_booking_system/viewmodel/shared/user_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/shop_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/user_view_model.dart';
 import 'package:haircut_appointment_booking_system/widgets/barber_switch.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -118,5 +118,20 @@ void main() {
 
     expect(find.text('Add your salon to the map'), findsOneWidget);
     expect(find.text('Pin your salon on the map'), findsOneWidget);
+  });
+
+  testWidgets('US96: the salon phone row waits for the map pin', (tester) async {
+    await pumpProfile(tester, owner());
+    expect(find.text('Add your salon to the map first.'), findsOneWidget);
+  });
+
+  testWidgets('US96: the salon phone row asks for a number', (tester) async {
+    await pumpProfile(tester, owner(), myShop: shop());
+    expect(find.text('Not shown. Add a number customers can call.'), findsOneWidget);
+  });
+
+  testWidgets('US96: the salon phone row shows the saved number', (tester) async {
+    await pumpProfile(tester, owner(), myShop: shop()..phone = '+9779812345678');
+    expect(find.text('+977 9812345678'), findsOneWidget);
   });
 }

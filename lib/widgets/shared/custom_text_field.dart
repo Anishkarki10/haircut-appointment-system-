@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../constants/shared/app_palette.dart';
+import '../../constants/app_palette.dart';
 import '../../utils/shared/app_validators.dart';
 
 // Shared text input styling for light and dark mode.
@@ -68,26 +68,21 @@ class CustomTextField extends StatelessWidget {
         TextFormField(
           controller: controller,
           keyboardType: keyboardType,
-
           autocorrect:
           keyboardType != TextInputType.visiblePassword &&
               keyboardType != TextInputType.emailAddress &&
               !obscureText,
-
           enableSuggestions:
           keyboardType != TextInputType.visiblePassword &&
               keyboardType != TextInputType.emailAddress &&
               !obscureText,
-
           textInputAction: textInputAction,
           textCapitalization: textCapitalization,
           obscureText: obscureText,
           validator: validator,
           onChanged: onChanged,
           onFieldSubmitted: onSubmitted,
-
           cursorColor: colors.primary,
-
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w400,
@@ -95,47 +90,37 @@ class CustomTextField extends StatelessWidget {
             letterSpacing: 0,
             height: 1.25,
           ),
-
           decoration: InputDecoration(
             hintText: hintText,
-
             hintStyle: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w400,
               color: colors.secondary,
               letterSpacing: 0,
             ),
-
             prefixIcon: Icon(
               icon,
               color: colors.secondary,
               size: 18,
             ),
-
             prefixIconConstraints: const BoxConstraints(
               minWidth: 42,
               minHeight: 48,
             ),
-
             suffixIcon: suffixIcon,
-
             filled: true,
             fillColor: colors.surface,
             isDense: true,
-
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 16,
             ),
-
             border: fieldBorder(colors.border),
             enabledBorder: fieldBorder(colors.border),
             focusedBorder: fieldBorder(colors.primary),
             errorBorder: fieldBorder(colors.danger),
             focusedErrorBorder: fieldBorder(colors.danger),
-
             errorMaxLines: 3,
-
             errorStyle: TextStyle(
               fontSize: 11,
               color: colors.danger,
@@ -189,13 +174,11 @@ class _PasswordFieldState extends State<PasswordField> {
       // Show or hide the password.
       suffixIcon: IconButton(
         tooltip: hidden ? 'Show password' : 'Hide password',
-
         onPressed: () {
           setState(() {
             hidden = !hidden;
           });
         },
-
         icon: Icon(
           hidden ? LucideIcons.eyeOff : LucideIcons.eye,
           color: colors.secondary,

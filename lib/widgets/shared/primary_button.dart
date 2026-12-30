@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../constants/shared/app_palette.dart';
+import '../../constants/app_palette.dart';
 
 // Reuse the same button style in light and dark mode.
 class PrimaryButton extends StatelessWidget {
@@ -30,7 +30,6 @@ class PrimaryButton extends StatelessWidget {
       constraints: BoxConstraints(minHeight: height),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-
         boxShadow: softShadow && onPressed != null
             ? [
           BoxShadow(
@@ -42,31 +41,24 @@ class PrimaryButton extends StatelessWidget {
         ]
             : [],
       ),
-
       child: ElevatedButton(
         onPressed: onPressed,
-
         style: ElevatedButton.styleFrom(
           backgroundColor: colors.primary,
           foregroundColor: colors.onPrimary,
-
           disabledBackgroundColor: colors.disabled,
           disabledForegroundColor:
           colors.isDark ? colors.text : Colors.white,
-
           elevation: 0,
           minimumSize: Size(0, height),
-
           padding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 12,
           ),
-
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
         ),
-
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -82,6 +74,7 @@ class PrimaryButton extends StatelessWidget {
               ),
             ),
 
+            // Display an icon when provided.
             if (icon != null) ...[
               const SizedBox(width: 8),
               Icon(icon, size: 18),

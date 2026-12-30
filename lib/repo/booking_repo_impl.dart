@@ -1,3 +1,5 @@
+// Used by Barber · Today and Alerts.
+// Reads booking events and writes status changes for the daily list.
 import 'dart:async';
 
 import '../model/booking_event.dart';

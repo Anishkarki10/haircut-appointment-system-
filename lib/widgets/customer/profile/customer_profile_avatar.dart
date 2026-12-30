@@ -1,7 +1,8 @@
+// Displays the profile photo or initials when there is no photo.
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:haircut_appointment_booking_system/constants/shared/app_colors.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
 import 'package:haircut_appointment_booking_system/utils/customer/profile/customer_profile_initials.dart';
 
 // Used in both Profile and Edit Profile.
@@ -25,6 +26,7 @@ class CustomerProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Use the same round avatar style on profile and edit profile.
     return CircleAvatar(
       radius: radius,
       backgroundColor: AppColors.avatar,
