@@ -20,8 +20,9 @@ class AuthPasswordFields extends StatelessWidget {
   final int selectedRole;
   final bool enabled;
   final ValueChanged<String> onSubmitted;
-  // Keep the live guidance consistent with AppValidators.newPassword.
-  Widget passwordRequirement(String label, bool met, bool started) {
+
+  // Show a check mark as soon as each registration rule is met.
+  Widget passwordRequirement(String label, bool met) {
     final color = met ? AppColors.primary : AppColors.secondary;
     return Padding(
       padding: const EdgeInsets.only(top: 6),
@@ -31,7 +32,7 @@ class AuthPasswordFields extends StatelessWidget {
           Icon(
             met ? Icons.check_circle_outline : Icons.radio_button_unchecked,
             size: 16,
-            color: started ? color : AppColors.secondary,
+            color: color,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -47,10 +48,11 @@ class AuthPasswordFields extends StatelessWidget {
       valueListenable: passwordController,
       builder: (context, value, child) {
         final password = value.text;
-        final started = password.isNotEmpty;
-        // Use the shared AppValidators helper from app_validators.dart.
-        final valid = AppValidators.newPassword(password) == null;
-        final progress = (password.length / 8).clamp(0.0, 1.0).toDouble();
+        // The bar fills only when every check passes, including pasted input.
+        final checks = AppValidators.registrationChecks(password);
+        final passed = checks.values.where((met) => met).length;
+        final valid = passed == checks.length;
+        final progress = passed / checks.length;
         return Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -82,20 +84,11 @@ class AuthPasswordFields extends StatelessWidget {
                   backgroundColor: AppColors.border,
                   color: password.length > 128
                       ? AppColors.danger : AppColors.primary,
-                  semanticsLabel: 'Minimum password length progress',
+                  semanticsLabel: 'Password requirements met',
                 ),
               ),
-              passwordRequirement('At least 8 characters',
-                  started && password.length >= 8, started),
-              passwordRequirement('At most 128 characters',
-                  started && password.length <= 128, started),
-              passwordRequirement('Not only spaces',
-                  password.trim().isNotEmpty, started),
-              const SizedBox(height: 8),
-              Text(
-                'For better security, use a long, unique password.',
-                style: TextStyle(fontSize: 12, color: AppColors.secondary),
-              ),
+              for (final rule in checks.entries)
+                passwordRequirement(rule.key, rule.value),
             ],
           ),
         );
@@ -146,7 +139,7 @@ class AuthPasswordFields extends StatelessWidget {
         PasswordField(
           key: ValueKey('register-password-$selectedRole'),
           controller: passwordController,
-          validator: AppValidators.newPassword,
+          validator: AppValidators.registrationPassword,
         ),
         const SizedBox(height: 8),
         passwordRequirements(),
