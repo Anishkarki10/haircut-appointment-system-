@@ -33,7 +33,7 @@ class ShopPhoto extends StatelessWidget {
 
   // Display when the shop has no valid photo.
   Widget placeholder() {
-    return const ColoredBox(
+    return ColoredBox(
       color: AppColors.avatar,
       child: Center(
         child: Icon(
@@ -47,7 +47,7 @@ class ShopPhoto extends StatelessWidget {
 
   // Display while the image is loading.
   Widget loadingPlaceholder() {
-    return const ColoredBox(
+    return ColoredBox(
       color: AppColors.muted,
       child: Center(
         child: Icon(

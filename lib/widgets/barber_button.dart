@@ -25,10 +25,10 @@ class BarberButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, border) = switch (variant) {
-      BarberButtonVariant.primary => (BarberColors.green, Colors.white, null),
-      BarberButtonVariant.secondary => (Colors.white, BarberColors.ink, const BorderSide(color: BarberColors.line)),
+      BarberButtonVariant.primary => (BarberColors.green, BarberColors.onGreen, null),
+      BarberButtonVariant.secondary => (BarberColors.surface, BarberColors.ink, BorderSide(color: BarberColors.line)),
       BarberButtonVariant.quiet => (Colors.transparent, BarberColors.green, null),
-      BarberButtonVariant.danger => (BarberColors.red, Colors.white, null),
+      BarberButtonVariant.danger => (BarberColors.red, BarberColors.onRed, null),
     };
     final height = small ? 40.0 : (variant == BarberButtonVariant.quiet ? 42.0 : 50.0);
 
@@ -94,7 +94,7 @@ class BarberIconButton extends StatelessWidget {
       side: BorderSide(color: filled ? BarberColors.green : BarberColors.line),
     );
     final button = Material(
-      color: filled ? BarberColors.green : Colors.white,
+      color: filled ? BarberColors.green : BarberColors.surface,
       shape: shape,
       child: InkWell(
         customBorder: shape,
@@ -102,7 +102,7 @@ class BarberIconButton extends StatelessWidget {
         child: SizedBox(
           width: size,
           height: size,
-          child: Icon(icon, size: size * 0.44, color: filled ? Colors.white : BarberColors.green),
+          child: Icon(icon, size: size * 0.44, color: filled ? BarberColors.onGreen : BarberColors.green),
         ),
       ),
     );

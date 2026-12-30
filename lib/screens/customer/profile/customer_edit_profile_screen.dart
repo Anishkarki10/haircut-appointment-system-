@@ -297,7 +297,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Discard', style: TextStyle(color: AppColors.danger)),
+              child: Text('Discard', style: TextStyle(color: AppColors.danger)),
             ),
           ],
         ),
@@ -337,7 +337,7 @@ class EditProfileScreenState extends State<EditProfileScreen> {
                   onBack: isBusy ? null : confirmBack,
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Shops use these details for booking updates and appointment reminders.',
                   style: TextStyle(
                     fontFamily: 'Inter',

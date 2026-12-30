@@ -21,7 +21,7 @@ class BarberSwitch extends StatelessWidget {
           height: 27,
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            color: value ? BarberColors.green : const Color(0xFFCBD1CC),
+            color: value ? BarberColors.green : BarberColors.outline,
             borderRadius: BorderRadius.circular(20),
           ),
           child: AnimatedAlign(
@@ -55,7 +55,7 @@ class BarberSettingsRow extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 62),
         padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
         child: Row(
           children: [
             if (leading != null) ...[leading!, const SizedBox(width: 12)],

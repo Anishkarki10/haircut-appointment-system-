@@ -11,6 +11,7 @@ import 'package:haircut_appointment_booking_system/viewmodel/barber_alerts_view_
 import 'package:haircut_appointment_booking_system/viewmodel/barber_booking_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/schedule_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/shop_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/theme_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/user_view_model.dart';
 import 'package:haircut_appointment_booking_system/widgets/barber_switch.dart';
 import 'package:provider/provider.dart';
@@ -33,7 +34,7 @@ ShopModel shop({bool photo = false}) => ShopModel(
       shopPhoto: photo ? Uint8List.fromList([1, 2, 3]) : null,
     );
 
-Future<FakeUserRepo> pumpProfile(WidgetTester tester, UserModel user, {ShopModel? myShop}) async {
+Future<FakeUserRepo> pumpProfile(WidgetTester tester, UserModel user, {ShopModel? myShop, ThemeViewModel? theme}) async {
   tester.view.physicalSize = const Size(390, 2400); // tall so every section is built
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -50,6 +51,7 @@ Future<FakeUserRepo> pumpProfile(WidgetTester tester, UserModel user, {ShopModel
       ChangeNotifierProvider(create: (_) => ScheduleViewModel(scheduleRepo: FakeScheduleRepo())),
       ChangeNotifierProvider(create: (_) => BarberBookingViewModel(bookingRepo: bookings)),
       ChangeNotifierProvider(create: (_) => BarberAlertsViewModel(bookingRepo: bookings)),
+      if (theme != null) ChangeNotifierProvider.value(value: theme),
     ],
     child: const MaterialApp(home: BarberProfileScreen()),
   ));
@@ -133,5 +135,22 @@ void main() {
   testWidgets('US96: the salon phone row shows the saved number', (tester) async {
     await pumpProfile(tester, owner(), myShop: shop()..phone = '+9779812345678');
     expect(find.text('+977 9812345678'), findsOneWidget);
+  });
+
+  testWidgets('US107: the dark mode switch changes the theme and saves it', (tester) async {
+    final theme = ThemeViewModel();
+    await pumpProfile(tester, owner(), myShop: shop(), theme: theme);
+    expect(find.text('Dark mode'), findsOneWidget);
+
+    await tester.tap(find.byType(BarberSwitch).last); // the first one is Accepting new clients
+    await tester.pumpAndSettle();
+    expect(theme.isDarkMode, isTrue);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('dark_mode_enabled'), isTrue);
+  });
+
+  testWidgets('US107: no dark mode row without the theme view model', (tester) async {
+    await pumpProfile(tester, owner(), myShop: shop());
+    expect(find.text('Dark mode'), findsNothing);
   });
 }

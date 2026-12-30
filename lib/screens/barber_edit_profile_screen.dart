@@ -138,7 +138,7 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
       hintText: hint,
       hintStyle: barberText(15, color: BarberColors.muted),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: BarberColors.surface,
       isDense: true,
       counterText: counter,
       counterStyle: barberText(10.5, color: BarberColors.muted),
@@ -213,9 +213,9 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Accepting new clients',
-                    style: barberText(14, weight: FontWeight.w800, color: Colors.white)),
+                    style: barberText(14, weight: FontWeight.w800, color: BarberColors.paper)),
                 const SizedBox(height: 3),
-                Text('Customers can book you directly.', style: barberText(11.5, color: Colors.white70)),
+                Text('Customers can book you directly.', style: barberText(11.5, color: BarberColors.paper.withValues(alpha: 0.75))),
               ],
             ),
           ),
@@ -230,7 +230,7 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
       onTap: () => showBarberToast(context, 'Portfolio coming soon'),
       borderRadius: BorderRadius.circular(16),
       child: CustomPaint(
-        painter: _DashedBorderPainter(color: const Color(0xFFCBD1CC), radius: 16),
+        painter: _DashedBorderPainter(color: BarberColors.outline, radius: 16),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -239,7 +239,7 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(color: BarberColors.mint, borderRadius: BorderRadius.circular(11)),
-                child: const Icon(Icons.photo_camera_outlined, size: 20, color: BarberColors.green),
+                child: Icon(Icons.photo_camera_outlined, size: 20, color: BarberColors.green),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -308,12 +308,12 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
                 margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFBEDEC),
+                  color: BarberColors.redSoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, size: 18, color: BarberColors.red),
+                    Icon(Icons.error_outline, size: 18, color: BarberColors.red),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(formError!,
@@ -332,13 +332,13 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
                   style: FilledButton.styleFrom(
                     backgroundColor: BarberColors.green,
                     disabledBackgroundColor: BarberColors.green.withValues(alpha: 0.4),
-                    foregroundColor: Colors.white,
+                    foregroundColor: BarberColors.onGreen,
                     elevation: 4,
                     shadowColor: BarberColors.green.withValues(alpha: 0.3),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   child: Text(saving ? 'Publishing...' : 'Publish changes',
-                      style: barberText(15, weight: FontWeight.w800, color: Colors.white)),
+                      style: barberText(15, weight: FontWeight.w800, color: BarberColors.onGreen)),
                 ),
               ),
             ),

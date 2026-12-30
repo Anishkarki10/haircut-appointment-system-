@@ -95,7 +95,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
           if (vm.error != null)
             _errorBox(vm)
           else if (!vm.loaded)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 40),
               child: Center(child: CircularProgressIndicator(color: BarberColors.green)),
             )
@@ -131,7 +131,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
                     height: 40,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: vm.period == p ? Colors.white : Colors.transparent,
+                      color: vm.period == p ? BarberColors.surface : Colors.transparent,
                       borderRadius: BorderRadius.circular(11),
                       boxShadow: vm.period == p
                           ? [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 6, offset: const Offset(0, 2))]
@@ -165,17 +165,17 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Earned', style: barberText(13, weight: FontWeight.w600, color: Colors.white70)),
+            Text('Earned', style: barberText(13, weight: FontWeight.w600, color: BarberColors.onGreen.withValues(alpha: 0.75))),
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(formatRupees(s.earned),
-                  style: barberText(34, weight: FontWeight.w700, color: Colors.white, spacing: -0.8)),
+                  style: barberText(34, weight: FontWeight.w700, color: BarberColors.onGreen, spacing: -0.8)),
             ),
             const SizedBox(height: 4),
             Text(s.visits == 0 ? 'No completed visits yet' : '$visits · about ${formatRupees(s.average)} each',
-                style: barberText(13, color: Colors.white)),
+                style: barberText(13, color: BarberColors.onGreen)),
           ],
         ),
       ),
@@ -191,7 +191,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
       const SizedBox(height: 12),
       Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: BarberColors.surface,
           border: Border.all(color: BarberColors.line),
           borderRadius: BorderRadius.circular(16),
         ),
@@ -200,7 +200,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
             // Only days up to today are loaded: later today, or earlier and never marked done.
             _line(Icons.schedule, period == EarningsPeriod.today ? 'Still to come today' : 'Booked, not done yet',
                 s.upcoming, formatRupees(s.upcomingValue), BarberColors.green),
-            const Divider(height: 1, color: BarberColors.line, indent: 14, endIndent: 14),
+            Divider(height: 1, color: BarberColors.line, indent: 14, endIndent: 14),
             _line(Icons.person_off_outlined, 'Missed from no-shows', s.noShows, formatRupees(s.noShowLost),
                 BarberColors.red),
           ],
@@ -210,7 +210,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 16, color: BarberColors.muted),
+          Icon(Icons.info_outline, size: 16, color: BarberColors.muted),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -228,7 +228,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -269,7 +269,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
       decoration: BoxDecoration(color: BarberColors.cream, borderRadius: BorderRadius.circular(14)),
       child: Row(
         children: [
-          const Icon(Icons.wifi_off, size: 18, color: BarberColors.amber),
+          Icon(Icons.wifi_off, size: 18, color: BarberColors.amber),
           const SizedBox(width: 10),
           Expanded(child: Text(AppMessage.friendlyError(vm.error), style: barberText(12.5, height: 1.4))),
           TextButton(

@@ -33,7 +33,7 @@ class CustomerBookingDatePicker extends StatelessWidget {
         selected: active,
         selectedColor: AppColors.primary,
         backgroundColor: AppColors.selected,
-        labelStyle: TextStyle(color: active ? Colors.white : AppColors.text),
+        labelStyle: TextStyle(color: active ? AppColors.onPrimary : AppColors.text),
         side: BorderSide(color: active ? AppColors.primary : AppColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         onSelected: (_) => onChanged(day),
@@ -51,7 +51,7 @@ class CustomerBookingDatePicker extends StatelessWidget {
             runSpacing: 4,
             children: [
               Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                const Icon(Icons.calendar_month_outlined, color: AppColors.primary),
+                Icon(Icons.calendar_month_outlined, color: AppColors.primary),
                 Text(BarberScheduleModel.dateKey(date),
                     style: const TextStyle(fontWeight: FontWeight.w600)),
               ]),
@@ -82,13 +82,13 @@ class CustomerBookingBarberChips extends StatelessWidget {
         child: ChoiceChip(
           label: Text(label),
           avatar: barber == null
-              ? Icon(Icons.groups_outlined, size: 18, color: active ? Colors.white : AppColors.primary)
+              ? Icon(Icons.groups_outlined, size: 18, color: active ? AppColors.onPrimary : AppColors.primary)
               : null,
           showCheckmark: false,
           selected: active,
           selectedColor: AppColors.primary,
           backgroundColor: AppColors.selected,
-          labelStyle: TextStyle(color: active ? Colors.white : AppColors.text, fontWeight: FontWeight.w600),
+          labelStyle: TextStyle(color: active ? AppColors.onPrimary : AppColors.text, fontWeight: FontWeight.w600),
           side: BorderSide(color: active ? AppColors.primary : AppColors.border),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           onSelected: (_) => onChanged(barber),
@@ -96,9 +96,9 @@ class CustomerBookingBarberChips extends StatelessWidget {
       );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Choose a barber', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text)),
+      Text('Choose a barber', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text)),
       const SizedBox(height: 4),
-      const Text('Pick who cuts your hair, or take the first free barber.',
+      Text('Pick who cuts your hair, or take the first free barber.',
           style: TextStyle(fontSize: 12, color: AppColors.secondary)),
       const SizedBox(height: 10),
       SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [

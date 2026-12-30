@@ -87,7 +87,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
             style: barberText(13.5, color: BarberColors.muted, height: 1.45)),
         const SizedBox(height: 16),
         if (firstLoad)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 40),
             child: Center(child: CircularProgressIndicator(color: BarberColors.green)),
           )
@@ -134,7 +134,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(18),
       ),
@@ -154,7 +154,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
                   ? '1 booking was never marked done or no-show.'
                   : '${vm.notMarked} bookings were never marked done or no-show.',
               textAlign: TextAlign.center,
-              style: barberText(12, color: const Color(0xFF7C4D11)),
+              style: barberText(12, color: BarberColors.amberText),
             ),
           ],
         ],
@@ -178,7 +178,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
             side: BorderSide.none,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             labelStyle: barberText(13,
-                weight: FontWeight.w600, color: vm.filter == key ? Colors.white : BarberColors.ink),
+                weight: FontWeight.w600, color: vm.filter == key ? BarberColors.onGreen : BarberColors.ink),
             visualDensity: VisualDensity.compact,
             onSelected: (_) => vm.setFilter(key),
           ),
@@ -194,7 +194,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
       padding: const EdgeInsets.symmetric(vertical: 28),
       child: Column(
         children: [
-          const Icon(Icons.event_note_outlined, size: 34, color: BarberColors.muted),
+          Icon(Icons.event_note_outlined, size: 34, color: BarberColors.muted),
           const SizedBox(height: 8),
           Text(text, textAlign: TextAlign.center, style: barberText(13.5, color: BarberColors.muted)),
         ],
@@ -209,7 +209,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
       decoration: BoxDecoration(color: BarberColors.cream, borderRadius: BorderRadius.circular(14)),
       child: Row(
         children: [
-          const Icon(Icons.wifi_off, size: 18, color: BarberColors.amber),
+          Icon(Icons.wifi_off, size: 18, color: BarberColors.amber),
           const SizedBox(width: 10),
           Expanded(child: Text(AppMessage.friendlyError(vm.error), style: barberText(12.5, height: 1.4))),
           TextButton(
@@ -252,14 +252,14 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
         ),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: BarberColors.surface,
             border: Border.all(color: BarberColors.line),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
             children: [
               for (var i = 0; i < entry.value.length; i++) ...[
-                if (i > 0) const Divider(height: 1, color: BarberColors.line, indent: 14, endIndent: 14),
+                if (i > 0) Divider(height: 1, color: BarberColors.line, indent: 14, endIndent: 14),
                 _row(entry.value[i]),
               ],
             ],

@@ -63,7 +63,7 @@ class CustomerProfileInformationIntro extends StatelessWidget {
         Expanded(
           child: Text(
             description,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.text,
               fontSize: 14,
               height: 1.5,

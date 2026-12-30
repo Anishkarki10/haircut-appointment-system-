@@ -126,13 +126,13 @@ class _CustomerFaceScanScreenState extends State<CustomerFaceScanScreen> {
           Expanded(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Estimated face shape', style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+              Text('Estimated face shape', style: TextStyle(color: AppColors.secondary, fontSize: 12)),
               const SizedBox(height: 6),
-              Text(scan.shapeLabel, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.primary)),
+              Text(scan.shapeLabel, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.primary)),
               const SizedBox(height: 6),
               Text('Last scan: ${scan.scannedAt.toLocal().day}/${scan.scannedAt.toLocal().month}/${scan.scannedAt.toLocal().year}',
-                  style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
-              const Text('Approximate result', style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+                  style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+              Text('Approximate result', style: TextStyle(color: AppColors.secondary, fontSize: 12)),
             ],
           )),
         ],
@@ -162,7 +162,7 @@ class _CustomerFaceScanScreenState extends State<CustomerFaceScanScreen> {
           padding: const EdgeInsets.all(18),
           children: [
             if (vm.loading)
-              const Center(child: CircularProgressIndicator(color: AppColors.primary))
+              Center(child: CircularProgressIndicator(color: AppColors.primary))
             else ...[
               if (scan != null)
                 scanSummary(scan)
@@ -170,7 +170,7 @@ class _CustomerFaceScanScreenState extends State<CustomerFaceScanScreen> {
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(color: AppColors.avatar, borderRadius: BorderRadius.circular(24)),
-                  child: const Column(
+                  child: Column(
                     children: [
                       Icon(Icons.face_retouching_natural, size: 58, color: AppColors.primary),
                       SizedBox(height: 14),
@@ -214,7 +214,7 @@ class _CustomerFaceScanScreenState extends State<CustomerFaceScanScreen> {
                 const SizedBox(height: 24),
                 const Text('Recommended haircuts', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 5),
-                const Text('Example images and ideas based on your estimated shape.',
+                Text('Example images and ideas based on your estimated shape.',
                     style: TextStyle(color: AppColors.secondary)),
                 const SizedBox(height: 14),
                 // US20 & US54: Read the catalog and reuse one card for every style.

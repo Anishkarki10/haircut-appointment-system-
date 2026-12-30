@@ -76,7 +76,7 @@ class CustomerMapCredits extends StatelessWidget {
       spacing: 8,
       children: [
         if (isDemo)
-          const ColoredBox(color: AppColors.surface,
+          ColoredBox(color: AppColors.surface,
             child: Padding(padding: EdgeInsets.all(3),
                 child: Text('Sample shops', style: TextStyle(fontSize: 10))),
           ),

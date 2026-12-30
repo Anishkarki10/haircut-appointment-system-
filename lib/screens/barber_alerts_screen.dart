@@ -37,7 +37,7 @@ class BarberAlertsScreen extends StatelessWidget {
                   ? null
                   : IconButton(
                 tooltip: 'Mark all as read',
-                icon: const Icon(Icons.done_all, color: BarberColors.green),
+                icon: Icon(Icons.done_all, color: BarberColors.green),
                 onPressed: vm.markAllRead,
               ),
             ),
@@ -49,8 +49,8 @@ class BarberAlertsScreen extends StatelessWidget {
                     Container(
                       width: 56,
                       height: 56,
-                      decoration: const BoxDecoration(color: BarberColors.mint, shape: BoxShape.circle),
-                      child: const Icon(Icons.notifications_none_rounded, color: BarberColors.green),
+                      decoration: BoxDecoration(color: BarberColors.mint, shape: BoxShape.circle),
+                      child: Icon(Icons.notifications_none_rounded, color: BarberColors.green),
                     ),
                     const SizedBox(height: 14),
                     Text('No alerts yet', style: barberText(16, weight: FontWeight.w800)),
@@ -89,10 +89,10 @@ class _AlertTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: n.isRead ? Colors.white : BarberColors.soft,
+        color: n.isRead ? BarberColors.surface : BarberColors.soft,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: BarberColors.line),
+          side: BorderSide(color: BarberColors.line),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
@@ -106,7 +106,7 @@ class _AlertTile extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: cancelled ? const Color(0xFFF9E5E3) : BarberColors.mint,
+                    color: cancelled ? BarberColors.redSoft : BarberColors.mint,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -141,7 +141,7 @@ class _AlertTile extends StatelessWidget {
                     margin: const EdgeInsets.only(left: 10, top: 6),
                     width: 8,
                     height: 8,
-                    decoration: const BoxDecoration(color: BarberColors.green, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: BarberColors.green, shape: BoxShape.circle),
                   ),
               ],
             ),

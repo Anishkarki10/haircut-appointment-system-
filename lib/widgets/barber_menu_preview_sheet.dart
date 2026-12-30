@@ -78,7 +78,7 @@ class BarberMenuPreviewSheet extends StatelessWidget {
                         ),
                         IconButton(
                           tooltip: 'Close',
-                          icon: const Icon(Icons.close, color: BarberColors.muted),
+                          icon: Icon(Icons.close, color: BarberColors.muted),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ],
@@ -94,7 +94,7 @@ class BarberMenuPreviewSheet extends StatelessWidget {
                     decoration: BoxDecoration(color: BarberColors.cream, borderRadius: BorderRadius.circular(14)),
                     child: Row(
                       children: [
-                        const Icon(Icons.info_outline, size: 18, color: BarberColors.amber),
+                        Icon(Icons.info_outline, size: 18, color: BarberColors.amber),
                         const SizedBox(width: 10),
                         Expanded(child: Text(note!, style: barberText(12.5, height: 1.35))),
                       ],
@@ -108,20 +108,20 @@ class BarberMenuPreviewSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(shop.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: AppColors.text)),
                     const SizedBox(height: 4),
                     Text(shop.priceLabel,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primary)),
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text('Services',
                               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.text)),
                         ),
                         Text('${services.length} offered',
-                            style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                            style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                       ],
                     ),
                   ],
@@ -136,7 +136,7 @@ class BarberMenuPreviewSheet extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: services.isEmpty
-                      ? const Padding(
+                      ? Padding(
                           padding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                           child: Text('This shop has not published any services yet.',
                               style: TextStyle(fontSize: 13, color: AppColors.secondary)),
@@ -145,7 +145,7 @@ class BarberMenuPreviewSheet extends StatelessWidget {
                           shrinkWrap: true,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                           itemCount: services.length,
-                          separatorBuilder: (_, _) => const Divider(color: AppColors.border, height: 1),
+                          separatorBuilder: (_, _) => Divider(color: AppColors.border, height: 1),
                           itemBuilder: (_, i) => _row(shop, services[i]),
                         ),
                 ),
@@ -177,7 +177,7 @@ class BarberMenuPreviewSheet extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: AppColors.selected, borderRadius: BorderRadius.circular(12)),
-            child: const Icon(Icons.content_cut_rounded, color: AppColors.primary, size: 17),
+            child: Icon(Icons.content_cut_rounded, color: AppColors.primary, size: 17),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -185,15 +185,15 @@ class BarberMenuPreviewSheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(service.name,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
                 const SizedBox(height: 4),
-                Text('${shop.minutesOf(service)} min', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                Text('${shop.minutesOf(service)} min', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
               ],
             ),
           ),
           const SizedBox(width: 8),
           Text(formatRupees(shop.priceOf(service)),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primary)),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primary)),
         ],
       ),
     );

@@ -26,7 +26,7 @@ class CustomerFaceStyleCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -61,7 +61,7 @@ class CustomerFaceStyleCard extends StatelessWidget {
               children: [
                 Text(style.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 5),
-                Text(style.reason, style: const TextStyle(color: AppColors.secondary, height: 1.4)),
+                Text(style.reason, style: TextStyle(color: AppColors.secondary, height: 1.4)),
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerRight,

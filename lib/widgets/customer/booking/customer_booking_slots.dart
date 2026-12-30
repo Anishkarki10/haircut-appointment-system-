@@ -19,13 +19,13 @@ class CustomerBookingSlotCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: lastPlace ? const Color(0xFFFFF1DB) : AppColors.avatar,
+        color: lastPlace ? AppColors.warningLight : AppColors.avatar,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         lastPlace ? '1 place left' : '${slot.freeChairs} places left',
         style: TextStyle(
-          color: lastPlace ? const Color(0xFF9B641F) : AppColors.primary,
+          color: lastPlace ? AppColors.warning : AppColors.primary,
           fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
@@ -48,8 +48,8 @@ class CustomerBookingSlotCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: active
-                  ? const [Color(0xFFF6FAF7), Color(0xFFDCEBE1)]
-                  : const [AppColors.surface, AppColors.selected],
+                  ? AppColors.selectedGradient
+                  : [AppColors.surface, AppColors.selected],
             ),
             borderRadius: radius,
             border: Border.all(color: active ? AppColors.primary : AppColors.border),
@@ -71,7 +71,7 @@ class CustomerBookingSlotCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(Icons.access_time_rounded,
-                          size: 20, color: active ? Colors.white : AppColors.primary),
+                          size: 20, color: active ? AppColors.onPrimary : AppColors.primary),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -79,14 +79,14 @@ class CustomerBookingSlotCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('${timeLabel(slot.startMinute)} – ${timeLabel(slot.endMinute)}',
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
                                   color: AppColors.text)),
                           const SizedBox(height: 4),
                           Text(slot.chosenBarber != null
                               ? 'with ${slot.chosenBarber!.name} · ${slot.barber.name}'
                               : slot.namedTeam ? 'Any free barber · ${slot.barber.name}'
                               : '${barberLabel(slot.barber)} · ${slot.barber.name}',
-                              style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                              style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                           if (slot.totalChairs > 1) ...[
                             const SizedBox(height: 6),
                             capacityLabel(slot),
@@ -96,7 +96,7 @@ class CustomerBookingSlotCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(formatRupees(price),
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
                     const SizedBox(width: 8),
                     Icon(active ? Icons.check_circle : Icons.radio_button_unchecked,
                         size: 22, color: active ? AppColors.primary : AppColors.secondary),
@@ -131,7 +131,7 @@ List<Widget> customerBookingSlots({
     if (group != previousGroup) {
       children.add(Padding(
         padding: const EdgeInsets.only(top: 8, bottom: 8),
-        child: Text(group, style: const TextStyle(
+        child: Text(group, style: TextStyle(
           color: AppColors.secondary, fontSize: 13, fontWeight: FontWeight.w600,
         )),
       ));

@@ -67,7 +67,7 @@ class _CustomerReviewActionState extends State<CustomerReviewAction> {
       }
       final doc = snapshot.data;
       if (doc == null || doc.metadata.hasPendingWrites || (doc.metadata.isFromCache && !doc.exists)) {
-        return const Text('Checking review status…', style: TextStyle(color: AppColors.secondary, fontSize: 12));
+        return Text('Checking review status…', style: TextStyle(color: AppColors.secondary, fontSize: 12));
       }
       final reviewed = doc.exists;
       final value = doc.data()?['rating'];
@@ -77,14 +77,14 @@ class _CustomerReviewActionState extends State<CustomerReviewAction> {
           ReviewStars(rating: value),
           const SizedBox(height: 4),
           Text(doc.metadata.isFromCache ? 'Review submitted · saved' : 'Review submitted',
-              style: const TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.w600)),
+              style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.w600)),
         ],
         OutlinedButton.icon(
           onPressed: _opening || doc.metadata.isFromCache ? null : openReview,
           icon: Icon(reviewed ? Icons.check_circle_outline : Icons.rate_review_outlined),
           label: Text(reviewed ? 'View your review' : 'Write a review'),
           style: OutlinedButton.styleFrom(foregroundColor: AppColors.primary,
-              side: const BorderSide(color: AppColors.primary),
+              side: BorderSide(color: AppColors.primary),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
         ),
       ]);

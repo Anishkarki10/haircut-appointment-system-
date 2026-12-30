@@ -35,7 +35,7 @@ class AuthLoginVerificationPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(Icons.mark_email_unread_outlined,
@@ -47,7 +47,7 @@ class AuthLoginVerificationPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          const Text('Check your inbox and spam folder before logging in.',
+          Text('Check your inbox and spam folder before logging in.',
               style: TextStyle(color: AppColors.secondary, fontSize: 13)),
           const SizedBox(height: 8),
           if (seconds > 0) ...[
@@ -127,21 +127,21 @@ class AuthRegisterVerificationPanel extends StatelessWidget {
           const SizedBox(height: 14),
           Text(needsSignOut ? 'Finish registration' : alreadyVerified
               ? 'Email verified!' : 'Verify your email',
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold,
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold,
                   color: AppColors.text)),
           const SizedBox(height: 8),
           Text(email,
-              style: const TextStyle(color: AppColors.primary,
+              style: TextStyle(color: AppColors.primary,
                   fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           Text(needsSignOut ? 'Your account is saved. Finish signing out first.' :
           alreadyVerified ? 'Your email is already verified. Log in to continue.' :
           verificationSent ? 'Your account is saved. Check your inbox or spam folder for the verification link.' :
           'Your account is saved, but the verification email could not be sent. You can retry below.',
-              style: const TextStyle(color: AppColors.secondary, height: 1.5)),
+              style: TextStyle(color: AppColors.secondary, height: 1.5)),
           if (isBarber) ...[
             const SizedBox(height: 8),
-            const Text('The admin must also approve your salon before you can log in.',
+            Text('The admin must also approve your salon before you can log in.',
                 style: TextStyle(color: AppColors.secondary, fontSize: 12)),
           ],
           if (verificationError != null && !alreadyVerified) ...[
@@ -160,7 +160,7 @@ class AuthRegisterVerificationPanel extends StatelessWidget {
                 AuthCooldownProgress(seconds: seconds),
                 const SizedBox(height: 12),
               ] else if (!loading) ...[
-                const Text('Re-enter your password to request another email.',
+                Text('Re-enter your password to request another email.',
                     style: TextStyle(color: AppColors.secondary, fontSize: 12)),
                 const SizedBox(height: 10),
                 // Reuse PasswordField from custom_text_field.dart.
@@ -179,7 +179,7 @@ class AuthRegisterVerificationPanel extends StatelessWidget {
               const SizedBox(height: 8),
             ],
             TextButton(onPressed: loading ? null : onLogin,
-                child: const Text('Go to login',
+                child: Text('Go to login',
                     style: TextStyle(color: AppColors.primary,
                         fontWeight: FontWeight.bold))),
           ],

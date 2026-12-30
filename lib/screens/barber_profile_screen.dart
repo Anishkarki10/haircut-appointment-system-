@@ -8,6 +8,7 @@ import '../viewmodel/barber_alerts_view_model.dart';
 import '../viewmodel/barber_booking_view_model.dart';
 import '../viewmodel/schedule_view_model.dart';
 import '../viewmodel/shop_view_model.dart';
+import '../viewmodel/theme_view_model.dart';
 import '../viewmodel/user_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/barber_button.dart';
@@ -308,7 +309,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
         margin: const EdgeInsets.all(20),
         padding: const EdgeInsets.fromLTRB(21, 25, 21, 18),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: BarberColors.surface,
           borderRadius: BorderRadius.circular(23),
         ),
         child: Column(
@@ -323,7 +324,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                   color: Color(0xFFF9E5E3),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.logout,
                   color: BarberColors.red,
                   size: 22,
@@ -372,7 +373,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: BarberColors.line),
       ),
@@ -405,7 +406,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                       tooltip: 'Edit shop name',
                       onPressed: busy ? null : _editShopName,
                       visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.edit_outlined, size: 16, color: BarberColors.green),
+                      icon: Icon(Icons.edit_outlined, size: 16, color: BarberColors.green),
                     ),
                   ],
                 ),
@@ -487,7 +488,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(18),
       ),
@@ -518,7 +519,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       ),
     );
 
-    const divider = SizedBox(
+    final divider = SizedBox(
       height: 34,
       child: VerticalDivider(
         width: 1,
@@ -670,7 +671,52 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             ),
           ),
         ),
-        const Divider(height: 1, thickness: 1, color: BarberColors.line),
+        Divider(height: 1, thickness: 1, color: BarberColors.line),
+      ],
+    );
+  }
+
+  // US107: switch the whole app between light and dark.
+  Widget _darkModeRow() {
+    final themeVm = context.watch<ThemeViewModel?>();
+    // Screen tests may not provide the theme view model.
+    if (themeVm == null) return const SizedBox.shrink();
+    final on = themeVm.isDarkMode;
+
+    Future<void> toggle(bool value) async {
+      if (themeVm.saving) return;
+      final ok = await themeVm.setDarkMode(value);
+      if (!mounted || ok) return;
+      showBarberToast(context, 'Could not change the look. Try again.');
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Row(
+            children: [
+              Icon(on ? Icons.dark_mode_outlined : Icons.light_mode_outlined, size: 21, color: BarberColors.green),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Dark mode', style: barberText(14, weight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text('Easier on the eyes at night.', style: barberText(12, color: BarberColors.muted, height: 1.4)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Semantics(
+                label: 'Dark mode',
+                child: BarberSwitch(value: on, onChanged: toggle),
+              ),
+            ],
+          ),
+        ),
+        Divider(height: 1, thickness: 1, color: BarberColors.line),
       ],
     );
   }
@@ -697,7 +743,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
               value: _healthScore,
               minHeight: 5,
               backgroundColor: BarberColors.soft,
-              valueColor: const AlwaysStoppedAnimation(BarberColors.green),
+              valueColor: AlwaysStoppedAnimation(BarberColors.green),
             ),
           ),
           const SizedBox(height: 6),
@@ -709,10 +755,10 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                 constraints: const BoxConstraints(minHeight: 44),
                 child: Row(
                   children: [
-                    const Icon(Icons.radio_button_unchecked, size: 18, color: BarberColors.muted),
+                    Icon(Icons.radio_button_unchecked, size: 18, color: BarberColors.muted),
                     const SizedBox(width: 10),
                     Expanded(child: Text(item.$2, style: barberText(13.5))),
-                    const Icon(Icons.chevron_right_rounded, size: 20, color: BarberColors.muted),
+                    Icon(Icons.chevron_right_rounded, size: 20, color: BarberColors.muted),
                   ],
                 ),
               ),
@@ -831,6 +877,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             const SizedBox(height: 8),
             ShopReviewsSection(barberId: profile.id),
             _sectionHeading('Account'),
+            _darkModeRow(),
             _row(
               icon: Icons.logout_rounded,
               title: 'Log out',

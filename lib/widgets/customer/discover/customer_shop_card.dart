@@ -28,7 +28,7 @@ class ShopCard extends StatelessWidget {
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: AppColors.border),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -69,7 +69,7 @@ class ShopCard extends StatelessWidget {
             Expanded(
               child: Text(shop.name, maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.text,
+                  style: TextStyle(color: AppColors.text,
                       fontSize: 16, fontWeight: FontWeight.w700,
                       letterSpacing: -0.35)),
             ),
@@ -86,13 +86,13 @@ class ShopCard extends StatelessWidget {
         ),
         Text(shop.address.trim().isEmpty ? 'Address not listed' : shop.address,
             maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
+            style: TextStyle(color: AppColors.secondary, fontSize: 12)),
         const SizedBox(height: 5),
         // Reuse ShopRatingRow from review_widgets.dart.
         ShopRatingRow(barberId: shop.placeId, fontSize: 11),
         if (distanceLabel != null) ...[
           const SizedBox(height: 4),
-          Text('$distanceLabel · straight line', style: const TextStyle(
+          Text('$distanceLabel · straight line', style: TextStyle(
               color: AppColors.primary, fontSize: 11)),
         ],
         const SizedBox(height: 8),
@@ -104,13 +104,13 @@ class ShopCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
               decoration: BoxDecoration(color: AppColors.selected,
                   borderRadius: BorderRadius.circular(10)),
-              child: Text(shop.priceLabel, style: const TextStyle(
+              child: Text(shop.priceLabel, style: TextStyle(
                   color: AppColors.primary, fontWeight: FontWeight.w600, fontSize: 12)),
             ),
             if (shop.crowdLevel != null)
-              Text(shop.crowdLevel!, style: const TextStyle(fontSize: 11, color: AppColors.secondary)),
+              Text(shop.crowdLevel!, style: TextStyle(fontSize: 11, color: AppColors.secondary)),
             if (shop.nextSlot != null && shop.nextSlot!.isNotEmpty)
-              Text(shop.nextSlot!, style: const TextStyle(fontSize: 11, color: AppColors.secondary)),
+              Text(shop.nextSlot!, style: TextStyle(fontSize: 11, color: AppColors.secondary)),
           ],
         ),
       ],

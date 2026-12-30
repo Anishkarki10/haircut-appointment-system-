@@ -36,7 +36,7 @@ List<Marker> customerMapMarkers({
   if (searchedPoint != null) {
     items.add(Marker(point: searchedPoint, width: 36, height: 36,
       alignment: Alignment.topCenter,
-      child: const Icon(Icons.location_on_rounded,
+      child: Icon(Icons.location_on_rounded,
           color: AppColors.primary, size: 36),
     ));
   }
@@ -97,7 +97,7 @@ List<Marker> customerMapMarkers({
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.text,
                           fontWeight: FontWeight.w600,
                           fontSize: 11,

@@ -34,7 +34,7 @@ class CustomerMapHeader extends StatelessWidget {
           IconButton(
             tooltip: 'Back to Discover',
             onPressed: onBack,
-            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.text),
+            icon: Icon(Icons.arrow_back_rounded, color: AppColors.text),
           ),
           Expanded(
             child: InkWell(
@@ -45,7 +45,7 @@ class CustomerMapHeader extends StatelessWidget {
                   label.isEmpty ? 'Search shops or areas' : label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.text, fontSize: 14),
+                  style: TextStyle(color: AppColors.text, fontSize: 14),
                 ),
               ),
             ),
@@ -108,7 +108,7 @@ class CustomerMapAreaLabel extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
       ),
-      child: Text(label, style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
+      child: Text(label, style: TextStyle(color: AppColors.secondary, fontSize: 12)),
     );
   }
 }

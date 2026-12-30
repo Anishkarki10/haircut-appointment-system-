@@ -26,9 +26,9 @@ class BarberTodaySummary extends StatelessWidget {
         child: Row(
           children: [
             _figure('$bookedCount', 'confirmed'),
-            const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
+            VerticalDivider(color: BarberColors.onGreen.withValues(alpha: 0.18), width: 1),
             _figure('£$bookedValue', 'booked value'),
-            const VerticalDivider(color: Color(0x2EFFFFFF), width: 1),
+            VerticalDivider(color: BarberColors.onGreen.withValues(alpha: 0.18), width: 1),
             _figure(firstClient, 'first client'),
           ],
         ),
@@ -39,9 +39,9 @@ class BarberTodaySummary extends StatelessWidget {
   Widget _figure(String value, String label) => Expanded(
     child: Column(
       children: [
-        Text(value, style: barberText(19, weight: FontWeight.w800, color: Colors.white)),
+        Text(value, style: barberText(19, weight: FontWeight.w800, color: BarberColors.onGreen)),
         const SizedBox(height: 2),
-        Text(label, style: barberText(11, color: const Color(0xFFC6D9CE))),
+        Text(label, style: barberText(11, color: BarberColors.onGreen.withValues(alpha: 0.75))),
       ],
     ),
   );

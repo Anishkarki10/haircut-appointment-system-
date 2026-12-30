@@ -68,7 +68,7 @@ class _EditShopNameDialogState
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: BarberColors.surface,
       surfaceTintColor: Colors.transparent,
       scrollable: true,
       shape: RoundedRectangleBorder(
@@ -83,7 +83,7 @@ class _EditShopNameDialogState
               color: BarberColors.mint,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.storefront_outlined,
               color: BarberColors.greenDark,
               size: 22,
@@ -117,7 +117,7 @@ class _EditShopNameDialogState
             hintText: 'Enter your shop name',
             filled: true,
             fillColor: BarberColors.paper,
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.store_outlined,
               color: BarberColors.muted,
             ),
@@ -126,13 +126,13 @@ class _EditShopNameDialogState
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: BarberColors.line,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: BarberColors.green,
                 width: 1.5,
               ),
@@ -154,7 +154,7 @@ class _EditShopNameDialogState
           onPressed: _saveName,
           style: FilledButton.styleFrom(
             backgroundColor: BarberColors.green,
-            foregroundColor: Colors.white,
+            foregroundColor: BarberColors.onGreen,
             padding: const EdgeInsets.symmetric(
               horizontal: 24,
               vertical: 12,

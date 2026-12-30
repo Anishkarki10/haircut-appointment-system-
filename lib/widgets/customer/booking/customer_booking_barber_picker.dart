@@ -28,11 +28,11 @@ class CustomerBookingBarberPicker extends StatelessWidget {
               // Reuse CustomerBookingHeading from customer_booking_layout.dart.
               const CustomerBookingHeading(text: 'Choose a barber'),
               const SizedBox(height: 6),
-              const Text('Only barbers offering all your selected services can be chosen.',
+              Text('Only barbers offering all your selected services can be chosen.',
                   style: TextStyle(fontSize: 13, color: AppColors.secondary)),
               const SizedBox(height: 12),
               ListTile(
-                leading: const Icon(Icons.groups_outlined, color: AppColors.primary),
+                leading: Icon(Icons.groups_outlined, color: AppColors.primary),
                 title: const Text('Any available barber'),
                 subtitle: const Text('Find a suitable barber when choosing a time'),
                 trailing: Icon(selection.barberId == null
@@ -40,7 +40,7 @@ class CustomerBookingBarberPicker extends StatelessWidget {
                     color: AppColors.primary),
                 onTap: () => Navigator.pop(context, ''),
               ),
-              const Divider(color: AppColors.border),
+              Divider(color: AppColors.border),
               for (final barber in selection.barbers)
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -78,21 +78,21 @@ class CustomerBookingBarberCard extends StatelessWidget {
           width: 58, height: 58,
           decoration: BoxDecoration(color: AppColors.selected,
               borderRadius: BorderRadius.circular(16)),
-          child: const Icon(Icons.groups_outlined, color: AppColors.primary, size: 28),
+          child: Icon(Icons.groups_outlined, color: AppColors.primary, size: 28),
         ),
         const SizedBox(width: 12),
         Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(barber == null ? 'Any available barber' : barberLabel(barber),
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
                     color: AppColors.text)),
             const SizedBox(height: 4),
             Text(barber == null
                 ? '${selection.candidateBarbers.length} matching listings'
                 : '${barber.name} · ${barber.address}',
                 maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                style: TextStyle(fontSize: 12, color: AppColors.secondary)),
           ],
         )),
         TextButton(onPressed: selection.barbers.isEmpty ? null : onChooseBarber,
