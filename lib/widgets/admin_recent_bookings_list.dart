@@ -97,6 +97,23 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
     );
   }
 
+  // A full reference that isn't in the list can still be looked up.
+  Future<void> findReference(AdminRecentBookingsViewModel vm) async {
+    FocusScope.of(context).unfocus();
+    final booking = await vm.find();
+    if (!mounted) return;
+    if (booking != null) {
+      widget.onOpen?.call(booking);
+      return;
+    }
+    AppMessage.show(context,
+        title: vm.error == null ? 'No booking found' : 'Couldn\'t check that reference',
+        message: vm.error == null
+            ? 'No booking has that reference. Capital and small letters matter.'
+            : AppMessage.friendlyError(vm.error),
+        type: MessageType.error);
+  }
+
   Widget message(IconData icon, String title, String text, {Widget? action}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
@@ -163,7 +180,14 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
             const SizedBox(height: 8),
             if (vm.visible.isEmpty)
               message(Icons.search_off, 'No matching bookings',
-                  'Nothing fits in the newest ${vm.bookings.length} bookings.'),
+                  'Nothing fits in the newest ${vm.bookings.length} bookings.',
+                  action: vm.canFind && widget.onOpen != null
+                      ? TextButton(
+                          onPressed: vm.finding ? null : () => findReference(vm),
+                          child: Text(vm.finding ? 'Looking...' : 'Find this reference',
+                              style: const TextStyle(color: AdminColors.primary)),
+                        )
+                      : null),
             for (final booking in vm.visible)
               AdminBookingCard(
                 key: ValueKey(booking.id),
