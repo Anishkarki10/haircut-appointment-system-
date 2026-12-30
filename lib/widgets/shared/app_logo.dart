@@ -1,9 +1,9 @@
-// Reuse the same logo on the login and customer screens.
-// Displays the KapalTime logo with a fallback if the image cannot load.
 import 'package:flutter/material.dart';
-import '../../constants/app_images.dart';
-import '../../constants/app_colors.dart';
 
+import '../../constants/app_images.dart';
+import '../../constants/app_palette.dart';
+
+// Reuse the KapalTime logo in both light and dark mode.
 class AppLogo extends StatelessWidget {
   const AppLogo({
     super.key,
@@ -16,6 +16,8 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppPalette.of(context);
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -27,13 +29,14 @@ class AppLogo extends StatelessWidget {
             width: size,
           ),
         ),
-        // Allow screens to display the logo without the app name.
+
+        // Allow screens to hide the app name.
         if (showText) ...[
           const SizedBox(width: 12),
-          const Text(
+          Text(
             'KapalTime',
             style: TextStyle(
-              color: AppColors.primary,
+              color: colors.primary,
               fontSize: 16,
               fontWeight: FontWeight.bold,
               letterSpacing: 2,
