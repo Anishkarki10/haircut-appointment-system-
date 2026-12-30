@@ -80,13 +80,13 @@ class _AdminCancelBookingSheetState extends State<AdminCancelBookingSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Cancel ${widget.booking.customerName}\'s booking?',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 18, fontWeight: FontWeight.w700, color: AdminColors.text)),
                 const SizedBox(height: 6),
                 Text(
                   '${widget.booking.shopName} · ${widget.booking.timeRange}. '
                   'The customer and the salon will see this reason.',
-                  style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
+                  style: TextStyle(fontSize: 13, color: AdminColors.secondary),
                 ),
                 const SizedBox(height: 14),
                 Wrap(
@@ -97,7 +97,7 @@ class _AdminCancelBookingSheetState extends State<AdminCancelBookingSheet> {
                       ActionChip(
                         label: Text(reason, style: const TextStyle(fontSize: 12)),
                         backgroundColor: AdminColors.chartBackground,
-                        side: const BorderSide(color: AdminColors.border),
+                        side: BorderSide(color: AdminColors.border),
                         onPressed: () => pick(reason),
                       ),
                   ],
@@ -117,11 +117,11 @@ class _AdminCancelBookingSheetState extends State<AdminCancelBookingSheet> {
                     fillColor: AdminColors.background,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AdminColors.border),
+                      borderSide: BorderSide(color: AdminColors.border),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AdminColors.border),
+                      borderSide: BorderSide(color: AdminColors.border),
                     ),
                   ),
                 ),
@@ -131,7 +131,7 @@ class _AdminCancelBookingSheetState extends State<AdminCancelBookingSheet> {
                     Expanded(
                       child: TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: const Text('Keep booking',
+                        child: Text('Keep booking',
                             style: TextStyle(color: AdminColors.secondary)),
                       ),
                     ),

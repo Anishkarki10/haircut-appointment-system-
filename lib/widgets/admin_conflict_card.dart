@@ -46,22 +46,22 @@ class AdminConflictCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(booking.timeRange,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w700, color: AdminColors.text)),
                 const SizedBox(height: 3),
                 Text(
                   '${booking.walkIn ? 'Walk-in' : booking.customerName} · ${booking.service}',
-                  style: const TextStyle(fontSize: 12, color: AdminColors.secondary),
+                  style: TextStyle(fontSize: 12, color: AdminColors.secondary),
                 ),
                 const SizedBox(height: 2),
                 Text('${booking.number} · Chair ${booking.chair + 1} · ${booking.statusLabel}',
-                    style: const TextStyle(fontSize: 11, color: AdminColors.secondary)),
+                    style: TextStyle(fontSize: 11, color: AdminColors.secondary)),
               ],
             ),
             ),
           ),
           if (busy)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(12),
               child: SizedBox(
                 width: 18,
@@ -110,11 +110,11 @@ class AdminConflictCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(conflict.title,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 14, fontWeight: FontWeight.w700, color: AdminColors.text)),
                     const SizedBox(height: 2),
                     Text(conflict.shopName,
-                        style: const TextStyle(fontSize: 12, color: AdminColors.secondary)),
+                        style: TextStyle(fontSize: 12, color: AdminColors.secondary)),
                   ],
                 ),
               ),
@@ -122,7 +122,7 @@ class AdminConflictCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(conflict.description,
-              style: const TextStyle(fontSize: 12, color: AdminColors.text)),
+              style: TextStyle(fontSize: 12, color: AdminColors.text)),
           for (final booking in conflict.bookings) bookingRow(booking),
         ],
       ),

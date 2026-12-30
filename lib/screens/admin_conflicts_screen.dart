@@ -70,14 +70,14 @@ class _AdminConflictsScreenState extends State<AdminConflictsScreen> {
           Container(
             width: 72,
             height: 72,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AdminColors.chartBackground,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.event_available_outlined, size: 36, color: AdminColors.green),
+            child: Icon(Icons.event_available_outlined, size: 36, color: AdminColors.green),
           ),
           const SizedBox(height: 16),
-          const Text('No booking conflicts',
+          Text('No booking conflicts',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AdminColors.text)),
           const SizedBox(height: 6),
@@ -85,12 +85,12 @@ class _AdminConflictsScreenState extends State<AdminConflictsScreen> {
             'No bookings overlap, and every booking in the next '
             '${AdminConflictsViewModel.days} days fits its salon\'s hours.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
+            style: TextStyle(fontSize: 13, color: AdminColors.secondary),
           ),
           if (vm.checkedAt != null) ...[
             const SizedBox(height: 10),
             Text('Last checked at ${checkedLabel(vm.checkedAt!)}',
-                style: const TextStyle(fontSize: 12, color: AdminColors.secondary)),
+                style: TextStyle(fontSize: 12, color: AdminColors.secondary)),
           ],
         ],
       ),
@@ -105,13 +105,13 @@ class _AdminConflictsScreenState extends State<AdminConflictsScreen> {
       backgroundColor: AdminColors.background,
       appBar: AppBar(
         backgroundColor: AdminColors.background,
-        title: const Text('Booking conflicts',
+        title: Text('Booking conflicts',
             style: TextStyle(fontWeight: FontWeight.w700, color: AdminColors.text)),
         actions: [
           IconButton(
             tooltip: 'Refresh',
             onPressed: vm.loading ? null : refresh,
-            icon: const Icon(Icons.refresh, color: AdminColors.primary),
+            icon: Icon(Icons.refresh, color: AdminColors.primary),
           ),
         ],
       ),
@@ -121,7 +121,7 @@ class _AdminConflictsScreenState extends State<AdminConflictsScreen> {
 
   Widget body(AdminConflictsViewModel vm) {
     if (vm.loading && !vm.loaded) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AdminColors.primary),
       );
     }
@@ -132,17 +132,17 @@ class _AdminConflictsScreenState extends State<AdminConflictsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off_outlined, size: 48, color: AdminColors.secondary),
+              Icon(Icons.cloud_off_outlined, size: 48, color: AdminColors.secondary),
               const SizedBox(height: 12),
-              const Text('Couldn\'t check for conflicts',
+              Text('Couldn\'t check for conflicts',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AdminColors.text)),
               const SizedBox(height: 6),
               Text(AppMessage.friendlyError(vm.error),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13, color: AdminColors.secondary)),
+                  style: TextStyle(fontSize: 13, color: AdminColors.secondary)),
               TextButton(
                 onPressed: refresh,
-                child: const Text('Try again', style: TextStyle(color: AdminColors.primary)),
+                child: Text('Try again', style: TextStyle(color: AdminColors.primary)),
               ),
             ],
           ),
@@ -161,7 +161,7 @@ class _AdminConflictsScreenState extends State<AdminConflictsScreen> {
             Text(
               '${vm.conflicts.length} conflict${vm.conflicts.length == 1 ? '' : 's'} '
               'in the next ${AdminConflictsViewModel.days} days',
-              style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
+              style: TextStyle(fontSize: 13, color: AdminColors.secondary),
             ),
           const SizedBox(height: 4),
           if (vm.conflicts.isEmpty) noConflicts(vm),
@@ -170,7 +170,7 @@ class _AdminConflictsScreenState extends State<AdminConflictsScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 12, bottom: 8),
                 child: Text(AdminConflictsScreen.dayLabel(vm.conflicts[i].date).toUpperCase(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.2,
