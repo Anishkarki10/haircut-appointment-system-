@@ -36,10 +36,18 @@ class AdminRecentBookingsViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // The loaded bookings that fit the chosen status.
+  String _query = '';
+  String get query => _query;
+
+  void search(String text) {
+    _query = text.trim();
+    notifyListeners();
+  }
+
+  // The loaded bookings that fit the search and the chosen status.
   List<AdminBooking> get visible => [
         for (final b in _bookings)
-          if (_status == null || b.status == _status) b,
+          if ((_status == null || b.status == _status) && b.matches(_query)) b,
       ];
 
   bool _loadingMore = false;
@@ -93,6 +101,7 @@ class AdminRecentBookingsViewModel extends ChangeNotifier {
   void clear() {
     _bookings = [];
     _status = null;
+    _query = '';
     _hasMore = false;
     _loaded = false;
     _error = null;
