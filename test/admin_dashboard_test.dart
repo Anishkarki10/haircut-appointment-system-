@@ -76,6 +76,13 @@ class FakeAdminRepo implements AdminRepo {
   Future<Map<String, AdminReportCustomer>> reportCustomers(Set<String> ids) async =>
       {for (final id in ids) if (customers[id] != null) id: customers[id]!};
 
+  Map<String, bool> sorted = {}; // report id -> what it was last set to
+  @override
+  Future<void> setReportSorted(AdminProblemReport report, bool sorted) async {
+    if (fail) throw Exception('permission-denied');
+    this.sorted[report.id] = sorted;
+  }
+
   // US38: no-shows the dashboard loads, and the dates it asked for.
   List<AdminBooking> noShows = [];
   List<String> noShowDates = [];

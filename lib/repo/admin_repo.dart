@@ -32,6 +32,9 @@ abstract class AdminRepo {
   // Who sent the reports, keyed by customer id. Deleted accounts are left out.
   Future<Map<String, AdminReportCustomer>> reportCustomers(Set<String> ids);
 
+  // Marks a report as sorted, or opens it again.
+  Future<void> setReportSorted(AdminProblemReport report, bool sorted);
+
   // US38: bookings marked as no-shows on these dates (at most 30).
   Future<List<AdminBooking>> noShowsOn(List<String> dates);
 

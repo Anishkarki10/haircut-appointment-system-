@@ -107,6 +107,16 @@ class AdminRepoImpl implements AdminRepo {
   }
 
   @override
+  Future<void> setReportSorted(AdminProblemReport report, bool sorted) {
+    return db
+        .collection('users')
+        .doc(report.customerId)
+        .collection('problemReports')
+        .doc(report.id)
+        .update({'resolvedAt': sorted ? FieldValue.serverTimestamp() : FieldValue.delete()});
+  }
+
+  @override
   Future<List<AdminBooking>> noShowsOn(List<String> dates) async {
     if (dates.isEmpty) return [];
     final res = await db
