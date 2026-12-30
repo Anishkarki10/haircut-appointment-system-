@@ -34,3 +34,18 @@ class AdminProblemReport {
         resolvedAt: _date(map['resolvedAt']),
       );
 }
+
+// Who sent a report, so the admin can get back to them.
+class AdminReportCustomer {
+  const AdminReportCustomer({required this.name, this.phone = '', this.email = ''});
+
+  final String name;
+  final String phone;
+  final String email;
+
+  factory AdminReportCustomer.fromMap(Map<String, dynamic> map) => AdminReportCustomer(
+        name: map['name'] as String? ?? '',
+        phone: map['contact'] as String? ?? '',
+        email: map['email'] as String? ?? '',
+      );
+}
