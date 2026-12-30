@@ -91,7 +91,30 @@ class AdminReportsViewModel extends ChangeNotifier {
     }
   }
 
+  // Reports being saved right now, so their button can wait.
+  final Set<String> _busyIds = {};
+  bool isBusy(String id) => _busyIds.contains(id);
+
+  Future<bool> setSorted(AdminProblemReport report, bool sorted) async {
+    if (!_busyIds.add(report.id)) return false;
+    _error = null;
+    notifyListeners();
+    try {
+      await _adminRepo.setReportSorted(report, sorted);
+      final changed = report.withResolvedAt(sorted ? DateTime.now() : null);
+      _reports = [for (final r in _reports) r.id == report.id ? changed : r];
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      return false;
+    } finally {
+      _busyIds.remove(report.id);
+      notifyListeners();
+    }
+  }
+
   void clear() {
+    _busyIds.clear();
     _reports = [];
     _customers = {};
     _showSorted = false;

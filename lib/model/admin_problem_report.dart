@@ -23,6 +23,15 @@ class AdminProblemReport {
 
   bool get open => resolvedAt == null;
 
+  AdminProblemReport withResolvedAt(DateTime? time) => AdminProblemReport(
+        id: id,
+        customerId: customerId,
+        category: category,
+        description: description,
+        createdAt: createdAt,
+        resolvedAt: time,
+      );
+
   static DateTime? _date(Object? value) => value is Timestamp ? value.toDate() : null;
 
   factory AdminProblemReport.fromMap(String id, Map<String, dynamic> map) => AdminProblemReport(
