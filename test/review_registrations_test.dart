@@ -151,6 +151,17 @@ void main() {
       vm = RegistrationReviewViewModel(userRepo: repo);
     });
 
+    test('US83: the salon that applied first comes first', () async {
+      DateTime day(int d) => DateTime.utc(2026, 12, d);
+      final repo = FakeUserRepo()
+        ..users['a'] = (barber('a', 'Anil')..appliedAt = day(20))
+        ..users['b'] = (barber('b', 'Bina')..appliedAt = day(18))
+        ..users['c'] = barber('c', 'Chandra'); // signed up before dates were saved
+      final vm = RegistrationReviewViewModel(userRepo: repo);
+      await vm.loadPending();
+      expect(vm.pending.map((u) => u.id), ['c', 'b', 'a']);
+    });
+
     test('loads only pending barbers, sorted by name', () async {
       expect(await vm.loadPending(), isTrue);
       expect(vm.pending.map((u) => u.id), ['a', 'b']);

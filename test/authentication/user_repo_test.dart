@@ -39,6 +39,26 @@ void main() {
     expect(saved['role'], 'customer');
   });
 
+  test('US83: a salon keeps its sign up date when it edits its profile', () async {
+    customer.role = 'barber';
+    customer.shopName = 'Fade Lab';
+    await repo.addUser('c1', customer);
+    final applied = (await repo.getUserByID('c1')).appliedAt;
+    expect(applied, isNotNull);
+
+    customer.title = 'Owner';
+    await repo.editProfile('c1', customer);
+    final saved = await repo.getUserByID('c1');
+    expect(saved.title, 'Owner');
+    expect(saved.appliedAt, applied);
+  });
+
+  test('US83: customers have no sign up date', () async {
+    await repo.addUser('c1', customer);
+    final saved = await fakeFirestore.collection('users').doc('c1').get();
+    expect(saved.data()!.containsKey('appliedAt'), isFalse);
+  });
+
   test('getUserByID returns the saved customer', () async {
     await repo.addUser('c1', customer);
 
