@@ -2,7 +2,9 @@
 import 'package:flutter/material.dart';
 
 import '../constants/admin_colors.dart';
+import '../constants/service_catalog.dart';
 import '../model/admin_booking.dart';
+import '../utils/admin_dates.dart';
 import '../widgets/admin_booking_status.dart';
 
 class AdminBookingDetailsScreen extends StatelessWidget {
@@ -28,6 +30,61 @@ class AdminBookingDetailsScreen extends StatelessWidget {
     );
   }
 
+  Widget section(String title, List<Widget> children) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AdminColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AdminColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title,
+              style: const TextStyle(
+                  fontSize: 14, fontWeight: FontWeight.w700, color: AdminColors.primary)),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  Widget detail(IconData icon, String label, String value) {
+    final empty = value.trim().isEmpty;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: AdminColors.secondary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(fontSize: 11, color: AdminColors.secondary)),
+                const SizedBox(height: 2),
+                Text(empty ? 'Not provided' : value.trim(),
+                    style: TextStyle(
+                        fontSize: 14, color: empty ? AdminColors.secondary : AdminColors.text)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget appointment() => section('Appointment', [
+        detail(Icons.calendar_today_outlined, 'Date', adminDayLabel(booking.date)),
+        detail(Icons.schedule_outlined, 'Time', '${booking.timeRange} (${booking.durationMinutes} min)'),
+        detail(Icons.content_cut_outlined, 'Services', booking.service),
+        detail(Icons.payments_outlined, 'Price', formatRupees(booking.price)),
+      ]);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -43,6 +100,7 @@ class AdminBookingDetailsScreen extends StatelessWidget {
           children: [
             header(context),
             const SizedBox(height: 16),
+            appointment(),
           ],
         ),
       ),
