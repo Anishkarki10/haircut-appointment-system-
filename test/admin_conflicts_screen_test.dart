@@ -8,6 +8,7 @@ import 'package:haircut_appointment_booking_system/screens/admin_home_screen.dar
 import 'package:haircut_appointment_booking_system/viewmodel/admin_bookings_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/admin_conflicts_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/admin_dashboard_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/admin_recent_bookings_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/registration_review_view_model.dart';
 
 import 'admin_dashboard_test.dart' show FakeAdminRepo, FakePendingRepo;
@@ -84,6 +85,7 @@ void main() {
         providers: [
           ChangeNotifierProvider(create: (_) => AdminDashboardViewModel(adminRepo: admin)),
           ChangeNotifierProvider(create: (_) => AdminBookingsViewModel(adminRepo: admin)),
+          ChangeNotifierProvider(create: (_) => AdminRecentBookingsViewModel(adminRepo: admin)),
           ChangeNotifierProvider(create: (_) => AdminConflictsViewModel(adminRepo: admin)),
           ChangeNotifierProvider(create: (_) => RegistrationReviewViewModel(userRepo: FakePendingRepo())),
         ],

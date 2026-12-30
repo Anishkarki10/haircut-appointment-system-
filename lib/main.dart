@@ -23,6 +23,7 @@ import 'repo/user_repo_impl.dart';
 import 'viewmodel/admin_bookings_view_model.dart';
 import 'viewmodel/admin_conflicts_view_model.dart';
 import 'viewmodel/admin_dashboard_view_model.dart';
+import 'viewmodel/admin_recent_bookings_view_model.dart';
 import 'viewmodel/barber_alerts_view_model.dart';
 import 'viewmodel/barber_booking_view_model.dart';
 import 'viewmodel/customer_image_view_model.dart';
@@ -93,6 +94,11 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider<AdminBookingsViewModel>(
           create: (context) =>
               AdminBookingsViewModel(adminRepo: context.read<AdminRepo>()),
+        ),
+        // US #87: the newest bookings across every salon.
+        ChangeNotifierProvider<AdminRecentBookingsViewModel>(
+          create: (context) =>
+              AdminRecentBookingsViewModel(adminRepo: context.read<AdminRepo>()),
         ),
         // US #44: overlapping bookings and schedule clashes.
         ChangeNotifierProvider<AdminConflictsViewModel>(
