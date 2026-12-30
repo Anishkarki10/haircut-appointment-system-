@@ -124,6 +124,20 @@ class AdminBookingDetailsScreen extends StatelessWidget {
           detail(Icons.notes_outlined, 'Customer\'s notes', booking.notes),
       ]);
 
+  // What happened, in order. Salons don't save when they finish a visit, so
+  // completed and missed bookings only say so.
+  Widget history() => section('What happened', [
+        detail(Icons.add_circle_outline, booking.walkIn ? 'Added by the salon' : 'Booked by the customer',
+            booking.createdAt == null ? 'Time not recorded' : adminTimestampLabel(booking.createdAt!)),
+        if (booking.status == 'cancelled')
+          detail(AdminBookingStatusChip.iconOf('cancelled'), 'Cancelled by ${booking.cancelledByLabel}',
+              booking.cancelledAt == null ? 'Time not recorded' : adminTimestampLabel(booking.cancelledAt!)),
+        if (booking.status == 'completed')
+          detail(AdminBookingStatusChip.iconOf('completed'), 'Visit', 'Marked as completed by the salon'),
+        if (booking.status == 'noShow')
+          detail(AdminBookingStatusChip.iconOf('noShow'), 'Visit', 'The customer didn\'t come'),
+      ]);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -139,6 +153,7 @@ class AdminBookingDetailsScreen extends StatelessWidget {
           children: [
             header(context),
             const SizedBox(height: 16),
+            history(),
             appointment(),
             people(context),
           ],
