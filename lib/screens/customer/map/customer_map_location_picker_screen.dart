@@ -123,7 +123,7 @@ class _CustomerMapLocationPickerScreenState extends State<CustomerMapLocationPic
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
-        title: const Text('Choose location', style: TextStyle(
+        title: Text('Choose location', style: TextStyle(
           fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text,
         )),
       ),
@@ -156,7 +156,7 @@ class _CustomerMapLocationPickerScreenState extends State<CustomerMapLocationPic
                 tileKey: ValueKey(version),
                 onTileError: (_) => _reportTileError(version),
               ),
-              const IgnorePointer(
+              IgnorePointer(
                 child: Center(
                   child: Padding(
                     padding: EdgeInsets.only(bottom: 44),
@@ -165,7 +165,7 @@ class _CustomerMapLocationPickerScreenState extends State<CustomerMapLocationPic
                   ),
                 ),
               ),
-              const IgnorePointer(child: Center(
+              IgnorePointer(child: Center(
                 child: CircleAvatar(radius: 4, backgroundColor: AppColors.primary),
               )),
               Positioned(
@@ -181,7 +181,7 @@ class _CustomerMapLocationPickerScreenState extends State<CustomerMapLocationPic
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(children: [
-                        const Icon(Icons.search, color: AppColors.primary, size: 20),
+                        Icon(Icons.search, color: AppColors.primary, size: 20),
                         const SizedBox(width: 10),
                         Expanded(child: Text(_place?.name ?? 'Search a shop or area',
                             maxLines: 1, overflow: TextOverflow.ellipsis)),
@@ -221,7 +221,7 @@ class _CustomerMapLocationPickerScreenState extends State<CustomerMapLocationPic
                     }),
                     child: const Text('Some map tiles failed to load. Retry'),
                   ),
-                const Text('Tap a spot or drag the map under the pin.',
+                Text('Tap a spot or drag the map under the pin.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.secondary, fontSize: 13)),
                 const SizedBox(height: 12),

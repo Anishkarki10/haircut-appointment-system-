@@ -98,7 +98,7 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
       );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: const TextStyle(fontSize: 12,
+      Text(label, style: TextStyle(fontSize: 12,
           fontWeight: FontWeight.w600, color: AppColors.secondary)),
       const SizedBox(height: 8),
       TextFormField(
@@ -111,7 +111,7 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
         enableSuggestions: false,
         keyboardType: TextInputType.visiblePassword,
         validator: validator,
-        style: const TextStyle(fontSize: 14, color: AppColors.text),
+        style: TextStyle(fontSize: 14, color: AppColors.text),
         decoration: InputDecoration(
           hintText: 'Enter password',
           suffixIcon: IconButton(
@@ -123,8 +123,8 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
             }),
             icon: Icon(visiblePasswords.contains(controller) ? LucideIcons.eyeOff : LucideIcons.eye, size: 18),
           ),
-          hintStyle: const TextStyle(fontSize: 13, color: AppColors.secondary),
-          prefixIcon: const Icon(LucideIcons.lock, size: 18, color: AppColors.secondary),
+          hintStyle: TextStyle(fontSize: 13, color: AppColors.secondary),
+          prefixIcon: Icon(LucideIcons.lock, size: 18, color: AppColors.secondary),
           filled: true,
           fillColor: AppColors.surface,
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -156,7 +156,7 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
         icon: Icon(isDeleting ? LucideIcons.trash2 : LucideIcons.lock,
             color: actionColor, size: 28),
         title: Text(isDeleting ? 'Delete account?' : 'Change password',
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700,
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700,
                 color: AppColors.text, letterSpacing: -0.5)),
         content: Form(
           key: formKey,
@@ -166,7 +166,7 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
                     ? (useGoogle ? 'Confirm with your Google account to permanently delete your KapalTime account. This cannot be undone.'
                     : 'Enter your current password to permanently delete your account. This cannot be undone.')
                     : 'Keep your account secure by updating your password.',
-                    style: const TextStyle(fontSize: 13, color: AppColors.secondary, height: 1.5)),
+                    style: TextStyle(fontSize: 13, color: AppColors.secondary, height: 1.5)),
                 const SizedBox(height: 24),
                 if (!useGoogle) passwordField(label: 'Current password', controller: currentController,
                     loading: loading,
@@ -182,7 +182,7 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
                         return null;
                       }),
                   const SizedBox(height: 8),
-                  const Text('Use 8–128 characters and a different password.',
+                  Text('Use 8–128 characters and a different password.',
                       style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                   const SizedBox(height: 16),
                   passwordField(label: 'Confirm new password', controller: confirmController,
@@ -200,7 +200,7 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
         actions: [
           TextButton(
             onPressed: loading ? null : () => Navigator.pop(context, false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.secondary)),
+            child: Text('Cancel', style: TextStyle(color: AppColors.secondary)),
           ),
           FilledButton(
             onPressed: loading ? null : submit,

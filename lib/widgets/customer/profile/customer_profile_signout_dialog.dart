@@ -24,14 +24,14 @@ class CustomerProfileSignOutDialog extends StatelessWidget {
             color: AppColors.primary.withValues(alpha: 0.08),
             shape: BoxShape.circle,
           ),
-          child: const Icon(
+          child: Icon(
             LucideIcons.logOut,
             size: 25,
             color: AppColors.primary,
           ),
         ),
       ),
-      title: const Text(
+      title: Text(
         'Sign out?',
         textAlign: TextAlign.center,
         style: TextStyle(
@@ -41,7 +41,7 @@ class CustomerProfileSignOutDialog extends StatelessWidget {
           letterSpacing: -0.5,
         ),
       ),
-      content: const Text(
+      content: Text(
         'Are you sure you want to sign out of your account?',
         textAlign: TextAlign.center,
         style: TextStyle(
@@ -56,7 +56,7 @@ class CustomerProfileSignOutDialog extends StatelessWidget {
           onPressed: () => Navigator.pop(context, false),
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.secondary,
-            side: const BorderSide(color: AppColors.border),
+            side: BorderSide(color: AppColors.border),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),

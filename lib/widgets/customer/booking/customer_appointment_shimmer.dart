@@ -59,7 +59,7 @@ class CustomerAppointmentShimmer extends StatelessWidget {
             FractionallySizedBox(widthFactor: 0.85, alignment: Alignment.centerLeft, child: placeholder(12)),
             const SizedBox(height: 4),
             placeholder(10, width: 100),
-            const Divider(height: 24, color: AppColors.border),
+            Divider(height: 24, color: AppColors.border),
             Row(children: [
               placeholder(17, width: 65),
               const Spacer(),

@@ -293,7 +293,7 @@ class _CustomerNavigationState extends State<_CustomerHome>
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.surface,
           content: Text('Removed ${shop.name} from favourites',
-              style: const TextStyle(color: AppColors.danger)),
+              style: TextStyle(color: AppColors.danger)),
           action: SnackBarAction(
             label: 'Undo', textColor: AppColors.primary,
             onPressed: () {
@@ -416,7 +416,7 @@ class _CustomerNavigationState extends State<_CustomerHome>
     context.watch<CustomerDiscoverViewModel>();
     discover.scheduleRatingSync();
     if (signingOut) {
-      return const PopScope(
+      return PopScope(
         canPop: false,
         child: Scaffold(
           backgroundColor: AppColors.background,
@@ -432,7 +432,7 @@ class _CustomerNavigationState extends State<_CustomerHome>
       );
     }
     if (switchingWorkspace) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: AppColors.background,
         body: SizedBox.expand(),
       );
@@ -627,7 +627,7 @@ class _DiscoverContent extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Center(child: Column(children: [
-        const CircleAvatar(backgroundColor: AppColors.selected,
+        CircleAvatar(backgroundColor: AppColors.selected,
             child: Icon(Icons.search_off, color: AppColors.primary)),
         const SizedBox(height: 12),
         const Text('No shops found', style: TextStyle(fontWeight: FontWeight.w700)),

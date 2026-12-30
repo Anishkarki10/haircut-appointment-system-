@@ -180,7 +180,7 @@ class _WorkspaceSignInSheetState
                             borderRadius:
                             BorderRadius.circular(14),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             LucideIcons.lock,
                             color: AppColors.primary,
                             size: 21,
@@ -188,7 +188,7 @@ class _WorkspaceSignInSheetState
                         ),
                         IconButton(
                           onPressed: signingIn ? null : () => Navigator.pop(context),
-                          icon: const Icon(
+                          icon: Icon(
                             LucideIcons.x,
                             size: 21,
                             color: AppColors.secondary,
@@ -197,7 +197,7 @@ class _WorkspaceSignInSheetState
                       ],
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       'SWITCH WORKSPACE',
                       style: TextStyle(
                         fontSize: 11,
@@ -209,7 +209,7 @@ class _WorkspaceSignInSheetState
                     const SizedBox(height: 8),
                     Text(
                       'Sign in as ${selectedRole.toLowerCase()}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.8,
@@ -217,7 +217,7 @@ class _WorkspaceSignInSheetState
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Choose a workspace and enter your credentials.',
                       style: TextStyle(
                         fontSize: 13,
@@ -272,7 +272,7 @@ class _WorkspaceSignInSheetState
                       const SizedBox(height: 12),
                       Text(
                         errorMessage!,
-                        style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                        style: TextStyle(color: AppColors.danger, fontSize: 13),
                       ),
                     ],
                     const SizedBox(height: 26),

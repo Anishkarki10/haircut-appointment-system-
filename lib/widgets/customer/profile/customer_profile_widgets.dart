@@ -33,19 +33,19 @@ class CustomerProfileCard extends StatelessWidget {
         Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(user.name, style: const TextStyle(
+            Text(user.name, style: TextStyle(
               fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.text,
             )),
             const SizedBox(height: 5),
-            Text('${user.email} · $phone', style: const TextStyle(
+            Text('${user.email} · $phone', style: TextStyle(
               fontSize: 11, color: AppColors.secondary, height: 1.4,
             )),
             if (user.address.trim().isNotEmpty) ...[
               const SizedBox(height: 6),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(LucideIcons.mapPin, size: 13, color: AppColors.secondary),
+                Icon(LucideIcons.mapPin, size: 13, color: AppColors.secondary),
                 const SizedBox(width: 4),
-                Expanded(child: Text(user.address, style: const TextStyle(
+                Expanded(child: Text(user.address, style: TextStyle(
                   fontSize: 11, color: AppColors.secondary, height: 1.4,
                 ))),
               ]),
@@ -73,7 +73,7 @@ class CustomerProfileHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(title, style: const TextStyle(
+    return Text(title, style: TextStyle(
       fontFamily: 'Inter', fontSize: 18, fontWeight: FontWeight.w700,
       color: AppColors.text, letterSpacing: -0.4,
     ));
@@ -109,7 +109,7 @@ class CustomerProfileRow extends StatelessWidget {
               Text(title, style: TextStyle(fontSize: 13,
                   fontWeight: FontWeight.w600, color: color)),
               const SizedBox(height: 6),
-              Text(subtitle, style: const TextStyle(fontSize: 11,
+              Text(subtitle, style: TextStyle(fontSize: 11,
                   color: AppColors.secondary, height: 1.4)),
             ])),
             if (showChevron) ...[
@@ -119,7 +119,7 @@ class CustomerProfileRow extends StatelessWidget {
           ]),
         ),
       ),
-      const Divider(height: 1, thickness: 1, color: AppColors.border),
+      Divider(height: 1, thickness: 1, color: AppColors.border),
     ]);
   }
 }

@@ -23,7 +23,7 @@ class AuthEmailPanel extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [AppColors.surface, AppColors.selected, AppColors.avatar],
@@ -43,13 +43,13 @@ class AuthCooldownProgress extends StatelessWidget {
     required this.seconds,
     this.height = 4,
     this.radius = 8,
-    this.background = AppColors.border,
+    this.background,
   });
 
   final int seconds;
   final double height;
   final double radius;
-  final Color background;
+  final Color? background; // defaults to AppColors.border
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +59,7 @@ class AuthCooldownProgress extends StatelessWidget {
       child: LinearProgressIndicator(
         value: seconds / AuthConstants.resendSeconds,
         minHeight: height,
-        backgroundColor: background,
+        backgroundColor: background ?? AppColors.border,
         color: AppColors.primary,
       ),
     );

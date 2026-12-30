@@ -4,26 +4,34 @@
 // Common colours used in screens, buttons, cards and messages.
 import 'package:flutter/material.dart';
 
+import 'app_palette.dart';
+
 class AppColors {
+  // US107: true while the app is in dark mode. AppThemeScope (set up in
+  // main.dart) keeps it in step with the app theme and redraws the screens.
+  static bool dark = false;
+
+  static AppPalette get _palette => dark ? AppPalette.dark : AppPalette.light;
+
   // Main brand colour used for selected controls and primary buttons.
-  static const primary = Color(0xFF235F46);
-  static const background = Color(0xFFFCFDFB);
-  static const authBackground = Color(0xFFFCFDFB);
+  static Color get primary => _palette.primary;
+  static Color get background => _palette.background;
+  static Color get authBackground => _palette.authBackground;
 
   // Text colours and borders shared by the forms and cards.
-  static const text = Color(0xFF18211C);
-  static const secondary = Color(0xFF69736D);
-  static const border = Color(0xFFE9EDEA);
-  static const avatar = Color(0xFFDBECE3);
+  static Color get text => _palette.text;
+  static Color get secondary => _palette.secondary;
+  static Color get border => _palette.border;
+  static Color get avatar => _palette.avatar;
 
-  static const surface = Colors.white;
-  static const muted = Color(0xFFF1F3F0);
-  static const selected = Color(0xFFF1F6F3);
-  static const disabled = Color(0xFF9BB5A9);
+  static Color get surface => _palette.surface;
+  static Color get muted => _palette.muted;
+  static Color get selected => _palette.selected;
+  static Color get disabled => _palette.disabled;
 
-  static const banner = Color(0xFFF4EEE8);
+  static Color get banner => _palette.banner;
   // Colours used for destructive actions and error messages.
-  static const danger = Color(0xFFD9534F);
-  static const dangerLight = Color(0xFFFDECEC);
-  static const star = Color(0xFFF5A623);
+  static Color get danger => _palette.danger;
+  static Color get dangerLight => _palette.dangerLight;
+  static Color get star => _palette.star;
 }

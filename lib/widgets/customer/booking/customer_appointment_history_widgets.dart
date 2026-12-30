@@ -41,10 +41,10 @@ class CustomerAppointmentMessageCard extends StatelessWidget {
     return Container(width: double.infinity, padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: AppColors.border)),
         child: Column(children: [
-          Container(width: 48, height: 48, decoration: const BoxDecoration(color: AppColors.selected, shape: BoxShape.circle),
+          Container(width: 48, height: 48, decoration: BoxDecoration(color: AppColors.selected, shape: BoxShape.circle),
               child: Icon(icon, color: AppColors.primary, size: 24)),
-          const SizedBox(height: 14), Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
-          const SizedBox(height: 8), Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, height: 1.5, color: AppColors.secondary)),
+          const SizedBox(height: 14), Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
+          const SizedBox(height: 8), Text(message, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.5, color: AppColors.secondary)),
           if (error) ...[const SizedBox(height: 16), PrimaryButton(label: 'Retry', onPressed: onRetry)],
           if (!error && !allowBooking)
             TextButton(onPressed: onUpcoming,

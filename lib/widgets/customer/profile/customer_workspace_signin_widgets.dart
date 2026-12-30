@@ -85,7 +85,7 @@ class CustomerWorkspaceSignInField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
             color: AppColors.secondary,
@@ -111,13 +111,13 @@ class CustomerWorkspaceSignInField extends StatelessWidget {
           validator: isPassword
               ? AppValidators.password
               : AppValidators.email,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             color: AppColors.text,
           ),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(
+            hintStyle: TextStyle(
               fontSize: 13,
               color: AppColors.secondary,
             ),
@@ -150,13 +150,13 @@ class CustomerWorkspaceSignInField extends StatelessWidget {
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: AppColors.border,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: AppColors.primary,
               ),
             ),

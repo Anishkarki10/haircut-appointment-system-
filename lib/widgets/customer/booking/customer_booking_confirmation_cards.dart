@@ -29,9 +29,9 @@ Widget _detail(IconData icon, String label, String value) => Padding(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+            Text(label, style: TextStyle(fontSize: 12, color: AppColors.secondary)),
             const SizedBox(height: 4),
-            Text(value, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
+            Text(value, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
           ],
         ),
       ),
@@ -58,7 +58,7 @@ class CustomerBookingAppointmentDetails extends StatelessWidget {
           (slot.namedTeam ? 'First free barber'
               : slot.barber.barberName.isEmpty ? slot.barber.name : slot.barber.barberName)),
       _detail(Icons.location_on_outlined, 'Address', slot.barber.address),
-      const Divider(color: AppColors.border),
+      Divider(color: AppColors.border),
       _detail(Icons.calendar_today_outlined, 'Date', BarberScheduleModel.dateKey(slot.date)),
       _detail(Icons.schedule, 'Time (Nepal)',
           '${timeLabel(slot.startMinute)} – ${timeLabel(slot.endMinute)}'),
@@ -81,9 +81,9 @@ class CustomerBookingServicesDetails extends StatelessWidget {
       const SizedBox(height: 8),
       if (keepsPrice) ...[
         Text(editing!.serviceLabel,
-            style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
+            style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
         const SizedBox(height: 6),
-        const Text('Your original price and duration are unchanged.',
+        Text('Your original price and duration are unchanged.',
             style: TextStyle(fontSize: 12, color: AppColors.secondary)),
       ] else for (final service in draft.services)
         Padding(
@@ -97,15 +97,15 @@ class CustomerBookingServicesDetails extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(service.name, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
+                    Text(service.name, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
                     const SizedBox(height: 5),
                     Wrap(
                       spacing: 12,
                       runSpacing: 4,
                       children: [
-                        Text('${draft.slot.barber.minutesOf(service)} min', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                        Text('${draft.slot.barber.minutesOf(service)} min', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                         Text(formatRupees(draft.slot.barber.priceOf(service)),
-                            style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
+                            style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
                       ],
                     ),
                   ],
@@ -114,12 +114,12 @@ class CustomerBookingServicesDetails extends StatelessWidget {
             ],
           ),
         ),
-      const Divider(color: AppColors.border),
+      Divider(color: AppColors.border),
       const SizedBox(height: 5),
       Text('Service duration: ${draft.minutes} min'),
       const SizedBox(height: 5),
       Text('Reserved time: ${reservedMinutesFor(draft.minutes)} min',
-          style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
+          style: TextStyle(color: AppColors.secondary, fontSize: 12)),
       const SizedBox(height: 14),
       Container(
         width: double.infinity,
@@ -134,15 +134,15 @@ class CustomerBookingServicesDetails extends StatelessWidget {
           spacing: 12,
           runSpacing: 6,
           children: [
-            const Text('Total price', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
-            Text(formatRupees(totalPrice), style: const TextStyle(fontSize: 22,
+            Text('Total price', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
+            Text(formatRupees(totalPrice), style: TextStyle(fontSize: 22,
                 color: AppColors.primary, fontWeight: FontWeight.w700)),
           ],
         ),
       ),
       if (keepsPrice) ...[
         const SizedBox(height: 6),
-        const Text('Same price as when you booked.',
+        Text('Same price as when you booked.',
             style: TextStyle(fontSize: 12, color: AppColors.secondary)),
       ],
     ],
@@ -161,7 +161,7 @@ class CustomerBookingSuccessCard extends StatelessWidget {
         width: 76,
         height: 76,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [Color(0xFF50906C), AppColors.primary],
@@ -178,7 +178,7 @@ class CustomerBookingSuccessCard extends StatelessWidget {
       Text(
         !editing ? 'Booking confirmed!' : 'Appointment updated',
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.text),
+        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.text),
       ),
       const SizedBox(height: 8),
       Text(
@@ -186,15 +186,15 @@ class CustomerBookingSuccessCard extends StatelessWidget {
             ? 'Your appointment has been reserved.'
             : 'Your appointment has been updated. Edit any old calendar event manually.',
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.secondary),
+        style: TextStyle(color: AppColors.secondary),
       ),
       const SizedBox(height: 16),
-      const Divider(color: AppColors.border),
+      Divider(color: AppColors.border),
       const SizedBox(height: 8),
-      const Text('Booking reference', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+      Text('Booking reference', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
       const SizedBox(height: 5),
       SelectableText(savedId, textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary)),
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary)),
     ],
   ));
 }
@@ -211,7 +211,7 @@ class CustomerBookingNotes extends StatelessWidget {
     children: [
       const CustomerBookingHeading(text: 'Notes for your barber', fontSize: 17),
       const SizedBox(height: 4),
-      const Text('Optional · Share any preferences for your visit.',
+      Text('Optional · Share any preferences for your visit.',
           style: TextStyle(fontSize: 12, color: AppColors.secondary)),
       const SizedBox(height: 12),
       TextField(
@@ -231,12 +231,12 @@ class CustomerBookingNotes extends StatelessWidget {
           hintText: 'Any preferences for your visit?',
           filled: true,
           fillColor: AppColors.surface,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.border)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primary)),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.border)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.border)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.primary)),
         ),
       ),
-      if (submitted) const Text('Notes are kept unchanged when retrying this booking.',
+      if (submitted) Text('Notes are kept unchanged when retrying this booking.',
           style: TextStyle(fontSize: 12, color: AppColors.secondary)),
     ],
   ));
@@ -255,9 +255,9 @@ class CustomerBookingError extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.error_outline, color: AppColors.danger, size: 20),
+        Icon(Icons.error_outline, color: AppColors.danger, size: 20),
         const SizedBox(width: 10),
-        Expanded(child: Text(message, style: const TextStyle(color: AppColors.danger))),
+        Expanded(child: Text(message, style: TextStyle(color: AppColors.danger))),
       ],
     ),
   );
@@ -275,7 +275,7 @@ class CustomerBookingReviewHeader extends StatelessWidget {
         decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(4)),
       )))),
       const SizedBox(height: 12),
-      const Text('Check your details before confirming.', style: TextStyle(color: AppColors.secondary)),
+      Text('Check your details before confirming.', style: TextStyle(color: AppColors.secondary)),
     ],
   );
 }

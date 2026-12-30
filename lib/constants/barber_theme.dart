@@ -2,13 +2,14 @@
 // Supplies the barber workspace colours and text styles.
 import 'package:flutter/material.dart';
 
+import 'app_colors.dart';
 import 'app_palette.dart';
 
 
 class BarberColors {
-  // US107: true while the app is in dark mode. BarberThemeScope (set up in
-  // main.dart) keeps it in step with the app theme and redraws the screens.
-  static bool dark = false;
+  // US107: true while the app is in dark mode (the same switch as AppColors).
+  static bool get dark => AppColors.dark;
+  static set dark(bool value) => AppColors.dark = value;
 
   // Shared with the customer screens so both sides look the same.
   static AppPalette get _palette => dark ? AppPalette.dark : AppPalette.light;

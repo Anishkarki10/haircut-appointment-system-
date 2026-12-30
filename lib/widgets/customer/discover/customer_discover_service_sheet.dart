@@ -85,7 +85,7 @@ class _CustomerServiceSheetState extends State<CustomerServiceSheet> {
                   Container(
                     width: 38,
                     height: 4,
-                    decoration: const ShapeDecoration(
+                    decoration: ShapeDecoration(
                       shape: StadiumBorder(),
                       color: AppColors.avatar,
                     ),
@@ -93,7 +93,7 @@ class _CustomerServiceSheetState extends State<CustomerServiceSheet> {
                   Expanded(
                     child: ListView(children: [
                       Row(children: [
-                        const Expanded(
+                        Expanded(
                           child: Text('All services', style: TextStyle(
                             fontSize: 20, fontWeight: FontWeight.w700,
                             color: AppColors.text,
@@ -104,7 +104,7 @@ class _CustomerServiceSheetState extends State<CustomerServiceSheet> {
                           child: const Text('Clear'),
                         ),
                       ]),
-                      const Text('Choose one or more. Each shop must offer all your selections.',
+                      Text('Choose one or more. Each shop must offer all your selections.',
                           style: TextStyle(color: AppColors.secondary, fontSize: 13)),
                       const SizedBox(height: 12),
                       for (final service in serviceCatalog)
@@ -177,7 +177,7 @@ class _ServiceRow extends StatelessWidget {
               backgroundColor: AppColors.selected,
               child: Icon(discoverServiceIcon(service), size: 19, color: AppColors.primary),
             ),
-            title: Text(service.name, style: const TextStyle(
+            title: Text(service.name, style: TextStyle(
               fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text,
             )),
             subtitle: Text(price == null ? 'No matching shops here' : 'From ${formatRupees(price!)}'),

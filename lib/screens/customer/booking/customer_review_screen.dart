@@ -139,39 +139,39 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [AppColors.surface, AppColors.selected],
+        gradient: LinearGradient(colors: [AppColors.surface, AppColors.selected],
             begin: Alignment.topLeft, end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Icon(Icons.rate_review_outlined, size: 42, color: AppColors.primary),
+        Icon(Icons.rate_review_outlined, size: 42, color: AppColors.primary),
         const SizedBox(height: 16),
         Text(existing == null ? 'How was your visit?' : 'Your review', textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.text)),
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.text)),
         const SizedBox(height: 10),
         Text(booking.shopName.isEmpty ? booking.barberName : booking.shopName,
-            textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
+            textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
         const SizedBox(height: 4),
         Text('${booking.serviceLabel} · ${booking.dateLabel}', textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+            style: TextStyle(fontSize: 12, color: AppColors.secondary)),
         const SizedBox(height: 18),
         starPicker(chosen, readOnly: existing != null),
         Text(chosen == 0 ? labels[0] : '$chosen/5 · ${labels[chosen]}', textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+            style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
         const SizedBox(height: 20),
         if (existing != null) ...[
           Text(existing.comment.isEmpty ? 'Rating only' : existing.comment,
-              style: const TextStyle(color: AppColors.text, height: 1.5)),
+              style: TextStyle(color: AppColors.text, height: 1.5)),
           const SizedBox(height: 12),
-          const Text('Review submitted · Verified visit', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+          Text('Review submitted · Verified visit', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
         ] else ...[
           TextField(controller: _comment, enabled: !submitting, maxLines: 5, maxLength: 500,
               onChanged: (_) => setState(() => error = null),
               decoration: InputDecoration(labelText: 'Your feedback (optional)',
                   hintText: 'Tell others about your experience', filled: true, fillColor: AppColors.surface,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)))),
-          const Text('Your rating and comment will be visible to signed-in users. Do not include private information.',
+          Text('Your rating and comment will be visible to signed-in users. Do not include private information.',
               style: TextStyle(color: AppColors.secondary, fontSize: 12, height: 1.4)),
           if (error != null) ...[
             const SizedBox(height: 12),
@@ -202,7 +202,7 @@ class _CustomerReviewScreenState extends State<CustomerReviewScreen> {
         child: FutureBuilder<ReviewTarget>(future: _target, builder: (context, snapshot) {
           // Show the loading state until the first result arrives.
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+            return Center(child: CircularProgressIndicator(color: AppColors.primary));
           }
           if (snapshot.hasError || !snapshot.hasData) {
             return Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(

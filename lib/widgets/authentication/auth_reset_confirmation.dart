@@ -36,18 +36,18 @@ class AuthResetConfirmation extends StatelessWidget {
               color: AppColors.avatar,
               borderRadius: BorderRadius.circular(18),
             ),
-            child: const Icon(Icons.mark_email_read_outlined,
+            child: Icon(Icons.mark_email_read_outlined,
                 color: AppColors.primary, size: 30),
           ),
           const SizedBox(height: 16),
           // Reuse AuthTitle from auth_layout.dart.
           const AuthTitle('Check your email'),
           const SizedBox(height: 10),
-          Text(email, style: const TextStyle(
+          Text(email, style: TextStyle(
             color: AppColors.primary, fontSize: 14, fontWeight: FontWeight.w600,
           )),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'If an account exists for this email, you may receive a link to reset '
                 'your password. Check your inbox and spam folder.',
             style: TextStyle(color: AppColors.secondary, fontSize: 14, height: 1.5),

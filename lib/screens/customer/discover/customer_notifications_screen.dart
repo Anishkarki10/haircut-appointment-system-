@@ -47,7 +47,7 @@ class CustomerNotificationsScreen extends StatelessWidget {
               if (vm.error != null)
                 TextButton(onPressed: vm.retry, child: Text(vm.error!)),
               if (vm.deliveryError != null)
-                Text(vm.deliveryError!, style: const TextStyle(color: AppColors.secondary)),
+                Text(vm.deliveryError!, style: TextStyle(color: AppColors.secondary)),
               Row(children: [
                 Expanded(child: Text('${vm.unreadCount} unread',
                     style: const TextStyle(fontWeight: FontWeight.w600))),

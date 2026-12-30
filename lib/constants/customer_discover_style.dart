@@ -7,7 +7,7 @@ import 'app_colors.dart';
 
 // Colours used only on Discover.
 class CustomerDiscoverStyle {
-  static const background = AppColors.background;
+  static final background = AppColors.background;
 
   // Use the same set of backgrounds for the Explore by Price tiles.
   static const priceColors = [

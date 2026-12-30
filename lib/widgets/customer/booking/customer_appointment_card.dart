@@ -48,40 +48,40 @@ class CustomerAppointmentCard extends StatelessWidget {
       child: Material(
         color: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: AppColors.border)),
+            side: BorderSide(color: AppColors.border)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(onTap: onDetails, child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Container(width: 46, height: 46, decoration: BoxDecoration(color: AppColors.selected,
-                  borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.storefront_outlined, color: AppColors.primary)),
+                  borderRadius: BorderRadius.circular(14)), child: Icon(Icons.storefront_outlined, color: AppColors.primary)),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(b.shopName.isEmpty ? 'Barbershop' : b.shopName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                Text(b.barberLabel, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                Text(b.barberLabel, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.secondary)),
               ])),
               CustomerAppointmentStatus(appointment: b),
             ]),
             const SizedBox(height: 14),
             Text(b.serviceLabel, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
-            Text('${b.dateLabel} · ${b.timeLabel}', style: const TextStyle(fontSize: 13, color: AppColors.secondary)),
+            Text('${b.dateLabel} · ${b.timeLabel}', style: TextStyle(fontSize: 13, color: AppColors.secondary)),
             const SizedBox(height: 4),
-            Text('${b.durationMinutes} min · Nepal time', style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+            Text('${b.durationMinutes} min · Nepal time', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
             if (starts != null) ...[
               const SizedBox(height: 10),
               Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(
                   color: AppColors.selected, borderRadius: BorderRadius.circular(12)),
-                  child: Row(children: [const Icon(Icons.schedule, color: AppColors.primary, size: 18),
-                    const SizedBox(width: 8), Expanded(child: Text(starts, style: const TextStyle(
+                  child: Row(children: [Icon(Icons.schedule, color: AppColors.primary, size: 18),
+                    const SizedBox(width: 8), Expanded(child: Text(starts, style: TextStyle(
                         fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w600)))])),
             ],
-            const Divider(height: 24, color: AppColors.border),
+            Divider(height: 24, color: AppColors.border),
             Row(children: [
-              Expanded(child: Text(formatRupees(b.price), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primary))),
-              const Text('View details', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary)),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
+              Expanded(child: Text(formatRupees(b.price), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.primary))),
+              Text('View details', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary)),
+              Icon(Icons.chevron_right_rounded, color: AppColors.primary),
             ]),
             if (b.status == 'completed') ...[
               const SizedBox(height: 12),

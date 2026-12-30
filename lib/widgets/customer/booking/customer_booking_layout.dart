@@ -14,7 +14,7 @@ class CustomerBookingPanel extends StatelessWidget {
       padding: EdgeInsets.all(step == 3 ? 16 : 14),
       decoration: BoxDecoration(
         color: step == 1 ? AppColors.surface : null,
-        gradient: step == 1 ? null : const LinearGradient(
+        gradient: step == 1 ? null : LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [AppColors.surface, AppColors.selected],
@@ -56,12 +56,12 @@ class CustomerBookingActions extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
       decoration: BoxDecoration(
         color: gradient ? null : AppColors.surface,
-        gradient: gradient ? const LinearGradient(
+        gradient: gradient ? LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [AppColors.surface, AppColors.selected],
         ) : null,
-        border: const Border(top: BorderSide(color: AppColors.border)),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: child,
     ),

@@ -99,7 +99,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 12,
+          Text(title, style: TextStyle(fontSize: 12,
               fontWeight: FontWeight.w600, color: AppColors.secondary)),
           const SizedBox(height: 6),
           Wrap(
@@ -139,7 +139,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
     return Row(children: [
       Icon(icon, size: 17, color: AppColors.primary),
       const SizedBox(width: 8),
-      Expanded(child: Text(title, style: const TextStyle(
+      Expanded(child: Text(title, style: TextStyle(
         fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text,
       ))),
     ]);
@@ -195,7 +195,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.done,
               onChanged: (_) => setState(() {}),
-              style: const TextStyle(fontSize: 12, color: AppColors.text),
+              style: TextStyle(fontSize: 12, color: AppColors.text),
               decoration: InputDecoration(
                 isDense: true,
                 hintText: 'No limit',
@@ -222,9 +222,9 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
         Text(serviceIds.isEmpty
             ? 'Based on the price displayed on each shop card.'
             : 'Combined price of selected services at each salon.',
-            style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+            style: TextStyle(fontSize: 12, color: AppColors.secondary)),
         if (invalidBudget)
-          const Text('Enter a valid whole amount.',
+          Text('Enter a valid whole amount.',
               style: TextStyle(fontSize: 11, color: AppColors.danger)),
         Slider(
           min: 0,
@@ -240,7 +240,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
             budgetController.text = amount >= upper ? '' : amount.toString();
           }),
         ),
-        const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text('Rs. 0', style: TextStyle(fontSize: 11, color: AppColors.secondary)),
           Text('No limit', style: TextStyle(fontSize: 11, color: AppColors.secondary)),
         ]),
@@ -286,9 +286,9 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                     child: Row(children: [
                       Container(width: 40, height: 40, decoration: BoxDecoration(
                           color: AppColors.avatar, borderRadius: BorderRadius.circular(13)),
-                          child: const Icon(Icons.tune_rounded, color: AppColors.primary, size: 22)),
+                          child: Icon(Icons.tune_rounded, color: AppColors.primary, size: 22)),
                       const SizedBox(width: 10),
-                      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('Filters', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.text)),
                         Text('Find the right barber', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                       ])),
@@ -310,7 +310,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                         sortChip('Highest rated', ShopSort.highestRated),
                         sortChip('Most reviewed', ShopSort.mostReviewed),
                       ]),
-                      const Text('Nearby uses your selected location. Ratings are from verified reviews.',
+                      Text('Nearby uses your selected location. Ratings are from verified reviews.',
                           style: TextStyle(fontSize: 11, color: AppColors.secondary)),
                     ])),
                     const SizedBox(height: 10),
@@ -327,7 +327,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                       const SizedBox(height: 10),
                       sectionTitle(Icons.content_cut_rounded, 'Services'),
                       const SizedBox(height: 6),
-                      const Text('Show barbers offering all selected services.',
+                      Text('Show barbers offering all selected services.',
                           style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                       serviceGroup('Hair', ['haircut', 'styling', 'colouring', 'hair_wash']),
                       serviceGroup('Beard & shave', ['beard', 'shaving']),
@@ -340,9 +340,9 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                     const SizedBox(height: 10),
                     sectionCard(child: SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      secondary: const Icon(Icons.favorite_border_rounded, color: AppColors.primary, size: 21),
-                      title: const Text('Favourites only', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
-                      subtitle: const Text('Show your saved shops', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+                      secondary: Icon(Icons.favorite_border_rounded, color: AppColors.primary, size: 21),
+                      title: Text('Favourites only', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
+                      subtitle: Text('Show your saved shops', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                       value: favouritesOnly,
                       activeThumbColor: AppColors.primary,
                       onChanged: (value) => setState(() => favouritesOnly = value),

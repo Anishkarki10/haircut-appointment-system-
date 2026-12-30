@@ -104,7 +104,7 @@ class _ShopPhotoSliderState extends State<ShopPhotoSlider> {
     if (mounted) startAutoSlide();
   }
 
-  Widget placeholder() => const ColoredBox(
+  Widget placeholder() => ColoredBox(
         color: AppColors.avatar,
         child: Center(child: Icon(Icons.content_cut, color: AppColors.primary, size: 28)),
       );

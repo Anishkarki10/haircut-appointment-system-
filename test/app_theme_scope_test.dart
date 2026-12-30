@@ -1,10 +1,11 @@
-// US107: the salon colours follow the app's light or dark theme.
+// US107: the customer and salon colours follow the app's light or dark theme.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haircut_appointment_booking_system/constants/app_palette.dart';
 import 'package:haircut_appointment_booking_system/constants/app_theme.dart';
 import 'package:haircut_appointment_booking_system/constants/barber_theme.dart';
-import 'package:haircut_appointment_booking_system/widgets/barber_theme_scope.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
+import 'package:haircut_appointment_booking_system/widgets/shared/app_theme_scope.dart';
 
 // A const widget that reads BarberColors, like most salon screens do.
 class _Swatch extends StatelessWidget {
@@ -20,7 +21,7 @@ void main() {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: mode,
-        builder: (context, child) => BarberThemeScope(child: child!),
+        builder: (context, child) => AppThemeScope(child: child!),
         home: const Scaffold(body: _Swatch()),
       );
 
@@ -36,13 +37,16 @@ void main() {
     expect(BarberColors.dark, isTrue);
     expect(textColor(tester), AppPalette.dark.text);
     expect(BarberColors.surface, AppPalette.dark.surface);
+    expect(AppColors.text, AppPalette.dark.text);
 
     await tester.pumpWidget(app(ThemeMode.light));
     await tester.pumpAndSettle();
     expect(textColor(tester), AppPalette.light.text);
   });
 
-  test('light mode keeps the salon colours as they were', () {
+  test('light mode keeps the colours as they were', () {
+    expect(AppColors.primary, const Color(0xFF235F46));
+    expect(AppColors.background, const Color(0xFFFCFDFB));
     expect(BarberColors.surface, Colors.white);
     expect(BarberColors.green, const Color(0xFF235F46));
     expect(BarberColors.red, const Color(0xFFA33A35));

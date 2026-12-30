@@ -29,7 +29,7 @@ class CustomerNotificationCard extends StatelessWidget {
       color: notice.read ? AppColors.surface : AppColors.selected,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
       child: Column(children: [
         ListTile(
@@ -47,7 +47,7 @@ class CustomerNotificationCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text('${reviewDateLabel(notice.receivedAt)} · '
                 '${TimeOfDay.fromDateTime(notice.receivedAt.toUtc().add(const Duration(hours: 5, minutes: 45))).format(context)}',
-                style: const TextStyle(fontSize: 11, color: AppColors.secondary)),
+                style: TextStyle(fontSize: 11, color: AppColors.secondary)),
           ]),
           trailing: Icon(notice.read ? Icons.chevron_right : Icons.circle,
               size: notice.read ? 20 : 9, color: AppColors.primary),

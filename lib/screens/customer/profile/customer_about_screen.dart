@@ -46,7 +46,7 @@ class _CustomerAboutScreenState extends State<CustomerAboutScreen> {
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: AppColors.border),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
@@ -57,11 +57,11 @@ class _CustomerAboutScreenState extends State<CustomerAboutScreen> {
                   packageInfo = result;
                 });
               }),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: AppColors.border),
           const CustomerAboutInformationRow(
             icon: Icons.groups_outlined, title: 'Developed by', value: '39_D_CodeX',
           ),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: AppColors.border),
           CustomerAboutInformationRow(
             icon: Icons.privacy_tip_outlined,
             title: 'Privacy Policy', value: 'How we handle your information',
@@ -103,10 +103,10 @@ class CustomerAboutInformationRow extends StatelessWidget {
     return ListTile(
       leading: Icon(icon, color: AppColors.primary),
       onTap: onTap,
-      trailing: onTap == null ? null : const Icon(Icons.chevron_right, color: AppColors.secondary),
+      trailing: onTap == null ? null : Icon(Icons.chevron_right, color: AppColors.secondary),
       title: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.text,
           fontSize: 14,
           fontWeight: FontWeight.w600,
@@ -114,7 +114,7 @@ class CustomerAboutInformationRow extends StatelessWidget {
       ),
       subtitle: Text(
         value,
-        style: const TextStyle(color: AppColors.secondary, fontSize: 13),
+        style: TextStyle(color: AppColors.secondary, fontSize: 13),
       ),
     );
   }
@@ -133,7 +133,7 @@ class CustomerAboutVersionInformation extends StatelessWidget {
       future: packageInfo,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Padding(
+          return Padding(
             padding: EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,7 +149,7 @@ class CustomerAboutVersionInformation extends StatelessWidget {
         final info = snapshot.data;
         if (snapshot.hasError || info == null) {
           return ListTile(
-            leading: const Icon(Icons.info_outline, color: AppColors.secondary),
+            leading: Icon(Icons.info_outline, color: AppColors.secondary),
             title: const Text('App version unavailable'),
             trailing: TextButton(
               onPressed: onRetry,
@@ -165,7 +165,7 @@ class CustomerAboutVersionInformation extends StatelessWidget {
               title: 'App version',
               value: info.version.isEmpty ? 'Unavailable' : info.version,
             ),
-            const Divider(height: 1, color: AppColors.border),
+            Divider(height: 1, color: AppColors.border),
             CustomerAboutInformationRow(
               icon: Icons.tag,
               title: 'Build number',

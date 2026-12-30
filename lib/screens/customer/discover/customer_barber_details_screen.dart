@@ -106,7 +106,7 @@ class _BarberDetailsScreenState
                   doc.metadata.isFromCache
                       ? 'Saved weekly hours · Nepal time'
                       : 'Weekly hours · Nepal time',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.secondary,
                     fontSize: 12,
                   ),
@@ -131,7 +131,7 @@ class _BarberDetailsScreenState
                         ),
                         Text(
                           hoursLabel(schedule, day, today, todayKey),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.secondary,
                             fontSize: 12,
                           ),
@@ -140,7 +140,7 @@ class _BarberDetailsScreenState
                     ),
                   ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Breaks, days off and reserved chairs can affect availability. Choose a booking time to confirm.',
                   style: TextStyle(
                     fontSize: 12,
@@ -342,7 +342,7 @@ class _BarberDetailsScreenState
       children: [
         Text(
           shop.name,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.text,
             fontSize: 28,
             fontWeight: FontWeight.w700,
@@ -354,7 +354,7 @@ class _BarberDetailsScreenState
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
+            Icon(
               Icons.location_on_outlined,
               size: 17,
               color: AppColors.primary,
@@ -363,7 +363,7 @@ class _BarberDetailsScreenState
             Expanded(
               child: Text(
                 addressLabel,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.secondary,
                   fontSize: 13,
                 ),
@@ -376,7 +376,7 @@ class _BarberDetailsScreenState
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.call_outlined,
                 size: 17,
                 color: AppColors.primary,
@@ -384,7 +384,7 @@ class _BarberDetailsScreenState
               const SizedBox(width: 5),
               Text(
                 shop.phoneLabel,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.secondary,
                   fontSize: 13,
                 ),
@@ -467,7 +467,7 @@ class _BarberDetailsScreenState
           Flexible(
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.primary,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -493,7 +493,7 @@ class _BarberDetailsScreenState
             ),
             Text(
               '${services.length} offered',
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.secondary,
                 fontSize: 12,
               ),
@@ -501,7 +501,7 @@ class _BarberDetailsScreenState
           ],
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Select services to start your booking, or choose them on the next screen.',
           style: TextStyle(
             color: AppColors.secondary,
@@ -516,7 +516,7 @@ class _BarberDetailsScreenState
           ),
           decoration: surfaceDecoration(),
           child: services.isEmpty
-              ? const Padding(
+              ? Padding(
             padding: EdgeInsets.symmetric(vertical: 14),
             child: Text(
               'This shop has not published any services yet.',
@@ -531,7 +531,7 @@ class _BarberDetailsScreenState
               for (int i = 0; i < services.length; i++) ...[
                 serviceTile(services[i]),
                 if (i < services.length - 1)
-                  const Divider(
+                  Divider(
                     color: AppColors.border,
                     height: 1,
                   ),
@@ -572,7 +572,7 @@ class _BarberDetailsScreenState
               color: AppColors.selected,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.content_cut_rounded,
               color: AppColors.primary,
               size: 17,
@@ -585,7 +585,7 @@ class _BarberDetailsScreenState
               children: [
                 Text(
                   service.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.text,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -594,7 +594,7 @@ class _BarberDetailsScreenState
                 const SizedBox(height: 4),
                 Text(
                   '${shop.minutesOf(service)} min',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.secondary,
                     fontSize: 12,
                   ),
@@ -605,7 +605,7 @@ class _BarberDetailsScreenState
           const SizedBox(width: 8),
           Text(
             formatRupees(shop.priceOf(service)),
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.primary,
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -635,7 +635,7 @@ class _BarberDetailsScreenState
           decoration: surfaceDecoration(),
           child: Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 backgroundColor: AppColors.selected,
                 child: Icon(
                   Icons.location_on_outlined,
@@ -646,7 +646,7 @@ class _BarberDetailsScreenState
               Expanded(
                 child: Text(
                   addressLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.text,
                     fontSize: 13,
                   ),
@@ -677,7 +677,7 @@ class _BarberDetailsScreenState
   // Reuses the section heading style.
   Widget sectionTitle(String title) => Text(
     title,
-    style: const TextStyle(
+    style: TextStyle(
       color: AppColors.text,
       fontSize: 20,
       fontWeight: FontWeight.w700,
@@ -714,7 +714,7 @@ class _BarberDetailsScreenState
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Your next appointment',
                       style: TextStyle(
                         color: AppColors.secondary,
@@ -726,7 +726,7 @@ class _BarberDetailsScreenState
                       _services.isEmpty
                           ? shop.priceLabel
                           : '${_services.length} selected · ${formatRupees(shop.offeredServices.where((s) => _services.contains(s.id)).fold<int>(0, (total, s) => total + shop.priceOf(s)))}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.primary,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,

@@ -114,14 +114,14 @@ class CustomerBookingServiceCard extends StatelessWidget {
                         style: TextStyle(fontSize: 13,
                             color: iconColor, fontWeight: FontWeight.w600)),
                     Text(minutesLabel(selection.serviceMinutes(service)),
-                        style: const TextStyle(fontSize: 12,
+                        style: TextStyle(fontSize: 12,
                             color: AppColors.secondary)),
                   ],
                 ),
                 if (!enabled) ...[
                   const SizedBox(height: 4),
                   Text(blocked,
-                      style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                      style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                 ],
               ],
             ),
@@ -154,11 +154,11 @@ class CustomerBookingServiceSummary extends StatelessWidget {
                 children: [
                   Text(
                     '${selection.serviceIds.length} selected · ${minutesLabel(selection.totalMinutesRange)}',
-                    style: const TextStyle(color: AppColors.secondary, fontSize: 13),
+                    style: TextStyle(color: AppColors.secondary, fontSize: 13),
                   ),
                   Text(selection.totalPriceVaries
                       ? 'From ${formatRupees(selection.totalPrice)}'
-                      : formatRupees(selection.totalPrice), style: const TextStyle(
+                      : formatRupees(selection.totalPrice), style: TextStyle(
                       fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.primary)),
                 ],
               ),

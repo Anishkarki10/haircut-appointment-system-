@@ -180,7 +180,7 @@ class CustomerDiscoverHeader extends StatelessWidget {
                 onTap: vm.discoverLoading ? null : () => _search(context),
                 child: SizedBox(height: 48, child: Row(children: [
                   const SizedBox(width: 16),
-                  const Icon(Icons.search, color: AppColors.primary, size: 21),
+                  Icon(Icons.search, color: AppColors.primary, size: 21),
                   const SizedBox(width: 10),
                   Expanded(child: Text(query.isEmpty ? 'Shop or area' : query,
                       maxLines: 1, overflow: TextOverflow.ellipsis,
