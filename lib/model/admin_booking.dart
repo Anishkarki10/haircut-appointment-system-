@@ -26,6 +26,8 @@ class AdminBooking {
     this.cancelledAt,
     this.cancelledBy = '',
     this.cancelReason = '',
+    this.barberName = '',
+    this.notes = '',
   });
 
   final String id;
@@ -49,6 +51,8 @@ class AdminBooking {
   final DateTime? cancelledAt;
   final String cancelledBy; // 'salon', 'admin', or '' for the customer
   final String cancelReason;
+  final String barberName; // the barber on that chair, if the salon named them
+  final String notes;
 
   String get number => bookingNumber(id);
 
@@ -117,6 +121,8 @@ class AdminBooking {
       cancelledAt: readTime(map['cancelledAt']),
       cancelledBy: map['cancelledBy'] as String? ?? '',
       cancelReason: map['cancelReason'] as String? ?? '',
+      barberName: map['assignedBarberName'] as String? ?? '',
+      notes: map['notes'] as String? ?? '',
     );
   }
 }
