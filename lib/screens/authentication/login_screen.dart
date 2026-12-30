@@ -1,5 +1,6 @@
 // Use the ViewModel for sign-in and shared widgets for the form.
 // Handles email and Google sign-in, account type selection and verification resend.
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -227,25 +228,68 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // New and returning customers use the same Google button.
+  // Android has a second Google flow. Never open it automatically on cancel.
+  Future<bool> offerDeviceSignIn() async {
+    final answer = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Try another Google sign-in option?'),
+        content: const Text(
+          'The Google picker closed before sign-in finished. '
+          'Android may sign you in with a previously approved Google account '
+          'on this phone or ask you to choose one.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Use phone account'),
+          ),
+        ],
+      ),
+    );
+    return answer ?? false;
+  }
+
   Future<void> loginWithGoogle() async {
-    final vm = context.read<UserViewModel>();
-    if (vm.loading) return;
-    // Google sign-in is only available in the customer workspace.
+    if (isBusy) return;
     if (selectedRole != 0) {
       showMessage('Google Sign-In is available for customers only.');
       return;
     }
     FocusScope.of(context).unfocus();
-    final success = await vm.googleLogin();
+    final vm = context.read<UserViewModel>();
+    var success = await vm.googleLogin();
     if (!mounted) return;
+
+    final error = vm.error ?? '';
+    final pickerClosed = error.contains('google-picker-canceled') ||
+        error.contains('google-picker-interrupted') ||
+        error.contains('google-picker-uiUnavailable');
+    if (!success && !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android && pickerClosed) {
+      final retry = await offerDeviceSignIn();
+      if (!mounted || !retry || isBusy || selectedRole != 0) return;
+      // Try once. A second cancellation must never reopen the dialog.
+      success = await vm.googleLogin(useDevice: true);
+      if (!mounted) return;
+    }
+
     if (!success) {
-      AppMessage.show(context, title: 'Unable to continue with Google',
-          message: AppMessage.friendlyError(vm.error, fallback: 'Google Sign-In could not finish. Please try again.'),
-          type: MessageType.error);
+      AppMessage.show(
+        context,
+        title: 'Unable to continue with Google',
+        message: AppMessage.friendlyError(
+          vm.error,
+          fallback: 'Google Sign-In could not finish. Please try again.',
+        ),
+        type: MessageType.error,
+      );
       return;
     }
-    // The customer record is ready. Open Discover through the usual route.
     openHome();
   }
 

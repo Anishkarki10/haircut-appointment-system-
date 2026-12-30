@@ -43,7 +43,7 @@ class UserRepoImpl implements UserRepo {
       .any((p) => p.providerId == 'google.com') ?? false;
 
   // Get the Google account credential.
-  Future<AuthCredential> googleCredential() async {
+  Future<AuthCredential> googleCredential({bool useDevice = false}) async {
     // The phone build can supply the web client from google-services.json.
     // Normal Android Studio runs still use the Google Services Gradle plugin.
     const webId = String.fromEnvironment('KAPALTIME_GOOGLE_WEB_ID');
@@ -54,7 +54,24 @@ class UserRepoImpl implements UserRepo {
           : null,
     );
     await _googleInitialization;
-    final account = await GoogleSignIn.instance.authenticate();
+    final google = GoogleSignIn.instance;
+    // The device flow can reuse an authorized account or open a bottom sheet.
+    // Only run it after the customer explicitly chooses this option.
+    final GoogleSignInAccount? account;
+    if (useDevice) {
+      final request = google.attemptLightweightAuthentication(
+        reportAllExceptions: true,
+      );
+      if (request == null) {
+        throw FirebaseAuthException(code: 'google-device-unavailable');
+      }
+      account = await request;
+    } else {
+      account = await google.authenticate();
+    }
+    if (account == null) {
+      throw FirebaseAuthException(code: 'google-device-no-account');
+    }
     final token = account.authentication.idToken;
     if (token == null || token.isEmpty) {
       throw FirebaseAuthException(code: 'google-missing-token');
@@ -113,27 +130,38 @@ class UserRepoImpl implements UserRepo {
     return user.uid;
   }
 
-  // Customer login. Only the Google picker can supply the Google credential.
+  // Keep the normal Google button as the first choice on every device.
   @override
-  Future<UserModel> googleLogin() async {
-    var step = 'picker';
+  Future<UserModel> googleLogin() => _signInWithGoogle(useDevice: false);
+
+  @override
+  Future<UserModel> googleLoginFromDevice() => _signInWithGoogle(useDevice: true);
+
+  // Both Android sign-in options must pass the same Firebase and role checks.
+  Future<UserModel> _signInWithGoogle({required bool useDevice}) async {
+    final method = useDevice ? 'device' : 'picker';
+    var step = method;
     try {
-      final credential = await googleCredential();
+      final credential = await googleCredential(useDevice: useDevice);
       step = 'firebase';
       final result = await auth.signInWithCredential(credential);
+      step = 'verification';
       final uid = await requireVerifiedUser(result.user);
       step = 'profile';
       return await googleCustomer(uid);
     } on GoogleSignInException catch (error) {
-      // Android can also report "canceled" when the installed APK is misconfigured.
-      debugPrint('Google sign-in: $step/${error.code.name}');
-      throw FirebaseAuthException(code: 'google-picker-${error.code.name}');
+      // Android can return canceled for a dismissed picker or a setup problem.
+      // Only report the SDK code, never the account, raw exception or token.
+      debugPrint('Google sign-in: $method/${error.code.name}');
+      throw FirebaseAuthException(code: 'google-$method-${error.code.name}');
     } on FirebaseException catch (error) {
-      // Log only the stage and code. Never print emails or credentials.
       debugPrint('Google sign-in: $step/${error.code}');
       if (step == 'profile' && error.code == 'permission-denied') {
         throw FirebaseAuthException(code: 'google-profile-denied');
       }
+      rethrow;
+    } catch (error) {
+      debugPrint('Google sign-in: $step/${error.runtimeType}');
       rethrow;
     }
   }

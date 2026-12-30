@@ -10,6 +10,8 @@ abstract class UserRepo {
   Future<String> register(String email, String password);
   // Returns the saved customer after Google sign-in.
   Future<UserModel> googleLogin();
+  // Android customers can explicitly try the account already on their phone.
+  Future<UserModel> googleLoginFromDevice();
   // Requests a verification email for the current user.
   Future<void> sendVerification();
   // Requests another verification email for the entered account.

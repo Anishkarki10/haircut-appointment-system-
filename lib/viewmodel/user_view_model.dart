@@ -304,14 +304,16 @@ class UserViewModel extends ChangeNotifier {
   }
 
   // Google creates a missing customer profile before we remember the session.
-  Future<bool> googleLogin() async {
+  Future<bool> googleLogin({bool useDevice = false}) async {
     if (loading) return false;
     setLoading(true);
     setError(null);
     clearUser();
     try {
       await forgetLogin();
-      final user = await _userRepo.googleLogin();
+      final user = useDevice
+          ? await _userRepo.googleLoginFromDevice()
+          : await _userRepo.googleLogin();
       if (user.role != 'customer') {
         throw Exception('wrong-role-${user.role}');
       }
