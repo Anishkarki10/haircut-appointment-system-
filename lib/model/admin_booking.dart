@@ -23,6 +23,9 @@ class AdminBooking {
     this.durationMinutes = 30,
     this.blocks = const [],
     this.createdAt,
+    this.cancelledAt,
+    this.cancelledBy = '',
+    this.cancelReason = '',
   });
 
   final String id;
@@ -43,6 +46,9 @@ class AdminBooking {
   final int durationMinutes;
   final List<int> blocks;
   final DateTime? createdAt; // when it was booked
+  final DateTime? cancelledAt;
+  final String cancelledBy; // 'salon', 'admin', or '' for the customer
+  final String cancelReason;
 
   String get number => bookingNumber(id);
 
@@ -67,6 +73,15 @@ class AdminBooking {
 
   // 1:00 PM – 1:45 PM
   String get timeRange => '${timeLabel(startMinute)} – ${timeLabel(endMinute)}';
+
+  // Who cancelled, or '' when the booking wasn't cancelled.
+  String get cancelledByLabel => status != 'cancelled'
+      ? ''
+      : switch (cancelledBy) {
+          'salon' => 'the salon',
+          'admin' => 'KapalTime',
+          _ => 'the customer',
+        };
 
   String get statusLabel => switch (status) {
         'pending' => 'Pending',
@@ -99,6 +114,9 @@ class AdminBooking {
           if (b is num) b.toInt(),
       ],
       createdAt: readTime(map['createdAt']),
+      cancelledAt: readTime(map['cancelledAt']),
+      cancelledBy: map['cancelledBy'] as String? ?? '',
+      cancelReason: map['cancelReason'] as String? ?? '',
     );
   }
 }
