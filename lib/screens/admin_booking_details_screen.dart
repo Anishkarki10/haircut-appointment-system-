@@ -24,13 +24,13 @@ class AdminBookingDetailsScreen extends StatelessWidget {
       children: [
         Flexible(
           child: Text(booking.number,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 24, fontWeight: FontWeight.w700, color: AdminColors.text)),
         ),
         IconButton(
           tooltip: 'Copy booking number',
           onPressed: () => copy(context, booking.number, 'Booking number copied'),
-          icon: const Icon(Icons.copy_outlined, size: 18, color: AdminColors.secondary),
+          icon: Icon(Icons.copy_outlined, size: 18, color: AdminColors.secondary),
         ),
         const Spacer(),
         AdminBookingStatusChip(booking: booking),
@@ -52,7 +52,7 @@ class AdminBookingDetailsScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 14, fontWeight: FontWeight.w700, color: AdminColors.primary)),
           ...children,
         ],
@@ -73,7 +73,7 @@ class AdminBookingDetailsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontSize: 11, color: AdminColors.secondary)),
+                Text(label, style: TextStyle(fontSize: 11, color: AdminColors.secondary)),
                 const SizedBox(height: 2),
                 Text(empty ? 'Not provided' : value.trim(),
                     style: TextStyle(
@@ -152,7 +152,7 @@ class AdminBookingDetailsScreen extends StatelessWidget {
       backgroundColor: AdminColors.background,
       appBar: AppBar(
         backgroundColor: AdminColors.background,
-        title: const Text('Booking details',
+        title: Text('Booking details',
             style: TextStyle(fontWeight: FontWeight.w700, color: AdminColors.text)),
       ),
       body: SafeArea(

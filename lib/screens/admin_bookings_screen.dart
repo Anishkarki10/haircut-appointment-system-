@@ -60,7 +60,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
             foregroundColor: AdminColors.secondary,
             selectedForegroundColor: Colors.white,
             selectedBackgroundColor: AdminColors.primary,
-            side: const BorderSide(color: AdminColors.border),
+            side: BorderSide(color: AdminColors.border),
           ),
         ),
       ),
@@ -74,18 +74,18 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
         IconButton(
           tooltip: 'Previous day',
           onPressed: vm.loading ? null : () => vm.moveDays(-1),
-          icon: const Icon(Icons.chevron_left, color: AdminColors.primary),
+          icon: Icon(Icons.chevron_left, color: AdminColors.primary),
         ),
         Expanded(
           child: Text(dayLabel(vm),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 15, fontWeight: FontWeight.w700, color: AdminColors.text)),
         ),
         IconButton(
           tooltip: 'Next day',
           onPressed: vm.loading ? null : () => vm.moveDays(1),
-          icon: const Icon(Icons.chevron_right, color: AdminColors.primary),
+          icon: Icon(Icons.chevron_right, color: AdminColors.primary),
         ),
       ],
     );
@@ -99,13 +99,13 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
       backgroundColor: AdminColors.background,
       appBar: AppBar(
         backgroundColor: AdminColors.background,
-        title: const Text('Bookings',
+        title: Text('Bookings',
             style: TextStyle(fontWeight: FontWeight.w700, color: AdminColors.text)),
         actions: [
           IconButton(
             tooltip: 'Refresh',
             onPressed: vm.loading ? null : refresh,
-            icon: const Icon(Icons.refresh, color: AdminColors.primary),
+            icon: Icon(Icons.refresh, color: AdminColors.primary),
           ),
         ],
       ),
@@ -122,7 +122,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
 
   Widget body(AdminBookingsViewModel vm) {
     if (vm.loading && !vm.loaded) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AdminColors.primary),
       );
     }
@@ -133,7 +133,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
         message: AppMessage.friendlyError(vm.error),
         action: TextButton(
           onPressed: refresh,
-          child: const Text('Try again', style: TextStyle(color: AdminColors.primary)),
+          child: Text('Try again', style: TextStyle(color: AdminColors.primary)),
         ),
       );
     }
@@ -146,13 +146,13 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
           dayPicker(vm),
-          if (vm.loading) const LinearProgressIndicator(minHeight: 2, color: AdminColors.primary),
+          if (vm.loading) LinearProgressIndicator(minHeight: 2, color: AdminColors.primary),
           const SizedBox(height: 8),
           Text(
             vm.bookings.isEmpty
                 ? 'No bookings on this day'
                 : '${vm.bookings.length} booking${vm.bookings.length == 1 ? '' : 's'}',
-            style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
+            style: TextStyle(fontSize: 13, color: AdminColors.secondary),
           ),
           const SizedBox(height: 12),
           if (vm.bookings.isEmpty)
@@ -183,12 +183,12 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
           const SizedBox(height: 12),
           Text(title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 16, fontWeight: FontWeight.w700, color: AdminColors.text)),
           const SizedBox(height: 6),
           Text(message,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AdminColors.secondary)),
+              style: TextStyle(fontSize: 13, color: AdminColors.secondary)),
           ?action,
         ],
       ),
@@ -222,7 +222,7 @@ class AdminBookingTile extends StatelessWidget {
           SizedBox(
             width: 72,
             child: Text(booking.startLabel,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13, fontWeight: FontWeight.w700, color: AdminColors.text)),
           ),
           Expanded(
@@ -230,16 +230,16 @@ class AdminBookingTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(booking.shopName,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 14, fontWeight: FontWeight.w600, color: AdminColors.text)),
                 const SizedBox(height: 3),
                 Text(
                   '${booking.walkIn ? 'Walk-in' : booking.customerName} · ${booking.service}',
-                  style: const TextStyle(fontSize: 12, color: AdminColors.secondary),
+                  style: TextStyle(fontSize: 12, color: AdminColors.secondary),
                 ),
                 const SizedBox(height: 3),
                 Text('Rs. ${booking.price}',
-                    style: const TextStyle(fontSize: 12, color: AdminColors.secondary)),
+                    style: TextStyle(fontSize: 12, color: AdminColors.secondary)),
               ],
             ),
           ),

@@ -45,16 +45,16 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
       controller: searchText,
       onChanged: vm.search,
       textInputAction: TextInputAction.search,
-      style: const TextStyle(fontSize: 14, color: AdminColors.text),
+      style: TextStyle(fontSize: 14, color: AdminColors.text),
       decoration: InputDecoration(
         hintText: 'Number, customer, phone or salon',
-        hintStyle: const TextStyle(fontSize: 14, color: AdminColors.secondary),
-        prefixIcon: const Icon(Icons.search, size: 20, color: AdminColors.secondary),
+        hintStyle: TextStyle(fontSize: 14, color: AdminColors.secondary),
+        prefixIcon: Icon(Icons.search, size: 20, color: AdminColors.secondary),
         suffixIcon: vm.query.isEmpty
             ? null
             : IconButton(
                 tooltip: 'Clear search',
-                icon: const Icon(Icons.close, size: 18, color: AdminColors.secondary),
+                icon: Icon(Icons.close, size: 18, color: AdminColors.secondary),
                 onPressed: () {
                   searchText.clear();
                   vm.search('');
@@ -85,7 +85,7 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
                 showCheckmark: false,
                 backgroundColor: AdminColors.surface,
                 selectedColor: AdminColors.primary,
-                side: const BorderSide(color: AdminColors.border),
+                side: BorderSide(color: AdminColors.border),
                 labelStyle: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -124,12 +124,12 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
           const SizedBox(height: 12),
           Text(title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 16, fontWeight: FontWeight.w700, color: AdminColors.text)),
           const SizedBox(height: 6),
           Text(text,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AdminColors.secondary)),
+              style: TextStyle(fontSize: 13, color: AdminColors.secondary)),
           ?action,
         ],
       ),
@@ -147,13 +147,13 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
           AppMessage.friendlyError(vm.error),
           action: TextButton(
             onPressed: vm.load,
-            child: const Text('Try again', style: TextStyle(color: AdminColors.primary)),
+            child: Text('Try again', style: TextStyle(color: AdminColors.primary)),
           ),
         ),
       );
     }
     if (!vm.loaded) {
-      return const Center(child: CircularProgressIndicator(color: AdminColors.primary));
+      return Center(child: CircularProgressIndicator(color: AdminColors.primary));
     }
 
     return RefreshIndicator(
@@ -168,7 +168,7 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(AppMessage.friendlyError(vm.error),
-                  style: const TextStyle(fontSize: 13, color: AdminColors.danger)),
+                  style: TextStyle(fontSize: 13, color: AdminColors.danger)),
             ),
           if (vm.bookings.isEmpty)
             message(Icons.receipt_long_outlined, 'No bookings yet',
@@ -185,7 +185,7 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
                       ? TextButton(
                           onPressed: vm.finding ? null : () => findReference(vm),
                           child: Text(vm.finding ? 'Looking...' : 'Find this reference',
-                              style: const TextStyle(color: AdminColors.primary)),
+                              style: TextStyle(color: AdminColors.primary)),
                         )
                       : null),
             for (final booking in vm.visible)
@@ -197,7 +197,7 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
             if (vm.hasMore)
               Center(
                 child: vm.loadingMore
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.all(12),
                         child: SizedBox(
                           width: 22,
