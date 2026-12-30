@@ -95,6 +95,18 @@ class AdminBooking {
         _ => 'Confirmed',
       };
 
+  // Search by booking number or reference, customer, phone or salon.
+  bool matches(String query) {
+    final text = query.trim().toLowerCase();
+    if (text.isEmpty) return true;
+    final code = text.replaceAll('#', '').replaceAll(' ', '');
+    return number.toLowerCase().contains(code) ||
+        id.toLowerCase() == code ||
+        customerName.toLowerCase().contains(text) ||
+        shopName.toLowerCase().contains(text) ||
+        customerPhone.replaceAll(' ', '').contains(code);
+  }
+
   static DateTime? readTime(Object? saved) => saved is Timestamp ? saved.toDate() : null;
 
   factory AdminBooking.fromMap(String id, Map<String, dynamic> map) {
