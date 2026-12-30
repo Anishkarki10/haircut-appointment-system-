@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../model/admin_problem_report.dart';
+import '../model/customer_problem_report.dart';
 import '../repo/admin_repo.dart';
 
 class AdminReportsViewModel extends ChangeNotifier {
@@ -30,6 +31,28 @@ class AdminReportsViewModel extends ChangeNotifier {
 
   AdminProblemReport? reportById(String id) => _reports.where((r) => r.id == id).firstOrNull;
 
+  bool _showSorted = false;
+  bool get showSorted => _showSorted;
+
+  void setShowSorted(bool value) {
+    _showSorted = value;
+    notifyListeners();
+  }
+
+  ProblemCategory? _category; // null shows every type
+  ProblemCategory? get category => _category;
+
+  void setCategory(ProblemCategory? category) {
+    _category = category;
+    notifyListeners();
+  }
+
+  // Open reports, or sorted ones, of the chosen type.
+  List<AdminProblemReport> get visible => [
+        for (final r in _reports)
+          if (r.open != _showSorted && (_category == null || r.category == _category)) r,
+      ];
+
   Future<bool> load() async {
     if (_loading) return false;
     _loading = true;
@@ -53,6 +76,8 @@ class AdminReportsViewModel extends ChangeNotifier {
   void clear() {
     _reports = [];
     _customers = {};
+    _showSorted = false;
+    _category = null;
     _loaded = false;
     _error = null;
   }
