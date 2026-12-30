@@ -42,7 +42,7 @@ class CustomerFaceStyleShopsScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -52,12 +52,12 @@ class CustomerFaceStyleShopsScreen extends StatelessWidget {
             Text(match.shop.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text('${match.shop.address} · ${match.distance.toStringAsFixed(1)} km',
-                style: const TextStyle(color: AppColors.secondary)),
+                style: TextStyle(color: AppColors.secondary)),
             const SizedBox(height: 8),
             Text('${match.service.name} · ${formatRupees(match.shop.priceOf(match.service))}',
-                style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
             if (!match.exact)
-              const Text('Confirm this style with the salon before booking.',
+              Text('Confirm this style with the salon before booking.',
                   style: TextStyle(color: AppColors.secondary)),
             const SizedBox(height: 10),
             Align(
@@ -123,7 +123,7 @@ class CustomerFaceStyleShopsScreen extends StatelessWidget {
                     const Text('Could not load shops. Check your connection.'),
                     TextButton(onPressed: discover.refreshDiscover, child: const Text('Retry')),
                   ] else ...[
-                    Text('Within ${discover.kmLabel}', style: const TextStyle(color: AppColors.secondary)),
+                    Text('Within ${discover.kmLabel}', style: TextStyle(color: AppColors.secondary)),
                     const SizedBox(height: 12),
                     const Text('Salons offering this style', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),

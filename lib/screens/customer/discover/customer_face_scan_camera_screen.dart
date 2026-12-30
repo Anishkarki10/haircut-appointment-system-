@@ -243,20 +243,20 @@ class _CustomerFaceScanCameraScreenState extends State<CustomerFaceScanCameraScr
                 decoration: BoxDecoration(color: AppColors.avatar, borderRadius: BorderRadius.circular(24)),
                 alignment: Alignment.center,
                 child: opening
-                    ? const CircularProgressIndicator(color: AppColors.primary)
-                    : const Icon(Icons.camera_front_outlined, size: 64, color: AppColors.primary),
+                    ? CircularProgressIndicator(color: AppColors.primary)
+                    : Icon(Icons.camera_front_outlined, size: 64, color: AppColors.primary),
               ),
             const SizedBox(height: 16),
             const Text('For a better scan', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            const Text('• Face a light source, not a bright window behind you.\n'
+            Text('• Face a light source, not a bright window behind you.\n'
                 '• Look straight ahead with a neutral expression.\n'
                 '• Keep your hair away from your forehead and jaw.',
                 style: TextStyle(height: 1.6, color: AppColors.secondary)),
             if (!supported || error != null) ...[
               const SizedBox(height: 12),
               Text(supported ? error! : 'Face Scan requires an Android or iOS phone.',
-                  style: const TextStyle(color: AppColors.danger)),
+                  style: TextStyle(color: AppColors.danger)),
             ],
             const SizedBox(height: 20),
             PrimaryButton(

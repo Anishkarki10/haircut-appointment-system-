@@ -56,7 +56,7 @@ class CustomerBookingServiceCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: selected
-                  ? const [Color(0xFFF6FAF7), Color(0xFFDCEBE1)]
+                  ? AppColors.selectedGradient
                   : [AppColors.surface, enabled ? AppColors.selected : AppColors.muted],
             ),
             borderRadius: radius,
@@ -71,7 +71,7 @@ class CustomerBookingServiceCard extends StatelessWidget {
                 ? (_) => onToggle()
                 : null,
             activeColor: AppColors.primary,
-            checkColor: Colors.white,
+            checkColor: AppColors.onPrimary,
             shape: RoundedRectangleBorder(borderRadius: radius),
             checkboxShape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(6),
@@ -84,10 +84,10 @@ class CustomerBookingServiceCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selected ? AppColors.primary : AppColors.avatar,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white),
+                border: Border.all(color: AppColors.surface),
               ),
               child: Icon(serviceIcon(service.id),
-                  color: selected ? Colors.white : iconColor, size: 20),
+                  color: selected ? AppColors.onPrimary : iconColor, size: 20),
             ),
             title: Text(
               service.name,
@@ -114,14 +114,14 @@ class CustomerBookingServiceCard extends StatelessWidget {
                         style: TextStyle(fontSize: 13,
                             color: iconColor, fontWeight: FontWeight.w600)),
                     Text(minutesLabel(selection.serviceMinutes(service)),
-                        style: const TextStyle(fontSize: 12,
+                        style: TextStyle(fontSize: 12,
                             color: AppColors.secondary)),
                   ],
                 ),
                 if (!enabled) ...[
                   const SizedBox(height: 4),
                   Text(blocked,
-                      style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                      style: TextStyle(fontSize: 12, color: AppColors.secondary)),
                 ],
               ],
             ),
@@ -154,11 +154,11 @@ class CustomerBookingServiceSummary extends StatelessWidget {
                 children: [
                   Text(
                     '${selection.serviceIds.length} selected · ${minutesLabel(selection.totalMinutesRange)}',
-                    style: const TextStyle(color: AppColors.secondary, fontSize: 13),
+                    style: TextStyle(color: AppColors.secondary, fontSize: 13),
                   ),
                   Text(selection.totalPriceVaries
                       ? 'From ${formatRupees(selection.totalPrice)}'
-                      : formatRupees(selection.totalPrice), style: const TextStyle(
+                      : formatRupees(selection.totalPrice), style: TextStyle(
                       fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.primary)),
                 ],
               ),

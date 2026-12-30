@@ -14,8 +14,8 @@ class BarberBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (fg, bg) = switch (tone) {
       BarberTone.green => (BarberColors.greenDark, BarberColors.mint),
-      BarberTone.amber => (const Color(0xFF7C4D11), const Color(0xFFF5E5C6)),
-      BarberTone.red => (const Color(0xFF852F2B), const Color(0xFFF6D9D7)),
+      BarberTone.amber => (BarberColors.amberText, BarberColors.amberSoft),
+      BarberTone.red => (BarberColors.redText, BarberColors.redBadge),
       BarberTone.grey => (BarberColors.muted, BarberColors.soft),
     };
     return Container(

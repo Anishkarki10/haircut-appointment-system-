@@ -318,7 +318,7 @@ class _LoginScreenState extends State<LoginScreen> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: loading ? null : goToForgotPassword,
-                child: const Text('Forgot password?',
+                child: Text('Forgot password?',
                     style: TextStyle(color: AppColors.primary)),
               ),
             ),
@@ -340,7 +340,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ],
             const SizedBox(height: 16),
-            const Row(children: [
+            Row(children: [
               Expanded(child: Divider(color: AppColors.border)),
               Padding(padding: EdgeInsets.symmetric(horizontal: 12),
                   child: Text('or', style: TextStyle(color: AppColors.secondary))),

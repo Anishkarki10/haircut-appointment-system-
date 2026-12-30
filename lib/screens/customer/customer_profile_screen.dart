@@ -119,7 +119,7 @@ class CustomerProfileScreen extends StatelessWidget {
         CustomerProfileCard(user: user, loading: loading, onEditProfile: onEditProfile),
         if (loading) ...[
           const SizedBox(height: 12),
-          const LinearProgressIndicator(color: AppColors.primary),
+          LinearProgressIndicator(color: AppColors.primary),
         ],
         const SizedBox(height: 30),
         // Reuse CustomerProfileHeading from customer_profile_widgets.dart.

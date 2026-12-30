@@ -45,7 +45,7 @@ class CustomerMapList extends StatelessWidget {
                 children: [
                   Text(
                     '${shops.length} ${shops.length == 1 ? 'shop' : 'shops'} in this area',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.text,
                       fontSize: 19,
                       fontWeight: FontWeight.w700,
@@ -56,10 +56,10 @@ class CustomerMapList extends StatelessWidget {
                     shops.isEmpty
                         ? 'Try a different map area or search.'
                         : 'Tap a pin to view that shop on the map.',
-                    style: const TextStyle(color: AppColors.secondary, fontSize: 13),
+                    style: TextStyle(color: AppColors.secondary, fontSize: 13),
                   ),
                   if (isDemo)
-                    const Text('Sample shops',
+                    Text('Sample shops',
                         style: TextStyle(color: AppColors.secondary, fontSize: 12)),
                 ],
               ),
@@ -121,7 +121,7 @@ class CustomerMapEmptyMessage extends StatelessWidget {
               ? 'Could not load shops' : 'No shops found',
               style: const TextStyle(fontWeight: FontWeight.w600)),
           if (!shopsLoading && !shopsError)
-            const Text('Move the map to another area or clear the search.',
+            Text('Move the map to another area or clear the search.',
                 textAlign: TextAlign.center, style: TextStyle(color: AppColors.secondary, fontSize: 12)),
           if (!shopsLoading && onRefresh != null)
             TextButton(onPressed: onRefresh, child: const Text('Refresh shops')),

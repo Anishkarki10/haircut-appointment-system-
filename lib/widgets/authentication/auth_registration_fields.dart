@@ -54,7 +54,7 @@ class AuthPasswordFields extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [AppColors.surface, AppColors.selected],
@@ -92,7 +92,7 @@ class AuthPasswordFields extends StatelessWidget {
               passwordRequirement('Not only spaces',
                   password.trim().isNotEmpty, started),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'For better security, use a long, unique password.',
                 style: TextStyle(fontSize: 12, color: AppColors.secondary),
               ),

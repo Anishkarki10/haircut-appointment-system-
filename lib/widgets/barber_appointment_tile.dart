@@ -35,7 +35,7 @@ class BarberAppointmentTile extends StatelessWidget {
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 66),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
         child: Row(
           children: [
             SizedBox(
@@ -81,7 +81,7 @@ class BarberAppointmentTile extends StatelessWidget {
               const SizedBox(width: 4),
             ],
             if (busy)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(horizontal: 18),
                 child: SizedBox(
                   width: 18,

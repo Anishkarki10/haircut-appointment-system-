@@ -167,7 +167,7 @@ class _CustomerBookingServiceScreenState extends State<CustomerBookingServiceScr
               TextButton(onPressed: () => Navigator.pop(dialog, false),
                   child: const Text('Keep editing')),
               TextButton(onPressed: () => Navigator.pop(dialog, true),
-                  child: const Text('Discard', style: TextStyle(color: AppColors.danger))),
+                  child: Text('Discard', style: TextStyle(color: AppColors.danger))),
             ],
           ),
         );
@@ -197,7 +197,7 @@ class _CustomerBookingServiceScreenState extends State<CustomerBookingServiceScr
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
             children: [
-              const Text('Choose your barber and the services you need.',
+              Text('Choose your barber and the services you need.',
                   style: TextStyle(fontSize: 13, color: AppColors.secondary)),
               const SizedBox(height: 22),
               if (widget.isDemo) const Text('Demo selection only. No booking will be saved.'),
@@ -205,11 +205,11 @@ class _CustomerBookingServiceScreenState extends State<CustomerBookingServiceScr
                 // Reuse CustomerBookingShimmer from customer_booking_shimmer.dart.
                 const CustomerBookingShimmer(services: true)
               else if (error != null) ...[
-                Text(error!, style: const TextStyle(color: AppColors.secondary)),
+                Text(error!, style: TextStyle(color: AppColors.secondary)),
                 TextButton(onPressed: loadBarbers, child: const Text('Retry')),
               ] else ...[
                 if (notice != null) ...[
-                  Text(notice!, style: const TextStyle(color: AppColors.secondary, fontSize: 13)),
+                  Text(notice!, style: TextStyle(color: AppColors.secondary, fontSize: 13)),
                   const SizedBox(height: 12),
                 ],
                 // Reuse CustomerBookingHeading from customer_booking_layout.dart.
@@ -224,7 +224,7 @@ class _CustomerBookingServiceScreenState extends State<CustomerBookingServiceScr
                     TextButton(onPressed: () => setState(selection.clearServices), child: const Text('Clear')),
                 ]),
                 const SizedBox(height: 6),
-                const Text('Select one or more. Prices are set by each salon.',
+                Text('Select one or more. Prices are set by each salon.',
                     style: TextStyle(fontSize: 13, color: AppColors.secondary)),
                 const SizedBox(height: 12),
                 if (canChooseSalonMenu)
@@ -241,13 +241,13 @@ class _CustomerBookingServiceScreenState extends State<CustomerBookingServiceScr
                   CustomerBookingPanel(child: Text(selection.sharedOnly
                       ? 'Choose a salon offering shared services for this edit.'
                       : 'No published services are available right now. Refresh to try again.',
-                      style: const TextStyle(color: AppColors.secondary))),
+                      style: TextStyle(color: AppColors.secondary))),
                 for (final service in selection.availableServices) CustomerBookingServiceCard(
                   selection: selection, service: service,
                   onToggle: () => setState(() => selection.toggleService(service.id)),
                 ),
                 const SizedBox(height: 10),
-                const Text('Available times depend on the selected barber’s saved schedule.',
+                Text('Available times depend on the selected barber’s saved schedule.',
                     style: TextStyle(fontSize: 12, color: AppColors.secondary)),
               ],
               if (scrollActions) actions,

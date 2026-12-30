@@ -32,7 +32,7 @@ class CustomerMapDirectionsSheet extends StatelessWidget {
         child: Icon(icon, color: AppColors.primary),
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      trailing: const Icon(Icons.arrow_outward_rounded,
+      trailing: Icon(Icons.arrow_outward_rounded,
           size: 18, color: AppColors.primary),
       onTap: () => Navigator.pop(context, mode),
     );
@@ -70,7 +70,7 @@ class CustomerMapDirectionsSheet extends StatelessWidget {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text('Get directions', style: TextStyle(
                           color: AppColors.text,
                           fontSize: 20,
@@ -87,7 +87,7 @@ class CustomerMapDirectionsSheet extends StatelessWidget {
                   // Show the destination before sending the customer to Maps.
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.location_on_outlined,
+                    leading: Icon(Icons.location_on_outlined,
                         color: AppColors.primary),
                     title: Text(shop.name,
                         style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -105,7 +105,7 @@ class CustomerMapDirectionsSheet extends StatelessWidget {
                   ),
                   // Make it clear when the selected location is only a sample shop.
                   if (isDemo)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(bottom: 12),
                       child: Text('Sample location only — not a verified barber shop.',
                           style: TextStyle(color: AppColors.secondary)),
@@ -117,7 +117,7 @@ class CustomerMapDirectionsSheet extends StatelessWidget {
                   travelOption(context, Icons.directions_walk_rounded,
                       'Walking', 'walking'),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     'Google Maps opens the actual route, road distance and estimated travel time.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.secondary, fontSize: 12),

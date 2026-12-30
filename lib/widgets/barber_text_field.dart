@@ -53,7 +53,7 @@ class BarberTextField extends StatelessWidget {
               ),
               suffixText: suffixText,
               filled: true,
-              fillColor: Colors.white,
+              fillColor: BarberColors.surface,
               contentPadding: const EdgeInsets.symmetric(vertical: 15, horizontal: 14),
               enabledBorder: border(BarberColors.line),
               focusedBorder: border(BarberColors.green, 1.5),

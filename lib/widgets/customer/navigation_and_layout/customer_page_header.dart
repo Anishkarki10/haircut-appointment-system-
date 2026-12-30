@@ -46,7 +46,7 @@ class CustomerPageHeader extends StatelessWidget {
               if (eyebrow != null) ...[
                 Text(
                   eyebrow!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 1.2,
@@ -59,7 +59,7 @@ class CustomerPageHeader extends StatelessWidget {
                 header: true,
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 25,
                     fontWeight: FontWeight.w700,
                     color: AppColors.text,
@@ -72,7 +72,7 @@ class CustomerPageHeader extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   subtitle!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: AppColors.secondary,
                     height: 1.3,
@@ -117,7 +117,7 @@ class CustomerHeaderButton extends StatelessWidget {
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(15),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: AppColors.border),
         ),
       ),
     );
@@ -138,7 +138,7 @@ class CustomerPageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,

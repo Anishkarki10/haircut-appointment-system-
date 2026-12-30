@@ -89,7 +89,7 @@ class _DiscoverShopSectionState extends State<DiscoverShopSection> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(widget.title, style: const TextStyle(
+                child: Text(widget.title, style: TextStyle(
                   fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text,
                 )),
               ),
@@ -179,7 +179,7 @@ class _ShopCard extends StatelessWidget {
       rating = ShopRatingRow(barberId: shop.placeId);
     } else if (feed != null && !(feed.isCached && feed.count == 0)) {
       rating = Row(mainAxisSize: MainAxisSize.min, children: [
-        if (feed.count > 0) const Icon(Icons.star_rounded, size: 17, color: AppColors.star),
+        if (feed.count > 0) Icon(Icons.star_rounded, size: 17, color: AppColors.star),
         Text(feed.count > 0 ? feed.average.toStringAsFixed(1) : 'No reviews',
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       ]);
@@ -187,14 +187,14 @@ class _ShopCard extends StatelessWidget {
       rating = Text(vm.failedRating(shop.placeId) ? 'Unavailable' : '…');
     }
 
-    const muted = TextStyle(color: AppColors.secondary, fontSize: 13, height: 1.35);
+    final muted = TextStyle(color: AppColors.secondary, fontSize: 13, height: 1.35);
     final details = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Text(shop.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.text,
+              style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.text,
                   fontSize: 16, height: 1.25))),
           const SizedBox(width: 6),
           ConstrainedBox(
@@ -216,11 +216,11 @@ class _ShopCard extends StatelessWidget {
 
     final photo = ShopPhoto(shop: shop);
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: vertical ? const BorderSide(color: AppColors.border) : BorderSide.none,
+        side: vertical ? BorderSide(color: AppColors.border) : BorderSide.none,
       ),
       child: InkWell(
         onTap: onOpen,
@@ -238,8 +238,8 @@ class _ShopCard extends StatelessWidget {
               photo,
               Positioned(top: 5, right: 5, child: heart),
               if (isNew)
-                const Positioned(top: 12, left: 12, child: DecoratedBox(
-                  decoration: ShapeDecoration(color: Colors.white, shape: StadiumBorder()),
+                Positioned(top: 12, left: 12, child: DecoratedBox(
+                  decoration: ShapeDecoration(color: AppColors.surface, shape: StadiumBorder()),
                   child: Padding(padding: EdgeInsets.symmetric(vertical: 5, horizontal: 12),
                       child: Text('New', style: TextStyle(
                           color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.w700))),

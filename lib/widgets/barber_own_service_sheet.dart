@@ -77,7 +77,7 @@ class _BarberOwnServiceSheetState extends State<BarberOwnServiceSheet> {
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep it')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete', style: TextStyle(color: BarberColors.red)),
+            child: Text('Delete', style: TextStyle(color: BarberColors.red)),
           ),
         ],
       ),
@@ -134,7 +134,7 @@ class _BarberOwnServiceSheetState extends State<BarberOwnServiceSheet> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text('$length',
-                      style: barberText(13, weight: FontWeight.w600, color: chosen ? Colors.white : BarberColors.ink)),
+                      style: barberText(13, weight: FontWeight.w600, color: chosen ? BarberColors.onGreen : BarberColors.ink)),
                 ),
               ),
             ),
@@ -151,7 +151,7 @@ class _BarberOwnServiceSheetState extends State<BarberOwnServiceSheet> {
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
         margin: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: BarberColors.surface, borderRadius: BorderRadius.circular(22)),
         child: SafeArea(
           top: false,
           child: SingleChildScrollView(

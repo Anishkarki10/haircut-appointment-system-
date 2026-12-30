@@ -9,7 +9,7 @@ Future<bool> askFaceScanConsent(BuildContext context) async {
     context: context,
     builder: (context) => AlertDialog(
       scrollable: true,
-      icon: const Icon(Icons.privacy_tip_outlined, color: AppColors.primary),
+      icon: Icon(Icons.privacy_tip_outlined, color: AppColors.primary),
       title: const Text('Your photo, your choice'),
       content: const Text(
         'Take a photo of your own face to estimate its shape and suggest haircuts. '

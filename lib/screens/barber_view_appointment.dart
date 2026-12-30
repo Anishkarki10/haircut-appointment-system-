@@ -95,7 +95,7 @@ class BarberViewAppointmentScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: BarberColors.surface,
                       border: Border.all(color: BarberColors.line),
                       borderRadius: BorderRadius.circular(18),
                     ),
@@ -145,7 +145,7 @@ class BarberViewAppointmentScreen extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.sticky_note_2_outlined, size: 18, color: BarberColors.green),
+                          Icon(Icons.sticky_note_2_outlined, size: 18, color: BarberColors.green),
                           const SizedBox(width: 10),
                           Expanded(child: Text(notes!, style: barberText(13, color: BarberColors.ink, height: 1.5))),
                         ],
@@ -211,7 +211,7 @@ class BarberViewAppointmentScreen extends StatelessWidget {
   Widget _historyRow(String service, String date, String price) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
       child: Row(
         children: [
           Expanded(
@@ -235,7 +235,7 @@ class _DashedBorderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFB8C1BA)
+      ..color = BarberColors.outline
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)));

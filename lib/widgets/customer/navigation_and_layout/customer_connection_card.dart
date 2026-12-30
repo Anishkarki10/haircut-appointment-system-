@@ -35,11 +35,11 @@ class CustomerConnectionCard extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.selected,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.wifi_off_rounded,
               color: AppColors.primary,
               size: 30,
@@ -49,7 +49,7 @@ class CustomerConnectionCard extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.text,
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -59,7 +59,7 @@ class CustomerConnectionCard extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.secondary,
               fontSize: 13,
               height: 1.5,
@@ -75,7 +75,7 @@ class CustomerConnectionCard extends StatelessWidget {
           // Replace the retry action with loading feedback while reconnecting.
           if (retrying) ...[
             const SizedBox(height: 12),
-            const LinearProgressIndicator(color: AppColors.primary),
+            LinearProgressIndicator(color: AppColors.primary),
           ],
         ],
       ),

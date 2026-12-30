@@ -94,7 +94,7 @@ class _BarberBookingAlertsScreenState extends State<BarberBookingAlertsScreen> {
           Container(
             width: 56,
             height: 56,
-            decoration: const BoxDecoration(color: BarberColors.mint, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: BarberColors.mint, shape: BoxShape.circle),
             child: Icon(icon, color: BarberColors.green),
           ),
           const SizedBox(height: 14),
@@ -124,17 +124,17 @@ class _AlertTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color, background) = switch (alert.type) {
-      BarberAlert.cancelled => (Icons.event_busy_outlined, BarberColors.red, const Color(0xFFF9E5E3)),
+      BarberAlert.cancelled => (Icons.event_busy_outlined, BarberColors.red, BarberColors.redSoft),
       BarberAlert.moved => (Icons.update, BarberColors.amber, BarberColors.cream),
       _ => (Icons.event_available_outlined, BarberColors.green, BarberColors.mint),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: fresh ? BarberColors.soft : Colors.white,
+        color: fresh ? BarberColors.soft : BarberColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: BarberColors.line),
+          side: BorderSide(color: BarberColors.line),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
@@ -174,7 +174,7 @@ class _AlertTile extends StatelessWidget {
                     margin: const EdgeInsets.only(left: 10, top: 6),
                     width: 8,
                     height: 8,
-                    decoration: const BoxDecoration(color: BarberColors.green, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: BarberColors.green, shape: BoxShape.circle),
                   ),
               ],
             ),

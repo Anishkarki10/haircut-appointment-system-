@@ -56,7 +56,7 @@ class CustomerMapShopPreview extends StatelessWidget {
             hasReviews
                 ? '${shop.rating.toStringAsFixed(1)} (${shop.reviewCount})'
                 : 'No reviews yet',
-            style: const TextStyle(color: AppColors.secondary, fontSize: 12),
+            style: TextStyle(color: AppColors.secondary, fontSize: 12),
           ),
         ),
       ],
@@ -81,7 +81,7 @@ class CustomerMapShopPreview extends StatelessWidget {
                 shop.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
@@ -94,23 +94,23 @@ class CustomerMapShopPreview extends StatelessWidget {
                 shop.address.trim().isEmpty ? 'Address not listed' : shop.address,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.secondary, fontSize: 12),
+                style: TextStyle(color: AppColors.secondary, fontSize: 12),
               ),
               // Show the straight-line distance from the customer's location.
               if (distanceLabel != null)
-                Text('$distanceLabel · straight line', style: const TextStyle(
+                Text('$distanceLabel · straight line', style: TextStyle(
                     color: AppColors.secondary, fontSize: 12)),
               const SizedBox(height: 5),
               Text(
                 priceLabel,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.primary,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               if (isDemo)
-                const Text(
+                Text(
                   'Sample shop',
                   style: TextStyle(color: AppColors.secondary, fontSize: 11),
                 ),
@@ -122,14 +122,14 @@ class CustomerMapShopPreview extends StatelessWidget {
           IconButton(
             tooltip: 'Close shop preview',
             onPressed: onClose,
-            icon: const Icon(Icons.close_rounded, color: AppColors.secondary),
+            icon: Icon(Icons.close_rounded, color: AppColors.secondary),
           )
         // A list card can take the customer straight to its map marker.
         else if (onViewMap != null)
           IconButton(
             tooltip: 'View this shop on map',
             onPressed: onViewMap,
-            icon: const Icon(Icons.location_on_outlined, color: AppColors.primary),
+            icon: Icon(Icons.location_on_outlined, color: AppColors.primary),
           ),
       ],
     );
@@ -157,7 +157,7 @@ class CustomerMapShopPreview extends StatelessWidget {
           label: const Text('Directions'),
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.primary,
-            side: const BorderSide(color: AppColors.border),
+            side: BorderSide(color: AppColors.border),
             minimumSize: const Size(0, 44),
             shape: const StadiumBorder(),
           ),

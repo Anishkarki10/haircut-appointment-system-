@@ -378,7 +378,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
           ),
         ),
         child: ListView(keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), children: [
-          const Text('Available times follow the barber’s saved schedule. All times are Nepal time.',
+          Text('Available times follow the barber’s saved schedule. All times are Nepal time.',
               style: TextStyle(color: AppColors.secondary, fontSize: 13)),
           const SizedBox(height: 18),
           // Reuse CustomerBookingDatePicker from customer_booking_date_and_barber_picker.dart.
@@ -388,19 +388,19 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
           // Reuse CustomerBookingPanel from customer_booking_layout.dart.
           CustomerBookingPanel(step: 2, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('$minutesLabel of services · $priceLabel',
-                style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
+                style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.text)),
             const SizedBox(height: 4),
             Text('${reservedMinutesFor(selected?.serviceMinutes ?? widget.totalMinutes)} min reserved on confirmation (30-minute blocks)',
-                style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
+                style: TextStyle(fontSize: 12, color: AppColors.secondary)),
           ])),
           const SizedBox(height: 20),
           if (teamReady && team.isNotEmpty) CustomerBookingBarberChips(team: team, chosenBarber: chosenBarber, onChanged: chooseBarber),
           Text('Available times${loading || error != null ? '' : ' · ${slots.length}'}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text)),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.text)),
           const SizedBox(height: 12),
           if (loading) ...[
             if (selected != null)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(bottom: 8),
                 child: Text('Checking your selected time…', style: TextStyle(color: AppColors.secondary, fontSize: 12)),
               ),
@@ -412,7 +412,7 @@ class _CustomerBookingTimeScreenState extends State<CustomerBookingTimeScreen> w
           else if (slots.isEmpty) CustomerBookingPanel(step: 2, child: Text(chosenBarber != null
                 ? '${chosenBarber!.name} has no free times this day. Try another date, or Any barber.'
                 : 'No available times. The barber may be closed, fully booked, or have no saved hours. Try another date or barber.',
-                style: const TextStyle(color: AppColors.secondary)))
+                style: TextStyle(color: AppColors.secondary)))
             else ...customerBookingSlots(slots: slots, selected: selected,
               slotPrice: slotPrice, onSelected: (slot) => setState(() => selected = slot)),
           if (scrollActions) actions,

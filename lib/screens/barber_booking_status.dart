@@ -295,7 +295,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: BarberColors.surface,
                     border: Border.all(color: BarberColors.line),
                     borderRadius: BorderRadius.circular(18),
                   ),
@@ -303,9 +303,9 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                     child: Row(
                       children: [
                         _summary('${booked.length}', 'appointment${booked.length == 1 ? '' : 's'}'),
-                        const VerticalDivider(color: BarberColors.line, width: 1),
+                        VerticalDivider(color: BarberColors.line, width: 1),
                         _summary('Rs. $value', 'booked value'),
-                        const VerticalDivider(color: BarberColors.line, width: 1),
+                        VerticalDivider(color: BarberColors.line, width: 1),
                         if (closed)
                           _summary('Closed', dayWord)
                         else if (barbers < normal)
@@ -325,7 +325,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: BarberColors.surface,
                         border: Border.all(color: BarberColors.line),
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -365,7 +365,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   ),
                 ),
                 if (bookingVm.loading || bookingVm.savingStatus)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(bottom: 10),
                     child: LinearProgressIndicator(minHeight: 2, color: BarberColors.green, backgroundColor: BarberColors.soft),
                   ),
@@ -373,7 +373,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   Container(
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.fromLTRB(13, 4, 4, 4),
-                    decoration: BoxDecoration(color: const Color(0xFFFBEDEC), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: BarberColors.redSoft, borderRadius: BorderRadius.circular(12)),
                     child: Row(
                       children: [
                         Expanded(
@@ -423,8 +423,8 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
     final day = DateTime.tryParse(key) ?? today;
     final diff = DateTime(day.year, day.month, day.day).difference(today).inDays;
     final top = diff == 0 ? 'TODAY' : diff == 1 ? 'TMRW' : _shortDays[day.weekday - 1];
-    final ink = selected ? Colors.white : BarberColors.ink;
-    final muted = selected ? const Color(0xFFC6D9CE) : BarberColors.muted;
+    final ink = selected ? BarberColors.onGreen : BarberColors.ink;
+    final muted = selected ? BarberColors.onGreen.withValues(alpha: 0.75) : BarberColors.muted;
     final booked = count == 0 ? 'None' : '$count booked';
 
     return Semantics(
@@ -440,7 +440,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
           width: 68,
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? BarberColors.green : Colors.white,
+            color: selected ? BarberColors.green : BarberColors.surface,
             border: Border.all(color: selected ? BarberColors.green : BarberColors.line),
             borderRadius: BorderRadius.circular(16),
           ),
@@ -460,11 +460,11 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   decoration: BoxDecoration(
                     color: count == 0
                         ? Colors.transparent
-                        : selected ? const Color(0x33FFFFFF) : BarberColors.mint,
+                        : selected ? BarberColors.onGreen.withValues(alpha: 0.2) : BarberColors.mint,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(count == 0 ? '–' : '$count',
-                      style: barberText(10.5, weight: FontWeight.w700, color: selected ? Colors.white : BarberColors.greenDark)),
+                      style: barberText(10.5, weight: FontWeight.w700, color: selected ? BarberColors.onGreen : BarberColors.greenDark)),
                 ),
               ],
             ),
@@ -479,13 +479,13 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(15),
       ),
       child: Column(
         children: [
-          const Icon(Icons.event_available_outlined, color: BarberColors.muted, size: 28),
+          Icon(Icons.event_available_outlined, color: BarberColors.muted, size: 28),
           const SizedBox(height: 8),
           Text(isToday ? 'No bookings today yet' : 'No bookings this day',
               style: barberText(15, weight: FontWeight.w700)),
@@ -504,7 +504,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
       decoration: BoxDecoration(color: BarberColors.cream, borderRadius: BorderRadius.circular(13)),
       child: Row(
         children: [
-          const Icon(Icons.person_off_outlined, size: 18, color: BarberColors.amber),
+          Icon(Icons.person_off_outlined, size: 18, color: BarberColors.amber),
           const SizedBox(width: 9),
           Expanded(child: Text(text, style: barberText(13, weight: FontWeight.w700, height: 1.3))),
         ],
@@ -516,13 +516,13 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(15),
       ),
       child: Column(
         children: [
-          const Icon(Icons.storefront_outlined, color: BarberColors.muted),
+          Icon(Icons.storefront_outlined, color: BarberColors.muted),
           const SizedBox(height: 6),
           Text('Closed $dayWord${reason.isEmpty ? '' : ' · $reason'}', style: barberText(15, weight: FontWeight.w700)),
           const SizedBox(height: 2),
@@ -551,7 +551,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         decoration: BoxDecoration(
-          color: isNext ? const Color(0xFFF1F8F4) : Colors.white,
+          color: isNext ? BarberColors.greenSoft : BarberColors.surface,
           border: Border.all(color: isNext ? BarberColors.green : BarberColors.line, width: isNext ? 1.5 : 1),
           borderRadius: BorderRadius.circular(16),
         ),
@@ -596,7 +596,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                         const SizedBox(height: 3),
                         Row(
                           children: [
-                            const Icon(Icons.person_outline, size: 13, color: BarberColors.green),
+                            Icon(Icons.person_outline, size: 13, color: BarberColors.green),
                             const SizedBox(width: 3),
                             Flexible(
                               child: Text('with $barber',
@@ -647,7 +647,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
               constraints: const BoxConstraints(minHeight: 42),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: selected ? Colors.white : Colors.transparent,
+                color: selected ? BarberColors.surface : Colors.transparent,
                 borderRadius: BorderRadius.circular(11),
                 boxShadow: selected
                     ? const [BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2))]
@@ -706,7 +706,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
           padding: const EdgeInsets.only(bottom: 10),
           child: Row(
             children: [
-              const Icon(Icons.touch_app_outlined, size: 16, color: BarberColors.muted),
+              Icon(Icons.touch_app_outlined, size: 16, color: BarberColors.muted),
               const SizedBox(width: 6),
               Expanded(
                 child: Text('Tap a time to add a walk-in.',
@@ -743,7 +743,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                         width: tileWidth,
                         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: BarberColors.surface,
                           border: Border.all(color: BarberColors.line),
                           borderRadius: BorderRadius.circular(13),
                         ),
@@ -753,7 +753,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                             Row(
                               children: [
                                 Expanded(child: Text(_hhmm(start), style: barberText(15, weight: FontWeight.w700))),
-                                const Icon(Icons.add, size: 16, color: BarberColors.green),
+                                Icon(Icons.add, size: 16, color: BarberColors.green),
                               ],
                             ),
                             const SizedBox(height: 2),
@@ -856,13 +856,13 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BarberColors.surface,
         border: Border.all(color: BarberColors.line),
         borderRadius: BorderRadius.circular(15),
       ),
       child: Column(
         children: [
-          const Icon(Icons.event_busy_outlined, color: BarberColors.muted, size: 28),
+          Icon(Icons.event_busy_outlined, color: BarberColors.muted, size: 28),
           const SizedBox(height: 8),
           Text(isToday ? 'No free times left today' : 'Fully booked',
               style: barberText(15, weight: FontWeight.w700)),
@@ -897,7 +897,7 @@ class _StatusSheet extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Material(
-          color: selected ? const Color(0xFFF3F8F5) : Colors.white,
+          color: selected ? BarberColors.greenSoft : BarberColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(13),
             side: BorderSide(color: selected ? BarberColors.green : BarberColors.line, width: selected ? 2 : 1),
@@ -912,7 +912,7 @@ class _StatusSheet extends StatelessWidget {
                   Icon(icon, size: 20, color: s == 'cancelled' ? BarberColors.red : BarberColors.green),
                   const SizedBox(width: 12),
                   Expanded(child: Text(text, style: barberText(14, weight: FontWeight.w700))),
-                  if (selected) const Icon(Icons.check_circle, size: 18, color: BarberColors.green),
+                  if (selected) Icon(Icons.check_circle, size: 18, color: BarberColors.green),
                 ],
               ),
             ),
@@ -933,8 +933,8 @@ class _StatusSheet extends StatelessWidget {
             child: Container(
               width: 48,
               height: 48,
-              decoration: const BoxDecoration(color: BarberColors.mint, shape: BoxShape.circle),
-              child: const Icon(Icons.event_note_outlined, color: BarberColors.green, size: 23),
+              decoration: BoxDecoration(color: BarberColors.mint, shape: BoxShape.circle),
+              child: Icon(Icons.event_note_outlined, color: BarberColors.green, size: 23),
             ),
           ),
           const SizedBox(height: 8),

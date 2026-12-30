@@ -22,7 +22,7 @@ class BarberImageSlot extends StatelessWidget {
             : Container(
           color: BarberColors.soft,
           alignment: Alignment.center,
-          child: const Icon(Icons.image_outlined, color: BarberColors.muted, size: 22),
+          child: Icon(Icons.image_outlined, color: BarberColors.muted, size: 22),
         ),
       ),
     );

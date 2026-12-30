@@ -13,7 +13,7 @@ class BarberAlertsBell extends StatelessWidget {
   // Same rounded square as the other header buttons.
   static final _shape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(15),
-    side: const BorderSide(color: BarberColors.line),
+    side: BorderSide(color: BarberColors.line),
   );
 
   @override
@@ -32,7 +32,7 @@ class BarberAlertsBell extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Material(
-              color: Colors.white,
+              color: BarberColors.surface,
               shape: _shape,
               child: InkWell(
                 customBorder: _shape,
@@ -63,9 +63,9 @@ class BarberAlertsBell extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: BarberColors.red,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white, width: 2),
+                      border: Border.all(color: BarberColors.surface, width: 2),
                     ),
-                    child: Text(badge, style: barberText(10, weight: FontWeight.w800, color: Colors.white, height: 1)),
+                    child: Text(badge, style: barberText(10, weight: FontWeight.w800, color: BarberColors.onRed, height: 1)),
                   ),
                 ),
               ),

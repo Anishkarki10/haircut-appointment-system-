@@ -18,7 +18,7 @@ class LoadingShimmer extends StatelessWidget {
       height: height,
       width: width,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(radius),
       ),
     );
@@ -35,8 +35,8 @@ class LoadingShimmer extends StatelessWidget {
         border: Border.all(color: AppColors.border),
       ),
       child: Shimmer.fromColors(
-        baseColor: Colors.grey.shade300,
-        highlightColor: Colors.grey.shade100,
+        baseColor: AppColors.shimmerBase,
+        highlightColor: AppColors.shimmerHighlight,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

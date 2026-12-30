@@ -156,7 +156,7 @@ class _CustomerBookingConfirmationScreenState
         mainAxisSize: MainAxisSize.min,
         children: [
           if (saving || openingCalendar) ...[
-            const LinearProgressIndicator(color: AppColors.primary, backgroundColor: AppColors.avatar),
+            LinearProgressIndicator(color: AppColors.primary, backgroundColor: AppColors.avatar),
             const SizedBox(height: 10),
           ],
           if (confirmed) ...[
@@ -166,7 +166,7 @@ class _CustomerBookingConfirmationScreenState
                 onPressed: openingCalendar ? null : openCalendar,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.disabled),
+                  side: BorderSide(color: AppColors.disabled),
                   minimumSize: const Size(0, 48),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -252,7 +252,7 @@ class _CustomerBookingConfirmationScreenState
                 CustomerBookingError(message: error!),
               ],
               const SizedBox(height: 12),
-              if (!confirmed) const Text(
+              if (!confirmed) Text(
                 'Confirm to reserve your appointment. Availability is checked again before saving.',
                 style: TextStyle(fontSize: 12, color: AppColors.secondary),
               ),

@@ -60,7 +60,7 @@ class BarberBookingWarning extends StatelessWidget {
         : this.message ?? "Their bookings stay confirmed, so you'll need to tell them or keep the time free for them.";
 
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: BarberColors.surface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: ConstrainedBox(
@@ -75,8 +75,8 @@ class BarberBookingWarning extends StatelessWidget {
                 child: Container(
                   width: 52,
                   height: 52,
-                  decoration: const BoxDecoration(color: BarberColors.cream, shape: BoxShape.circle),
-                  child: const Icon(Icons.warning_amber_rounded, color: BarberColors.amber, size: 26),
+                  decoration: BoxDecoration(color: BarberColors.cream, shape: BoxShape.circle),
+                  child: Icon(Icons.warning_amber_rounded, color: BarberColors.amber, size: 26),
                 ),
               ),
               const SizedBox(height: 14),
@@ -100,11 +100,11 @@ class BarberBookingWarning extends StatelessWidget {
                   child: Column(
                     children: [
                       for (final (i, b) in list.take(5).indexed) ...[
-                        if (i > 0) const Divider(height: 1, color: BarberColors.line),
+                        if (i > 0) Divider(height: 1, color: BarberColors.line),
                         _bookingRow(b),
                       ],
                       if (list.length > 5) ...[
-                        const Divider(height: 1, color: BarberColors.line),
+                        Divider(height: 1, color: BarberColors.line),
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           child: Text('and ${list.length - 5} more', style: barberText(12.5, color: BarberColors.muted)),
@@ -144,7 +144,7 @@ class BarberBookingWarning extends StatelessWidget {
             width: 34,
             height: 34,
             decoration: BoxDecoration(color: BarberColors.mint, borderRadius: BorderRadius.circular(11)),
-            child: const Icon(Icons.event_outlined, size: 17, color: BarberColors.green),
+            child: Icon(Icons.event_outlined, size: 17, color: BarberColors.green),
           ),
           const SizedBox(width: 10),
           Expanded(
