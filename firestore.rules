@@ -346,11 +346,18 @@ service cloud.firestore {
 
             && request.resource.data.createdAt == request.time;
 
-          // Submitted reports cannot be edited.
-          allow update: if false;
+          // Submitted reports cannot be edited. An admin can only mark one
+          // as sorted (the server's time) or open it again (no date).
+          allow update: if isAdmin()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resolvedAt'])
+            && request.resource.data.get('resolvedAt', request.time) == request.time;
 
           // Admins can remove reports when necessary.
           allow delete: if isAdmin();
+        }
+        // US106: the admin panel lists every customer's reports together.
+        match /{path=**}/problemReports/{reportId} {
+          allow list: if isAdmin();
         }
     match /admins/{userId} {
       allow get: if isOwner(userId) && verified();
