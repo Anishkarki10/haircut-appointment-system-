@@ -65,6 +65,18 @@ class AdminRepoImpl implements AdminRepo {
     return bookings;
   }
 
+  // isLessThanOrEqualTo, so bookings made in the same instant as the last one
+  // shown aren't skipped. The view model drops the ones it already has.
+  @override
+  Future<List<AdminBooking>> recentBookings({DateTime? before, int limit = 30}) async {
+    var query = db.collection('bookings').orderBy('createdAt', descending: true);
+    if (before != null) {
+      query = query.where('createdAt', isLessThanOrEqualTo: Timestamp.fromDate(before));
+    }
+    final res = await query.limit(limit).get(const GetOptions(source: Source.server));
+    return [for (final doc in res.docs) AdminBooking.fromMap(doc.id, doc.data())];
+  }
+
   @override
   Future<List<AdminBooking>> noShowsOn(List<String> dates) async {
     if (dates.isEmpty) return [];

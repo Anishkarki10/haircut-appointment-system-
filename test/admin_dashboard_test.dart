@@ -41,6 +41,17 @@ class FakeAdminRepo implements AdminRepo {
   @override
   Future<List<AdminBooking>> bookingsOn(String date) async => today;
 
+  // US #87: every booking, newest first, paged like Firestore.
+  List<AdminBooking> recent = [];
+  @override
+  Future<List<AdminBooking>> recentBookings({DateTime? before, int limit = 30}) async {
+    if (fail) throw Exception('permission-denied');
+    return recent
+        .where((b) => before == null || !b.createdAt!.isAfter(before))
+        .take(limit)
+        .toList();
+  }
+
   // US38: no-shows the dashboard loads, and the dates it asked for.
   List<AdminBooking> noShows = [];
   List<String> noShowDates = [];
