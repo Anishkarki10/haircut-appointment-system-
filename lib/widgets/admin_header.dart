@@ -47,7 +47,7 @@ class AdminHeader extends StatelessWidget {
         horizontal: 12,
         vertical: 12,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(color: AdminColors.border),
         ),
@@ -55,7 +55,7 @@ class AdminHeader extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
+          Text(
             'KapalTime',
             style: TextStyle(
               fontSize: 12,
@@ -94,7 +94,7 @@ class AdminHeader extends StatelessWidget {
               tooltip: 'Log out',
               visualDensity: VisualDensity.compact,
               onPressed: onLogout,
-              icon: const Icon(Icons.logout, size: 20, color: AdminColors.secondary),
+              icon: Icon(Icons.logout, size: 20, color: AdminColors.secondary),
             ),
         ],
       ),

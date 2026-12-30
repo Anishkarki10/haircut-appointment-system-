@@ -65,17 +65,17 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.cloud_off_outlined, color: AdminColors.danger),
+          Icon(Icons.cloud_off_outlined, color: AdminColors.danger),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               'Couldn\'t load the figures. ${AppMessage.friendlyError(vm.error)}',
-              style: const TextStyle(fontSize: 13, color: AdminColors.text),
+              style: TextStyle(fontSize: 13, color: AdminColors.text),
             ),
           ),
           TextButton(
             onPressed: vm.loading ? null : refresh,
-            child: const Text(
+            child: Text(
               'Retry',
               style: TextStyle(color: AdminColors.danger),
             ),
@@ -98,7 +98,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
             ? 'No bookings in the last 7 days'
             : '${formatCount(total)} booking${total == 1 ? '' : 's'} in the last 7 days'
                 ' · busiest on ${busiest.weekdayName}',
-        style: const TextStyle(fontSize: 12, color: AdminColors.secondary),
+        style: TextStyle(fontSize: 12, color: AdminColors.secondary),
       ),
     );
   }
@@ -110,7 +110,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
     return InkWell(
       onTap: openConflicts,
       borderRadius: BorderRadius.circular(12),
-      child: const Padding(
+      child: Padding(
         padding: EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
@@ -198,7 +198,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AdminColors.border),
         ),
-        child: const Row(
+        child: Row(
           children: [
             Icon(Icons.check_circle_outline, color: AdminColors.green),
             SizedBox(width: 12),
@@ -229,7 +229,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   Widget sectionTitle(String title) {
     return Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.w700,
         color: AdminColors.text,
@@ -337,7 +337,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                   children: [
                     const SizedBox(height: 8),
 
-                    const Text(
+                    Text(
                       'ADMIN CONSOLE',
                       style: TextStyle(
                         color: AdminColors.primary,
@@ -349,7 +349,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
 
                     const SizedBox(height: 8),
 
-                    const Text(
+                    Text(
                       'Overview',
                       style: TextStyle(
                         fontSize: 32,
@@ -363,7 +363,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
 
                     Text(
                       getFormattedDate(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         color: AdminColors.secondary,
                       ),

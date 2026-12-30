@@ -29,7 +29,7 @@ class AdminBookingsChart extends StatelessWidget {
           children: [
             Text(
               '${day.count}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: AdminColors.text,
@@ -55,7 +55,7 @@ class AdminBookingsChart extends StatelessWidget {
 
             Text(
               day.label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
                 color: AdminColors.secondary,
               ),
