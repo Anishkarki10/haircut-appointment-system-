@@ -32,7 +32,7 @@ class AdminHeader extends StatelessWidget {
             fontSize: 11,
             fontWeight: FontWeight.w600,
             color: isSelected
-                ? Colors.white
+                ? Colors.white // darkBlue stays dark in both themes
                 : AdminColors.secondary,
           ),
         ),
