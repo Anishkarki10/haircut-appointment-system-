@@ -9,6 +9,7 @@ import '../viewmodel/admin_recent_bookings_view_model.dart';
 import '../widgets/admin_booking_status.dart';
 import '../widgets/admin_recent_bookings_list.dart';
 import '../widgets/shared/app_message.dart';
+import 'admin_booking_details_screen.dart';
 
 class AdminBookingsScreen extends StatefulWidget {
   const AdminBookingsScreen({super.key});
@@ -38,6 +39,8 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
   String dayLabel(AdminBookingsViewModel vm) => vm.isToday
       ? 'Today'
       : '${_days[vm.day.weekday - 1]} ${vm.day.day} ${_months[vm.day.month - 1]}';
+
+  void open(AdminBooking booking) => AdminBookingDetailsScreen.open(context, booking);
 
   // US #87: recent bookings, or one day at a time.
   Widget viewSwitch(AdminBookingsViewModel vm) {
@@ -110,7 +113,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
         child: Column(
           children: [
             viewSwitch(vm),
-            Expanded(child: vm.showRecent ? const AdminRecentBookingsList() : body(vm)),
+            Expanded(child: vm.showRecent ? AdminRecentBookingsList(onOpen: open) : body(vm)),
           ],
         ),
       ),
