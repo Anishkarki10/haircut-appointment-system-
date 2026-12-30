@@ -162,7 +162,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
               message: 'Bookings from every salon will show up here.',
             )
           else
-            for (final booking in vm.bookings) AdminBookingTile(booking: booking),
+            for (final booking in vm.bookings) AdminBookingTile(booking: booking, onTap: () => open(booking)),
         ],
       ),
     );
@@ -198,13 +198,17 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
 
 // One booking: time, salon, customer, service and its status.
 class AdminBookingTile extends StatelessWidget {
-  const AdminBookingTile({super.key, required this.booking});
+  const AdminBookingTile({super.key, required this.booking, this.onTap});
 
   final AdminBooking booking;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -242,6 +246,7 @@ class AdminBookingTile extends StatelessWidget {
           const SizedBox(width: 8),
           AdminBookingStatusChip(booking: booking),
         ],
+      ),
       ),
     );
   }
