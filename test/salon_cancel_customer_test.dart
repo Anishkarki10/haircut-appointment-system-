@@ -31,6 +31,17 @@ void main() {
     expect(appointment(status: 'confirmed', by: 'salon').cancelledBySalon, isFalse);
   });
 
+  test('US85: a booking cancelled by KapalTime asks the customer to rebook', () {
+    final a = appointment(by: 'admin', reason: 'Double booked');
+    expect(a.needsRebooking, isTrue);
+    final notice = bookingNotice(a, DateTime.utc(2098));
+    expect(notice?.title, 'Booking cancelled by KapalTime');
+    expect(notice?.message, contains('Reason: Double booked'));
+    expect(notice?.message, contains('Please rebook at another time.'));
+    expect(appointment(by: 'salon').needsRebooking, isTrue);
+    expect(appointment().needsRebooking, isFalse); // the customer's own choice
+  });
+
   test('the customer is told the salon cancelled', () {
     final notice = bookingNotice(appointment(by: 'salon', reason: 'Closed'), DateTime.utc(2098));
     expect(notice?.title, 'Booking cancelled by the salon');
