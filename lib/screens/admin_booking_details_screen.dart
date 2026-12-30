@@ -85,6 +85,16 @@ class AdminBookingDetailsScreen extends StatelessWidget {
         detail(Icons.payments_outlined, 'Price', formatRupees(booking.price)),
       ]);
 
+  Widget people(BuildContext context) => section('Customer and salon', [
+        detail(Icons.person_outline, booking.walkIn ? 'Walk-in customer' : 'Customer', booking.customerName),
+        detail(Icons.phone_outlined, 'Phone', booking.customerPhone),
+        detail(Icons.storefront_outlined, 'Salon', booking.shopName),
+        detail(Icons.event_seat_outlined, 'Barber',
+            booking.barberName.isEmpty ? 'Chair ${booking.chair + 1}' : booking.barberName),
+        if (booking.notes.trim().isNotEmpty)
+          detail(Icons.notes_outlined, 'Customer\'s notes', booking.notes),
+      ]);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -101,6 +111,7 @@ class AdminBookingDetailsScreen extends StatelessWidget {
             header(context),
             const SizedBox(height: 16),
             appointment(),
+            people(context),
           ],
         ),
       ),
