@@ -170,6 +170,23 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
                 booking: booking,
                 onTap: widget.onOpen == null ? null : () => widget.onOpen!(booking),
               ),
+            if (vm.hasMore)
+              Center(
+                child: vm.loadingMore
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AdminColors.primary),
+                        ),
+                      )
+                    : OutlinedButton(
+                        onPressed: vm.loadMore,
+                        style: OutlinedButton.styleFrom(foregroundColor: AdminColors.primary),
+                        child: const Text('Show older bookings'),
+                      ),
+              ),
           ],
         ],
       ),
