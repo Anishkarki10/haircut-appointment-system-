@@ -77,31 +77,22 @@ class AppMessage {
     if (has('google-profile-denied')) {
       return 'Google connected, but profile access was denied. Ask support to check Firestore permissions.';
     }
-    if (has('google-device-no-account')) {
-      return 'No Google account was available. Check the accounts in Android Settings. (G01)';
+    if (has('google-services-') || has('google-provider')) {
+      return 'Check that Google Play services is installed, enabled and updated.';
     }
-    if (has('google-device-canceled')) {
-      return 'Android closed the second Google sign-in request. (G02)';
+    if (has('google-closed')) {
+      return 'Google closed the request. If you chose an account, check Google Play services and retry.';
     }
-    if (has('google-device-interrupted')) {
-      return 'Google sign-in was interrupted. Keep KapalTime open and retry. (G03)';
+    if (has('google-no-credential')) {
+      return 'Android could not provide a Google sign-in. Check Google Play services.';
     }
-    if (has('google-device-unavailable') || has('google-device-uiUnavailable')) {
-      return 'Android could not open account selection. Check Google Play services. (G04)';
+    if (has('google-interrupted') || has('google-busy')) {
+      return 'Keep KapalTime open and try again when the account picker closes.';
     }
-    if (has('google-device-clientConfigurationError') ||
-        has('google-device-providerConfigurationError')) {
-      return 'Check this build’s Google sign-in configuration. (G05)';
+    if (has('google-response') || has('google-android')) {
+      return 'Android could not finish Google sign-in. Check Google Play services and try again.';
     }
-    if (has('google-device-')) {
-      return 'The phone account could not connect. Check Google Play services and retry. (G06)';
-    }
-    if (has('google-picker-canceled')) {
-      return 'Google sign-in stopped. Try again. If you selected an account, ask support to check this app build.';
-    }
-    if (has('google-picker-interrupted')) {
-      return 'Google sign-in was interrupted. Keep KapalTime open and try again.';
-    }
+    if (has('google-web-id')) return 'This build is missing its Google client ID.';
     if (has('google-missing-token') ||
         has('clientConfigurationError') ||
         has('providerConfigurationError')) {

@@ -4,9 +4,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 
 import '../model/user_model.dart';
+import '../utils/authentication/google_account_service.dart';
 import 'user_repo.dart';
 
 class UserRepoImpl implements UserRepo {
@@ -20,9 +20,6 @@ class UserRepoImpl implements UserRepo {
   // All customer documents are stored here.
   late final CollectionReference<Map<String, dynamic>> collection =
   db.collection('users');
-
-  // GoogleSignIn.instance is shared, even if another screen creates a repository.
-  static Future<void>? _googleInitialization;
 
   // Check that the signed-in user matches the ID.
   User getCurrentUser(String id) {
@@ -41,43 +38,6 @@ class UserRepoImpl implements UserRepo {
   @override
   bool get hasGoogle => auth.currentUser?.providerData
       .any((p) => p.providerId == 'google.com') ?? false;
-
-  // Get the Google account credential.
-  Future<AuthCredential> googleCredential({bool useDevice = false}) async {
-    // The phone build can supply the web client from google-services.json.
-    // Normal Android Studio runs still use the Google Services Gradle plugin.
-    const webId = String.fromEnvironment('KAPALTIME_GOOGLE_WEB_ID');
-    _googleInitialization ??= GoogleSignIn.instance.initialize(
-      serverClientId: defaultTargetPlatform == TargetPlatform.android &&
-              webId.isNotEmpty
-          ? webId
-          : null,
-    );
-    await _googleInitialization;
-    final google = GoogleSignIn.instance;
-    // The device flow can reuse an authorized account or open a bottom sheet.
-    // Only run it after the customer explicitly chooses this option.
-    final GoogleSignInAccount? account;
-    if (useDevice) {
-      final request = google.attemptLightweightAuthentication(
-        reportAllExceptions: true,
-      );
-      if (request == null) {
-        throw FirebaseAuthException(code: 'google-device-unavailable');
-      }
-      account = await request;
-    } else {
-      account = await google.authenticate();
-    }
-    if (account == null) {
-      throw FirebaseAuthException(code: 'google-device-no-account');
-    }
-    final token = account.authentication.idToken;
-    if (token == null || token.isEmpty) {
-      throw FirebaseAuthException(code: 'google-missing-token');
-    }
-    return GoogleAuthProvider.credential(idToken: token);
-  }
 
   // Only allow verified users to sign in.
   Future<String> requireVerifiedUser(User? user) async {
@@ -130,38 +90,26 @@ class UserRepoImpl implements UserRepo {
     return user.uid;
   }
 
-  // Keep the normal Google button as the first choice on every device.
+  // The phone supplies a token. Firebase verifies it before we use any profile.
   @override
-  Future<UserModel> googleLogin() => _signInWithGoogle(useDevice: false);
-
-  @override
-  Future<UserModel> googleLoginFromDevice() => _signInWithGoogle(useDevice: true);
-
-  // Both Android sign-in options must pass the same Firebase and role checks.
-  Future<UserModel> _signInWithGoogle({required bool useDevice}) async {
-    final method = useDevice ? 'device' : 'picker';
-    var step = method;
+  Future<UserModel> googleLogin() async {
+    var stage = 'account';
     try {
-      final credential = await googleCredential(useDevice: useDevice);
-      step = 'firebase';
+      final credential = await GoogleAccountService.credential();
+      stage = 'firebase';
       final result = await auth.signInWithCredential(credential);
-      step = 'verification';
+      stage = 'verification';
       final uid = await requireVerifiedUser(result.user);
-      step = 'profile';
+      stage = 'profile';
       return await googleCustomer(uid);
-    } on GoogleSignInException catch (error) {
-      // Android can return canceled for a dismissed picker or a setup problem.
-      // Only report the SDK code, never the account, raw exception or token.
-      debugPrint('Google sign-in: $method/${error.code.name}');
-      throw FirebaseAuthException(code: 'google-$method-${error.code.name}');
     } on FirebaseException catch (error) {
-      debugPrint('Google sign-in: $step/${error.code}');
-      if (step == 'profile' && error.code == 'permission-denied') {
+      debugPrint('Google sign-in: $stage/${error.code}');
+      if (stage == 'profile' && error.code == 'permission-denied') {
         throw FirebaseAuthException(code: 'google-profile-denied');
       }
       rethrow;
     } catch (error) {
-      debugPrint('Google sign-in: $step/${error.runtimeType}');
+      debugPrint('Google sign-in: $stage/${error.runtimeType}');
       rethrow;
     }
   }
@@ -249,15 +197,9 @@ class UserRepoImpl implements UserRepo {
   // Sign out of Firebase and Google.
   @override
   Future<void> signOut() async {
+    final googleAccount = hasGoogle;
     await auth.signOut();
-    if (_googleInitialization != null) {
-      try {
-        await _googleInitialization;
-        await GoogleSignIn.instance.signOut();
-      } catch (e) {
-        debugPrint('Google account picker sign-out failed.');
-      }
-    }
+    if (googleAccount) await GoogleAccountService.clear();
   }
 
   // Use the authenticated ID and email before saving.
@@ -412,10 +354,11 @@ class UserRepoImpl implements UserRepo {
   @override
   Future<void> deleteAccount(String id, String password) async {
     User user = getCurrentUser(id);
+    final googleAccount = hasGoogle;
     if (hasPassword) {
       user = await verifyPassword(id, password);
     } else if (hasGoogle) {
-      final credential = await googleCredential();
+      final credential = await GoogleAccountService.credential();
       await user.reauthenticateWithCredential(credential);
       user = getCurrentUser(id);
     } else {
@@ -438,11 +381,6 @@ class UserRepoImpl implements UserRepo {
       }
       rethrow;
     }
-    // Clear the Google session after deletion.
-    if (_googleInitialization != null) {
-      try {
-        await GoogleSignIn.instance.signOut();
-      } catch (_) {}
-    }
+    if (googleAccount) await GoogleAccountService.clear();
   }
 }

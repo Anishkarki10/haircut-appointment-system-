@@ -1,6 +1,5 @@
 // Use the ViewModel for sign-in and shared widgets for the form.
 // Handles email and Google sign-in, account type selection and verification resend.
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -228,32 +227,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // Android has a second Google flow. Never open it automatically on cancel.
-  Future<bool> offerDeviceSignIn() async {
-    final answer = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Try another Google sign-in option?'),
-        content: const Text(
-          'The Google picker closed before sign-in finished. '
-          'Android may sign you in with a previously approved Google account '
-          'on this phone or ask you to choose one.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Use phone account'),
-          ),
-        ],
-      ),
-    );
-    return answer ?? false;
-  }
-
+  // One tap selects an account. Google customers never need the password form.
   Future<void> loginWithGoogle() async {
     if (isBusy) return;
     if (selectedRole != 0) {
@@ -262,35 +236,22 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     FocusScope.of(context).unfocus();
     final vm = context.read<UserViewModel>();
-    var success = await vm.googleLogin();
+    final success = await vm.googleLogin();
     if (!mounted) return;
-
-    final error = vm.error ?? '';
-    final pickerClosed = error.contains('google-picker-canceled') ||
-        error.contains('google-picker-interrupted') ||
-        error.contains('google-picker-uiUnavailable');
-    if (!success && !kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.android && pickerClosed) {
-      final retry = await offerDeviceSignIn();
-      if (!mounted || !retry || isBusy || selectedRole != 0) return;
-      // Try once. A second cancellation must never reopen the dialog.
-      success = await vm.googleLogin(useDevice: true);
-      if (!mounted) return;
-    }
-
-    if (!success) {
-      AppMessage.show(
-        context,
-        title: 'Unable to continue with Google',
-        message: AppMessage.friendlyError(
-          vm.error,
-          fallback: 'Google Sign-In could not finish. Please try again.',
-        ),
-        type: MessageType.error,
-      );
+    if (success) {
+      openHome();
       return;
     }
-    openHome();
+
+    // Android already shows its own account settings dialog when needed.
+    if (vm.error?.contains('google-no-credential') ?? false) return;
+    AppMessage.show(
+      context,
+      title: 'Google sign-in',
+      message: AppMessage.friendlyError(vm.error,
+          fallback: 'Google could not finish sign-in. Please try again.'),
+      type: MessageType.error,
+    );
   }
 
   // Both sign-in methods use the same success message and navigation.
