@@ -47,10 +47,28 @@ class AdminReportsViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Open reports, or sorted ones, of the chosen type.
+  String _query = '';
+  String get query => _query;
+
+  void search(String text) {
+    _query = text.trim();
+    notifyListeners();
+  }
+
+  // By what they wrote, or the customer's name, phone or email.
+  bool _matches(AdminProblemReport report) {
+    final q = _query.toLowerCase();
+    if (q.isEmpty) return true;
+    final customer = customerOf(report);
+    return [report.description, customer?.name ?? '', customer?.email ?? '']
+            .any((text) => text.toLowerCase().contains(q)) ||
+        (customer?.phone ?? '').replaceAll(' ', '').contains(q.replaceAll(' ', ''));
+  }
+
+  // Open reports, or sorted ones, that fit the type and the search.
   List<AdminProblemReport> get visible => [
         for (final r in _reports)
-          if (r.open != _showSorted && (_category == null || r.category == _category)) r,
+          if (r.open != _showSorted && (_category == null || r.category == _category) && _matches(r)) r,
       ];
 
   Future<bool> load() async {
@@ -78,6 +96,7 @@ class AdminReportsViewModel extends ChangeNotifier {
     _customers = {};
     _showSorted = false;
     _category = null;
+    _query = '';
     _loaded = false;
     _error = null;
   }
