@@ -9,6 +9,7 @@ import '../model/admin_problem_report.dart';
 import '../utils/admin_dates.dart';
 import '../viewmodel/admin_reports_view_model.dart';
 import '../widgets/admin_report_card.dart';
+import '../widgets/shared/app_message.dart';
 
 class AdminReportDetailsScreen extends StatelessWidget {
   const AdminReportDetailsScreen({super.key, required this.reportId});
@@ -115,6 +116,45 @@ class AdminReportDetailsScreen extends StatelessWidget {
     ]);
   }
 
+  Future<void> setSorted(BuildContext context, AdminProblemReport report, bool sorted) async {
+    final vm = context.read<AdminReportsViewModel>();
+    final saved = await vm.setSorted(report, sorted);
+    if (!context.mounted) return;
+    AppMessage.show(context,
+        title: !saved ? 'Couldn\'t save' : (sorted ? 'Marked as sorted' : 'Report opened again'),
+        message: !saved
+            ? AppMessage.friendlyError(vm.error)
+            : (sorted ? 'It moved to your sorted reports.' : 'It is back with your open reports.'),
+        type: saved ? MessageType.success : MessageType.error);
+  }
+
+  Widget sortedButton(BuildContext context, AdminReportsViewModel vm, AdminProblemReport report) {
+    final onPressed = vm.isBusy(report.id) ? null : () => setSorted(context, report, report.open);
+    const size = Size.fromHeight(46);
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+    return report.open
+        ? FilledButton.icon(
+            onPressed: onPressed,
+            style: FilledButton.styleFrom(
+                backgroundColor: AdminColors.primary,
+                foregroundColor: AdminColors.onPrimary,
+                minimumSize: size,
+                shape: shape),
+            icon: const Icon(Icons.check, size: 18),
+            label: const Text('Mark as sorted'),
+          )
+        : OutlinedButton.icon(
+            onPressed: onPressed,
+            style: OutlinedButton.styleFrom(
+                foregroundColor: AdminColors.primary,
+                side: BorderSide(color: AdminColors.border),
+                minimumSize: size,
+                shape: shape),
+            icon: const Icon(Icons.undo, size: 18),
+            label: const Text('Open again'),
+          );
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AdminReportsViewModel>();
@@ -147,6 +187,7 @@ class AdminReportDetailsScreen extends StatelessWidget {
                           adminTimestampLabel(report.resolvedAt!)),
                   ]),
                   sender(context, vm.customerOf(report)),
+                  sortedButton(context, vm, report),
                 ],
               ),
       ),
