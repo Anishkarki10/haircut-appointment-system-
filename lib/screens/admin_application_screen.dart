@@ -39,7 +39,7 @@ class AdminApplicationScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title.toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.2,
@@ -65,7 +65,7 @@ class AdminApplicationScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label,
-                    style: const TextStyle(fontSize: 11, color: AdminColors.secondary)),
+                    style: TextStyle(fontSize: 11, color: AdminColors.secondary)),
                 const SizedBox(height: 2),
                 Text(value.trim().isEmpty ? 'Not provided' : value.trim(),
                     style: TextStyle(
@@ -87,16 +87,16 @@ class AdminApplicationScreen extends StatelessWidget {
         children: [
           Expanded(
             child: Text(service.name,
-                style: const TextStyle(fontSize: 14, color: AdminColors.text)),
+                style: TextStyle(fontSize: 14, color: AdminColors.text)),
           ),
           Text('${service.minutes} min',
-              style: const TextStyle(fontSize: 12, color: AdminColors.secondary)),
+              style: TextStyle(fontSize: 12, color: AdminColors.secondary)),
           const SizedBox(width: 14),
           SizedBox(
             width: 76,
             child: Text(formatRupees(priceFor(service, barber.prices)),
                 textAlign: TextAlign.right,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 14, fontWeight: FontWeight.w600, color: AdminColors.text)),
           ),
         ],
@@ -114,7 +114,7 @@ class AdminApplicationScreen extends StatelessWidget {
               barber.profilePhoto == null ? null : MemoryImage(barber.profilePhoto!),
           child: barber.profilePhoto == null
               ? Text(initials,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 20, color: AdminColors.primary, fontWeight: FontWeight.w700))
               : null,
         ),
@@ -124,7 +124,7 @@ class AdminApplicationScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(barber.shopName.trim().isEmpty ? 'Unnamed salon' : barber.shopName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.6,
@@ -132,7 +132,7 @@ class AdminApplicationScreen extends StatelessWidget {
                   )),
               const SizedBox(height: 4),
               Text('Owned by ${barber.name}',
-                  style: const TextStyle(fontSize: 13, color: AdminColors.secondary)),
+                  style: TextStyle(fontSize: 13, color: AdminColors.secondary)),
             ],
           ),
         ),
@@ -148,13 +148,13 @@ class AdminApplicationScreen extends StatelessWidget {
       backgroundColor: AdminColors.background,
       appBar: AppBar(
         backgroundColor: AdminColors.background,
-        title: const Text('Application',
+        title: Text('Application',
             style: TextStyle(fontWeight: FontWeight.w700, color: AdminColors.text)),
       ),
       bottomNavigationBar: SafeArea(
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AdminColors.background,
             border: Border(top: BorderSide(color: AdminColors.border)),
           ),
@@ -167,7 +167,7 @@ class AdminApplicationScreen extends StatelessWidget {
                   label: const Text('Reject'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AdminColors.danger,
-                    side: const BorderSide(color: AdminColors.dangerBackground, width: 1.5),
+                    side: BorderSide(color: AdminColors.dangerBackground, width: 1.5),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     minimumSize: const Size.fromHeight(46),
                   ),
@@ -212,7 +212,7 @@ class AdminApplicationScreen extends StatelessWidget {
             ]),
             section('Services', [
               if (services.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 10),
                   child: Text('No services chosen yet',
                       style: TextStyle(fontSize: 14, color: AdminColors.secondary)),

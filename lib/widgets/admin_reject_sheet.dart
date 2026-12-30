@@ -80,10 +80,10 @@ class _AdminRejectSheetState extends State<AdminRejectSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Reject ${widget.shopName}?',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 18, fontWeight: FontWeight.w700, color: AdminColors.text)),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'The salon owner will see this reason when they try to log in.',
                   style: TextStyle(fontSize: 13, color: AdminColors.secondary),
                 ),
@@ -96,7 +96,7 @@ class _AdminRejectSheetState extends State<AdminRejectSheet> {
                       ActionChip(
                         label: Text(reason, style: const TextStyle(fontSize: 12)),
                         backgroundColor: AdminColors.chartBackground,
-                        side: const BorderSide(color: AdminColors.border),
+                        side: BorderSide(color: AdminColors.border),
                         onPressed: () => pick(reason),
                       ),
                   ],
@@ -116,11 +116,11 @@ class _AdminRejectSheetState extends State<AdminRejectSheet> {
                     fillColor: AdminColors.background,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AdminColors.border),
+                      borderSide: BorderSide(color: AdminColors.border),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AdminColors.border),
+                      borderSide: BorderSide(color: AdminColors.border),
                     ),
                   ),
                 ),
@@ -130,7 +130,7 @@ class _AdminRejectSheetState extends State<AdminRejectSheet> {
                     Expanded(
                       child: TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: const Text('Cancel',
+                        child: Text('Cancel',
                             style: TextStyle(color: AdminColors.secondary)),
                       ),
                     ),
