@@ -10,6 +10,7 @@ import '../viewmodel/admin_conflicts_view_model.dart';
 import '../widgets/admin_cancel_booking_sheet.dart';
 import '../widgets/admin_conflict_card.dart';
 import '../widgets/shared/app_message.dart';
+import 'admin_booking_details_screen.dart';
 
 class AdminConflictsScreen extends StatefulWidget {
   const AdminConflictsScreen({super.key});
@@ -179,6 +180,7 @@ class _AdminConflictsScreenState extends State<AdminConflictsScreen> {
             AdminConflictCard(
               conflict: vm.conflicts[i],
               isBusy: vm.isBusy,
+              onOpen: (booking) => AdminBookingDetailsScreen.open(context, booking),
               onCancel: (booking) => cancel(vm.conflicts[i], booking),
             ),
           ],

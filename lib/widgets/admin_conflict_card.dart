@@ -12,11 +12,13 @@ class AdminConflictCard extends StatelessWidget {
     required this.conflict,
     required this.onCancel,
     this.isBusy,
+    this.onOpen,
   });
 
   final BookingConflict conflict;
   final ValueChanged<AdminBooking> onCancel;
   final bool Function(String bookingId)? isBusy;
+  final ValueChanged<AdminBooking>? onOpen; // US #87: its details
 
   IconData get icon => switch (conflict.kind) {
         ConflictKind.overlap => Icons.layers_outlined,
@@ -38,7 +40,9 @@ class AdminConflictCard extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Column(
+            child: InkWell(
+              onTap: onOpen == null ? null : () => onOpen!(booking),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(booking.timeRange,
@@ -50,9 +54,10 @@ class AdminConflictCard extends StatelessWidget {
                   style: const TextStyle(fontSize: 12, color: AdminColors.secondary),
                 ),
                 const SizedBox(height: 2),
-                Text('Chair ${booking.chair + 1} · ${booking.statusLabel}',
+                Text('${booking.number} · Chair ${booking.chair + 1} · ${booking.statusLabel}',
                     style: const TextStyle(fontSize: 11, color: AdminColors.secondary)),
               ],
+            ),
             ),
           ),
           if (busy)
