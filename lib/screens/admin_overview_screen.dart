@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../constants/admin_colors.dart';
 import '../viewmodel/admin_conflicts_view_model.dart';
 import '../viewmodel/admin_dashboard_view_model.dart';
+import '../viewmodel/admin_reports_view_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/admin_attention_tile.dart';
@@ -11,6 +12,7 @@ import '../widgets/admin_bookings_chart.dart';
 import '../widgets/admin_header.dart';
 import 'admin_conflicts_screen.dart';
 import 'admin_no_shows_screen.dart';
+import 'admin_reports_screen.dart';
 import '../widgets/admin_stat_card.dart';
 
 class AdminOverviewScreen extends StatefulWidget {
@@ -41,6 +43,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
       if (!mounted) return;
       context.read<AdminDashboardViewModel>().load();
       context.read<AdminConflictsViewModel>().load();
+      context.read<AdminReportsViewModel>().load();
     });
   }
 
@@ -48,10 +51,12 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   Future<void> refresh() async {
     final reviews = context.read<RegistrationReviewViewModel>();
     final conflicts = context.read<AdminConflictsViewModel>();
+    final reports = context.read<AdminReportsViewModel>();
     await Future.wait([
       context.read<AdminDashboardViewModel>().load(),
       reviews.loadPending(),
       conflicts.load(),
+      reports.load(),
     ]);
   }
 
@@ -134,7 +139,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
     );
   }
 
-  Widget buildAttention(AdminDashboardViewModel vm, int pending, int conflicts) {
+  Widget buildAttention(AdminDashboardViewModel vm, int pending, int conflicts, int reports) {
     final attention = vm.attention;
     String plural(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
     final tiles = [
@@ -156,6 +161,16 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
           iconColor: AdminColors.warning,
           backgroundColor: AdminColors.warningBackground,
           onTap: widget.onOpenApprovals,
+        ),
+      // US106: customers waiting for an answer.
+      if (reports > 0)
+        AdminAttentionTile(
+          icon: Icons.support_agent_outlined,
+          title: '${plural(reports, 'problem report')} to sort out',
+          subtitle: 'Reported by customers',
+          iconColor: AdminColors.warning,
+          backgroundColor: AdminColors.warningBackground,
+          onTap: () => AdminReportsScreen.open(context),
         ),
       if (attention.cancelledToday > 0)
         AdminAttentionTile(
@@ -311,6 +326,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
     final conflicts = context.select<AdminConflictsViewModel, int>(
       (c) => c.conflicts.length,
     );
+    final reports = context.select<AdminReportsViewModel, int>((r) => r.openCount);
     final pending = context.select<RegistrationReviewViewModel, int>(
       (reviews) => reviews.pending.length,
     );
@@ -384,7 +400,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
 
                     const SizedBox(height: 6),
 
-                    buildAttention(vm, pending, conflicts),
+                    buildAttention(vm, pending, conflicts, reports),
 
                     buildConflictCheck(conflicts),
 
