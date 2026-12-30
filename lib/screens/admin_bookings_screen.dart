@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../constants/admin_colors.dart';
 import '../model/admin_booking.dart';
 import '../viewmodel/admin_bookings_view_model.dart';
+import '../widgets/admin_booking_status.dart';
 import '../widgets/shared/app_message.dart';
 
 class AdminBookingsScreen extends StatefulWidget {
@@ -163,13 +164,6 @@ class AdminBookingTile extends StatelessWidget {
 
   final AdminBooking booking;
 
-  Color get statusColor => switch (booking.status) {
-        'cancelled' || 'noShow' => AdminColors.danger,
-        'pending' => AdminColors.warning,
-        'completed' => AdminColors.green,
-        _ => AdminColors.primary,
-      };
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -208,15 +202,7 @@ class AdminBookingTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(booking.statusLabel,
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor)),
-          ),
+          AdminBookingStatusChip(booking: booking),
         ],
       ),
     );
