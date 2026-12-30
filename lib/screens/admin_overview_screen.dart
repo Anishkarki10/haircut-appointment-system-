@@ -132,6 +132,32 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
     );
   }
 
+  // US106: the way in to sorted reports, or to try again, when none are open.
+  Widget buildReportsLink(int reports) {
+    final failed = context.select<AdminReportsViewModel, bool>((r) => !r.loaded && r.error != null);
+    final loaded = context.select<AdminReportsViewModel, bool>((r) => r.loaded);
+    if (reports > 0 || (!loaded && !failed)) return const SizedBox.shrink();
+    return InkWell(
+      onTap: () => AdminReportsScreen.open(context),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Icon(failed ? Icons.cloud_off_outlined : Icons.support_agent_outlined,
+                size: 18, color: failed ? AdminColors.danger : AdminColors.green),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(failed ? 'Couldn\'t check problem reports' : 'No open problem reports',
+                  style: TextStyle(fontSize: 13, color: AdminColors.text)),
+            ),
+            Icon(Icons.chevron_right, size: 20, color: AdminColors.secondary),
+          ],
+        ),
+      ),
+    );
+  }
+
   void openConflicts() {
     Navigator.push(
       context,
@@ -403,6 +429,8 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                     buildAttention(vm, pending, conflicts, reports),
 
                     buildConflictCheck(conflicts),
+
+                    buildReportsLink(reports),
 
                     const SizedBox(height: 24),
 
