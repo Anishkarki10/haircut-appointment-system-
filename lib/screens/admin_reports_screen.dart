@@ -21,14 +21,54 @@ class AdminReportsScreen extends StatefulWidget {
 }
 
 class _AdminReportsScreenState extends State<AdminReportsScreen> {
+  final searchText = TextEditingController();
+
+  @override
+  void dispose() {
+    searchText.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final vm = context.read<AdminReportsViewModel>();
+      searchText.text = vm.query; // kept from the last visit
       if (!vm.loaded) vm.load();
     });
+  }
+
+  Widget searchBox(AdminReportsViewModel vm) {
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: color));
+    return TextField(
+      controller: searchText,
+      onChanged: vm.search,
+      textInputAction: TextInputAction.search,
+      style: TextStyle(fontSize: 14, color: AdminColors.text),
+      decoration: InputDecoration(
+        hintText: 'Customer, phone, email or problem',
+        hintStyle: TextStyle(fontSize: 14, color: AdminColors.secondary),
+        prefixIcon: Icon(Icons.search, size: 20, color: AdminColors.secondary),
+        suffixIcon: vm.query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Clear search',
+                icon: Icon(Icons.close, size: 18, color: AdminColors.secondary),
+                onPressed: () {
+                  searchText.clear();
+                  vm.search('');
+                },
+              ),
+        filled: true,
+        fillColor: AdminColors.surface,
+        isDense: true,
+        enabledBorder: border(AdminColors.border),
+        focusedBorder: border(AdminColors.primary),
+      ),
+    );
   }
 
   Widget openOrSorted(AdminReportsViewModel vm) {
@@ -102,8 +142,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   }
 
   Widget emptyMessage(AdminReportsViewModel vm) {
-    if (vm.category != null) {
-      return message(Icons.search_off, 'No matching reports', 'Try another type, or show all of them.');
+    if (vm.category != null || vm.query.isNotEmpty) {
+      return message(Icons.search_off, 'No matching reports', 'Try another search or type.');
     }
     if (vm.reports.isNotEmpty) {
       return vm.showSorted
@@ -161,6 +201,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                   style: TextStyle(fontSize: 13, color: AdminColors.danger)),
             ),
           if (vm.reports.isNotEmpty) ...[
+            searchBox(vm),
+            const SizedBox(height: 10),
             openOrSorted(vm),
             const SizedBox(height: 8),
             categoryFilters(vm),
