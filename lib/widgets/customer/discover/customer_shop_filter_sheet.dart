@@ -119,7 +119,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                   }),
                   showCheckmark: true,
                   checkmarkColor: AppColors.primary,
-                  backgroundColor: Colors.white.withValues(alpha: 0.72),
+                  backgroundColor: AppColors.surface.withValues(alpha: 0.72),
                   selectedColor: AppColors.avatar.withValues(alpha: 0.85),
                   side: BorderSide(color: serviceIds.contains(service.id)
                       ? AppColors.primary.withValues(alpha: 0.4) : AppColors.border),
@@ -151,7 +151,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.62),
+        color: AppColors.surface.withValues(alpha: 0.62),
         borderRadius: BorderRadius.circular(19),
         border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
       ),
@@ -167,7 +167,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
       selected: selected,
       onSelected: (_) => setState(() => sort = value),
       showCheckmark: false,
-      backgroundColor: Colors.white.withValues(alpha: 0.7),
+      backgroundColor: AppColors.surface.withValues(alpha: 0.7),
       selectedColor: AppColors.avatar,
       side: BorderSide(color: selected ? AppColors.primary.withValues(alpha: 0.4) : AppColors.border),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -274,7 +274,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                     AppColors.avatar.withValues(alpha: 0.94),
                   ],
                 ),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
+                border: Border.all(color: AppColors.surface.withValues(alpha: 0.9)),
               ),
               child: LayoutBuilder(builder: (context, constraints) {
                 final header = <Widget>[
@@ -357,7 +357,7 @@ class _ShopFilterSheetState extends State<ShopFilterSheet> {
                       style: FilledButton.styleFrom(minimumSize: const Size(0, 48),
                           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
                           backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppColors.onPrimary,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
                       onPressed: invalidBudget ? null : () => Navigator.pop(context, selectedFilters),
                       child: Text(selectedFilters.needsRatings ? 'Apply filters' : 'Show $count ${count == 1 ? 'shop' : 'shops'}',

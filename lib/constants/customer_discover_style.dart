@@ -7,7 +7,7 @@ import 'app_colors.dart';
 
 // Colours used only on Discover.
 class CustomerDiscoverStyle {
-  static final background = AppColors.background;
+  static Color get background => AppColors.background;
 
   // Use the same set of backgrounds for the Explore by Price tiles.
   static const priceColors = [
@@ -16,6 +16,8 @@ class CustomerDiscoverStyle {
   ];
 
   // Keep the service selection sheet colours together.
-  static const sheetColors = [Color(0xF5FFFFFF), Color(0xEDE6F5EE)];
+  static List<Color> get sheetColors => AppColors.dark
+      ? [AppColors.surface, AppColors.selected]
+      : const [Color(0xF5FFFFFF), Color(0xEDE6F5EE)];
   static const searchShadow = Color(0x15235F46);
 }

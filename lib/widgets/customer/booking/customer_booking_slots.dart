@@ -19,13 +19,13 @@ class CustomerBookingSlotCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: lastPlace ? const Color(0xFFFFF1DB) : AppColors.avatar,
+        color: lastPlace ? AppColors.warningLight : AppColors.avatar,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         lastPlace ? '1 place left' : '${slot.freeChairs} places left',
         style: TextStyle(
-          color: lastPlace ? const Color(0xFF9B641F) : AppColors.primary,
+          color: lastPlace ? AppColors.warning : AppColors.primary,
           fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
@@ -48,7 +48,7 @@ class CustomerBookingSlotCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: active
-                  ? const [Color(0xFFF6FAF7), Color(0xFFDCEBE1)]
+                  ? AppColors.selectedGradient
                   : [AppColors.surface, AppColors.selected],
             ),
             borderRadius: radius,
@@ -71,7 +71,7 @@ class CustomerBookingSlotCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(Icons.access_time_rounded,
-                          size: 20, color: active ? Colors.white : AppColors.primary),
+                          size: 20, color: active ? AppColors.onPrimary : AppColors.primary),
                     ),
                     const SizedBox(width: 10),
                     Expanded(

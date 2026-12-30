@@ -34,4 +34,18 @@ class AppColors {
   static Color get danger => _palette.danger;
   static Color get dangerLight => _palette.dangerLight;
   static Color get star => _palette.star;
+
+  // Text and icons on a green (primary) button or chip.
+  static Color get onPrimary => _palette.onPrimary;
+  // The deep green bar at the top of Discover. Stays dark so white text reads.
+  static Color get brandBar => dark ? const Color(0xFF1A3D2E) : const Color(0xFF235F46);
+  // Pale fade behind a chosen time or service.
+  static List<Color> get selectedGradient =>
+      dark ? const [Color(0xFF263B30), Color(0xFF284536)] : const [Color(0xFFF6FAF7), Color(0xFFDCEBE1)];
+  // "Last place" warnings.
+  static Color get warning => dark ? const Color(0xFFE5B26A) : const Color(0xFF9B641F);
+  static Color get warningLight => dark ? const Color(0xFF3D3020) : const Color(0xFFFFF1DB);
+  // Loading placeholders.
+  static Color get shimmerBase => dark ? const Color(0xFF26352D) : const Color(0xFFE0E0E0);
+  static Color get shimmerHighlight => dark ? const Color(0xFF344A3E) : const Color(0xFFF5F5F5);
 }

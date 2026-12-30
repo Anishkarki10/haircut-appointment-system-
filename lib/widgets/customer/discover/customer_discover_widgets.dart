@@ -216,7 +216,7 @@ class _ShopCard extends StatelessWidget {
 
     final photo = ShopPhoto(shop: shop);
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -239,7 +239,7 @@ class _ShopCard extends StatelessWidget {
               Positioned(top: 5, right: 5, child: heart),
               if (isNew)
                 Positioned(top: 12, left: 12, child: DecoratedBox(
-                  decoration: ShapeDecoration(color: Colors.white, shape: StadiumBorder()),
+                  decoration: ShapeDecoration(color: AppColors.surface, shape: StadiumBorder()),
                   child: Padding(padding: EdgeInsets.symmetric(vertical: 5, horizontal: 12),
                       child: Text('New', style: TextStyle(
                           color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.w700))),

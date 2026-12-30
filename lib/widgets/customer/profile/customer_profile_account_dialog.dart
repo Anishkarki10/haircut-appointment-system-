@@ -205,7 +205,7 @@ class _CustomerProfileAccountDialogState extends State<CustomerProfileAccountDia
           FilledButton(
             onPressed: loading ? null : submit,
             style: FilledButton.styleFrom(backgroundColor: actionColor,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.onPrimary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
             child: Text(loading ? 'Processing...' : isDeleting ? (useGoogle ? 'Confirm with Google' : 'Delete account') : 'Update password'),
           ),

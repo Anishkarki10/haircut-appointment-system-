@@ -726,11 +726,11 @@ class _DiscoverContent extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
       child: ColoredBox(
-        color: AppColors.primary,
+        color: AppColors.brandBar,
         child: SafeArea(
           bottom: false, left: false, right: false,
           child: Material(
-            color: Colors.white,
+            color: AppColors.surface,
             child: RefreshIndicator(
               key: refreshKey,
               onRefresh: vm.refreshDiscover,

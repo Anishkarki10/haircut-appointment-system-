@@ -68,14 +68,14 @@ class _CustomerServiceSheetState extends State<CustomerServiceSheet> {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
           child: DecoratedBox(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: CustomerDiscoverStyle.sheetColors,
               ),
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              border: Border.fromBorderSide(BorderSide(color: Colors.white70)),
+              border: Border.fromBorderSide(BorderSide(color: AppColors.border)),
             ),
             child: SafeArea(
               top: false,
@@ -161,7 +161,7 @@ class _ServiceRow extends StatelessWidget {
         checked: checked,
         button: checked == null,
         child: Material(
-          color: active ? AppColors.avatar : Colors.white70,
+          color: active ? AppColors.avatar : AppColors.surface.withValues(alpha: 0.7),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(color: active ? AppColors.primary : AppColors.border),

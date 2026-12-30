@@ -51,10 +51,10 @@ class CustomerAppointmentCancellationCard extends StatelessWidget {
     final b = appointment;
     return Container(
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: const Color(0xFFFDECEA), borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: AppColors.dangerLight, borderRadius: BorderRadius.circular(14)),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Icon(b.cancelledByAdmin ? Icons.support_agent_outlined : Icons.storefront_outlined,
-                        size: 20, color: const Color(0xFFB3261E)),
+                        size: 20, color: AppColors.danger),
                     const SizedBox(width: 10),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(b.cancelledByAdmin

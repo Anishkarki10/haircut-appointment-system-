@@ -167,12 +167,12 @@ class CustomerBookingSuccessCard extends StatelessWidget {
             colors: [Color(0xFF50906C), AppColors.primary],
           ),
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 3),
+          border: Border.all(color: AppColors.background, width: 3),
           boxShadow: const [
             BoxShadow(color: Color(0x20235F46), blurRadius: 16, offset: Offset(0, 5)),
           ],
         ),
-        child: const Icon(Icons.check_rounded, color: Colors.white, size: 40),
+        child: Icon(Icons.check_rounded, color: AppColors.onPrimary, size: 40),
       ),
       const SizedBox(height: 14),
       Text(

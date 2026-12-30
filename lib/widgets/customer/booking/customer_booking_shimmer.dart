@@ -1,5 +1,6 @@
 // Displays placeholders while the booking service information loads.
 import 'package:flutter/material.dart';
+import 'package:haircut_appointment_booking_system/constants/app_colors.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:haircut_appointment_booking_system/widgets/customer/booking/customer_booking_layout.dart';
 
@@ -11,7 +12,7 @@ class CustomerBookingShimmer extends StatelessWidget {
   Widget placeholder(double height, {double? width}) => Container(
     height: height,
     width: width,
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
+    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(8)),
   );
 
   @override
@@ -26,8 +27,8 @@ class CustomerBookingShimmer extends StatelessWidget {
             child: CustomerBookingPanel(
               step: services ? 1 : 2,
               child: Shimmer.fromColors(
-                baseColor: Colors.grey.shade300,
-                highlightColor: Colors.grey.shade100,
+                baseColor: AppColors.shimmerBase,
+                highlightColor: AppColors.shimmerHighlight,
                 child: Row(children: [
                   placeholder(services && i == 0 ? 48 : 38,
                     width: services && i == 0 ? 48 : 38),

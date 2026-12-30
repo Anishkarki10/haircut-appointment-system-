@@ -172,7 +172,7 @@ class _CustomerMapLocationPickerScreenState extends State<CustomerMapLocationPic
                 top: 12, left: 16, right: 16,
                 child: Material(
                   elevation: 3,
-                  color: Colors.white.withAlpha(241),
+                  color: AppColors.surface.withAlpha(241),
                   shadowColor: Colors.black26,
                   borderRadius: BorderRadius.circular(26),
                   child: InkWell(
@@ -193,7 +193,7 @@ class _CustomerMapLocationPickerScreenState extends State<CustomerMapLocationPic
               Positioned(
                 right: 0, bottom: 0,
                 child: Material(
-                  color: Colors.white.withAlpha(235),
+                  color: AppColors.surface.withAlpha(235),
                   child: InkWell(
                     onTap: () async {
                       final url = Uri.parse(CustomerMapConstants.creditsUrl);

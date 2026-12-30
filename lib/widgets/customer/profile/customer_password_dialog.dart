@@ -45,7 +45,7 @@ Future<String?> askCurrentPassword(BuildContext context) {
             child: const Text('Cancel')),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white),
+              foregroundColor: AppColors.onPrimary),
           onPressed: () {
             if (formKey.currentState?.validate() ?? false) {
               Navigator.pop(dialogContext, password);

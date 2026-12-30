@@ -116,7 +116,7 @@ class CustomerDiscoverHeader extends StatelessWidget {
 
     // Keep the search, location and service controls on one green panel.
     return Material(
-      color: AppColors.primary,
+      color: AppColors.brandBar,
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(22)),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -173,7 +173,7 @@ class CustomerDiscoverHeader extends StatelessWidget {
           // A single tap opens the same search sheet used by Maps.
           Row(children: [
             Expanded(child: Material(
-              color: Colors.white,
+              color: AppColors.surface,
               shape: const StadiumBorder(),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -198,7 +198,7 @@ class CustomerDiscoverHeader extends StatelessWidget {
               isLabelVisible: vm.otherFilterCount > 0,
               child: IconButton.filled(
                 tooltip: 'Filters',
-                style: IconButton.styleFrom(backgroundColor: Colors.white,
+                style: IconButton.styleFrom(backgroundColor: AppColors.surface,
                     foregroundColor: AppColors.text, minimumSize: const Size.square(48)),
                 onPressed: ready ? () => _openFilters(context) : null,
                 icon: const Icon(Icons.tune_rounded),

@@ -33,7 +33,7 @@ class CustomerBookingDatePicker extends StatelessWidget {
         selected: active,
         selectedColor: AppColors.primary,
         backgroundColor: AppColors.selected,
-        labelStyle: TextStyle(color: active ? Colors.white : AppColors.text),
+        labelStyle: TextStyle(color: active ? AppColors.onPrimary : AppColors.text),
         side: BorderSide(color: active ? AppColors.primary : AppColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         onSelected: (_) => onChanged(day),
@@ -82,13 +82,13 @@ class CustomerBookingBarberChips extends StatelessWidget {
         child: ChoiceChip(
           label: Text(label),
           avatar: barber == null
-              ? Icon(Icons.groups_outlined, size: 18, color: active ? Colors.white : AppColors.primary)
+              ? Icon(Icons.groups_outlined, size: 18, color: active ? AppColors.onPrimary : AppColors.primary)
               : null,
           showCheckmark: false,
           selected: active,
           selectedColor: AppColors.primary,
           backgroundColor: AppColors.selected,
-          labelStyle: TextStyle(color: active ? Colors.white : AppColors.text, fontWeight: FontWeight.w600),
+          labelStyle: TextStyle(color: active ? AppColors.onPrimary : AppColors.text, fontWeight: FontWeight.w600),
           side: BorderSide(color: active ? AppColors.primary : AppColors.border),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           onSelected: (_) => onChanged(barber),

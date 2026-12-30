@@ -56,7 +56,7 @@ class CustomerBookingServiceCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: selected
-                  ? const [Color(0xFFF6FAF7), Color(0xFFDCEBE1)]
+                  ? AppColors.selectedGradient
                   : [AppColors.surface, enabled ? AppColors.selected : AppColors.muted],
             ),
             borderRadius: radius,
@@ -71,7 +71,7 @@ class CustomerBookingServiceCard extends StatelessWidget {
                 ? (_) => onToggle()
                 : null,
             activeColor: AppColors.primary,
-            checkColor: Colors.white,
+            checkColor: AppColors.onPrimary,
             shape: RoundedRectangleBorder(borderRadius: radius),
             checkboxShape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(6),
@@ -84,10 +84,10 @@ class CustomerBookingServiceCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selected ? AppColors.primary : AppColors.avatar,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white),
+                border: Border.all(color: AppColors.surface),
               ),
               child: Icon(serviceIcon(service.id),
-                  color: selected ? Colors.white : iconColor, size: 20),
+                  color: selected ? AppColors.onPrimary : iconColor, size: 20),
             ),
             title: Text(
               service.name,

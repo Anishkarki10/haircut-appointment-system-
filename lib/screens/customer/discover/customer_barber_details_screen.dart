@@ -313,7 +313,7 @@ class _BarberDetailsScreenState
             sigmaY: 12,
           ),
           child: Material(
-            color: Colors.white.withValues(alpha: 0.85),
+            color: AppColors.surface.withValues(alpha: 0.85),
             shape: const CircleBorder(),
             child: IconButton(
               tooltip: shop.isFavourite
@@ -752,7 +752,7 @@ class _BarberDetailsScreenState
                 ),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.onPrimary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 22,
                     vertical: 15,

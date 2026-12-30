@@ -171,7 +171,7 @@ class CustomerFavouritesScreen extends StatelessWidget {
             onPressed: onAction,
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.onPrimary,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: Text(action),
