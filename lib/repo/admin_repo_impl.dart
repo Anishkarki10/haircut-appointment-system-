@@ -95,6 +95,18 @@ class AdminRepoImpl implements AdminRepo {
   }
 
   @override
+  Future<Map<String, AdminReportCustomer>> reportCustomers(Set<String> ids) async {
+    final docs = await Future.wait([
+      for (final id in ids)
+        if (id.isNotEmpty) db.collection('users').doc(id).get(const GetOptions(source: Source.server)),
+    ]);
+    return {
+      for (final doc in docs)
+        if (doc.data() != null) doc.id: AdminReportCustomer.fromMap(doc.data()!),
+    };
+  }
+
+  @override
   Future<List<AdminBooking>> noShowsOn(List<String> dates) async {
     if (dates.isEmpty) return [];
     final res = await db

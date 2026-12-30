@@ -71,6 +71,11 @@ class FakeAdminRepo implements AdminRepo {
     return reports;
   }
 
+  Map<String, AdminReportCustomer> customers = {};
+  @override
+  Future<Map<String, AdminReportCustomer>> reportCustomers(Set<String> ids) async =>
+      {for (final id in ids) if (customers[id] != null) id: customers[id]!};
+
   // US38: no-shows the dashboard loads, and the dates it asked for.
   List<AdminBooking> noShows = [];
   List<String> noShowDates = [];

@@ -29,6 +29,9 @@ abstract class AdminRepo {
   // US106: every problem customers reported, newest first.
   Future<List<AdminProblemReport>> problemReports();
 
+  // Who sent the reports, keyed by customer id. Deleted accounts are left out.
+  Future<Map<String, AdminReportCustomer>> reportCustomers(Set<String> ids);
+
   // US38: bookings marked as no-shows on these dates (at most 30).
   Future<List<AdminBooking>> noShowsOn(List<String> dates);
 
