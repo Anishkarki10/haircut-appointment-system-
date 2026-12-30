@@ -25,6 +25,23 @@ class AdminRecentBookingsViewModel extends ChangeNotifier {
   List<AdminBooking> _bookings = [];
   List<AdminBooking> get bookings => _bookings;
 
+  // Statuses the list can be narrowed to, in the order they are offered.
+  static const statuses = ['confirmed', 'pending', 'completed', 'cancelled', 'noShow'];
+
+  String? _status; // null shows every status
+  String? get status => _status;
+
+  void setStatus(String? status) {
+    _status = status;
+    notifyListeners();
+  }
+
+  // The loaded bookings that fit the chosen status.
+  List<AdminBooking> get visible => [
+        for (final b in _bookings)
+          if (_status == null || b.status == _status) b,
+      ];
+
   bool _loadingMore = false;
   bool get loadingMore => _loadingMore;
 
@@ -75,6 +92,7 @@ class AdminRecentBookingsViewModel extends ChangeNotifier {
 
   void clear() {
     _bookings = [];
+    _status = null;
     _hasMore = false;
     _loaded = false;
     _error = null;
