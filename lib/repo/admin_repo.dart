@@ -22,6 +22,9 @@ abstract class AdminRepo {
   // [before] continues from an older page.
   Future<List<AdminBooking>> recentBookings({DateTime? before, int limit = 30});
 
+  // US #87: one booking by its full reference, or null when there is none.
+  Future<AdminBooking?> findBooking(String id);
+
   // US38: bookings marked as no-shows on these dates (at most 30).
   Future<List<AdminBooking>> noShowsOn(List<String> dates);
 

@@ -78,6 +78,13 @@ class AdminRepoImpl implements AdminRepo {
   }
 
   @override
+  Future<AdminBooking?> findBooking(String id) async {
+    final doc = await db.collection('bookings').doc(id).get(const GetOptions(source: Source.server));
+    final data = doc.data();
+    return data == null ? null : AdminBooking.fromMap(doc.id, data);
+  }
+
+  @override
   Future<List<AdminBooking>> noShowsOn(List<String> dates) async {
     if (dates.isEmpty) return [];
     final res = await db

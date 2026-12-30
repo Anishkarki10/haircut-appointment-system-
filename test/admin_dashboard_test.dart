@@ -52,6 +52,14 @@ class FakeAdminRepo implements AdminRepo {
         .toList();
   }
 
+  // Bookings only a full reference can find, older than the pages above.
+  List<AdminBooking> archived = [];
+  @override
+  Future<AdminBooking?> findBooking(String id) async {
+    if (fail) throw Exception('permission-denied');
+    return [...recent, ...archived].where((b) => b.id == id).firstOrNull;
+  }
+
   // US38: no-shows the dashboard loads, and the dates it asked for.
   List<AdminBooking> noShows = [];
   List<String> noShowDates = [];
