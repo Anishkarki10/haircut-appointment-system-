@@ -41,13 +41,23 @@ class RegistrationReviewViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // US #83: who has waited longest comes first. Salons without a date signed
+  // up before it was saved, so they go ahead of the rest, by name.
+  static int oldestFirst(UserModel a, UserModel b) {
+    final first = a.appliedAt, second = b.appliedAt;
+    if (first != null && second != null && first != second) return first.compareTo(second);
+    if (first == null && second != null) return -1;
+    if (first != null && second == null) return 1;
+    return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  }
+
   Future<bool> loadPending() async {
     if (loading) return false;
     setLoading(true);
     setError(null);
     try {
       final barbers = await _userRepo.getPendingBarbers();
-      barbers.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      barbers.sort(oldestFirst);
       _pending = barbers;
       _checkedAt = DateTime.now();
       _loaded = true;
