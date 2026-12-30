@@ -19,14 +19,54 @@ class AdminRecentBookingsList extends StatefulWidget {
 }
 
 class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
+  final searchText = TextEditingController();
+
+  @override
+  void dispose() {
+    searchText.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final vm = context.read<AdminRecentBookingsViewModel>();
+      searchText.text = vm.query; // kept while the other view was open
       if (!vm.loaded) vm.load();
     });
+  }
+
+  Widget searchBox(AdminRecentBookingsViewModel vm) {
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: color));
+    return TextField(
+      controller: searchText,
+      onChanged: vm.search,
+      textInputAction: TextInputAction.search,
+      style: const TextStyle(fontSize: 14, color: AdminColors.text),
+      decoration: InputDecoration(
+        hintText: 'Number, customer, phone or salon',
+        hintStyle: const TextStyle(fontSize: 14, color: AdminColors.secondary),
+        prefixIcon: const Icon(Icons.search, size: 20, color: AdminColors.secondary),
+        suffixIcon: vm.query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Clear search',
+                icon: const Icon(Icons.close, size: 18, color: AdminColors.secondary),
+                onPressed: () {
+                  searchText.clear();
+                  vm.search('');
+                },
+              ),
+        filled: true,
+        fillColor: AdminColors.surface,
+        isDense: true,
+        enabledBorder: border(AdminColors.border),
+        focusedBorder: border(AdminColors.primary),
+      ),
+    );
   }
 
   Widget message(IconData icon, String title, String text, {Widget? action}) {
@@ -88,13 +128,19 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
           if (vm.bookings.isEmpty)
             message(Icons.receipt_long_outlined, 'No bookings yet',
                 'New bookings from every salon will show up here.')
-          else
+          else ...[
+            searchBox(vm),
+            const SizedBox(height: 12),
+            if (vm.visible.isEmpty)
+              message(Icons.search_off, 'No matching bookings',
+                  'Nothing fits in the newest ${vm.bookings.length} bookings.'),
             for (final booking in vm.visible)
               AdminBookingCard(
                 key: ValueKey(booking.id),
                 booking: booking,
                 onTap: widget.onOpen == null ? null : () => widget.onOpen!(booking),
               ),
+          ],
         ],
       ),
     );
