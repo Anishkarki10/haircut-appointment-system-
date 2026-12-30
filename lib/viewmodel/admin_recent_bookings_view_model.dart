@@ -25,14 +25,21 @@ class AdminRecentBookingsViewModel extends ChangeNotifier {
   List<AdminBooking> _bookings = [];
   List<AdminBooking> get bookings => _bookings;
 
+  bool _loadingMore = false;
+  bool get loadingMore => _loadingMore;
+
+  bool _hasMore = false;
+  bool get hasMore => _hasMore;
+
   // Newest first. Starts again from the first page.
   Future<bool> load() async {
-    if (_loading) return false;
+    if (_loading || _loadingMore) return false;
     _loading = true;
     _error = null;
     notifyListeners();
     try {
       _bookings = await _adminRepo.recentBookings(limit: pageSize);
+      _hasMore = _bookings.length == pageSize;
       _loaded = true;
       return true;
     } catch (e) {
@@ -44,8 +51,31 @@ class AdminRecentBookingsViewModel extends ChangeNotifier {
     }
   }
 
+  // The page of bookings made before the oldest one shown.
+  Future<bool> loadMore() async {
+    if (_loading || _loadingMore || !_hasMore) return false;
+    _loadingMore = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final page = await _adminRepo.recentBookings(before: _bookings.last.createdAt, limit: pageSize);
+      final shown = {for (final b in _bookings) b.id};
+      final older = [for (final b in page) if (!shown.contains(b.id)) b];
+      _bookings = [..._bookings, ...older];
+      _hasMore = page.length == pageSize && older.isNotEmpty;
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      return false;
+    } finally {
+      _loadingMore = false;
+      notifyListeners();
+    }
+  }
+
   void clear() {
     _bookings = [];
+    _hasMore = false;
     _loaded = false;
     _error = null;
   }
