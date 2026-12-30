@@ -268,6 +268,9 @@ void main() {
       await pumpHome(tester, FakeAdminRepo(), []);
       await tester.tap(find.text('Bookings').last);
       await tester.pumpAndSettle();
+      expect(find.text('No bookings yet'), findsOneWidget);
+      await tester.tap(find.text('By day'));
+      await tester.pumpAndSettle();
       expect(find.text('Nothing booked yet'), findsOneWidget);
       await tester.tap(find.text('Approvals'));
       await tester.pumpAndSettle();

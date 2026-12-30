@@ -1,11 +1,13 @@
-// Admin bookings tab: what is booked today across every salon.
+// Admin bookings tab: recent bookings (US #87), or one day across every salon.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/admin_colors.dart';
 import '../model/admin_booking.dart';
 import '../viewmodel/admin_bookings_view_model.dart';
+import '../viewmodel/admin_recent_bookings_view_model.dart';
 import '../widgets/admin_booking_status.dart';
+import '../widgets/admin_recent_bookings_list.dart';
 import '../widgets/shared/app_message.dart';
 
 class AdminBookingsScreen extends StatefulWidget {
@@ -26,6 +28,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
 
   Future<void> refresh() {
     final vm = context.read<AdminBookingsViewModel>();
+    if (vm.showRecent) return context.read<AdminRecentBookingsViewModel>().load();
     return vm.loadDay(vm.day);
   }
 
@@ -35,6 +38,31 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
   String dayLabel(AdminBookingsViewModel vm) => vm.isToday
       ? 'Today'
       : '${_days[vm.day.weekday - 1]} ${vm.day.day} ${_months[vm.day.month - 1]}';
+
+  // US #87: recent bookings, or one day at a time.
+  Widget viewSwitch(AdminBookingsViewModel vm) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: SizedBox(
+        width: double.infinity,
+        child: SegmentedButton<bool>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: true, label: Text('Recent')),
+            ButtonSegment(value: false, label: Text('By day')),
+          ],
+          selected: {vm.showRecent},
+          onSelectionChanged: (choice) => vm.setShowRecent(choice.first),
+          style: SegmentedButton.styleFrom(
+            foregroundColor: AdminColors.secondary,
+            selectedForegroundColor: Colors.white,
+            selectedBackgroundColor: AdminColors.primary,
+            side: const BorderSide(color: AdminColors.border),
+          ),
+        ),
+      ),
+    );
+  }
 
   // Previous day, the date, next day.
   Widget dayPicker(AdminBookingsViewModel vm) {
@@ -78,7 +106,14 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
           ),
         ],
       ),
-      body: SafeArea(child: body(vm)),
+      body: SafeArea(
+        child: Column(
+          children: [
+            viewSwitch(vm),
+            Expanded(child: vm.showRecent ? const AdminRecentBookingsList() : body(vm)),
+          ],
+        ),
+      ),
     );
   }
 

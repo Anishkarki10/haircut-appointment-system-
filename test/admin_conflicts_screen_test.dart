@@ -122,6 +122,8 @@ void main() {
       await pumpHome(tester, FakeAdminRepo());
       await tester.tap(find.text('Bookings').last);
       await tester.pumpAndSettle();
+      await tester.tap(find.text('By day'));
+      await tester.pumpAndSettle();
       expect(find.text('Today'), findsOneWidget);
       await tester.tap(find.byTooltip('Previous day'));
       await tester.pumpAndSettle();

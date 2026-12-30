@@ -28,6 +28,16 @@ class AdminBookingsViewModel extends ChangeNotifier {
   DateTime _day = nepalToday();
   DateTime get day => _day;
 
+  // US #87: the tab shows recent bookings, or one day at a time.
+  bool _showRecent = true;
+  bool get showRecent => _showRecent;
+
+  void setShowRecent(bool value) {
+    if (_showRecent == value) return;
+    _showRecent = value;
+    notifyListeners();
+  }
+
   void setError(String? msg) {
     _error = msg;
     notifyListeners();
@@ -66,6 +76,7 @@ class AdminBookingsViewModel extends ChangeNotifier {
   void clear() {
     _bookings = [];
     _loaded = false;
+    _showRecent = true;
     _error = null;
   }
 }

@@ -73,8 +73,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           // US #80: the needs attention panel jumps straight to a tab.
           AdminOverviewScreen(
             onOpenApprovals: () => openTab(AdminHomeScreen.approvalsTab),
-            onOpenBookings: () => openTab(AdminHomeScreen.bookingsTab),
+            onOpenBookings: () {
+              bookings.setShowRecent(false);
+              openTab(AdminHomeScreen.bookingsTab);
+            },
             onOpenBookingsOn: (day) {
+              bookings.setShowRecent(false);
               bookings.loadDay(day);
               openTab(AdminHomeScreen.bookingsTab);
             },
