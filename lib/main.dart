@@ -24,6 +24,7 @@ import 'viewmodel/admin_bookings_view_model.dart';
 import 'viewmodel/admin_conflicts_view_model.dart';
 import 'viewmodel/admin_dashboard_view_model.dart';
 import 'viewmodel/admin_recent_bookings_view_model.dart';
+import 'viewmodel/admin_reports_view_model.dart';
 import 'viewmodel/barber_alerts_view_model.dart';
 import 'viewmodel/barber_booking_view_model.dart';
 import 'viewmodel/customer_image_view_model.dart';
@@ -100,6 +101,11 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider<AdminRecentBookingsViewModel>(
           create: (context) =>
               AdminRecentBookingsViewModel(adminRepo: context.read<AdminRepo>()),
+        ),
+        // US106: problems customers reported.
+        ChangeNotifierProvider<AdminReportsViewModel>(
+          create: (context) =>
+              AdminReportsViewModel(adminRepo: context.read<AdminRepo>()),
         ),
         // US #44: overlapping bookings and schedule clashes.
         ChangeNotifierProvider<AdminConflictsViewModel>(

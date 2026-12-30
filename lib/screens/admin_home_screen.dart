@@ -8,6 +8,7 @@ import '../viewmodel/admin_bookings_view_model.dart';
 import '../viewmodel/admin_conflicts_view_model.dart';
 import '../viewmodel/admin_dashboard_view_model.dart';
 import '../viewmodel/admin_recent_bookings_view_model.dart';
+import '../viewmodel/admin_reports_view_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/admin_bottom_navbar.dart';
 import 'admin_bookings_screen.dart';
@@ -34,6 +35,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   late final AdminBookingsViewModel bookings;
   late final AdminConflictsViewModel conflicts;
   late final AdminRecentBookingsViewModel recent;
+  late final AdminReportsViewModel reports;
 
   @override
   void initState() {
@@ -42,6 +44,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     bookings = context.read<AdminBookingsViewModel>();
     conflicts = context.read<AdminConflictsViewModel>();
     recent = context.read<AdminRecentBookingsViewModel>();
+    reports = context.read<AdminReportsViewModel>();
   }
 
   // The panel closes on log out, so the next admin never sees old figures.
@@ -51,6 +54,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     bookings.clear();
     conflicts.clear();
     recent.clear();
+    reports.clear();
     super.dispose();
   }
 
