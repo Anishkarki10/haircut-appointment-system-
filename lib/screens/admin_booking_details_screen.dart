@@ -1,5 +1,7 @@
 // US #87: everything about one booking, so the admin can see what happened to it.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../constants/admin_colors.dart';
 import '../constants/service_catalog.dart';
@@ -85,9 +87,36 @@ class AdminBookingDetailsScreen extends StatelessWidget {
         detail(Icons.payments_outlined, 'Price', formatRupees(booking.price)),
       ]);
 
+  // Opens the phone app, or copies the number when there isn't one.
+  Future<void> call(BuildContext context) async {
+    final phone = booking.customerPhone.replaceAll(' ', '');
+    try {
+      if (await launchUrl(Uri(scheme: 'tel', path: phone))) return;
+    } catch (_) {
+      // No phone app on this device: copy it below.
+    }
+    if (context.mounted) await copy(context, phone, 'Phone number copied');
+  }
+
+  Future<void> copy(BuildContext context, String text, String message) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Widget people(BuildContext context) => section('Customer and salon', [
         detail(Icons.person_outline, booking.walkIn ? 'Walk-in customer' : 'Customer', booking.customerName),
         detail(Icons.phone_outlined, 'Phone', booking.customerPhone),
+        if (booking.customerPhone.trim().isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => call(context),
+              style: TextButton.styleFrom(foregroundColor: AdminColors.primary),
+              icon: const Icon(Icons.call_outlined, size: 18),
+              label: const Text('Call customer'),
+            ),
+          ),
         detail(Icons.storefront_outlined, 'Salon', booking.shopName),
         detail(Icons.event_seat_outlined, 'Barber',
             booking.barberName.isEmpty ? 'Chair ${booking.chair + 1}' : booking.barberName),
