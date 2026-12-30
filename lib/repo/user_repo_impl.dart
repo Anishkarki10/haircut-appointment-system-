@@ -179,7 +179,11 @@ class UserRepoImpl implements UserRepo {
   @override
   Future<void> addUser(String id, UserModel model) async {
     prepareModel(id, model);
-    await collection.doc(id).set(model.toMap());
+    await collection.doc(id).set({
+      ...model.toMap(),
+      // US #83: admins review the salons that applied first.
+      if (model.isBarber) 'appliedAt': FieldValue.serverTimestamp(),
+    });
   }
 
   // Update the existing customer document.
