@@ -1,6 +1,8 @@
 // US106: one problem report in full, and what the admin can do about it.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../constants/admin_colors.dart';
 import '../model/admin_problem_report.dart';
@@ -64,6 +66,55 @@ class AdminReportDetailsScreen extends StatelessWidget {
     );
   }
 
+  // Opens the phone or email app, or copies the value when there isn't one.
+  Future<void> contact(BuildContext context, String scheme, String value) async {
+    try {
+      if (await launchUrl(Uri(scheme: scheme, path: value))) return;
+    } catch (_) {
+      // No app for it on this device: copy it below.
+    }
+    await Clipboard.setData(ClipboardData(text: value));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(scheme == 'tel' ? 'Phone number copied' : 'Email address copied')));
+  }
+
+  Widget sender(BuildContext context, AdminReportCustomer? customer) {
+    if (customer == null) {
+      return section('Customer', [
+        const SizedBox(height: 10),
+        Text('This customer has deleted their account.',
+            style: TextStyle(fontSize: 13, color: AdminColors.secondary)),
+      ]);
+    }
+    final phone = customer.phone.replaceAll(' ', '');
+    final email = customer.email.trim();
+    return section('Customer', [
+      detail(Icons.person_outline, 'Name', customer.name),
+      detail(Icons.phone_outlined, 'Phone', customer.phone),
+      detail(Icons.mail_outline, 'Email', email),
+      Wrap(
+        spacing: 8,
+        children: [
+          if (phone.isNotEmpty)
+            TextButton.icon(
+              onPressed: () => contact(context, 'tel', phone),
+              style: TextButton.styleFrom(foregroundColor: AdminColors.primary),
+              icon: const Icon(Icons.call_outlined, size: 18),
+              label: const Text('Call'),
+            ),
+          if (email.isNotEmpty)
+            TextButton.icon(
+              onPressed: () => contact(context, 'mailto', email),
+              style: TextButton.styleFrom(foregroundColor: AdminColors.primary),
+              icon: const Icon(Icons.mail_outline, size: 18),
+              label: const Text('Email'),
+            ),
+        ],
+      ),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<AdminReportsViewModel>();
@@ -95,6 +146,7 @@ class AdminReportDetailsScreen extends StatelessWidget {
                       detail(Icons.check_circle_outline, 'Marked as sorted',
                           adminTimestampLabel(report.resolvedAt!)),
                   ]),
+                  sender(context, vm.customerOf(report)),
                 ],
               ),
       ),
