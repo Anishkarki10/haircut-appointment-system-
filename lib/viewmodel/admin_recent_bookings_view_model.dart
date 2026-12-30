@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../model/admin_booking.dart';
 import '../repo/admin_repo.dart';
+import '../utils/booking_number.dart';
 
 class AdminRecentBookingsViewModel extends ChangeNotifier {
   final AdminRepo _adminRepo;
@@ -94,6 +95,30 @@ class AdminRecentBookingsViewModel extends ChangeNotifier {
       return false;
     } finally {
       _loadingMore = false;
+      notifyListeners();
+    }
+  }
+
+  bool _finding = false;
+  bool get finding => _finding;
+
+  // A full reference can be looked up however old the booking is.
+  bool get canFind => isBookingReference(_query) && !_bookings.any((b) => b.id == _query);
+
+  // The booking with the reference that was typed, or null when there is
+  // none or it couldn't be checked (then [error] says why).
+  Future<AdminBooking?> find() async {
+    if (_finding || !canFind) return null;
+    _finding = true;
+    _error = null;
+    notifyListeners();
+    try {
+      return await _adminRepo.findBooking(_query);
+    } catch (e) {
+      _error = e.toString();
+      return null;
+    } finally {
+      _finding = false;
       notifyListeners();
     }
   }
