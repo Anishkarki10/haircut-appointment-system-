@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../constants/admin_colors.dart';
 import '../constants/service_catalog.dart';
 import '../model/user_model.dart';
+import '../utils/admin_dates.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/admin_reject_sheet.dart';
 import '../widgets/shared/app_message.dart';
@@ -257,7 +258,7 @@ class _AdminReviewRegistrationsScreenState
                     style: const TextStyle(
                         fontSize: 14, fontWeight: FontWeight.w700, color: AdminColors.text)),
                 const SizedBox(height: 2),
-                const Text('Open an application to check every detail.',
+                const Text('Oldest applications first.',
                     style: TextStyle(fontSize: 12, color: AdminColors.secondary)),
               ],
             ),
@@ -429,6 +430,8 @@ class RegistrationCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
+          if (barber.appliedAt != null)
+            detail(Icons.event_outlined, 'Applied ${adminTimestampLabel(barber.appliedAt!)}'),
           detail(Icons.mail_outline, barber.email),
           detail(Icons.phone_outlined, barber.contact),
           detail(Icons.location_on_outlined, barber.address),

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../constants/admin_colors.dart';
 import '../constants/service_catalog.dart';
 import '../model/user_model.dart';
+import '../utils/admin_dates.dart';
 
 class AdminApplicationScreen extends StatelessWidget {
   const AdminApplicationScreen({super.key, required this.barber});
@@ -196,6 +197,8 @@ class AdminApplicationScreen extends StatelessWidget {
             buildHeader(),
             const SizedBox(height: 20),
             section('Owner', [
+              if (barber.appliedAt != null)
+                detail(Icons.event_outlined, 'Applied', adminTimestampLabel(barber.appliedAt!)),
               detail(Icons.person_outline, 'Full name', barber.name),
               detail(Icons.mail_outline, 'Email', barber.email),
               detail(Icons.phone_outlined, 'Phone', barber.contact),
