@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/admin_colors.dart';
+import 'admin_theme_button.dart';
 
 class AdminHeader extends StatelessWidget {
   final ValueChanged<String>? onRoleTap;
@@ -89,6 +90,7 @@ class AdminHeader extends StatelessWidget {
             ),
           ),
 
+          const AdminThemeButton(),
           if (onLogout != null)
             IconButton(
               tooltip: 'Log out',
