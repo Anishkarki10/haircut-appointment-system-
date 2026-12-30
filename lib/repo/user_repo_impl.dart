@@ -21,7 +21,8 @@ class UserRepoImpl implements UserRepo {
   late final CollectionReference<Map<String, dynamic>> collection =
   db.collection('users');
 
-  Future<void>? _googleInitialization;
+  // GoogleSignIn.instance is shared, even if another screen creates a repository.
+  static Future<void>? _googleInitialization;
 
   // Check that the signed-in user matches the ID.
   User getCurrentUser(String id) {
@@ -43,11 +44,19 @@ class UserRepoImpl implements UserRepo {
 
   // Get the Google account credential.
   Future<AuthCredential> googleCredential() async {
-    _googleInitialization ??= GoogleSignIn.instance.initialize();
+    // The phone build can supply the web client from google-services.json.
+    // Normal Android Studio runs still use the Google Services Gradle plugin.
+    const webId = String.fromEnvironment('KAPALTIME_GOOGLE_WEB_ID');
+    _googleInitialization ??= GoogleSignIn.instance.initialize(
+      serverClientId: defaultTargetPlatform == TargetPlatform.android &&
+              webId.isNotEmpty
+          ? webId
+          : null,
+    );
     await _googleInitialization;
     final account = await GoogleSignIn.instance.authenticate();
     final token = account.authentication.idToken;
-    if (token == null) {
+    if (token == null || token.isEmpty) {
       throw FirebaseAuthException(code: 'google-missing-token');
     }
     return GoogleAuthProvider.credential(idToken: token);
@@ -104,18 +113,78 @@ class UserRepoImpl implements UserRepo {
     return user.uid;
   }
 
-  // Sign in using Google.
+  // Customer login. Only the Google picker can supply the Google credential.
   @override
-  Future<String> googleLogin() async {
-    // Use the Google credential to sign in to Firebase Auth.
-    final credential = await googleCredential();
-    final result = await auth.signInWithCredential(credential);
+  Future<UserModel> googleLogin() async {
+    var step = 'picker';
     try {
-      return await requireVerifiedUser(result.user);
-    } catch (_) {
-      await signOut();
+      final credential = await googleCredential();
+      step = 'firebase';
+      final result = await auth.signInWithCredential(credential);
+      final uid = await requireVerifiedUser(result.user);
+      step = 'profile';
+      return await googleCustomer(uid);
+    } on GoogleSignInException catch (error) {
+      // Android can also report "canceled" when the installed APK is misconfigured.
+      debugPrint('Google sign-in: $step/${error.code.name}');
+      throw FirebaseAuthException(code: 'google-picker-${error.code.name}');
+    } on FirebaseException catch (error) {
+      // Log only the stage and code. Never print emails or credentials.
+      debugPrint('Google sign-in: $step/${error.code}');
+      if (step == 'profile' && error.code == 'permission-denied') {
+        throw FirebaseAuthException(code: 'google-profile-denied');
+      }
       rethrow;
     }
+  }
+
+  // Reuse the verified account. A retry after an interrupted setup also lands here.
+  Future<UserModel> googleCustomer(String uid) async {
+    final user = getCurrentUser(uid);
+    final email = user.email;
+    if (!user.emailVerified || email == null || email.isEmpty) {
+      throw FirebaseAuthException(code: 'email-not-verified');
+    }
+
+    final ref = collection.doc(uid);
+    // If two phones sign in together, Firestore retries before replacing any data.
+    return db.runTransaction<UserModel>((transaction) async {
+      final data = (await transaction.get(ref)).data();
+      if (data != null) {
+        final saved = UserModel.fromMap(data);
+        if (saved.role != 'customer') {
+          throw Exception('wrong-role-${saved.role}');
+        }
+        if (saved.email != email) {
+          transaction.update(ref, {'email': email});
+          saved.email = email;
+        }
+        return saved;
+      }
+
+      // Firestore requires both names and bookings allow 60 characters in total.
+      // Keep a single Google name and use an editable label for a missing surname.
+      final words = (user.displayName ?? '').trim().split(RegExp(r'\s+'));
+      var first = words.first;
+      var last = words.length > 1 ? words.skip(1).join(' ') : 'Customer';
+      if (first.isEmpty || '$first $last'.length > 60) {
+        first = 'KapalTime';
+        last = 'Customer';
+      }
+
+      // Edit Profile can fill in the phone and address later.
+      final customer = UserModel(
+        id: uid,
+        firstName: first,
+        lastName: last,
+        contact: '',
+        email: email,
+        address: '',
+        role: 'customer',
+      );
+      transaction.set(ref, customer.toMap());
+      return customer;
+    });
   }
 
   // Send the verification email.

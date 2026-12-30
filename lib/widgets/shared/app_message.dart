@@ -73,6 +73,16 @@ class AppMessage {
       return 'This account uses Google Sign-In.';
     }
 
+    // Report the failed step without exposing Firebase account details.
+    if (has('google-profile-denied')) {
+      return 'Google connected, but profile access was denied. Ask support to check Firestore permissions.';
+    }
+    if (has('google-picker-canceled')) {
+      return 'Google sign-in stopped. Try again. If you selected an account, ask support to check this app build.';
+    }
+    if (has('google-picker-interrupted')) {
+      return 'Google sign-in was interrupted. Keep KapalTime open and try again.';
+    }
     if (has('google-missing-token') ||
         has('clientConfigurationError') ||
         has('providerConfigurationError')) {

@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../../constants/app_colors.dart';
 import '../../utils/shared/app_validators.dart';
-import 'google_profile_screen.dart';
 import '../../widgets/shared/app_message.dart';
 import '../../constants/app_images.dart';
 import '../../widgets/authentication/auth_layout.dart';
@@ -228,7 +227,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // Uses UserViewModel for Google sign-in and checks for missing profile details.
+  // New and returning customers use the same Google button.
   Future<void> loginWithGoogle() async {
     final vm = context.read<UserViewModel>();
     if (vm.loading) return;
@@ -246,12 +245,7 @@ class _LoginScreenState extends State<LoginScreen> {
           type: MessageType.error);
       return;
     }
-    // Open GoogleProfileScreen if the account still needs its required details.
-    if (vm.needsGoogleProfile) {
-      // Reuse GoogleProfileScreen from google_profile_screen.dart.
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const GoogleProfileScreen()));
-      return;
-    }
+    // The customer record is ready. Open Discover through the usual route.
     openHome();
   }
 
@@ -260,7 +254,7 @@ class _LoginScreenState extends State<LoginScreen> {
     AppMessage.show(
       context,
       title: 'Logged in successfully',
-      message: 'Welcome back to KapalTime.',
+      message: 'Welcome to KapalTime.',
       type: MessageType.success,
     );
     final home = AuthNavigation.home(

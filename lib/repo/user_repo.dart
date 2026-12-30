@@ -8,8 +8,8 @@ abstract class UserRepo {
   Future<String> login(String email, String password);
   // Creates an authentication account and returns its ID.
   Future<String> register(String email, String password);
-  // Signs in through Google and returns the user ID.
-  Future<String> googleLogin();
+  // Returns the saved customer after Google sign-in.
+  Future<UserModel> googleLogin();
   // Requests a verification email for the current user.
   Future<void> sendVerification();
   // Requests another verification email for the entered account.
