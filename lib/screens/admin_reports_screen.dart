@@ -30,6 +30,27 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     });
   }
 
+  Widget openOrSorted(AdminReportsViewModel vm) {
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<bool>(
+        showSelectedIcon: false,
+        segments: [
+          ButtonSegment(value: false, label: Text('Open (${vm.openCount})')),
+          ButtonSegment(value: true, label: Text('Sorted (${vm.reports.length - vm.openCount})')),
+        ],
+        selected: {vm.showSorted},
+        onSelectionChanged: (choice) => vm.setShowSorted(choice.first),
+        style: SegmentedButton.styleFrom(
+          foregroundColor: AdminColors.secondary,
+          selectedForegroundColor: AdminColors.onPrimary,
+          selectedBackgroundColor: AdminColors.primary,
+          side: BorderSide(color: AdminColors.border),
+        ),
+      ),
+    );
+  }
+
   Widget message(IconData icon, String title, String text, {Widget? action}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
@@ -52,6 +73,11 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   }
 
   Widget emptyMessage(AdminReportsViewModel vm) {
+    if (vm.reports.isNotEmpty) {
+      return vm.showSorted
+          ? message(Icons.inbox_outlined, 'Nothing sorted yet', 'Reports you mark as sorted move here.')
+          : message(Icons.mark_chat_read_outlined, 'All sorted', 'There are no open reports.');
+    }
     return message(Icons.mark_chat_read_outlined, 'No problem reports',
         'When a customer reports a problem, it shows up here.');
   }
@@ -102,6 +128,10 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               child: Text(AppMessage.friendlyError(vm.error),
                   style: TextStyle(fontSize: 13, color: AdminColors.danger)),
             ),
+          if (vm.reports.isNotEmpty) ...[
+            openOrSorted(vm),
+            const SizedBox(height: 12),
+          ],
           if (vm.visible.isEmpty) emptyMessage(vm),
           for (final report in vm.visible)
             AdminReportCard(
