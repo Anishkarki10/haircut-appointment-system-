@@ -1,6 +1,10 @@
 // Used by Admin · Bookings.
 // Reads the appointment details used to check booking status.
 // One booking as the admin sees it: any salon, any customer.
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../utils/booking_number.dart';
+
 class AdminBooking {
   const AdminBooking({
     required this.id,
@@ -18,6 +22,7 @@ class AdminBooking {
     this.chair = 0,
     this.durationMinutes = 30,
     this.blocks = const [],
+    this.createdAt,
   });
 
   final String id;
@@ -37,6 +42,9 @@ class AdminBooking {
   final int chair;
   final int durationMinutes;
   final List<int> blocks;
+  final DateTime? createdAt; // when it was booked
+
+  String get number => bookingNumber(id);
 
   int get endMinute => startMinute + durationMinutes;
 
@@ -68,6 +76,8 @@ class AdminBooking {
         _ => 'Confirmed',
       };
 
+  static DateTime? readTime(Object? saved) => saved is Timestamp ? saved.toDate() : null;
+
   factory AdminBooking.fromMap(String id, Map<String, dynamic> map) {
     return AdminBooking(
       id: id,
@@ -88,6 +98,7 @@ class AdminBooking {
         for (final b in (map['blocks'] as List? ?? const []))
           if (b is num) b.toInt(),
       ],
+      createdAt: readTime(map['createdAt']),
     );
   }
 }
