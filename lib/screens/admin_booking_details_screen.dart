@@ -132,6 +132,8 @@ class AdminBookingDetailsScreen extends StatelessWidget {
         if (booking.status == 'cancelled')
           detail(AdminBookingStatusChip.iconOf('cancelled'), 'Cancelled by ${booking.cancelledByLabel}',
               booking.cancelledAt == null ? 'Time not recorded' : adminTimestampLabel(booking.cancelledAt!)),
+        if (booking.status == 'cancelled' && booking.cancelReason.trim().isNotEmpty)
+          detail(Icons.chat_bubble_outline, 'Reason given', booking.cancelReason),
         if (booking.status == 'completed')
           detail(AdminBookingStatusChip.iconOf('completed'), 'Visit', 'Marked as completed by the salon'),
         if (booking.status == 'noShow')
