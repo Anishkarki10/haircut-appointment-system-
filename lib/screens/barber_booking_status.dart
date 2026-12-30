@@ -303,9 +303,9 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                     child: Row(
                       children: [
                         _summary('${booked.length}', 'appointment${booked.length == 1 ? '' : 's'}'),
-                        const VerticalDivider(color: BarberColors.line, width: 1),
+                        VerticalDivider(color: BarberColors.line, width: 1),
                         _summary('Rs. $value', 'booked value'),
-                        const VerticalDivider(color: BarberColors.line, width: 1),
+                        VerticalDivider(color: BarberColors.line, width: 1),
                         if (closed)
                           _summary('Closed', dayWord)
                         else if (barbers < normal)
@@ -365,7 +365,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                   ),
                 ),
                 if (bookingVm.loading || bookingVm.savingStatus)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(bottom: 10),
                     child: LinearProgressIndicator(minHeight: 2, color: BarberColors.green, backgroundColor: BarberColors.soft),
                   ),
@@ -485,7 +485,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
       ),
       child: Column(
         children: [
-          const Icon(Icons.event_available_outlined, color: BarberColors.muted, size: 28),
+          Icon(Icons.event_available_outlined, color: BarberColors.muted, size: 28),
           const SizedBox(height: 8),
           Text(isToday ? 'No bookings today yet' : 'No bookings this day',
               style: barberText(15, weight: FontWeight.w700)),
@@ -504,7 +504,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
       decoration: BoxDecoration(color: BarberColors.cream, borderRadius: BorderRadius.circular(13)),
       child: Row(
         children: [
-          const Icon(Icons.person_off_outlined, size: 18, color: BarberColors.amber),
+          Icon(Icons.person_off_outlined, size: 18, color: BarberColors.amber),
           const SizedBox(width: 9),
           Expanded(child: Text(text, style: barberText(13, weight: FontWeight.w700, height: 1.3))),
         ],
@@ -522,7 +522,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
       ),
       child: Column(
         children: [
-          const Icon(Icons.storefront_outlined, color: BarberColors.muted),
+          Icon(Icons.storefront_outlined, color: BarberColors.muted),
           const SizedBox(height: 6),
           Text('Closed $dayWord${reason.isEmpty ? '' : ' · $reason'}', style: barberText(15, weight: FontWeight.w700)),
           const SizedBox(height: 2),
@@ -596,7 +596,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                         const SizedBox(height: 3),
                         Row(
                           children: [
-                            const Icon(Icons.person_outline, size: 13, color: BarberColors.green),
+                            Icon(Icons.person_outline, size: 13, color: BarberColors.green),
                             const SizedBox(width: 3),
                             Flexible(
                               child: Text('with $barber',
@@ -706,7 +706,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
           padding: const EdgeInsets.only(bottom: 10),
           child: Row(
             children: [
-              const Icon(Icons.touch_app_outlined, size: 16, color: BarberColors.muted),
+              Icon(Icons.touch_app_outlined, size: 16, color: BarberColors.muted),
               const SizedBox(width: 6),
               Expanded(
                 child: Text('Tap a time to add a walk-in.',
@@ -753,7 +753,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
                             Row(
                               children: [
                                 Expanded(child: Text(_hhmm(start), style: barberText(15, weight: FontWeight.w700))),
-                                const Icon(Icons.add, size: 16, color: BarberColors.green),
+                                Icon(Icons.add, size: 16, color: BarberColors.green),
                               ],
                             ),
                             const SizedBox(height: 2),
@@ -862,7 +862,7 @@ class _BarberBookingStatusScreenState extends State<BarberBookingStatusScreen> {
       ),
       child: Column(
         children: [
-          const Icon(Icons.event_busy_outlined, color: BarberColors.muted, size: 28),
+          Icon(Icons.event_busy_outlined, color: BarberColors.muted, size: 28),
           const SizedBox(height: 8),
           Text(isToday ? 'No free times left today' : 'Fully booked',
               style: barberText(15, weight: FontWeight.w700)),
@@ -912,7 +912,7 @@ class _StatusSheet extends StatelessWidget {
                   Icon(icon, size: 20, color: s == 'cancelled' ? BarberColors.red : BarberColors.green),
                   const SizedBox(width: 12),
                   Expanded(child: Text(text, style: barberText(14, weight: FontWeight.w700))),
-                  if (selected) const Icon(Icons.check_circle, size: 18, color: BarberColors.green),
+                  if (selected) Icon(Icons.check_circle, size: 18, color: BarberColors.green),
                 ],
               ),
             ),
@@ -933,8 +933,8 @@ class _StatusSheet extends StatelessWidget {
             child: Container(
               width: 48,
               height: 48,
-              decoration: const BoxDecoration(color: BarberColors.mint, shape: BoxShape.circle),
-              child: const Icon(Icons.event_note_outlined, color: BarberColors.green, size: 23),
+              decoration: BoxDecoration(color: BarberColors.mint, shape: BoxShape.circle),
+              child: Icon(Icons.event_note_outlined, color: BarberColors.green, size: 23),
             ),
           ),
           const SizedBox(height: 8),

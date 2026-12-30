@@ -13,7 +13,7 @@ class BarberAlertsBell extends StatelessWidget {
   // Same rounded square as the other header buttons.
   static final _shape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(15),
-    side: const BorderSide(color: BarberColors.line),
+    side: BorderSide(color: BarberColors.line),
   );
 
   @override

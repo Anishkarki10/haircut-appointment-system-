@@ -266,12 +266,12 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined, color: BarberColors.green),
+              leading: Icon(Icons.photo_library_outlined, color: BarberColors.green),
               title: Text('Replace photo', style: barberText(15, weight: FontWeight.w600)),
               onTap: () => Navigator.pop(sheet, 'replace'),
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: BarberColors.red),
+              leading: Icon(Icons.delete_outline, color: BarberColors.red),
               title: Text('Remove photo', style: barberText(15, weight: FontWeight.w600, color: BarberColors.red)),
               onTap: () => Navigator.pop(sheet, 'remove'),
             ),
@@ -417,11 +417,11 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: savingSlot != null && saveTotal > 0
-                  ? const Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: BarberColors.green))
+                  ? Center(child: CircularProgressIndicator(strokeWidth: 2.5, color: BarberColors.green))
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.add_photo_alternate_outlined, color: BarberColors.green, size: 26),
+                        Icon(Icons.add_photo_alternate_outlined, color: BarberColors.green, size: 26),
                         const SizedBox(height: 6),
                         Text('Add photos', style: barberText(12.5, weight: FontWeight.w700, color: BarberColors.green)),
                         const SizedBox(height: 2),
@@ -443,7 +443,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
         decoration: barberPageBackground,
         child: SafeArea(
           child: loading
-              ? const Center(child: CircularProgressIndicator(color: BarberColors.green))
+              ? Center(child: CircularProgressIndicator(color: BarberColors.green))
               : ListView(
                   padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
                   children: [
@@ -468,7 +468,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
                         ),
                         child: Column(
                           children: [
-                            const Icon(Icons.location_off_outlined, color: BarberColors.muted, size: 28),
+                            Icon(Icons.location_off_outlined, color: BarberColors.muted, size: 28),
                             const SizedBox(height: 8),
                             Text('Publish your salon location first, then add a photo.',
                                 textAlign: TextAlign.center, style: barberText(14, weight: FontWeight.w600)),
@@ -503,7 +503,7 @@ class _BarberShopPhotoScreenState extends State<BarberShopPhotoScreen> {
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          const Icon(Icons.touch_app_outlined, size: 16, color: BarberColors.muted),
+                          Icon(Icons.touch_app_outlined, size: 16, color: BarberColors.muted),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text('Select several photos at once. Tap a photo to replace or remove it.',

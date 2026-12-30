@@ -355,7 +355,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                   child: Text(d == null ? 'dd/mm/yyyy' : _fmtDate(d),
                       style: barberText(15, color: d == null ? BarberColors.muted : BarberColors.ink)),
                 ),
-                const Icon(Icons.calendar_today_outlined, size: 18, color: BarberColors.ink),
+                Icon(Icons.calendar_today_outlined, size: 18, color: BarberColors.ink),
               ],
             ),
           ),
@@ -416,7 +416,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.person_off_outlined, size: 18, color: BarberColors.amber),
+              Icon(Icons.person_off_outlined, size: 18, color: BarberColors.amber),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -536,7 +536,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
       color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(13),
-        side: const BorderSide(color: BarberColors.line),
+        side: BorderSide(color: BarberColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(13),
@@ -561,7 +561,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
             child: Row(
               children: [
                 Expanded(child: Text(_fmt(value), style: barberText(15))),
-                const Icon(Icons.schedule, size: 18, color: BarberColors.ink),
+                Icon(Icons.schedule, size: 18, color: BarberColors.ink),
               ],
             ),
           ),
@@ -606,7 +606,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
       constraints: const BoxConstraints(minHeight: 58),
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-          border: last ? null : const Border(bottom: BorderSide(color: BarberColors.line))),
+          border: last ? null : Border(bottom: BorderSide(color: BarberColors.line))),
       child: Row(
         children: [
           Expanded(
@@ -751,7 +751,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.groups_outlined, size: 20, color: BarberColors.green),
+              Icon(Icons.groups_outlined, size: 20, color: BarberColors.green),
               const SizedBox(width: 8),
               Flexible(child: Text('Barbers available', style: barberText(16, weight: FontWeight.w700))),
             ],
@@ -786,7 +786,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
             decoration: BoxDecoration(color: BarberColors.soft, borderRadius: BorderRadius.circular(10)),
             child: Row(
               children: [
-                const Icon(Icons.event_available_outlined, size: 15, color: BarberColors.green),
+                Icon(Icons.event_available_outlined, size: 15, color: BarberColors.green),
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
@@ -816,7 +816,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.groups_outlined, size: 20, color: BarberColors.green),
+          Icon(Icons.groups_outlined, size: 20, color: BarberColors.green),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -853,7 +853,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
         ),
       );
     }
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.symmetric(vertical: 28),
       child: Center(child: CircularProgressIndicator(color: BarberColors.green)),
     );
@@ -914,7 +914,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                   decoration: BoxDecoration(color: BarberColors.soft, borderRadius: BorderRadius.circular(12)),
                   child: Row(
                     children: [
-                      const Icon(Icons.free_breakfast_outlined, size: 18, color: BarberColors.green),
+                      Icon(Icons.free_breakfast_outlined, size: 18, color: BarberColors.green),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text('${BarberScheduleModel.weekdayNames[b.day]} · ${formatMinutes(b.start)} – ${formatMinutes(b.end)}',
@@ -922,7 +922,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                       ),
                       IconButton(
                         tooltip: 'Remove break',
-                        icon: const Icon(Icons.close, size: 18, color: BarberColors.muted),
+                        icon: Icon(Icons.close, size: 18, color: BarberColors.muted),
                         onPressed: scheduleVm.saving ? null : () => _removeBreak(b),
                       ),
                     ],
@@ -935,7 +935,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                     child: DropdownButton<String>(
                       value: breakDay,
                       isExpanded: true,
-                      icon: const Icon(Icons.keyboard_arrow_down, size: 20, color: BarberColors.ink),
+                      icon: Icon(Icons.keyboard_arrow_down, size: 20, color: BarberColors.ink),
                       style: barberText(15),
                       borderRadius: BorderRadius.circular(13),
                       items: [for (final d in _weekdays) DropdownMenuItem(value: d, child: Text(d))],
@@ -963,7 +963,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                         style: barberText(15, color: pickedDayOff == null ? BarberColors.muted : BarberColors.ink),
                       ),
                     ),
-                    const Icon(Icons.calendar_today_outlined, size: 18, color: BarberColors.ink),
+                    Icon(Icons.calendar_today_outlined, size: 18, color: BarberColors.ink),
                   ],
                 ),
               ),
@@ -978,7 +978,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                     padding: const EdgeInsets.all(15),
                     child: Row(
                       children: [
-                        const Icon(Icons.calendar_month_outlined, size: 22, color: BarberColors.ink),
+                        Icon(Icons.calendar_month_outlined, size: 22, color: BarberColors.ink),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -990,7 +990,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right, color: BarberColors.ink),
+                        Icon(Icons.chevron_right, color: BarberColors.ink),
                       ],
                     ),
                   ),
@@ -1013,7 +1013,7 @@ class _BarberHoursScreenState extends State<BarberHoursScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.event_busy_outlined, size: 18, color: BarberColors.red),
+                        Icon(Icons.event_busy_outlined, size: 18, color: BarberColors.red),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text('${_dayOffLabel(key)} · day off',

@@ -87,7 +87,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
             style: barberText(13.5, color: BarberColors.muted, height: 1.45)),
         const SizedBox(height: 16),
         if (firstLoad)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 40),
             child: Center(child: CircularProgressIndicator(color: BarberColors.green)),
           )
@@ -194,7 +194,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
       padding: const EdgeInsets.symmetric(vertical: 28),
       child: Column(
         children: [
-          const Icon(Icons.event_note_outlined, size: 34, color: BarberColors.muted),
+          Icon(Icons.event_note_outlined, size: 34, color: BarberColors.muted),
           const SizedBox(height: 8),
           Text(text, textAlign: TextAlign.center, style: barberText(13.5, color: BarberColors.muted)),
         ],
@@ -209,7 +209,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
       decoration: BoxDecoration(color: BarberColors.cream, borderRadius: BorderRadius.circular(14)),
       child: Row(
         children: [
-          const Icon(Icons.wifi_off, size: 18, color: BarberColors.amber),
+          Icon(Icons.wifi_off, size: 18, color: BarberColors.amber),
           const SizedBox(width: 10),
           Expanded(child: Text(AppMessage.friendlyError(vm.error), style: barberText(12.5, height: 1.4))),
           TextButton(
@@ -259,7 +259,7 @@ class _BarberBookingHistoryScreenState extends State<BarberBookingHistoryScreen>
           child: Column(
             children: [
               for (var i = 0; i < entry.value.length; i++) ...[
-                if (i > 0) const Divider(height: 1, color: BarberColors.line, indent: 14, endIndent: 14),
+                if (i > 0) Divider(height: 1, color: BarberColors.line, indent: 14, endIndent: 14),
                 _row(entry.value[i]),
               ],
             ],

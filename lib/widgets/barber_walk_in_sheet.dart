@@ -85,7 +85,7 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
       showCheckmark: false,
       selectedColor: BarberColors.green,
       backgroundColor: BarberColors.soft,
-      side: const BorderSide(color: BarberColors.line),
+      side: BorderSide(color: BarberColors.line),
       onSelected: (_) => setState(() => chair = value),
     );
   }
@@ -211,7 +211,7 @@ class _BarberWalkInSheetState extends State<BarberWalkInSheet> {
                 // Total and save
                 Container(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-                  decoration: const BoxDecoration(border: Border(top: BorderSide(color: BarberColors.line))),
+                  decoration: BoxDecoration(border: Border(top: BorderSide(color: BarberColors.line))),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

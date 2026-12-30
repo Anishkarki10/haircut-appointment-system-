@@ -521,7 +521,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                         AnimatedRotation(
                           turns: open ? 0.5 : 0,
                           duration: const Duration(milliseconds: 180),
-                          child: const Icon(Icons.expand_more, size: 22, color: BarberColors.muted),
+                          child: Icon(Icons.expand_more, size: 22, color: BarberColors.muted),
                         ),
                     ],
                   ),
@@ -609,7 +609,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.schedule, size: 13, color: BarberColors.muted),
+                                    Icon(Icons.schedule, size: 13, color: BarberColors.muted),
                                     const SizedBox(width: 3),
                                     Text('$minutes min',
                                         style: barberText(12,
@@ -642,7 +642,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                       const SizedBox(width: 10),
                       // The switch shows the state; the whole row is the tap area.
                       busy
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 46,
                               height: 27,
                               child: Center(
@@ -683,7 +683,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: on ? Colors.white.withValues(alpha: 0.7) : BarberColors.paper,
-            border: const Border(top: BorderSide(color: BarberColors.line)),
+            border: Border(top: BorderSide(color: BarberColors.line)),
           ),
           child: Row(
             children: [
@@ -707,7 +707,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                     style: barberText(13, weight: FontWeight.w700, color: BarberColors.green)),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.edit_outlined, size: 15, color: BarberColors.green),
+              Icon(Icons.edit_outlined, size: 15, color: BarberColors.green),
             ],
           ),
         ),
@@ -773,12 +773,12 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
             decoration: InputDecoration(
               hintText: 'Search services',
               hintStyle: barberText(14.5, color: BarberColors.muted),
-              prefixIcon: const Icon(Icons.search, size: 20, color: BarberColors.muted),
+              prefixIcon: Icon(Icons.search, size: 20, color: BarberColors.muted),
               suffixIcon: search.text.isEmpty
                   ? null
                   : IconButton(
                       tooltip: 'Clear search',
-                      icon: const Icon(Icons.close, size: 18, color: BarberColors.muted),
+                      icon: Icon(Icons.close, size: 18, color: BarberColors.muted),
                       onPressed: () => setState(search.clear),
                     ),
               filled: true,
@@ -787,11 +787,11 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
               contentPadding: const EdgeInsets.symmetric(vertical: 13),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: BarberColors.line),
+                borderSide: BorderSide(color: BarberColors.line),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: BarberColors.green, width: 1.4),
+                borderSide: BorderSide(color: BarberColors.green, width: 1.4),
               ),
             ),
           ),
@@ -858,7 +858,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline, size: 18, color: BarberColors.amber),
+          Icon(Icons.info_outline, size: 18, color: BarberColors.amber),
           const SizedBox(width: 10),
           Expanded(
             child: Text('Tick at least one service so customers can book you.',
@@ -891,7 +891,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                   width: 64,
                   height: 60,
                   child: shop == null
-                      ? const ColoredBox(
+                      ? ColoredBox(
                           color: BarberColors.soft,
                           child: Icon(Icons.storefront_outlined, color: BarberColors.muted),
                         )
@@ -907,7 +907,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        const Icon(Icons.place_outlined, size: 13, color: BarberColors.muted),
+                        Icon(Icons.place_outlined, size: 13, color: BarberColors.muted),
                         const SizedBox(width: 3),
                         Expanded(
                           child: Text(
@@ -978,7 +978,7 @@ class _BarberEditServicesScreenState extends State<BarberEditServicesScreen> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Icon(Icons.sell_outlined, size: 14, color: BarberColors.muted),
+                  Icon(Icons.sell_outlined, size: 14, color: BarberColors.muted),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text('Tap Change to set your own price or time. Customers book what is shown here.',
@@ -1090,7 +1090,7 @@ class _PriceSheetState extends State<_PriceSheet> {
         onPressed: () => time ? _addMinutes(change) : _add(change),
         style: OutlinedButton.styleFrom(
           foregroundColor: BarberColors.green,
-          side: const BorderSide(color: BarberColors.line),
+          side: BorderSide(color: BarberColors.line),
           minimumSize: const Size(0, 44),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),

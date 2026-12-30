@@ -78,7 +78,7 @@ class BarberMenuPreviewSheet extends StatelessWidget {
                         ),
                         IconButton(
                           tooltip: 'Close',
-                          icon: const Icon(Icons.close, color: BarberColors.muted),
+                          icon: Icon(Icons.close, color: BarberColors.muted),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ],
@@ -94,7 +94,7 @@ class BarberMenuPreviewSheet extends StatelessWidget {
                     decoration: BoxDecoration(color: BarberColors.cream, borderRadius: BorderRadius.circular(14)),
                     child: Row(
                       children: [
-                        const Icon(Icons.info_outline, size: 18, color: BarberColors.amber),
+                        Icon(Icons.info_outline, size: 18, color: BarberColors.amber),
                         const SizedBox(width: 10),
                         Expanded(child: Text(note!, style: barberText(12.5, height: 1.35))),
                       ],

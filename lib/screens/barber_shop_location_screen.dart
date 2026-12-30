@@ -298,7 +298,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
   Widget _mapButton(IconData icon, String tooltip, VoidCallback onTap) {
     return Material(
       color: Colors.white,
-      shape: const CircleBorder(side: BorderSide(color: BarberColors.line)),
+      shape: CircleBorder(side: BorderSide(color: BarberColors.line)),
       child: IconButton(
         tooltip: tooltip,
         visualDensity: VisualDensity.compact,
@@ -388,7 +388,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                             scale: draggingPin ? 1.2 : 1,
                             alignment: Alignment.bottomCenter,
                             duration: const Duration(milliseconds: 120),
-                            child: const Icon(Icons.location_on, size: 48, color: BarberColors.green),
+                            child: Icon(Icons.location_on, size: 48, color: BarberColors.green),
                           ),
                         ),
                       ),
@@ -417,7 +417,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
               ),
             ),
             if (loadingSaved)
-              const Positioned(
+              Positioned(
                 left: 0,
                 right: 0,
                 top: 0,
@@ -549,17 +549,17 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                       helperText: 'Include the street and a landmark customers will recognise.',
                       helperStyle: barberText(11.5, color: BarberColors.muted),
                       helperMaxLines: 2,
-                      prefixIcon: const Icon(Icons.place_outlined, size: 19, color: BarberColors.muted),
+                      prefixIcon: Icon(Icons.place_outlined, size: 19, color: BarberColors.muted),
                       filled: true,
                       fillColor: Colors.white,
                       contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: BarberColors.line),
+                        borderSide: BorderSide(color: BarberColors.line),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: BarberColors.green, width: 1.5),
+                        borderSide: BorderSide(color: BarberColors.green, width: 1.5),
                       ),
                     ),
                   ),
@@ -571,7 +571,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.visibility_off_outlined, size: 18, color: BarberColors.amber),
+                          Icon(Icons.visibility_off_outlined, size: 18, color: BarberColors.amber),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -588,7 +588,7 @@ class _BarberShopLocationScreenState extends State<BarberShopLocationScreen> {
                     Center(
                       child: TextButton.icon(
                         onPressed: shops.saving ? null : _remove,
-                        icon: const Icon(Icons.location_off_outlined, size: 18, color: BarberColors.red),
+                        icon: Icon(Icons.location_off_outlined, size: 18, color: BarberColors.red),
                         label: Text('Remove my salon from the map',
                             style: barberText(13.5, weight: FontWeight.w600, color: BarberColors.red)),
                       ),
@@ -676,7 +676,7 @@ class _ConfirmSheet extends StatelessWidget {
                         width: 44,
                         height: 44,
                         alignment: Alignment.topCenter,
-                        child: const Icon(Icons.location_on, size: 44, color: BarberColors.green),
+                        child: Icon(Icons.location_on, size: 44, color: BarberColors.green),
                       ),
                     ]),
                     const SimpleAttributionWidget(
@@ -696,7 +696,7 @@ class _ConfirmSheet extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(color: BarberColors.mint, borderRadius: BorderRadius.circular(12)),
-                  child: const Icon(Icons.storefront_outlined, size: 18, color: BarberColors.green),
+                  child: Icon(Icons.storefront_outlined, size: 18, color: BarberColors.green),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -722,7 +722,7 @@ class _ConfirmSheet extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.gps_not_fixed, size: 18, color: BarberColors.amber),
+                    Icon(Icons.gps_not_fixed, size: 18, color: BarberColors.amber),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(

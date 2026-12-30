@@ -150,7 +150,7 @@ class BarberTodayScreen extends StatelessWidget {
               ),
 
               if (vm.isLoading && appointments.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 40),
                   child: Center(child: CircularProgressIndicator(color: BarberColors.green)),
                 )

@@ -81,7 +81,7 @@ class _BarberNotificationBannerState extends State<BarberNotificationBanner> {
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
-                side: const BorderSide(color: BarberColors.line),
+                side: BorderSide(color: BarberColors.line),
               ),
               shadowColor: Colors.transparent,
               child: InkWell(
@@ -134,7 +134,7 @@ class _BarberNotificationBannerState extends State<BarberNotificationBanner> {
                       ),
                       IconButton(
                         tooltip: 'Dismiss',
-                        icon: const Icon(Icons.close, size: 18, color: BarberColors.muted),
+                        icon: Icon(Icons.close, size: 18, color: BarberColors.muted),
                         onPressed: _hide,
                       ),
                     ],

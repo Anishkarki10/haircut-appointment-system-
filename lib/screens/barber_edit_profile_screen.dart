@@ -239,7 +239,7 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(color: BarberColors.mint, borderRadius: BorderRadius.circular(11)),
-                child: const Icon(Icons.photo_camera_outlined, size: 20, color: BarberColors.green),
+                child: Icon(Icons.photo_camera_outlined, size: 20, color: BarberColors.green),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -313,7 +313,7 @@ class _BarberEditProfileScreenState extends State<BarberEditProfileScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, size: 18, color: BarberColors.red),
+                    Icon(Icons.error_outline, size: 18, color: BarberColors.red),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(formError!,

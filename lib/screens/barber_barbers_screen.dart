@@ -155,7 +155,7 @@ class _BarberBarbersScreenState extends State<BarberBarbersScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 40),
                 child: Center(
                   child: vm.loading
-                      ? const CircularProgressIndicator(color: BarberColors.green)
+                      ? CircularProgressIndicator(color: BarberColors.green)
                       : Text("Couldn't load your barbers.", style: barberText(13.5, color: BarberColors.muted)),
                 ),
               )
@@ -190,7 +190,7 @@ class _BarberBarbersScreenState extends State<BarberBarbersScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.groups_outlined, color: BarberColors.green),
+          Icon(Icons.groups_outlined, color: BarberColors.green),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -212,7 +212,7 @@ class _BarberBarbersScreenState extends State<BarberBarbersScreen> {
         color: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: BarberColors.line),
+          side: BorderSide(color: BarberColors.line),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -237,7 +237,7 @@ class _BarberBarbersScreenState extends State<BarberBarbersScreen> {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: BarberColors.ink),
+                Icon(Icons.chevron_right, color: BarberColors.ink),
               ],
             ),
           ),

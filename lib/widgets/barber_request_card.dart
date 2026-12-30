@@ -46,7 +46,7 @@ class BarberRequestCard extends StatelessWidget {
             ),
           ),
           if (busy)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 14),
               child: SizedBox(
                 width: 20,

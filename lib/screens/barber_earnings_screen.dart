@@ -95,7 +95,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
           if (vm.error != null)
             _errorBox(vm)
           else if (!vm.loaded)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 40),
               child: Center(child: CircularProgressIndicator(color: BarberColors.green)),
             )
@@ -200,7 +200,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
             // Only days up to today are loaded: later today, or earlier and never marked done.
             _line(Icons.schedule, period == EarningsPeriod.today ? 'Still to come today' : 'Booked, not done yet',
                 s.upcoming, formatRupees(s.upcomingValue), BarberColors.green),
-            const Divider(height: 1, color: BarberColors.line, indent: 14, endIndent: 14),
+            Divider(height: 1, color: BarberColors.line, indent: 14, endIndent: 14),
             _line(Icons.person_off_outlined, 'Missed from no-shows', s.noShows, formatRupees(s.noShowLost),
                 BarberColors.red),
           ],
@@ -210,7 +210,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 16, color: BarberColors.muted),
+          Icon(Icons.info_outline, size: 16, color: BarberColors.muted),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -269,7 +269,7 @@ class _BarberEarningsScreenState extends State<BarberEarningsScreen> {
       decoration: BoxDecoration(color: BarberColors.cream, borderRadius: BorderRadius.circular(14)),
       child: Row(
         children: [
-          const Icon(Icons.wifi_off, size: 18, color: BarberColors.amber),
+          Icon(Icons.wifi_off, size: 18, color: BarberColors.amber),
           const SizedBox(width: 10),
           Expanded(child: Text(AppMessage.friendlyError(vm.error), style: barberText(12.5, height: 1.4))),
           TextButton(

@@ -323,7 +323,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                   color: Color(0xFFF9E5E3),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.logout,
                   color: BarberColors.red,
                   size: 22,
@@ -405,7 +405,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                       tooltip: 'Edit shop name',
                       onPressed: busy ? null : _editShopName,
                       visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.edit_outlined, size: 16, color: BarberColors.green),
+                      icon: Icon(Icons.edit_outlined, size: 16, color: BarberColors.green),
                     ),
                   ],
                 ),
@@ -518,7 +518,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
       ),
     );
 
-    const divider = SizedBox(
+    final divider = SizedBox(
       height: 34,
       child: VerticalDivider(
         width: 1,
@@ -670,7 +670,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
             ),
           ),
         ),
-        const Divider(height: 1, thickness: 1, color: BarberColors.line),
+        Divider(height: 1, thickness: 1, color: BarberColors.line),
       ],
     );
   }
@@ -697,7 +697,7 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
               value: _healthScore,
               minHeight: 5,
               backgroundColor: BarberColors.soft,
-              valueColor: const AlwaysStoppedAnimation(BarberColors.green),
+              valueColor: AlwaysStoppedAnimation(BarberColors.green),
             ),
           ),
           const SizedBox(height: 6),
@@ -709,10 +709,10 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                 constraints: const BoxConstraints(minHeight: 44),
                 child: Row(
                   children: [
-                    const Icon(Icons.radio_button_unchecked, size: 18, color: BarberColors.muted),
+                    Icon(Icons.radio_button_unchecked, size: 18, color: BarberColors.muted),
                     const SizedBox(width: 10),
                     Expanded(child: Text(item.$2, style: barberText(13.5))),
-                    const Icon(Icons.chevron_right_rounded, size: 20, color: BarberColors.muted),
+                    Icon(Icons.chevron_right_rounded, size: 20, color: BarberColors.muted),
                   ],
                 ),
               ),

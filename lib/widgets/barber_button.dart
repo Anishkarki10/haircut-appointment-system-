@@ -26,7 +26,7 @@ class BarberButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, fg, border) = switch (variant) {
       BarberButtonVariant.primary => (BarberColors.green, Colors.white, null),
-      BarberButtonVariant.secondary => (Colors.white, BarberColors.ink, const BorderSide(color: BarberColors.line)),
+      BarberButtonVariant.secondary => (Colors.white, BarberColors.ink, BorderSide(color: BarberColors.line)),
       BarberButtonVariant.quiet => (Colors.transparent, BarberColors.green, null),
       BarberButtonVariant.danger => (BarberColors.red, Colors.white, null),
     };

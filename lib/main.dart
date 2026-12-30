@@ -31,6 +31,7 @@ import 'viewmodel/schedule_view_model.dart';
 import 'viewmodel/shop_view_model.dart';
 import 'viewmodel/user_view_model.dart';
 import 'screens/authentication/splash_screen.dart';
+import 'widgets/barber_theme_scope.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -133,6 +134,8 @@ class MyApp extends StatelessWidget {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: themeViewModel.themeMode,
+          // US107: the salon screens follow the theme too.
+          builder: (context, child) => BarberThemeScope(child: child!),
 
           home: const SplashScreen(),
         ),

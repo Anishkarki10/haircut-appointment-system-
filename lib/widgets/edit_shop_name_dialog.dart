@@ -83,7 +83,7 @@ class _EditShopNameDialogState
               color: BarberColors.mint,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.storefront_outlined,
               color: BarberColors.greenDark,
               size: 22,
@@ -117,7 +117,7 @@ class _EditShopNameDialogState
             hintText: 'Enter your shop name',
             filled: true,
             fillColor: BarberColors.paper,
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.store_outlined,
               color: BarberColors.muted,
             ),
@@ -126,13 +126,13 @@ class _EditShopNameDialogState
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: BarberColors.line,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
+              borderSide: BorderSide(
                 color: BarberColors.green,
                 width: 1.5,
               ),

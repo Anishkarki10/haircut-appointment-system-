@@ -264,7 +264,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.sticky_note_2_outlined, size: 18, color: BarberColors.amber),
+          Icon(Icons.sticky_note_2_outlined, size: 18, color: BarberColors.amber),
           const SizedBox(width: 10),
           Expanded(child: Text(b.notes.trim(), style: barberText(13.5, height: 1.5))),
         ],
@@ -305,7 +305,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
         decoration: BoxDecoration(color: BarberColors.mint, borderRadius: BorderRadius.circular(14)),
         child: Row(
           children: [
-            const Icon(Icons.waving_hand_outlined, size: 18, color: BarberColors.green),
+            Icon(Icons.waving_hand_outlined, size: 18, color: BarberColors.green),
             const SizedBox(width: 10),
             Expanded(
               child: Text('First visit to your salon', style: barberText(13.5, weight: FontWeight.w700)),
@@ -322,7 +322,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
   Widget _visitRow(BarberBookingModel v) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: BarberColors.line))),
       child: Row(
         children: [
           Expanded(
@@ -360,7 +360,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.event_busy_outlined, size: 18, color: BarberColors.red),
+          Icon(Icons.event_busy_outlined, size: 18, color: BarberColors.red),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -392,7 +392,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
     if (!widget.canUpdate && note == null && !cancellable) return const SizedBox.shrink();
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: BarberColors.line)),
       ),
@@ -402,7 +402,7 @@ class _BarberAppointmentDetailsScreenState extends State<BarberAppointmentDetail
           if (note != null)
             Row(
               children: [
-                const Icon(Icons.info_outline, size: 18, color: BarberColors.muted),
+                Icon(Icons.info_outline, size: 18, color: BarberColors.muted),
                 const SizedBox(width: 10),
                 Expanded(child: Text(note, style: barberText(13, color: BarberColors.muted, height: 1.35))),
               ],

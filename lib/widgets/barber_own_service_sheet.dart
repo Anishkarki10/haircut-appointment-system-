@@ -77,7 +77,7 @@ class _BarberOwnServiceSheetState extends State<BarberOwnServiceSheet> {
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep it')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete', style: TextStyle(color: BarberColors.red)),
+            child: Text('Delete', style: TextStyle(color: BarberColors.red)),
           ),
         ],
       ),
