@@ -140,7 +140,7 @@ class _AdminCancelBookingSheetState extends State<AdminCancelBookingSheet> {
                       child: FilledButton(
                         onPressed: submit,
                         style: FilledButton.styleFrom(
-                          backgroundColor: AdminColors.danger,
+                          backgroundColor: AdminColors.danger, foregroundColor: AdminColors.onDanger,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           minimumSize: const Size.fromHeight(46),
                         ),

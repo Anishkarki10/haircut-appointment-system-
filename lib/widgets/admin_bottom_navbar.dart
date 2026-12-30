@@ -51,7 +51,7 @@ class AdminBottomNavbar extends StatelessWidget {
           BottomNavigationBarItem(
             icon: Badge(
               isLabelVisible: pendingCount > 0,
-              backgroundColor: AdminColors.danger,
+              backgroundColor: AdminColors.danger, textColor: AdminColors.onDanger,
               label: Text(pendingCount > 99 ? '99+' : '$pendingCount'),
               child: const Icon(Icons.people_outline),
             ),

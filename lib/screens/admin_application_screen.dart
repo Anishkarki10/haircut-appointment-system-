@@ -180,7 +180,7 @@ class AdminApplicationScreen extends StatelessWidget {
                   icon: const Icon(Icons.check, size: 18),
                   label: const Text('Approve'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AdminColors.primary,
+                    backgroundColor: AdminColors.primary, foregroundColor: AdminColors.onPrimary,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     minimumSize: const Size.fromHeight(46),
                   ),

@@ -15,6 +15,10 @@ class AdminColors {
 
   static const Color chartBackground = Color(0xFFF1F4F1);
 
+  // Text and icons on a filled primary, danger or header chip.
+  static const Color onPrimary = Colors.white;
+  static const Color onDanger = Colors.white;
+
   static const Color warning = Color(0xFFA16A22);
   static const Color warningBackground = Color(0xFFF5E8CE);
 

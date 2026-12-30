@@ -222,7 +222,7 @@ class _AdminReviewRegistrationsScreenState
               if (widget.onBackToOverview != null)
                 FilledButton(
                   onPressed: widget.onBackToOverview,
-                  style: FilledButton.styleFrom(backgroundColor: AdminColors.primary),
+                  style: FilledButton.styleFrom(backgroundColor: AdminColors.primary, foregroundColor: AdminColors.onPrimary),
                   child: const Text('Back to overview'),
                 ),
             ],
@@ -483,7 +483,7 @@ class RegistrationCard extends StatelessWidget {
                     icon: const Icon(Icons.check, size: 18),
                     label: const Text('Approve'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: AdminColors.primary,
+                      backgroundColor: AdminColors.primary, foregroundColor: AdminColors.onPrimary,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       minimumSize: const Size.fromHeight(44),
                     ),

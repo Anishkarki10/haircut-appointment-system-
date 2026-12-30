@@ -89,7 +89,7 @@ class _AdminRecentBookingsListState extends State<AdminRecentBookingsList> {
                 labelStyle: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: vm.status == status ? Colors.white : AdminColors.text),
+                    color: vm.status == status ? AdminColors.onPrimary : AdminColors.text),
               ),
             ),
         ],

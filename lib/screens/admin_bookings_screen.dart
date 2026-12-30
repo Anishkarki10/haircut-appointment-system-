@@ -58,7 +58,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
           onSelectionChanged: (choice) => vm.setShowRecent(choice.first),
           style: SegmentedButton.styleFrom(
             foregroundColor: AdminColors.secondary,
-            selectedForegroundColor: Colors.white,
+            selectedForegroundColor: AdminColors.onPrimary,
             selectedBackgroundColor: AdminColors.primary,
             side: BorderSide(color: AdminColors.border),
           ),
