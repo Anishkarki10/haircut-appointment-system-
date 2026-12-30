@@ -1,6 +1,7 @@
 // Used by Admin · Dashboard and Bookings.
 // Lists the data requests available to the admin view models.
 import '../model/admin_booking.dart';
+import '../model/admin_problem_report.dart';
 import '../model/admin_stats.dart';
 import '../model/barber_schedule_model.dart';
 
@@ -24,6 +25,9 @@ abstract class AdminRepo {
 
   // US #87: one booking by its full reference, or null when there is none.
   Future<AdminBooking?> findBooking(String id);
+
+  // US106: every problem customers reported, newest first.
+  Future<List<AdminProblemReport>> problemReports();
 
   // US38: bookings marked as no-shows on these dates (at most 30).
   Future<List<AdminBooking>> noShowsOn(List<String> dates);

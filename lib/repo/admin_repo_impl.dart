@@ -3,6 +3,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../model/admin_booking.dart';
+import '../model/admin_problem_report.dart';
 import '../model/admin_stats.dart';
 import '../model/barber_schedule_model.dart';
 import '../model/booking_slot.dart';
@@ -82,6 +83,15 @@ class AdminRepoImpl implements AdminRepo {
     final doc = await db.collection('bookings').doc(id).get(const GetOptions(source: Source.server));
     final data = doc.data();
     return data == null ? null : AdminBooking.fromMap(doc.id, data);
+  }
+
+  // Sorted here: ordering across every customer would need its own index.
+  @override
+  Future<List<AdminProblemReport>> problemReports() async {
+    final res = await db.collectionGroup('problemReports').get(const GetOptions(source: Source.server));
+    final reports = [for (final doc in res.docs) AdminProblemReport.fromMap(doc.id, doc.data())];
+    final unknown = DateTime(0);
+    return reports..sort((a, b) => (b.createdAt ?? unknown).compareTo(a.createdAt ?? unknown));
   }
 
   @override

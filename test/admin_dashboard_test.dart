@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:haircut_appointment_booking_system/model/admin_booking.dart';
+import 'package:haircut_appointment_booking_system/model/admin_problem_report.dart';
 import 'package:haircut_appointment_booking_system/model/admin_stats.dart';
 import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
 import 'package:haircut_appointment_booking_system/model/user_model.dart';
@@ -59,6 +60,15 @@ class FakeAdminRepo implements AdminRepo {
   Future<AdminBooking?> findBooking(String id) async {
     if (fail) throw Exception('permission-denied');
     return [...recent, ...archived].where((b) => b.id == id).firstOrNull;
+  }
+
+  // US106: problem reports, and the customers who sent them.
+  List<AdminProblemReport> reports = [];
+  bool failReports = false;
+  @override
+  Future<List<AdminProblemReport>> problemReports() async {
+    if (fail || failReports) throw Exception('permission-denied');
+    return reports;
   }
 
   // US38: no-shows the dashboard loads, and the dates it asked for.
