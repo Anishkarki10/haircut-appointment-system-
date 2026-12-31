@@ -181,10 +181,8 @@ class CustomerProfileScreen extends StatelessWidget {
             );
           },
         ),
-        // US107: Allow customers to change the app appearance.
+        // US107: The theme row includes its own spacing and divider.
         AppThemeSwitch(enabled: !loading),
-
-        const SizedBox(height: 12),
         CustomerProfileRow(
           icon: Icons.info_outline,
           title: 'About KapalTime',
