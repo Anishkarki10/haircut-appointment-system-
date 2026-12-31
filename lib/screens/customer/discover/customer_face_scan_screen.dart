@@ -172,7 +172,11 @@ class _CustomerFaceScanScreenState extends State<CustomerFaceScanScreen> {
                   decoration: BoxDecoration(color: AppColors.avatar, borderRadius: BorderRadius.circular(24)),
                   child: Column(
                     children: [
-                      Icon(Icons.face_retouching_natural, size: 58, color: AppColors.primary),
+                      // US18: Show a front-facing example before the first scan.
+                      CustomPaint(
+                        size: const Size.square(58),
+                        painter: _FaceGuidePainter(AppColors.primary),
+                      ),
                       SizedBox(height: 14),
                       Text('Discover your face shape', textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.text)),
@@ -238,4 +242,129 @@ class _CustomerFaceScanScreenState extends State<CustomerFaceScanScreen> {
       ),
     );
   }
+}
+
+// US18–US19: The portrait shows how to face the camera.
+// These dots are part of the drawing. The camera only opens after consent.
+class _FaceGuidePainter extends CustomPainter {
+  const _FaceGuidePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Draw on a 100 by 100 grid so the lines scale with the icon.
+    canvas.save();
+    canvas.scale(size.width / 100, size.height / 100);
+    final ink = Paint()..color = color;
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final guide = Paint()
+      ..color = color.withValues(alpha: 0.62)
+      ..strokeWidth = 0.9
+      ..style = PaintingStyle.stroke;
+
+    // Mirror the left side to keep the eyes, jaw and scan corners aligned.
+    for (var side = 0; side < 2; side++) {
+      canvas.save();
+      if (side == 1) {
+        canvas.translate(100, 0);
+        canvas.scale(-1, 1);
+      }
+
+      final corners = Path()
+        ..moveTo(3, 18)
+        ..lineTo(3, 8)
+        ..quadraticBezierTo(3, 4, 7, 4)
+        ..lineTo(17, 4)
+        ..moveTo(3, 82)
+        ..lineTo(3, 92)
+        ..quadraticBezierTo(3, 96, 7, 96)
+        ..lineTo(17, 96);
+      line.strokeWidth = 2.4;
+      canvas.drawPath(corners, line);
+
+      final jaw = Path()
+        ..moveTo(22, 31)
+        ..quadraticBezierTo(22, 57, 28, 77)
+        ..quadraticBezierTo(43, 95, 50, 95)
+        ..moveTo(23, 49)
+        ..cubicTo(13, 39, 17, 67, 25, 66);
+      line.strokeWidth = 1.7;
+      canvas.drawPath(jaw, line);
+
+      // Keep the brows and eyes bold enough to read at phone size.
+      final features = Path()
+        ..moveTo(26, 45)
+        ..quadraticBezierTo(30, 37, 46, 44)
+        ..lineTo(45, 47)
+        ..quadraticBezierTo(32, 42, 26, 45)
+        ..moveTo(28, 51)
+        ..quadraticBezierTo(35, 45, 44, 51)
+        ..quadraticBezierTo(35, 49, 28, 51);
+      canvas.drawPath(features, ink);
+      canvas.drawCircle(const Offset(36, 51), 1.9, ink);
+
+      final mesh = Path()
+        ..moveTo(30, 42)
+        ..lineTo(50, 50)
+        ..lineTo(28, 77)
+        ..lineTo(30, 42);
+      canvas.drawPath(mesh, guide);
+      canvas.drawCircle(const Offset(30, 42), 2.35, ink);
+      canvas.drawCircle(const Offset(28, 77), 2.35, ink);
+      canvas.restore();
+    }
+
+    // Sweep the hair to one side and leave gaps between the strands.
+    final hair = Path()
+      ..fillType = PathFillType.evenOdd
+      ..moveTo(23, 47)
+      ..cubicTo(21, 35, 12, 24, 25, 16)
+      ..cubicTo(27, 7, 41, 11, 49, 5)
+      ..cubicTo(60, -1, 73, 3, 74, 13)
+      ..cubicTo(86, 14, 81, 35, 77, 47)
+      ..quadraticBezierTo(75, 26, 66, 24)
+      ..cubicTo(55, 35, 40, 22, 29, 30)
+      ..quadraticBezierTo(24, 34, 23, 47)
+      ..close()
+      ..moveTo(23, 25)
+      ..cubicTo(34, 27, 39, 12, 57, 22)
+      ..cubicTo(38, 16, 33, 32, 23, 25)
+      ..moveTo(29, 17)
+      ..cubicTo(42, 15, 54, 3, 64, 19)
+      ..cubicTo(51, 7, 43, 20, 29, 17)
+      ..moveTo(52, 6)
+      ..quadraticBezierTo(72, 2, 69, 20)
+      ..quadraticBezierTo(67, 6, 52, 6)
+      ..moveTo(71, 20)
+      ..quadraticBezierTo(80, 20, 78, 32)
+      ..quadraticBezierTo(77, 24, 71, 20);
+    canvas.drawPath(hair, ink);
+
+    final details = Path()
+      ..moveTo(46, 68)
+      ..quadraticBezierTo(50, 71, 54, 68)
+      ..moveTo(43, 78)
+      ..lineTo(48, 77)
+      ..lineTo(50, 78)
+      ..lineTo(52, 77)
+      ..lineTo(57, 78)
+      ..moveTo(48, 82)
+      ..lineTo(52, 82);
+    canvas.drawPath(details, line);
+    canvas.drawLine(const Offset(50, 43), const Offset(50, 95), guide);
+    for (final y in const [50.0, 69.0, 95.0]) {
+      canvas.drawCircle(Offset(50, y), 2.4, ink);
+    }
+    canvas.restore();
+  }
+
+  // The icon follows the app's light and dark theme colours.
+  @override
+  bool shouldRepaint(_FaceGuidePainter oldDelegate) => oldDelegate.color != color;
 }
