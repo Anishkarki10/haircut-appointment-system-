@@ -350,8 +350,14 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     return saved && isCurrent && uid == account;
   }
 
-  // Returning from Android settings can change which alarm mode we can use.
+  // A single switch uses the same save and rollback logic as the full form.
+  Future<void> setEnabled(CustomerNotificationType type, bool value) async {
+    await saveSettings({type: value});
+  }
+
+  // Refresh this account's reminders after returning from phone settings.
   Future<void> refreshReminders() => _queue(() async {
+    if (!isCurrent) return;
     await _scheduleReminders(force: true);
     _changed();
   });
