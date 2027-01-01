@@ -283,6 +283,19 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     }
   }
 
+  // The settings screen can only save once this account's choices are loaded.
+  bool get settingsReady => isCurrent && _restored && !loading;
+
+  // Saves the switches changed on the settings screen. Returns false if any failed.
+  Future<bool> saveSettings(Map<CustomerNotificationType, bool> edits) async {
+    if (!settingsReady) return false;
+    for (final edit in edits.entries) {
+      await setEnabled(edit.key, edit.value);
+      if (error != null) return false;
+    }
+    return true;
+  }
+
   // Updates the notification setting and related notices.
   Future<void> setEnabled(CustomerNotificationType type, bool value) => _queue(() async {
     if (!isCurrent || !_restored) return;
@@ -369,19 +382,10 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     }
   }
 
-  // Requests permission for exact appointment reminders.
-  Future<void> enablePreciseReminders() => _queue(() async {
+  // Reschedules the phone's reminders, e.g. after returning from Android settings.
+  Future<void> refreshReminders() => _queue(() async {
     if (!isCurrent) return;
-    try {
-      final allowed = await NotificationService.requestExactAlarms();
-      if (allowed && isCurrent) {
-        await _scheduleReminders(force: true);
-      } else {
-        deliveryError = 'Precise reminders are not enabled. Android may deliver them later.';
-      }
-    } catch (_) {
-      deliveryError = 'Open Android settings to allow precise reminders.';
-    }
+    await _scheduleReminders(force: true);
     _changed();
   });
 
