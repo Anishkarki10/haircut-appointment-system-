@@ -37,8 +37,6 @@ class UserViewModel extends ChangeNotifier {
   bool get hasPassword => _userRepo.hasPassword;
   bool get hasGoogle => _userRepo.hasGoogle;
   String get currentEmail => _userRepo.currentEmail;
-  bool get needsGoogleProfile =>
-      _userId != null && _users == null && hasGoogle;
 
   // Updates the error message seen by the screens.
   void setError(String? msg) {
@@ -305,66 +303,31 @@ class UserViewModel extends ChangeNotifier {
     }
   }
 
-  // Check if the Google user already has a profile.
+  // Google creates a missing customer profile before we remember the session.
   Future<bool> googleLogin() async {
     if (loading) return false;
-
     setLoading(true);
     setError(null);
-
+    clearUser();
     try {
       await forgetLogin();
-
-      final uid = await _userRepo.googleLogin();
-      final user = await _userRepo.findUserByID(uid);
-
-      if (user != null && user.role != 'customer') {
+      final user = await _userRepo.googleLogin();
+      if (user.role != 'customer') {
         throw Exception('wrong-role-${user.role}');
       }
-
       _users = user;
-      setUserId(uid);
-
-      if (user != null) {
-        await rememberLogin(uid, 'customer');
-      }
-
+      setUserId(user.id);
+      await rememberLogin(user.id, 'customer');
       return true;
-    } catch (e) {
+    } catch (error) {
+      clearUser();
       try {
         await _userRepo.signOut();
-      } catch (_) {}
-
-      await forgetLogin();
-      setError(e.toString());
-
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  // Save details for a new Google user.
-  Future<bool> completeGoogleProfile(UserModel model) async {
-    if (loading || !needsGoogleProfile) return false;
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      final uid = _userId!;
-      final existing = await _userRepo.findUserByID(uid);
-
-      if (existing == null) {
-        await _userRepo.addUser(uid, model);
+      } catch (_) {
+        debugPrint('Could not end the incomplete Google session.');
       }
-
-      _users = existing ?? model;
-
-      await rememberLogin(uid, 'customer');
-      return true;
-    } catch (e) {
-      setError(e.toString());
+      await forgetLogin();
+      setError(error.toString());
       return false;
     } finally {
       setLoading(false);

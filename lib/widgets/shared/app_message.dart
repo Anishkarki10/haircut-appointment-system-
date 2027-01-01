@@ -73,6 +73,26 @@ class AppMessage {
       return 'This account uses Google Sign-In.';
     }
 
+    // Report the failed step without exposing Firebase account details.
+    if (has('google-profile-denied')) {
+      return 'Google connected, but profile access was denied. Ask support to check Firestore permissions.';
+    }
+    if (has('google-services-') || has('google-provider')) {
+      return 'Check that Google Play services is installed, enabled and updated.';
+    }
+    if (has('google-closed')) {
+      return 'Google closed the request. If you chose an account, check Google Play services and retry.';
+    }
+    if (has('google-no-credential')) {
+      return 'Android could not provide a Google sign-in. Check Google Play services.';
+    }
+    if (has('google-interrupted') || has('google-busy')) {
+      return 'Keep KapalTime open and try again when the account picker closes.';
+    }
+    if (has('google-response') || has('google-android')) {
+      return 'Android could not finish Google sign-in. Check Google Play services and try again.';
+    }
+    if (has('google-web-id')) return 'This build is missing its Google client ID.';
     if (has('google-missing-token') ||
         has('clientConfigurationError') ||
         has('providerConfigurationError')) {

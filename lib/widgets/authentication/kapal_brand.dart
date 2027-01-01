@@ -7,21 +7,22 @@ import 'package:flutter/services.dart';
 
 // One drawing for the full intro, folded header and small auth pages.
 class KapalBrand extends StatelessWidget {
-  const KapalBrand({super.key, required this.top, this.intro = 1, this.fold = 0})
+  const KapalBrand({super.key, required this.top, this.frame = 1, this.fold = 0, this.motion})
       : compact = false;
 
   const KapalBrand.header({super.key, required this.top})
-      : intro = 1, fold = 1, compact = false;
+      : frame = 1, motion = null, fold = 1, compact = false;
 
   const KapalBrand.compact({super.key})
-      : top = 0, intro = 1, fold = 1, compact = true;
+      : top = 0, frame = 1, motion = null, fold = 1, compact = true;
 
   final double top;
-  final double intro;
+  final double frame;
+  final Animation<double>? motion;
   final double fold;
   final bool compact;
   static const headerHeight = 108.0;
-  static const splashBackground = Color(0xFF0C4A40);
+  static const splashBackground = Color(0xFF042F2B);
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +32,7 @@ class KapalBrand extends StatelessWidget {
       child: SizedBox(
         width: compact ? 180 : double.infinity,
         height: compact ? 44 : fold == 1 ? top + headerHeight : double.infinity,
-        child: CustomPaint(painter: _BrandPainter(top, intro, fold, compact)),
+        child: CustomPaint(painter: _BrandPainter(top, frame, fold, compact, motion)),
       ),
     );
     // Use the smaller brand header on the authentication form.
@@ -44,9 +45,23 @@ class KapalBrand extends StatelessWidget {
 }
 
 class _BrandPainter extends CustomPainter {
-  const _BrandPainter(this.top, this.intro, this.fold, this.compact);
+  // Let the animation repaint the drawing without rebuilding the splash screen.
+  _BrandPainter(this.top, this.frame, this.fold, this.compact, this.motion)
+      : super(repaint: motion);
+
+  double get time => motion?.value ?? frame;
+  double get intro => math.min(time, 1.0);
+
+  // The ends of the loop meet with the logo open and at rest.
+  double get pulse {
+    if (time <= 1) return 0;
+    final angle = (time - 1) * math.pi * 2;
+    return (1 - math.cos(angle)) * 0.5 * (1 - fold);
+  }
+
   final double top;
-  final double intro;
+  final double frame;
+  final Animation<double>? motion;
   final double fold;
   final bool compact;
 
@@ -67,7 +82,7 @@ class _BrandPainter extends CustomPainter {
     final scale = math.min(1.0, math.min(w / 280, (h - top).abs() / 320));
     final left = compact ? 0.0 : 24.0;
     final small = unit((w - left * 2) / 174);
-    final center = Offset(w / 2, top + (h - top) * 0.47);
+    final center = Offset(w / 2, top + (h - top) * 0.47 - 5 * pulse * scale);
     final end = Offset(left + 19 * small, compact ? 22 : top + 35);
     // Let the icon lead and the lettering follow so their paths stay apart.
     final arc = math.sin(math.pi * fold);
@@ -85,7 +100,9 @@ class _BrandPainter extends CustomPainter {
     // Three cuts, each revealing three staggered letters.
     final beats = (intro - 0.30) / 0.18;
     final phase = beats >= 0 && beats < 3 ? beats % 1.0 : 0.0;
-    final close = phase < 0.4
+    final close = time > 1
+        ? 0.52 * pulse * pulse
+        : phase < 0.4
         ? Curves.easeInOut.transform(phase / 0.4)
         : 1.0 - Curves.easeInOut.transform((phase - 0.4) / 0.6);
     canvas.save();
@@ -141,16 +158,12 @@ class _BrandPainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(edge);
 
-    // Brighter jade on the splash, the original colours on the header.
+    // Use Login's green gradient from the first frame to the folded header.
     final base = Paint()
-      ..shader = LinearGradient(
+      ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          Color.lerp(KapalBrand.splashBackground, const Color(0xFF042F2B), progress)!,
-          Color.lerp(const Color(0xFF166956), const Color(0xFF10604E), progress)!,
-          Color.lerp(const Color(0xFF258B73), const Color(0xFF19856B), progress)!,
-        ],
+        colors: [Color(0xFF042F2B), Color(0xFF10604E), Color(0xFF19856B)],
       ).createShader(bounds);
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), base);
 
@@ -167,7 +180,7 @@ class _BrandPainter extends CustomPainter {
   // Soft mint reflections and a flowing glass ribbon frame the logo.
   void _splashAtmosphere(Canvas canvas, double w, double h, double opacity) {
     final frame = Rect.fromLTWH(0, 0, w, h);
-    final light = Curves.easeInOut.transform(intro);
+    final light = Curves.easeInOut.transform(intro) - 0.45 * pulse;
     canvas.drawRect(
       frame,
       Paint()
@@ -213,7 +226,7 @@ class _BrandPainter extends CustomPainter {
         ).createShader(frame),
     );
 
-    final rise = math.sin(intro * math.pi) * h * 0.018;
+    final rise = (math.sin(intro * math.pi) - pulse) * h * 0.018;
     final ribbon = Path()
       ..moveTo(-w * .12, h * .84 + rise)
       ..cubicTo(w * .25, h * .92, w * .70, h * .65, w * 1.12, h * .77)
@@ -419,7 +432,8 @@ class _BrandPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BrandPainter oldDelegate) =>
-      oldDelegate.intro != intro ||
+      oldDelegate.motion != motion ||
+          oldDelegate.frame != frame ||
           oldDelegate.fold != fold ||
           oldDelegate.top != top ||
           oldDelegate.compact != compact;
