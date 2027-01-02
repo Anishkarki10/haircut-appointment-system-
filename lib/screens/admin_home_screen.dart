@@ -7,6 +7,8 @@ import '../constants/admin_colors.dart';
 import '../viewmodel/admin_bookings_view_model.dart';
 import '../viewmodel/admin_conflicts_view_model.dart';
 import '../viewmodel/admin_dashboard_view_model.dart';
+import '../viewmodel/admin_recent_bookings_view_model.dart';
+import '../viewmodel/admin_reports_view_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/admin_bottom_navbar.dart';
 import 'admin_bookings_screen.dart';
@@ -32,6 +34,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   late final AdminDashboardViewModel dashboard;
   late final AdminBookingsViewModel bookings;
   late final AdminConflictsViewModel conflicts;
+  late final AdminRecentBookingsViewModel recent;
+  late final AdminReportsViewModel reports;
 
   @override
   void initState() {
@@ -39,6 +43,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     dashboard = context.read<AdminDashboardViewModel>();
     bookings = context.read<AdminBookingsViewModel>();
     conflicts = context.read<AdminConflictsViewModel>();
+    recent = context.read<AdminRecentBookingsViewModel>();
+    reports = context.read<AdminReportsViewModel>();
   }
 
   // The panel closes on log out, so the next admin never sees old figures.
@@ -47,6 +53,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     dashboard.clear();
     bookings.clear();
     conflicts.clear();
+    recent.clear();
+    reports.clear();
     super.dispose();
   }
 
@@ -69,8 +77,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           // US #80: the needs attention panel jumps straight to a tab.
           AdminOverviewScreen(
             onOpenApprovals: () => openTab(AdminHomeScreen.approvalsTab),
-            onOpenBookings: () => openTab(AdminHomeScreen.bookingsTab),
+            onOpenBookings: () {
+              bookings.setShowRecent(false);
+              openTab(AdminHomeScreen.bookingsTab);
+            },
             onOpenBookingsOn: (day) {
+              bookings.setShowRecent(false);
               bookings.loadDay(day);
               openTab(AdminHomeScreen.bookingsTab);
             },

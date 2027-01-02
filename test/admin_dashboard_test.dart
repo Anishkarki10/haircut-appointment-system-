@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:haircut_appointment_booking_system/model/admin_booking.dart';
+import 'package:haircut_appointment_booking_system/model/admin_problem_report.dart';
 import 'package:haircut_appointment_booking_system/model/admin_stats.dart';
 import 'package:haircut_appointment_booking_system/model/barber_schedule_model.dart';
 import 'package:haircut_appointment_booking_system/model/user_model.dart';
@@ -12,6 +13,8 @@ import 'package:haircut_appointment_booking_system/screens/admin_home_screen.dar
 import 'package:haircut_appointment_booking_system/viewmodel/admin_bookings_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/admin_conflicts_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/admin_dashboard_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/admin_recent_bookings_view_model.dart';
+import 'package:haircut_appointment_booking_system/viewmodel/admin_reports_view_model.dart';
 import 'package:haircut_appointment_booking_system/viewmodel/registration_review_view_model.dart';
 import 'package:haircut_appointment_booking_system/widgets/admin_bottom_navbar.dart';
 
@@ -40,6 +43,46 @@ class FakeAdminRepo implements AdminRepo {
 
   @override
   Future<List<AdminBooking>> bookingsOn(String date) async => today;
+
+  // US #87: every booking, newest first, paged like Firestore.
+  List<AdminBooking> recent = [];
+  @override
+  Future<List<AdminBooking>> recentBookings({DateTime? before, int limit = 30}) async {
+    if (fail) throw Exception('permission-denied');
+    return recent
+        .where((b) => before == null || !b.createdAt!.isAfter(before))
+        .take(limit)
+        .toList();
+  }
+
+  // Bookings only a full reference can find, older than the pages above.
+  List<AdminBooking> archived = [];
+  @override
+  Future<AdminBooking?> findBooking(String id) async {
+    if (fail) throw Exception('permission-denied');
+    return [...recent, ...archived].where((b) => b.id == id).firstOrNull;
+  }
+
+  // US106: problem reports, and the customers who sent them.
+  List<AdminProblemReport> reports = [];
+  bool failReports = false;
+  @override
+  Future<List<AdminProblemReport>> problemReports() async {
+    if (fail || failReports) throw Exception('permission-denied');
+    return reports;
+  }
+
+  Map<String, AdminReportCustomer> customers = {};
+  @override
+  Future<Map<String, AdminReportCustomer>> reportCustomers(Set<String> ids) async =>
+      {for (final id in ids) if (customers[id] != null) id: customers[id]!};
+
+  Map<String, bool> sorted = {}; // report id -> what it was last set to
+  @override
+  Future<void> setReportSorted(AdminProblemReport report, bool sorted) async {
+    if (fail) throw Exception('permission-denied');
+    this.sorted[report.id] = sorted;
+  }
 
   // US38: no-shows the dashboard loads, and the dates it asked for.
   List<AdminBooking> noShows = [];
@@ -182,6 +225,8 @@ void main() {
         providers: [
           ChangeNotifierProvider(create: (_) => AdminDashboardViewModel(adminRepo: admin)),
           ChangeNotifierProvider(create: (_) => AdminBookingsViewModel(adminRepo: admin)),
+          ChangeNotifierProvider(create: (_) => AdminRecentBookingsViewModel(adminRepo: admin)),
+          ChangeNotifierProvider(create: (_) => AdminReportsViewModel(adminRepo: admin)),
           ChangeNotifierProvider(create: (_) => AdminConflictsViewModel(adminRepo: admin)),
           ChangeNotifierProvider(create: (_) => RegistrationReviewViewModel(userRepo: users)),
         ],
@@ -246,6 +291,9 @@ void main() {
     testWidgets('bottom navbar switches tabs', (tester) async {
       await pumpHome(tester, FakeAdminRepo(), []);
       await tester.tap(find.text('Bookings').last);
+      await tester.pumpAndSettle();
+      expect(find.text('No bookings yet'), findsOneWidget);
+      await tester.tap(find.text('By day'));
       await tester.pumpAndSettle();
       expect(find.text('Nothing booked yet'), findsOneWidget);
       await tester.tap(find.text('Approvals'));

@@ -4,6 +4,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../constants/service_catalog.dart';
 
 class UserModel {
@@ -49,6 +51,9 @@ class UserModel {
   // Why the admin rejected the salon, shown to the owner at login.
   // Only an admin saves it, so toMap() leaves it out.
   String rejectionReason;
+  // US #83: when the salon signed up. Null for salons from before this was
+  // saved. Set once at sign up, so toMap() leaves it out.
+  DateTime? appliedAt;
   static const maxRejectionReason = 300;
   // Separates the 'barber-rejected' login error from the reason.
   static const rejectionMarker = '::reason::';
@@ -76,6 +81,7 @@ class UserModel {
     this.ownServices = const [],
     String? approvalStatus,
     this.rejectionReason = '',
+    this.appliedAt,
   }) : approvalStatus = approvalStatus ??
       (role == 'barber' ? pendingStatus : approvedStatus);
 
@@ -124,6 +130,7 @@ class UserModel {
       ownServices: ownServices ?? this.ownServices,
       approvalStatus: approvalStatus ?? this.approvalStatus,
       rejectionReason: rejectionReason ?? this.rejectionReason,
+      appliedAt: appliedAt,
     );
   }
 
@@ -173,6 +180,7 @@ class UserModel {
 
   // Read the saved user details.
   factory UserModel.fromMap(Map<String, dynamic> map) {
+    final applied = map['appliedAt'];
     final saved = map['profilePhoto'];
     String? photoUrl;
     Uint8List? photo;
@@ -214,6 +222,7 @@ class UserModel {
       // Accounts saved before approvals existed count as approved.
       approvalStatus: map['approvalStatus'] as String? ?? approvedStatus,
       rejectionReason: map['rejectionReason'] as String? ?? '',
+      appliedAt: applied is Timestamp ? applied.toDate() : null,
     );
   }
 }

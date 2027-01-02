@@ -59,6 +59,8 @@ class CustomerAppointment {
   bool get cancelledBySalon => status == 'cancelled' && cancelledBy == 'salon';
   // US #85: KapalTime cancelled it to resolve a booking conflict.
   bool get cancelledByAdmin => status == 'cancelled' && cancelledBy == 'admin';
+  // The customer didn't choose this, so offer another time.
+  bool get needsRebooking => cancelledBySalon || cancelledByAdmin;
   final List<String> serviceIds;
   final int price, durationMinutes;
   final DateTime startTime, endTime;

@@ -75,7 +75,7 @@ class CustomerNotificationsScreen extends StatelessWidget {
                   },
                   onDismiss: notice.type == CustomerNotificationType.review
                       ? () => vm.dismiss(notice.id) : null,
-                  onRebook: vm.appointment(notice.appointmentId)?.cancelledBySalon == true
+                  onRebook: vm.appointment(notice.appointmentId)?.needsRebooking == true
                       ? () async {
                     final booking = vm.appointment(notice.appointmentId);
                     if (booking == null || !vm.isCurrent) return;

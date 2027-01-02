@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../constants/admin_colors.dart';
 import '../viewmodel/admin_conflicts_view_model.dart';
 import '../viewmodel/admin_dashboard_view_model.dart';
+import '../viewmodel/admin_reports_view_model.dart';
 import '../viewmodel/registration_review_view_model.dart';
 import '../widgets/shared/app_message.dart';
 import '../widgets/admin_attention_tile.dart';
@@ -11,6 +12,7 @@ import '../widgets/admin_bookings_chart.dart';
 import '../widgets/admin_header.dart';
 import 'admin_conflicts_screen.dart';
 import 'admin_no_shows_screen.dart';
+import 'admin_reports_screen.dart';
 import '../widgets/admin_stat_card.dart';
 
 class AdminOverviewScreen extends StatefulWidget {
@@ -41,6 +43,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
       if (!mounted) return;
       context.read<AdminDashboardViewModel>().load();
       context.read<AdminConflictsViewModel>().load();
+      context.read<AdminReportsViewModel>().load();
     });
   }
 
@@ -48,10 +51,12 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   Future<void> refresh() async {
     final reviews = context.read<RegistrationReviewViewModel>();
     final conflicts = context.read<AdminConflictsViewModel>();
+    final reports = context.read<AdminReportsViewModel>();
     await Future.wait([
       context.read<AdminDashboardViewModel>().load(),
       reviews.loadPending(),
       conflicts.load(),
+      reports.load(),
     ]);
   }
 
@@ -65,17 +70,17 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.cloud_off_outlined, color: AdminColors.danger),
+          Icon(Icons.cloud_off_outlined, color: AdminColors.danger),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               'Couldn\'t load the figures. ${AppMessage.friendlyError(vm.error)}',
-              style: const TextStyle(fontSize: 13, color: AdminColors.text),
+              style: TextStyle(fontSize: 13, color: AdminColors.text),
             ),
           ),
           TextButton(
             onPressed: vm.loading ? null : refresh,
-            child: const Text(
+            child: Text(
               'Retry',
               style: TextStyle(color: AdminColors.danger),
             ),
@@ -98,7 +103,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
             ? 'No bookings in the last 7 days'
             : '${formatCount(total)} booking${total == 1 ? '' : 's'} in the last 7 days'
                 ' · busiest on ${busiest.weekdayName}',
-        style: const TextStyle(fontSize: 12, color: AdminColors.secondary),
+        style: TextStyle(fontSize: 12, color: AdminColors.secondary),
       ),
     );
   }
@@ -110,7 +115,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
     return InkWell(
       onTap: openConflicts,
       borderRadius: BorderRadius.circular(12),
-      child: const Padding(
+      child: Padding(
         padding: EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
@@ -127,6 +132,32 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
     );
   }
 
+  // US106: the way in to sorted reports, or to try again, when none are open.
+  Widget buildReportsLink(int reports) {
+    final failed = context.select<AdminReportsViewModel, bool>((r) => !r.loaded && r.error != null);
+    final loaded = context.select<AdminReportsViewModel, bool>((r) => r.loaded);
+    if (reports > 0 || (!loaded && !failed)) return const SizedBox.shrink();
+    return InkWell(
+      onTap: () => AdminReportsScreen.open(context),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Icon(failed ? Icons.cloud_off_outlined : Icons.support_agent_outlined,
+                size: 18, color: failed ? AdminColors.danger : AdminColors.green),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(failed ? 'Couldn\'t check problem reports' : 'No open problem reports',
+                  style: TextStyle(fontSize: 13, color: AdminColors.text)),
+            ),
+            Icon(Icons.chevron_right, size: 20, color: AdminColors.secondary),
+          ],
+        ),
+      ),
+    );
+  }
+
   void openConflicts() {
     Navigator.push(
       context,
@@ -134,7 +165,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
     );
   }
 
-  Widget buildAttention(AdminDashboardViewModel vm, int pending, int conflicts) {
+  Widget buildAttention(AdminDashboardViewModel vm, int pending, int conflicts, int reports) {
     final attention = vm.attention;
     String plural(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
     final tiles = [
@@ -156,6 +187,16 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
           iconColor: AdminColors.warning,
           backgroundColor: AdminColors.warningBackground,
           onTap: widget.onOpenApprovals,
+        ),
+      // US106: customers waiting for an answer.
+      if (reports > 0)
+        AdminAttentionTile(
+          icon: Icons.support_agent_outlined,
+          title: '${plural(reports, 'problem report')} to sort out',
+          subtitle: 'Reported by customers',
+          iconColor: AdminColors.warning,
+          backgroundColor: AdminColors.warningBackground,
+          onTap: () => AdminReportsScreen.open(context),
         ),
       if (attention.cancelledToday > 0)
         AdminAttentionTile(
@@ -198,7 +239,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AdminColors.border),
         ),
-        child: const Row(
+        child: Row(
           children: [
             Icon(Icons.check_circle_outline, color: AdminColors.green),
             SizedBox(width: 12),
@@ -229,7 +270,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   Widget sectionTitle(String title) {
     return Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.w700,
         color: AdminColors.text,
@@ -311,6 +352,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
     final conflicts = context.select<AdminConflictsViewModel, int>(
       (c) => c.conflicts.length,
     );
+    final reports = context.select<AdminReportsViewModel, int>((r) => r.openCount);
     final pending = context.select<RegistrationReviewViewModel, int>(
       (reviews) => reviews.pending.length,
     );
@@ -337,7 +379,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                   children: [
                     const SizedBox(height: 8),
 
-                    const Text(
+                    Text(
                       'ADMIN CONSOLE',
                       style: TextStyle(
                         color: AdminColors.primary,
@@ -349,7 +391,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
 
                     const SizedBox(height: 8),
 
-                    const Text(
+                    Text(
                       'Overview',
                       style: TextStyle(
                         fontSize: 32,
@@ -363,7 +405,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
 
                     Text(
                       getFormattedDate(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         color: AdminColors.secondary,
                       ),
@@ -384,9 +426,11 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
 
                     const SizedBox(height: 6),
 
-                    buildAttention(vm, pending, conflicts),
+                    buildAttention(vm, pending, conflicts, reports),
 
                     buildConflictCheck(conflicts),
+
+                    buildReportsLink(reports),
 
                     const SizedBox(height: 24),
 

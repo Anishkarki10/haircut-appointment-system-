@@ -85,6 +85,8 @@ CustomerNotice? bookingNotice(CustomerAppointment booking, DateTime now,
       type = CustomerNotificationType.confirmation;
     }
     if (booking.cancelReason.isNotEmpty) details += '\nReason: ${booking.cancelReason}';
+    // US #85: another booking kept this time, so ask the customer to pick a new one.
+    if (booking.cancelledByAdmin) details += '\nPlease rebook at another time.';
     date = booking.cancelledAt ?? now;
   } else if (previous != null &&
       (booking.status == 'confirmed' || booking.status == 'pending')) {

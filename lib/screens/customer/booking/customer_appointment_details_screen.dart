@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'package:haircut_appointment_booking_system/utils/booking_number.dart';
 import '../../../widgets/customer/booking/customer_appointment_details_card.dart';
 import '../../../constants/app_colors.dart';
 import '../../../model/appointment.dart';
@@ -323,6 +324,11 @@ class _CustomerAppointmentDetailsScreenState extends State<CustomerAppointmentDe
               // Reuse CustomerAppointmentDetailsCard from customer_appointment_details_card.dart.
               CustomerAppointmentDetailsCard(appointment: b),
               const SizedBox(height: 18),
+              // US87: the short number to give KapalTime or the salon when asking about a booking.
+              Text('Booking number', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
+              const SizedBox(height: 5), SelectableText(bookingNumber(b.id),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text)),
+              const SizedBox(height: 12),
               Text('Booking reference', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
               const SizedBox(height: 5), SelectableText(b.id, style: TextStyle(fontSize: 13, color: AppColors.text)),
               if (_canEdit) ...[
