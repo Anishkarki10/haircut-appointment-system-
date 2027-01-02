@@ -1,7 +1,5 @@
 // Used by Customer · Profile · Edit Profile.
-// Checks changes to personal details and the selected picture before saving.
-// Edit the current user without changing the saved field names.
-// Lets the signed-in customer edit their details and profile photo.
+// Preview edits here and upload a new photo only when the customer saves.
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -308,80 +306,94 @@ class EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  // Main UI
+  // The parent screen already handles the safe area and keyboard insets.
   @override
   Widget build(BuildContext context) {
-    // Watch ImageViewModel from customer_image_view_model.dart so the UI updates when its data changes.
     final uploading = context.watch<ImageViewModel>().loading;
-    // Watch UserViewModel from user_view_model.dart so the UI updates when its data changes.
-    final loading = context.watch<UserViewModel>().loading || isSaving || uploading;
+    final user = context.watch<UserViewModel>();
+    final loading = user.loading || isSaving || uploading;
+    final busy = loading || isPickingPhoto;
+
+    final saveButton = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+      child: PrimaryButton(
+        label: uploading ? 'Uploading photo...' : loading ? 'Saving changes...' : 'Save changes',
+        onPressed: busy ? null : saveChanges,
+        height: 50,
+      ),
+    );
+
     return ColoredBox(
       color: AppColors.background,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          18, 14, 18, 32,
-        ),
-        keyboardDismissBehavior:
-        ScrollViewKeyboardDismissBehavior.onDrag,
-        child: AbsorbPointer(
-          absorbing: loading,
+      child: LayoutBuilder(builder: (context, constraints) {
+        // Let Save scroll with the fields when the keyboard leaves little room.
+        final pinSave = constraints.maxHeight >= 480 &&
+            MediaQuery.textScalerOf(context).scale(14) <= 21;
+
+        final content = SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Form(
             key: formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Reuse CustomerPageHeader from customer_page_header.dart.
-                CustomerPageHeader(
-                  title: 'Edit profile',
-                  showBack: true,
-                  onBack: isBusy ? null : confirmBack,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Shops use these details for booking updates and appointment reminders.',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    color: AppColors.secondary,
-                    height: 1.5,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: Row(children: [
+                  CustomerHeaderButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Back',
+                    onPressed: busy ? null : confirmBack,
+                  ),
+                  Expanded(child: Text('Edit profile',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5, color: AppColors.text),
+                  )),
+                  const SizedBox(width: 48),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              // The avatar updates as the customer edits their initials.
+              CustomerEditProfilePhotoCard(
+                firstName: firstNameController.text,
+                lastName: lastNameController.text,
+                selectedPhoto: selectedPhoto,
+                photoUrl: photoUrl,
+                isPickingPhoto: isPickingPhoto,
+                onChangePhoto: busy ? null : changePhoto,
+              ),
+              const SizedBox(height: 24),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: AbsorbPointer(
+                  absorbing: busy,
+                  child: CustomerEditProfileFields(
+                    firstNameController: firstNameController,
+                    lastNameController: lastNameController,
+                    emailController: emailController,
+                    phoneController: phoneController,
+                    addressController: addressController,
+                    hasGoogle: user.hasGoogle,
+                    enabled: !busy,
+                    onNameChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => saveChanges(),
                   ),
                 ),
-                const SizedBox(height: 18),
-                // Reuse CustomerEditProfilePhotoCard from customer_edit_profile_photo.dart.
-                CustomerEditProfilePhotoCard(
-                  firstName: firstNameController.text, lastName: lastNameController.text,
-                  selectedPhoto: selectedPhoto, photoUrl: photoUrl,
-                  isPickingPhoto: isPickingPhoto,
-                  onChangePhoto: isBusy ? null : changePhoto,
-                ),
-                const SizedBox(height: 26),
-                // Reuse CustomerEditProfileFields from customer_edit_profile_fields.dart.
-                CustomerEditProfileFields(
-                  firstNameController: firstNameController,
-                  lastNameController: lastNameController,
-                  emailController: emailController,
-                  phoneController: phoneController,
-                  addressController: addressController,
-                  hasGoogle: context.watch<UserViewModel>().hasGoogle,
-                  enabled: !loading && !isPickingPhoto,
-                  onNameChanged: (_) => setState(() {}),
-                  onSubmitted: (_) => saveChanges(),
-                ),
-                const SizedBox(height: 26),
-                // Save changes
-                PrimaryButton(
-                  label: uploading ? 'Uploading photo...'
-                      : loading ? 'Saving changes...' : 'Save changes',
-                  onPressed: loading || isPickingPhoto ? null : saveChanges,
-                  height: 50,
-                  fontSize: 16,
-                  softShadow: true,
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 16),
+              if (!pinSave) saveButton,
+            ]),
           ),
-        ),
-      ),
+        );
+
+        // Keep one scroll view so typing never replaces the active field.
+        return Column(children: [
+          Expanded(child: content),
+          if (pinSave) ...[
+            Divider(height: 1, color: AppColors.border),
+            saveButton,
+          ],
+        ]);
+      }),
     );
   }
 }

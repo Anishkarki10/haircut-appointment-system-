@@ -1,14 +1,15 @@
-// Lets the customer change sorting, budget, rating, and service filters.
-import 'dart:ui';
-
+// Customer · Discover · Shop filters.
+// Keep changes here until the customer applies them to Discover.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../constants/service_catalog.dart';
 import '../../../model/customer_shop_filters.dart';
 import '../../../model/shop_model.dart';
+import '../../shared/primary_button.dart';
+import 'customer_discover_service_sheet.dart';
 
-// Existing callers can still import the filter sheet.
 export '../../../model/customer_shop_filters.dart';
 
 class ShopFilterSheet extends StatefulWidget {
@@ -28,359 +29,357 @@ class ShopFilterSheet extends StatefulWidget {
 }
 
 class _ShopFilterSheetState extends State<ShopFilterSheet> {
+  // US49: Use the same sort options as the shop list.
+  static const sortNames = {
+    ShopSort.recommended: 'Recommended',
+    ShopSort.nearby: 'Nearby',
+    ShopSort.lowestPrice: 'Lowest price',
+    ShopSort.highestRated: 'Highest rated',
+    ShopSort.mostReviewed: 'Most reviewed',
+  };
+
   late ShopSort sort;
   late List<String> serviceIds;
-  final budgetController = TextEditingController();
   late bool favouritesOnly;
-  late double? minimumRating;
+  double? rating;
+  int? budget;
+  static const int sliderMax = 5000;
 
   @override
   void initState() {
     super.initState();
-    final initial = widget.initialFilters;
-    sort = initial.sort;
-    serviceIds = List.of(initial.serviceIds);
-    budgetController.text = initial.maxPrice?.toString() ?? '';
-    favouritesOnly = initial.favouritesOnly;
-    minimumRating = initial.minimumRating;
+    loadFilters(widget.initialFilters);
   }
 
-  @override
-  void dispose() {
-    // Release the controllers and listeners when this object is disposed.
-    budgetController.dispose();
-    super.dispose();
+  void loadFilters(ShopFilters filters) {
+    sort = filters.sort;
+    serviceIds = List.of(filters.serviceIds);
+    favouritesOnly = filters.favouritesOnly;
+    rating = filters.minimumRating;
+    budget = filters.maxPrice;
   }
 
-  int? get maxPrice => int.tryParse(budgetController.text.trim(), radix: 10);
-
-  bool get invalidBudget {
-    final amount = maxPrice;
-    return budgetController.text.trim().isNotEmpty &&
-        (amount == null || amount < 0);
-  }
-
-  // Reuse ShopFilters from customer_shop_filters.dart.
-  ShopFilters get selectedFilters => ShopFilters(
+  // Use the existing ShopFilters rules for both the preview and the final list.
+  ShopFilters get filters => ShopFilters(
     sort: sort,
     serviceIds: List.of(serviceIds),
-    maxPrice: maxPrice,
     favouritesOnly: favouritesOnly,
-    minimumRating: minimumRating,
+    minimumRating: rating,
+    maxPrice: budget,
   );
 
-  // Resets the filter choices to their default values.
-  void resetFilters() {
+  // Reuse the All services picker without applying its choices to Discover yet.
+  Future<void> chooseServices() async {
+    final ids = await CustomerServiceSheet.show(
+      context,
+      shops: widget.shops.where((shop) => shop.acceptingClients).toList(),
+      initialIds: serviceIds,
+    );
+    if (!mounted || ids == null) return;
     setState(() {
-      sort = ShopSort.recommended;
-      serviceIds = [];
-      budgetController.clear();
-      favouritesOnly = false;
-      minimumRating = null;
+      serviceIds = ids;
     });
   }
 
-  // The budget refers to the combined price if services are selected.
-  int get budgetUpper {
-    int highest = 0;
-    for (final shop in widget.shops) {
-      final price = selectedFilters.priceFor(shop);
-      if (price != null && price > highest) highest = price;
-    }
-    return ((highest + 49) ~/ 50 + 1) * 50;
-  }
+  // The keyboard opens only when the customer wants an exact amount.
+  Future<void> enterBudget() async {
+    final key = GlobalKey<FormState>();
+    var amount = budget?.toString() ?? '';
+    final result = await showDialog<int>(
+      context: context,
+      builder: (dialog) {
+        void confirm() {
+          if (key.currentState!.validate()) {
+            Navigator.pop(dialog, int.parse(amount));
+          }
+        }
 
-  // Keep the same names and menu grouping as the barber's Services tab.
-  Widget serviceGroup(String title, List<String> ids) {
-    final services = serviceCatalog.where((s) => ids.contains(s.id)).toList();
-    if (services.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: TextStyle(fontSize: 12,
-              fontWeight: FontWeight.w600, color: AppColors.secondary)),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              for (final service in services)
-                FilterChip(
-                  label: Text(service.name),
-                  selected: serviceIds.contains(service.id),
-                  onSelected: (checked) => setState(() {
-                    if (checked) {
-                      serviceIds.add(service.id);
-                    } else {
-                      serviceIds.remove(service.id);
-                    }
-                  }),
-                  showCheckmark: true,
-                  checkmarkColor: AppColors.primary,
-                  backgroundColor: AppColors.surface.withValues(alpha: 0.72),
-                  selectedColor: AppColors.avatar.withValues(alpha: 0.85),
-                  side: BorderSide(color: serviceIds.contains(service.id)
-                      ? AppColors.primary.withValues(alpha: 0.4) : AppColors.border),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  labelStyle: TextStyle(fontSize: 12,
-                      color: serviceIds.contains(service.id) ? AppColors.primary : AppColors.text),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Reuses the section heading style.
-  Widget sectionTitle(IconData icon, String title) {
-    return Row(children: [
-      Icon(icon, size: 17, color: AppColors.primary),
-      const SizedBox(width: 8),
-      Expanded(child: Text(title, style: TextStyle(
-        fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text,
-      ))),
-    ]);
-  }
-
-  // Shares the same panel style between filter sections.
-  Widget sectionCard({required Widget child}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.62),
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
-      ),
-      child: child,
-    );
-  }
-
-  // Displays one sorting option and its selected state.
-  Widget sortChip(String label, ShopSort value) {
-    final selected = sort == value;
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => setState(() => sort = value),
-      showCheckmark: false,
-      backgroundColor: AppColors.surface.withValues(alpha: 0.7),
-      selectedColor: AppColors.avatar,
-      side: BorderSide(color: selected ? AppColors.primary.withValues(alpha: 0.4) : AppColors.border),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      labelStyle: TextStyle(fontSize: 12,
-          color: selected ? AppColors.primary : AppColors.secondary,
-          fontWeight: FontWeight.w600),
-    );
-  }
-
-  // Displays the budget input and range options.
-  Widget budgetCard() {
-    final upper = budgetUpper;
-    final label = invalidBudget || maxPrice == null
-        ? 'Any price' : formatRupees(maxPrice!);
-    return sectionCard(child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(children: [
-          Expanded(child: sectionTitle(Icons.payments_outlined, 'Budget')),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 120,
-            child: TextField(
-              controller: budgetController,
+        return AlertDialog(
+          backgroundColor: AppColors.surface,
+          scrollable: true,
+          title: const Text('Maximum budget'),
+          content: Form(
+            key: key,
+            child: TextFormField(
+              initialValue: amount,
+              autofocus: true,
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.done,
-              onChanged: (_) => setState(() {}),
-              style: TextStyle(fontSize: 12, color: AppColors.text),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: 'No limit',
-                hintStyle: const TextStyle(fontSize: 11),
+              inputFormatters: [
+                TextInputFormatter.withFunction((oldValue, newValue) {
+                  return RegExp(r'^[0-9]*$').hasMatch(newValue.text)
+                      ? newValue : oldValue;
+                }),
+              ],
+              decoration: const InputDecoration(
                 prefixText: 'Rs. ',
-                prefixStyle: const TextStyle(fontSize: 12),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
-                filled: true,
-                fillColor: AppColors.surface,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                suffixIcon: budgetController.text.isEmpty ? null : IconButton(
-                  tooltip: 'Clear budget',
-                  onPressed: () => setState(budgetController.clear),
-                  icon: const Icon(Icons.close, size: 16),
-                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                  padding: EdgeInsets.zero,
+                counterText: '',
+                hintText: '500',
+                border: OutlineInputBorder(),
+              ),
+              validator: (value) {
+                if (int.tryParse(value ?? '') == null) {
+                  return 'Enter a whole amount in rupees.';
+                }
+                return null;
+              },
+              onChanged: (value) => amount = value,
+              onFieldSubmitted: (_) => confirm(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(onPressed: confirm, child: const Text('Set budget')),
+          ],
+        );
+      },
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      budget = result;
+    });
+  }
+
+  Widget heading(String label) => Text(label, style: TextStyle(
+    fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text,
+  ));
+
+  Widget note(String label) => Text(label, style: TextStyle(
+    fontSize: 12, height: 1.4, color: AppColors.secondary,
+  ));
+
+  // Keep the amount and slider in sync. Only No limit clears the price cap.
+  Widget budgetPanel() {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.selected,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: heading('Budget')),
+          TextButton(
+            onPressed: () => setState(() {
+              budget = null;
+            }),
+            style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+            child: Text(budget == null ? 'No limit ✓' : 'No limit'),
+          ),
+        ]),
+        Semantics(
+          button: true,
+          label: 'Edit maximum budget',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: enterBudget,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(children: [
+                Expanded(child: Text(
+                  budget == null ? 'Any price' : formatRupees(budget!),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700,
+                      color: AppColors.primary),
+                )),
+                CircleAvatar(
+                  radius: 17, backgroundColor: AppColors.surface,
+                  child: Icon(Icons.edit_outlined, color: AppColors.primary, size: 18),
                 ),
-                suffixIconConstraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              ]),
+            ),
+          ),
+        ),
+        note(serviceIds.isEmpty
+            ? 'Maximum price shown on the shop card.'
+            : 'Maximum total for all selected services.'),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 5,
+            activeTrackColor: AppColors.primary,
+            inactiveTrackColor: AppColors.primary.withValues(alpha: 0.16),
+            thumbColor: AppColors.primary,
+            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
+            overlayColor: AppColors.primary.withValues(alpha: 0.10),
+          ),
+          child: Slider(
+            max: sliderMax.toDouble(),
+            // Keep larger typed budgets intact and limit only the thumb position.
+            value: (budget ?? sliderMax).clamp(0, sliderMax).toDouble(),
+            semanticFormatterCallback: (value) => formatRupees(value.round()),
+            onChanged: (value) => setState(() => budget = value.round()),
+            onChangeEnd: (value) {
+              // Snap to Rs. 50 on release. Typed amounts stay exact.
+              setState(() => budget = (value / 50).round() * 50);
+            },
+          ),
+        ),
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 10, children: [
+            note('Rs. 0'),
+            note(formatRupees(sliderMax)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget ratingOption(double? value) {
+    final selected = rating == value;
+    return ChoiceChip(
+      selected: selected,
+      showCheckmark: false,
+      selectedColor: AppColors.primary,
+      backgroundColor: AppColors.surface,
+      side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
+      shape: const StadiumBorder(),
+      label: Text(value == null ? 'Any' : '★ $value+',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
+              color: selected ? AppColors.onPrimary : AppColors.text)),
+      onSelected: (_) => setState(() => rating = value),
+    );
+  }
+
+  Widget options() {
+    final names = serviceCatalog
+        .where((item) => serviceIds.contains(item.id))
+        .map((item) => item.name);
+    final divider = Divider(height: 20, color: AppColors.border);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          heading('Sort by'),
+          const SizedBox(width: 16),
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<ShopSort>(
+                value: sort,
+                isExpanded: true,
+                alignment: AlignmentDirectional.centerEnd,
+                dropdownColor: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                icon: Icon(Icons.expand_more, color: AppColors.primary),
+                items: [
+                  for (final entry in sortNames.entries)
+                    DropdownMenuItem(
+                      value: entry.key,
+                      child: Text(entry.value, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
+                              color: AppColors.primary)),
+                    ),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() => sort = value);
+                  }
+                },
               ),
             ),
           ),
         ]),
-        const SizedBox(height: 6),
-        Text(serviceIds.isEmpty
-            ? 'Based on the price displayed on each shop card.'
-            : 'Combined price of selected services at each salon.',
-            style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-        if (invalidBudget)
-          Text('Enter a valid whole amount.',
-              style: TextStyle(fontSize: 11, color: AppColors.danger)),
-        Slider(
-          min: 0,
-          max: upper.toDouble(),
-          divisions: upper ~/ 50,
-          value: (invalidBudget ? upper : (maxPrice ?? upper))
-              .clamp(0, upper).toDouble(),
-          label: label,
-          activeColor: AppColors.primary,
-          inactiveColor: AppColors.avatar,
-          onChanged: (value) => setState(() {
-            final amount = value.round();
-            budgetController.text = amount >= upper ? '' : amount.toString();
-          }),
+        divider,
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: heading('Services'),
+          subtitle: note(names.isEmpty ? 'All services' : names.join(' · ')),
+          trailing: Icon(Icons.chevron_right_rounded, color: AppColors.primary),
+          onTap: chooseServices,
         ),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('Rs. 0', style: TextStyle(fontSize: 11, color: AppColors.secondary)),
-          Text('No limit', style: TextStyle(fontSize: 11, color: AppColors.secondary)),
+        const SizedBox(height: 12),
+        budgetPanel(),
+        const SizedBox(height: 20),
+        heading('Minimum rating'),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, children: [
+          ratingOption(null),
+          for (final value in [3.0, 4.0, 4.5]) ratingOption(value),
         ]),
-      ],
-    ));
+        divider,
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          secondary: Icon(favouritesOnly ? Icons.favorite : Icons.favorite_border,
+              size: 21, color: AppColors.primary),
+          title: heading('Favourites only'),
+          value: favouritesOnly,
+          activeThumbColor: AppColors.onPrimary,
+          activeTrackColor: AppColors.primary,
+          onChanged: (value) => setState(() => favouritesOnly = value),
+        ),
+      ]),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final count = selectedFilters.apply(widget.shops, widget.searchQuery).length;
-    final radius = BorderRadius.circular(26);
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          10, 0, 10, 8 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-            child: Container(
-              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.86),
-              decoration: BoxDecoration(
-                borderRadius: radius,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.background.withValues(alpha: 0.96),
-                    AppColors.avatar.withValues(alpha: 0.94),
-                  ],
-                ),
-                border: Border.all(color: AppColors.surface.withValues(alpha: 0.9)),
-              ),
-              child: LayoutBuilder(builder: (context, constraints) {
-                final header = <Widget>[
-                  const SizedBox(height: 10),
-                  Container(width: 34, height: 4, decoration: BoxDecoration(
-                      color: AppColors.disabled, borderRadius: BorderRadius.circular(4))),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
-                    child: Row(children: [
-                      Container(width: 40, height: 40, decoration: BoxDecoration(
-                          color: AppColors.avatar, borderRadius: BorderRadius.circular(13)),
-                          child: Icon(Icons.tune_rounded, color: AppColors.primary, size: 22)),
-                      const SizedBox(width: 10),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Filters', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.text)),
-                        Text('Find the right barber', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-                      ])),
-                      TextButton(onPressed: resetFilters, style: TextButton.styleFrom(
-                          foregroundColor: AppColors.primary), child: const Text('Reset')),
-                    ]),
-                  ),
-                ];
-                final content = Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    sectionCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      sectionTitle(Icons.sort_rounded, 'Sort by'),
-                      const SizedBox(height: 8),
-                      Wrap(spacing: 8, runSpacing: 4, children: [
-                        sortChip('Recommended', ShopSort.recommended),
-                        sortChip('Nearby', ShopSort.nearby),
-                        sortChip('Price: low to high', ShopSort.lowestPrice),
-                        sortChip('Highest rated', ShopSort.highestRated),
-                        sortChip('Most reviewed', ShopSort.mostReviewed),
-                      ]),
-                      Text('Nearby uses your selected location. Ratings are from verified reviews.',
-                          style: TextStyle(fontSize: 11, color: AppColors.secondary)),
-                    ])),
-                    const SizedBox(height: 10),
-                    sectionCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      sectionTitle(Icons.star_outline_rounded, 'Minimum rating'),
-                      const SizedBox(height: 8),
-                      Wrap(spacing: 8, children: [
-                        ChoiceChip(label: const Text('Any'), selected: minimumRating == null,
-                            onSelected: (_) => setState(() => minimumRating = null)),
-                        for (final value in [3.0, 4.0, 4.5])
-                          ChoiceChip(label: Text('$value+ stars'), selected: minimumRating == value,
-                              onSelected: (_) => setState(() => minimumRating = value)),
-                      ]),
-                      const SizedBox(height: 10),
-                      sectionTitle(Icons.content_cut_rounded, 'Services'),
-                      const SizedBox(height: 6),
-                      Text('Show barbers offering all selected services.',
-                          style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-                      serviceGroup('Hair', ['haircut', 'styling', 'colouring', 'hair_wash']),
-                      serviceGroup('Beard & shave', ['beard', 'shaving']),
-                      serviceGroup('Face care', ['facial_wash', 'facial_treatment']),
-                      serviceGroup('More', [for (final s in serviceCatalog)
-                        if (!['haircut', 'styling', 'colouring', 'hair_wash', 'beard', 'shaving', 'facial_wash', 'facial_treatment'].contains(s.id)) s.id]),
-                    ])),
-                    const SizedBox(height: 10),
-                    budgetCard(),
-                    const SizedBox(height: 10),
-                    sectionCard(child: SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      secondary: Icon(Icons.favorite_border_rounded, color: AppColors.primary, size: 21),
-                      title: Text('Favourites only', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text)),
-                      subtitle: Text('Show your saved shops', style: TextStyle(fontSize: 12, color: AppColors.secondary)),
-                      value: favouritesOnly,
-                      activeThumbColor: AppColors.primary,
-                      onChanged: (value) => setState(() => favouritesOnly = value),
-                    )),
+    final selection = filters;
+    // Ratings load in Discover. Avoid an incorrect count before they arrive.
+    var label = 'Apply filters';
+    if (!selection.needsRatings) {
+      final count = selection.apply(widget.shops, widget.searchQuery).length;
+      label = count == 0 ? 'Show results (0)' : 'Show $count ${count == 1 ? 'shop' : 'shops'}';
+    }
 
-                  ]),
-                );
-                final footer = Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
-                  child: SizedBox(width: double.infinity,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size(0, 48),
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: AppColors.onPrimary,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
-                      onPressed: invalidBudget ? null : () => Navigator.pop(context, selectedFilters),
-                      child: Text(selectedFilters.needsRatings ? 'Apply filters' : 'Show $count ${count == 1 ? 'shop' : 'shops'}',
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                    ),
-                  ),
-                );
-                // On short screens let the heading and action scroll too.
-                if (constraints.maxHeight < 360 ||
-                    MediaQuery.textScalerOf(context).scale(14) > 20) {
-                  return SingleChildScrollView(child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [...header, content, footer],
-                  ));
-                }
-                return Column(mainAxisSize: MainAxisSize.min, children: [
-                  ...header,
-                  Flexible(child: SingleChildScrollView(child: content)),
-                  footer,
-                ]);
-              }),
-            ),
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(8, 10, 12, 4),
+      child: Column(children: [
+        Container(width: 36, height: 4, decoration: BoxDecoration(
+          color: AppColors.border, borderRadius: BorderRadius.circular(4),
+        )),
+        const SizedBox(height: 6),
+        Row(children: [
+          IconButton(
+            tooltip: 'Close filters',
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => Navigator.pop(context),
           ),
+          Expanded(child: Text('Filters', style: TextStyle(
+            fontSize: 21, fontWeight: FontWeight.w700, color: AppColors.text,
+          ))),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+            onPressed: () => setState(() => loadFilters(const ShopFilters())),
+            child: const Text('Reset'),
+          ),
+        ]),
+      ]),
+    );
+    final footer = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+      child: PrimaryButton(
+        label: label,
+        onPressed: () => Navigator.pop(context, selection),
+      ),
+    );
+
+    return Material(
+      color: AppColors.background,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.88),
+          child: LayoutBuilder(builder: (context, constraints) {
+            // Keep Apply accessible in landscape and with large system text.
+            if (constraints.maxHeight < 340 ||
+                MediaQuery.textScalerOf(context).scale(14) > 20) {
+              return SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min,
+                    children: [header, options(), footer]),
+              );
+            }
+            return Column(mainAxisSize: MainAxisSize.min, children: [
+              header,
+              Divider(height: 1, color: AppColors.border),
+              Flexible(child: SingleChildScrollView(child: options())),
+              Divider(height: 1, color: AppColors.border),
+              footer,
+            ]);
+          }),
         ),
       ),
     );
