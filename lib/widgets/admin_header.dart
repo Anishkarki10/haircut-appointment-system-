@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/admin_colors.dart';
+import 'admin_theme_button.dart';
 
 class AdminHeader extends StatelessWidget {
   final ValueChanged<String>? onRoleTap;
@@ -32,7 +33,7 @@ class AdminHeader extends StatelessWidget {
             fontSize: 11,
             fontWeight: FontWeight.w600,
             color: isSelected
-                ? Colors.white
+                ? Colors.white // darkBlue stays dark in both themes
                 : AdminColors.secondary,
           ),
         ),
@@ -47,7 +48,7 @@ class AdminHeader extends StatelessWidget {
         horizontal: 12,
         vertical: 12,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(color: AdminColors.border),
         ),
@@ -55,7 +56,7 @@ class AdminHeader extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
+          Text(
             'KapalTime',
             style: TextStyle(
               fontSize: 12,
@@ -89,12 +90,13 @@ class AdminHeader extends StatelessWidget {
             ),
           ),
 
+          const AdminThemeButton(),
           if (onLogout != null)
             IconButton(
               tooltip: 'Log out',
               visualDensity: VisualDensity.compact,
               onPressed: onLogout,
-              icon: const Icon(Icons.logout, size: 20, color: AdminColors.secondary),
+              icon: Icon(Icons.logout, size: 20, color: AdminColors.secondary),
             ),
         ],
       ),

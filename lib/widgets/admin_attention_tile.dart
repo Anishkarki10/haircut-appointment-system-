@@ -30,7 +30,7 @@ class AdminAttentionTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(
           vertical: 12,
         ),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
               color: AdminColors.border,
@@ -61,7 +61,7 @@ class AdminAttentionTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AdminColors.text,
@@ -72,7 +72,7 @@ class AdminAttentionTile extends StatelessWidget {
 
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       color: AdminColors.secondary,
                     ),
@@ -82,7 +82,7 @@ class AdminAttentionTile extends StatelessWidget {
             ),
 
             if (onTap != null)
-              const Icon(
+              Icon(
                 Icons.chevron_right,
                 color: AdminColors.text,
                 size: 22,

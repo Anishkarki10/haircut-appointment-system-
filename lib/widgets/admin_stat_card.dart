@@ -43,7 +43,7 @@ class AdminStatCard extends StatelessWidget {
             child: Text(
               value,
               maxLines: 1,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.7,
@@ -58,7 +58,7 @@ class AdminStatCard extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               color: AdminColors.secondary,
             ),

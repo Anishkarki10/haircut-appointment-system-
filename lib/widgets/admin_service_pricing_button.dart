@@ -20,7 +20,7 @@ class AdminServicePricingButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           backgroundColor: AdminColors.surface,
           foregroundColor: AdminColors.text,
-          side: const BorderSide(
+          side: BorderSide(
             color: AdminColors.border,
           ),
           shape: RoundedRectangleBorder(

@@ -3,6 +3,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../model/admin_booking.dart';
+import '../model/admin_problem_report.dart';
 import '../model/admin_stats.dart';
 import '../model/barber_schedule_model.dart';
 import '../model/booking_slot.dart';
@@ -63,6 +64,56 @@ class AdminRepoImpl implements AdminRepo {
     ];
     bookings.sort((a, b) => a.startMinute.compareTo(b.startMinute));
     return bookings;
+  }
+
+  // isLessThanOrEqualTo, so bookings made in the same instant as the last one
+  // shown aren't skipped. The view model drops the ones it already has.
+  @override
+  Future<List<AdminBooking>> recentBookings({DateTime? before, int limit = 30}) async {
+    var query = db.collection('bookings').orderBy('createdAt', descending: true);
+    if (before != null) {
+      query = query.where('createdAt', isLessThanOrEqualTo: Timestamp.fromDate(before));
+    }
+    final res = await query.limit(limit).get(const GetOptions(source: Source.server));
+    return [for (final doc in res.docs) AdminBooking.fromMap(doc.id, doc.data())];
+  }
+
+  @override
+  Future<AdminBooking?> findBooking(String id) async {
+    final doc = await db.collection('bookings').doc(id).get(const GetOptions(source: Source.server));
+    final data = doc.data();
+    return data == null ? null : AdminBooking.fromMap(doc.id, data);
+  }
+
+  // Sorted here: ordering across every customer would need its own index.
+  @override
+  Future<List<AdminProblemReport>> problemReports() async {
+    final res = await db.collectionGroup('problemReports').get(const GetOptions(source: Source.server));
+    final reports = [for (final doc in res.docs) AdminProblemReport.fromMap(doc.id, doc.data())];
+    final unknown = DateTime(0);
+    return reports..sort((a, b) => (b.createdAt ?? unknown).compareTo(a.createdAt ?? unknown));
+  }
+
+  @override
+  Future<Map<String, AdminReportCustomer>> reportCustomers(Set<String> ids) async {
+    final docs = await Future.wait([
+      for (final id in ids)
+        if (id.isNotEmpty) db.collection('users').doc(id).get(const GetOptions(source: Source.server)),
+    ]);
+    return {
+      for (final doc in docs)
+        if (doc.data() != null) doc.id: AdminReportCustomer.fromMap(doc.data()!),
+    };
+  }
+
+  @override
+  Future<void> setReportSorted(AdminProblemReport report, bool sorted) {
+    return db
+        .collection('users')
+        .doc(report.customerId)
+        .collection('problemReports')
+        .doc(report.id)
+        .update({'resolvedAt': sorted ? FieldValue.serverTimestamp() : FieldValue.delete()});
   }
 
   @override

@@ -9,12 +9,15 @@ const {
 const {
   doc,
   collection,
+  collectionGroup,
   setDoc,
   getDocFromServer,
   getDocsFromServer,
   updateDoc,
   deleteDoc,
   serverTimestamp,
+  deleteField,
+  Timestamp,
 } = require('firebase/firestore');
 
 async function main() {
@@ -177,6 +180,23 @@ async function main() {
     await assertFails(
       deleteDoc(reportRef(customer, 'c1', 'report1'))
     );
+
+    // The admin panel lists everyone's reports; nobody else can.
+    await assertSucceeds(getDocsFromServer(collectionGroup(admin, 'problemReports')));
+    await assertFails(getDocsFromServer(collectionGroup(customer, 'problemReports')));
+    await assertFails(getDocsFromServer(collectionGroup(barber, 'problemReports')));
+
+    console.log('PASS: Only admins list every report');
+
+    // Admins can mark a report as sorted or open it again, nothing else.
+    const report1 = reportRef(admin, 'c1', 'report1');
+    await assertFails(updateDoc(reportRef(customer, 'c1', 'report1'), { resolvedAt: serverTimestamp() }));
+    await assertFails(updateDoc(report1, { resolvedAt: Timestamp.fromMillis(1700000000000) }));
+    await assertFails(updateDoc(report1, { resolvedAt: serverTimestamp(), description: 'Changed by an admin.' }));
+    await assertSucceeds(updateDoc(report1, { resolvedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(report1, { resolvedAt: deleteField() }));
+
+    console.log('PASS: Admins mark reports as sorted');
 
     // Admins can remove reports when necessary.
     await assertSucceeds(

@@ -1,6 +1,10 @@
 // Used by Admin · Bookings.
 // Reads the appointment details used to check booking status.
 // One booking as the admin sees it: any salon, any customer.
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../utils/booking_number.dart';
+
 class AdminBooking {
   const AdminBooking({
     required this.id,
@@ -18,6 +22,12 @@ class AdminBooking {
     this.chair = 0,
     this.durationMinutes = 30,
     this.blocks = const [],
+    this.createdAt,
+    this.cancelledAt,
+    this.cancelledBy = '',
+    this.cancelReason = '',
+    this.barberName = '',
+    this.notes = '',
   });
 
   final String id;
@@ -37,6 +47,14 @@ class AdminBooking {
   final int chair;
   final int durationMinutes;
   final List<int> blocks;
+  final DateTime? createdAt; // when it was booked
+  final DateTime? cancelledAt;
+  final String cancelledBy; // 'salon', 'admin', or '' for the customer
+  final String cancelReason;
+  final String barberName; // the barber on that chair, if the salon named them
+  final String notes;
+
+  String get number => bookingNumber(id);
 
   int get endMinute => startMinute + durationMinutes;
 
@@ -60,13 +78,38 @@ class AdminBooking {
   // 1:00 PM – 1:45 PM
   String get timeRange => '${timeLabel(startMinute)} – ${timeLabel(endMinute)}';
 
-  String get statusLabel => switch (status) {
+  // Who cancelled, or '' when the booking wasn't cancelled.
+  String get cancelledByLabel => status != 'cancelled'
+      ? ''
+      : switch (cancelledBy) {
+          'salon' => 'the salon',
+          'admin' => 'KapalTime',
+          _ => 'the customer',
+        };
+
+  String get statusLabel => labelOf(status);
+
+  static String labelOf(String status) => switch (status) {
         'pending' => 'Pending',
         'completed' => 'Completed',
         'noShow' => 'No-show',
         'cancelled' => 'Cancelled',
         _ => 'Confirmed',
       };
+
+  // Search by booking number or reference, customer, phone or salon.
+  bool matches(String query) {
+    final text = query.trim().toLowerCase();
+    if (text.isEmpty) return true;
+    final code = text.replaceAll('#', '').replaceAll(' ', '');
+    return number.toLowerCase().contains(code) ||
+        id.toLowerCase() == code ||
+        customerName.toLowerCase().contains(text) ||
+        shopName.toLowerCase().contains(text) ||
+        customerPhone.replaceAll(' ', '').contains(code);
+  }
+
+  static DateTime? readTime(Object? saved) => saved is Timestamp ? saved.toDate() : null;
 
   factory AdminBooking.fromMap(String id, Map<String, dynamic> map) {
     return AdminBooking(
@@ -88,6 +131,12 @@ class AdminBooking {
         for (final b in (map['blocks'] as List? ?? const []))
           if (b is num) b.toInt(),
       ],
+      createdAt: readTime(map['createdAt']),
+      cancelledAt: readTime(map['cancelledAt']),
+      cancelledBy: map['cancelledBy'] as String? ?? '',
+      cancelReason: map['cancelReason'] as String? ?? '',
+      barberName: map['assignedBarberName'] as String? ?? '',
+      notes: map['notes'] as String? ?? '',
     );
   }
 }

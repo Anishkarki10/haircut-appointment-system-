@@ -1,11 +1,15 @@
-// Admin bookings tab: what is booked today across every salon.
+// Admin bookings tab: recent bookings (US #87), or one day across every salon.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/admin_colors.dart';
 import '../model/admin_booking.dart';
 import '../viewmodel/admin_bookings_view_model.dart';
+import '../viewmodel/admin_recent_bookings_view_model.dart';
+import '../widgets/admin_booking_status.dart';
+import '../widgets/admin_recent_bookings_list.dart';
 import '../widgets/shared/app_message.dart';
+import 'admin_booking_details_screen.dart';
 
 class AdminBookingsScreen extends StatefulWidget {
   const AdminBookingsScreen({super.key});
@@ -25,6 +29,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
 
   Future<void> refresh() {
     final vm = context.read<AdminBookingsViewModel>();
+    if (vm.showRecent) return context.read<AdminRecentBookingsViewModel>().load();
     return vm.loadDay(vm.day);
   }
 
@@ -35,6 +40,33 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
       ? 'Today'
       : '${_days[vm.day.weekday - 1]} ${vm.day.day} ${_months[vm.day.month - 1]}';
 
+  void open(AdminBooking booking) => AdminBookingDetailsScreen.open(context, booking);
+
+  // US #87: recent bookings, or one day at a time.
+  Widget viewSwitch(AdminBookingsViewModel vm) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: SizedBox(
+        width: double.infinity,
+        child: SegmentedButton<bool>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: true, label: Text('Recent')),
+            ButtonSegment(value: false, label: Text('By day')),
+          ],
+          selected: {vm.showRecent},
+          onSelectionChanged: (choice) => vm.setShowRecent(choice.first),
+          style: SegmentedButton.styleFrom(
+            foregroundColor: AdminColors.secondary,
+            selectedForegroundColor: AdminColors.onPrimary,
+            selectedBackgroundColor: AdminColors.primary,
+            side: BorderSide(color: AdminColors.border),
+          ),
+        ),
+      ),
+    );
+  }
+
   // Previous day, the date, next day.
   Widget dayPicker(AdminBookingsViewModel vm) {
     return Row(
@@ -42,18 +74,18 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
         IconButton(
           tooltip: 'Previous day',
           onPressed: vm.loading ? null : () => vm.moveDays(-1),
-          icon: const Icon(Icons.chevron_left, color: AdminColors.primary),
+          icon: Icon(Icons.chevron_left, color: AdminColors.primary),
         ),
         Expanded(
           child: Text(dayLabel(vm),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 15, fontWeight: FontWeight.w700, color: AdminColors.text)),
         ),
         IconButton(
           tooltip: 'Next day',
           onPressed: vm.loading ? null : () => vm.moveDays(1),
-          icon: const Icon(Icons.chevron_right, color: AdminColors.primary),
+          icon: Icon(Icons.chevron_right, color: AdminColors.primary),
         ),
       ],
     );
@@ -67,23 +99,30 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
       backgroundColor: AdminColors.background,
       appBar: AppBar(
         backgroundColor: AdminColors.background,
-        title: const Text('Bookings',
+        title: Text('Bookings',
             style: TextStyle(fontWeight: FontWeight.w700, color: AdminColors.text)),
         actions: [
           IconButton(
             tooltip: 'Refresh',
             onPressed: vm.loading ? null : refresh,
-            icon: const Icon(Icons.refresh, color: AdminColors.primary),
+            icon: Icon(Icons.refresh, color: AdminColors.primary),
           ),
         ],
       ),
-      body: SafeArea(child: body(vm)),
+      body: SafeArea(
+        child: Column(
+          children: [
+            viewSwitch(vm),
+            Expanded(child: vm.showRecent ? AdminRecentBookingsList(onOpen: open) : body(vm)),
+          ],
+        ),
+      ),
     );
   }
 
   Widget body(AdminBookingsViewModel vm) {
     if (vm.loading && !vm.loaded) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AdminColors.primary),
       );
     }
@@ -94,7 +133,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
         message: AppMessage.friendlyError(vm.error),
         action: TextButton(
           onPressed: refresh,
-          child: const Text('Try again', style: TextStyle(color: AdminColors.primary)),
+          child: Text('Try again', style: TextStyle(color: AdminColors.primary)),
         ),
       );
     }
@@ -107,13 +146,13 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
           dayPicker(vm),
-          if (vm.loading) const LinearProgressIndicator(minHeight: 2, color: AdminColors.primary),
+          if (vm.loading) LinearProgressIndicator(minHeight: 2, color: AdminColors.primary),
           const SizedBox(height: 8),
           Text(
             vm.bookings.isEmpty
                 ? 'No bookings on this day'
                 : '${vm.bookings.length} booking${vm.bookings.length == 1 ? '' : 's'}',
-            style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
+            style: TextStyle(fontSize: 13, color: AdminColors.secondary),
           ),
           const SizedBox(height: 12),
           if (vm.bookings.isEmpty)
@@ -123,7 +162,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
               message: 'Bookings from every salon will show up here.',
             )
           else
-            for (final booking in vm.bookings) AdminBookingTile(booking: booking),
+            for (final booking in vm.bookings) AdminBookingTile(booking: booking, onTap: () => open(booking)),
         ],
       ),
     );
@@ -144,12 +183,12 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
           const SizedBox(height: 12),
           Text(title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 16, fontWeight: FontWeight.w700, color: AdminColors.text)),
           const SizedBox(height: 6),
           Text(message,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AdminColors.secondary)),
+              style: TextStyle(fontSize: 13, color: AdminColors.secondary)),
           ?action,
         ],
       ),
@@ -159,20 +198,17 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
 
 // One booking: time, salon, customer, service and its status.
 class AdminBookingTile extends StatelessWidget {
-  const AdminBookingTile({super.key, required this.booking});
+  const AdminBookingTile({super.key, required this.booking, this.onTap});
 
   final AdminBooking booking;
-
-  Color get statusColor => switch (booking.status) {
-        'cancelled' || 'noShow' => AdminColors.danger,
-        'pending' => AdminColors.warning,
-        'completed' => AdminColors.green,
-        _ => AdminColors.primary,
-      };
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -186,7 +222,7 @@ class AdminBookingTile extends StatelessWidget {
           SizedBox(
             width: 72,
             child: Text(booking.startLabel,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13, fontWeight: FontWeight.w700, color: AdminColors.text)),
           ),
           Expanded(
@@ -194,30 +230,23 @@ class AdminBookingTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(booking.shopName,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 14, fontWeight: FontWeight.w600, color: AdminColors.text)),
                 const SizedBox(height: 3),
                 Text(
                   '${booking.walkIn ? 'Walk-in' : booking.customerName} · ${booking.service}',
-                  style: const TextStyle(fontSize: 12, color: AdminColors.secondary),
+                  style: TextStyle(fontSize: 12, color: AdminColors.secondary),
                 ),
                 const SizedBox(height: 3),
                 Text('Rs. ${booking.price}',
-                    style: const TextStyle(fontSize: 12, color: AdminColors.secondary)),
+                    style: TextStyle(fontSize: 12, color: AdminColors.secondary)),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(booking.statusLabel,
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor)),
-          ),
+          AdminBookingStatusChip(booking: booking),
         ],
+      ),
       ),
     );
   }

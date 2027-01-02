@@ -139,12 +139,16 @@ class CustomerNotificationViewModel extends ChangeNotifier {
     _defaultChanges = changes;
     error = null;
     if (history != null && !history.isCached && history.unreadable == 0) {
+      // Android may remove alarms while the app is closed. Restore them once at startup.
+      final firstSync = _history == null;
       final changed = !identical(_history, history);
       _history = history;
       if (changed) {
         await _updateBookings();
       }
-      if (changed || remindersChanged) await _scheduleReminders();
+      if (changed || remindersChanged) {
+        await _scheduleReminders(force: firstSync);
+      }
       // Restart review checks that previously failed, without duplicating live listeners.
       _checkCompletedBookings();
       await _addDueReminders();
@@ -273,70 +277,88 @@ class CustomerNotificationViewModel extends ChangeNotifier {
 
   // Updates the local device reminder schedule.
   Future<void> _scheduleReminders({bool force = false}) async {
-    if (!isCurrent || _history == null) return;
+    if (!isCurrent || !_restored) return;
+    final active = enabled(CustomerNotificationType.reminder);
+    // Do not clear existing alarms while waiting for fresh bookings.
+    // Turning reminders off must still cancel them when offline.
+    if (active && _history == null) {
+      deliveryError = 'Waiting for confirmed bookings. Connect to refresh reminders.';
+      return;
+    }
     try {
       await NotificationService.syncAppointmentReminders(
-          uid!, bookings, enabled(CustomerNotificationType.reminder), force: force);
+          uid!, bookings, active, force: force);
       deliveryError = null;
     } catch (_) {
       deliveryError = 'Could not schedule device reminders. Check notification permissions.';
     }
   }
 
-  // The settings screen can only save once this account's choices are loaded.
   bool get settingsReady => isCurrent && _restored && !loading;
 
-  // Saves the switches changed on the settings screen. Returns false if any failed.
-  Future<bool> saveSettings(Map<CustomerNotificationType, bool> edits) async {
-    if (!settingsReady) return false;
-    for (final edit in edits.entries) {
-      await setEnabled(edit.key, edit.value);
-      if (error != null) return false;
-    }
-    return true;
-  }
+  // Commit all edited switches together using the same per-account inbox record.
+  Future<bool> saveSettings(Map<CustomerNotificationType, bool> changes) async {
+    final account = uid;
+    var saved = false;
+    await _queue(() async {
+      if (!settingsReady || uid != account) return;
+      final before = Map<String, bool>.of(_settings);
+      final review = changes[CustomerNotificationType.review];
+      final dismissed = <CustomerNotice>[];
+      for (final entry in changes.entries) {
+        _settings[entry.key.name] = entry.value;
+      }
+      if (review == false) {
+        for (final notice in _notices) {
+          if (notice.type == CustomerNotificationType.review && !notice.dismissed) {
+            dismissed.add(notice);
+            notice.dismissed = true;
+          }
+        }
+      }
 
-  // Updates the notification setting and related notices.
-  Future<void> setEnabled(CustomerNotificationType type, bool value) => _queue(() async {
-    if (!isCurrent || !_restored) return;
-    error = null;
-    final old = _settings[type.name];
-    _settings[type.name] = value;
-    try {
-      await _save();
-    } catch (_) {
-      if (old == null) {
-        _settings.remove(type.name);
-      } else {
-        _settings[type.name] = old;
-      }
-      rethrow;
-    }
-    if (type == CustomerNotificationType.reminder) {
-      // Turning off reminders cancels alarms even without a live booking list.
-      if (!value && _history == null) {
-        try {
-          await NotificationService.syncAppointmentReminders(uid!, const [], false);
-        } catch (_) {
-          deliveryError = 'Could not cancel device reminders.';
-        }
-      } else {
-        await _scheduleReminders();
-      }
-      await _addDueReminders();
-    }
-    if (type == CustomerNotificationType.review) {
-      if (!value) {
-        for (final notice in _notices.where((n) => n.type == type)) {
-          notice.dismissed = true;
-          await _cancelNotice(notice.id);
-        }
+      try {
         await _save();
-      } else {
+      } catch (_) {
+        _settings
+          ..clear()
+          ..addAll(before);
+        for (final notice in dismissed) {
+          notice.dismissed = false;
+        }
+        rethrow;
+      }
+      if (!isCurrent || uid != account) return;
+      saved = true;
+      error = null;
+      _changed();
+
+      // A device scheduling failure should not undo a saved preference.
+      if (changes.containsKey(CustomerNotificationType.reminder)) {
+        await _scheduleReminders(force: true);
+        await _addDueReminders();
+      }
+      for (final notice in dismissed) {
+        await _cancelNotice(notice.id);
+      }
+      if (review == true) {
         await _stopReviewChecks();
         _checkCompletedBookings();
       }
-    }
+      _changed();
+    });
+    return saved && isCurrent && uid == account;
+  }
+
+  // A single switch uses the same save and rollback logic as the full form.
+  Future<void> setEnabled(CustomerNotificationType type, bool value) async {
+    await saveSettings({type: value});
+  }
+
+  // Refresh this account's reminders after returning from phone settings.
+  Future<void> refreshReminders() => _queue(() async {
+    if (!isCurrent) return;
+    await _scheduleReminders(force: true);
     _changed();
   });
 
@@ -381,13 +403,6 @@ class CustomerNotificationViewModel extends ChangeNotifier {
       // The saved inbox remains correct even without device permissions.
     }
   }
-
-  // Reschedules the phone's reminders, e.g. after returning from Android settings.
-  Future<void> refreshReminders() => _queue(() async {
-    if (!isCurrent) return;
-    await _scheduleReminders(force: true);
-    _changed();
-  });
 
   Future<void> retry() async {
     final account = uid;

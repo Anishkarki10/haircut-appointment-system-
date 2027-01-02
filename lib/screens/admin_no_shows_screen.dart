@@ -29,7 +29,7 @@ class AdminNoShowsScreen extends StatelessWidget {
       backgroundColor: AdminColors.background,
       appBar: AppBar(
         backgroundColor: AdminColors.background,
-        title: const Text('No-shows', style: TextStyle(fontWeight: FontWeight.w700, color: AdminColors.text)),
+        title: Text('No-shows', style: TextStyle(fontWeight: FontWeight.w700, color: AdminColors.text)),
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -44,16 +44,16 @@ class AdminNoShowsScreen extends StatelessWidget {
                     ? 'Last 30 days'
                     : 'Last 30 days · ${vm.noShowCount} missed by ${customers.length} '
                         'customer${customers.length == 1 ? '' : 's'}',
-                style: const TextStyle(fontSize: 13, color: AdminColors.secondary),
+                style: TextStyle(fontSize: 13, color: AdminColors.secondary),
               ),
               if (vm.error != null) ...[
                 const SizedBox(height: 8),
                 Text("Couldn't refresh. ${AppMessage.friendlyError(vm.error)}",
-                    style: const TextStyle(fontSize: 13, color: AdminColors.danger)),
+                    style: TextStyle(fontSize: 13, color: AdminColors.danger)),
               ],
               const SizedBox(height: 12),
               if (customers.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: 64, horizontal: 24),
                   child: Column(
                     children: [
@@ -90,14 +90,14 @@ class AdminNoShowTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 1),
             child: Icon(Icons.event_busy_outlined, size: 15, color: AdminColors.danger),
           ),
           const SizedBox(width: 6),
           Expanded(
             child: Text('${AdminNoShowsScreen.dayLabel(b.date)} · ${b.startLabel} · ${b.shopName}',
-                style: const TextStyle(fontSize: 12.5, color: AdminColors.text)),
+                style: TextStyle(fontSize: 12.5, color: AdminColors.text)),
           ),
         ],
       ),
@@ -126,10 +126,10 @@ class AdminNoShowTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(customer.name,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AdminColors.text)),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AdminColors.text)),
                     const SizedBox(height: 2),
                     Text(customer.phone.isEmpty ? 'No phone saved' : customer.phone,
-                        style: const TextStyle(fontSize: 12.5, color: AdminColors.secondary)),
+                        style: TextStyle(fontSize: 12.5, color: AdminColors.secondary)),
                   ],
                 ),
               ),
@@ -157,7 +157,7 @@ class AdminNoShowTile extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text('and ${count - 5} more',
-                  style: const TextStyle(fontSize: 12, color: AdminColors.secondary)),
+                  style: TextStyle(fontSize: 12, color: AdminColors.secondary)),
             ),
         ],
       ),
