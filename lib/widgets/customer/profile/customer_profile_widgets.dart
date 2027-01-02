@@ -83,12 +83,15 @@ class CustomerProfileHeading extends StatelessWidget {
 class CustomerProfileRow extends StatelessWidget {
   const CustomerProfileRow({super.key, this.icon, this.image,
     required this.title, required this.subtitle, required this.onTap,
-    this.isDanger = false, this.showChevron = true});
+    this.isDanger = false, this.showChevron = true, this.trailing});
   final IconData? icon;
   final String? image;
   final String title, subtitle;
   final VoidCallback? onTap;
   final bool isDanger, showChevron;
+
+  // US107: Dark mode uses a switch in the space normally used by the arrow.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -112,9 +115,9 @@ class CustomerProfileRow extends StatelessWidget {
               Text(subtitle, style: TextStyle(fontSize: 11,
                   color: AppColors.secondary, height: 1.4)),
             ])),
-            if (showChevron) ...[
+            if (trailing != null || showChevron) ...[
               const SizedBox(width: 8),
-              Icon(LucideIcons.chevronRight, size: 17, color: color),
+              trailing ?? Icon(LucideIcons.chevronRight, size: 17, color: color),
             ],
           ]),
         ),

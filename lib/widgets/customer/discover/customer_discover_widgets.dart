@@ -1,9 +1,11 @@
 // Discover shares one photo and details layout across four sections.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shimmer/shimmer.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../model/shop_model.dart';
+import '../../../repo/review_repo.dart';
 import '../../../utils/customer/customer_location.dart';
 import '../../../viewmodel/customer_discover_view_model.dart';
 import '../../shared/review_widgets.dart';
@@ -44,10 +46,11 @@ class DiscoverShopSection extends StatefulWidget {
   const DiscoverShopSection({
     super.key, required this.title, required this.shops, required this.onOpen,
     required this.onHeart, this.onMap, this.message, this.vertical = false,
-    this.isNew = false,
+    this.isNew = false, this.showCount = false,
   });
 
   final String title;
+  final bool showCount;
   final List<ShopModel> shops;
   final ValueChanged<ShopModel> onOpen;
   final ValueChanged<ShopModel> onHeart;
@@ -78,7 +81,10 @@ class _DiscoverShopSectionState extends State<DiscoverShopSection> {
   @override
   Widget build(BuildContext context) {
     final count = widget.shops.length;
-    final canExpand = widget.vertical && context.read<CustomerDiscoverViewModel>().showPicks && count > 4;
+    final vm = context.read<CustomerDiscoverViewModel>();
+    final pending = widget.showCount && vm.filters.needsRatings &&
+        vm.ratingIds.any(vm.waitingFor);
+    final canExpand = widget.vertical && vm.showPicks && count > 4;
     return SliverMainAxisGroup(slivers: [
       SliverToBoxAdapter(child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
@@ -89,9 +95,31 @@ class _DiscoverShopSectionState extends State<DiscoverShopSection> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(widget.title, style: TextStyle(
-                  fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text,
-                )),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(widget.title, style: TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text,
+                    )),
+                    if (pending)
+                      const _ResultShimmer(width: 26)
+                    else if (widget.showCount)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppColors.selected,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text('$count',
+                          semanticsLabel: count == 1 ? '1 shop found' : '$count shops found',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
+                              color: AppColors.primary),
+                        ),
+                      ),
+                  ],
+                ),
               ),
               Wrap(children: [
                 if (widget.onMap != null)
@@ -140,6 +168,26 @@ class _DiscoverShopSectionState extends State<DiscoverShopSection> {
   }
 }
 
+// Use Discover's shimmer colours without hiding a shop that is already visible.
+class _ResultShimmer extends StatelessWidget {
+  const _ResultShimmer({this.width = 46});
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: AppColors.shimmerBase,
+      highlightColor: AppColors.shimmerHighlight,
+      child: Container(
+        width: width, height: 14,
+        decoration: BoxDecoration(
+          color: AppColors.surface, borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+    );
+  }
+}
+
 // The same heart, photo, price and address are used in both orientations.
 class _ShopCard extends StatelessWidget {
   const _ShopCard({
@@ -172,20 +220,41 @@ class _ShopCard extends StatelessWidget {
       icon: Icon(saved ? Icons.favorite : Icons.favorite_border, size: 21),
     );
 
-    // Ranking already loaded the reviews. Avoid a separate listener in each row.
+    // Use the same small placeholder while switching services or clearing them.
     final feed = vm.ratings.feeds[shop.placeId];
-    final Widget rating;
-    if (!vm.showPicks && !vm.filters.needsRatings) {
-      rating = ShopRatingRow(barberId: shop.placeId);
-    } else if (feed != null && !(feed.isCached && feed.count == 0)) {
-      rating = Row(mainAxisSize: MainAxisSize.min, children: [
-        if (feed.count > 0) Icon(Icons.star_rounded, size: 17, color: AppColors.star),
-        Text(feed.count > 0 ? feed.average.toStringAsFixed(1) : 'No reviews',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+    final shared = vm.showPicks || vm.filters.needsRatings;
+    Widget ratingLabel(ShopReviewFeed? data, bool failed, VoidCallback retry) {
+      if (failed) return const Text('Unavailable');
+      if (data == null) return const _ResultShimmer();
+      return Row(mainAxisSize: MainAxisSize.min, children: [
+        if (data.isCached)
+          Tooltip(
+            message: 'Saved ratings. Tap to refresh',
+            child: InkWell(
+              onTap: retry,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(Icons.sync, size: 16, color: AppColors.secondary),
+              ),
+            ),
+          ),
+        if (data.count > 0)
+          Icon(Icons.star_rounded, size: 17, color: AppColors.star),
+        if (data.count > 0 || !data.isCached)
+          Text(data.count == 0 ? 'No reviews'
+              : shared ? data.average.toStringAsFixed(1) : data.label,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
       ]);
-    } else {
-      rating = Text(vm.failedRating(shop.placeId) ? 'Unavailable' : '…');
     }
+
+    // Recommended and Nearby already have live ratings from the view model.
+    final rating = shared
+        ? ratingLabel(feed, vm.failedRating(shop.placeId), vm.retryRatings)
+        : ShopReviewBuilder(
+            barberId: shop.placeId,
+            builder: (_, snapshot, retry) =>
+                ratingLabel(snapshot.data, snapshot.hasError, retry),
+          );
 
     final muted = TextStyle(color: AppColors.secondary, fontSize: 13, height: 1.35);
     final details = Column(

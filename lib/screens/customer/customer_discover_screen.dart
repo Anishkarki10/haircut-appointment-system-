@@ -649,9 +649,7 @@ class _DiscoverContent extends StatelessWidget {
       );
     }
     final ids = vm.ratingIds;
-    if (ids.any(vm.waitingFor)) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    if (ids.any(vm.waitingFor)) return const LoadingShimmer();
     if (vm.filters.minimumRating != null &&
         (ids.any(vm.failedRating) || ids.any(vm.cachedRating))) {
       return const Text('Reconnect to check all shops or clear the rating filter.');
@@ -659,35 +657,24 @@ class _DiscoverContent extends StatelessWidget {
     return _emptyShops(vm);
   }
 
-  // Displays location, rating or result messages above the shops.
-  Widget _shopMessages(CustomerDiscoverViewModel vm, int count) {
+  // Only show actions here. The result count belongs beside the section title.
+  Widget _shopMessages(CustomerDiscoverViewModel vm) {
     final shops = vm.shopModel;
-    final ids = vm.ratingIds;
-    final waiting = ids.any(vm.waitingFor);
-    final cached = ids.any(vm.cachedRating);
-    final failed = ids.any(vm.failedRating);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final failed = vm.ratingIds.any(vm.failedRating);
+    return Wrap(
+      spacing: 8,
       children: [
         if (shops.loaded && !shops.loading && shops.error != null)
           TextButton(onPressed: vm.refreshDiscover,
               child: const Text('Showing saved shops. Tap to retry.')),
-        if (waiting && vm.filters.needsRatings) const Text('Checking ratings…'),
-        if (cached) const Text('Showing saved ratings. Results may be incomplete offline.'),
-        if (failed || cached)
+        if (failed)
           TextButton(onPressed: vm.retryRatings,
-              child: Text(failed ? 'Some ratings unavailable. Retry' : 'Refresh ratings')),
-        if (vm.hasSearch) const Text('Searching all areas'),
-        if (vm.filters.activeCount > 0 || vm.hasSearch)
-          Row(children: [
-            Expanded(child: Text("$count ${count == 1 ? 'shop' : 'shops'} found")),
-            if (vm.otherFilterCount > 0)
-              TextButton(onPressed: vm.clearFilters, child: const Text('Reset all filters')),
-          ]),
+              child: const Text('Some ratings unavailable. Retry')),
+        if (vm.otherFilterCount > 0)
+          TextButton(onPressed: vm.clearFilters, child: const Text('Reset all filters')),
       ],
     );
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -710,6 +697,7 @@ class _DiscoverContent extends StatelessWidget {
       return DiscoverShopSection(
         key: ValueKey('$title-${vm.listVersion}'),
         title: title,
+        showCount: !browsing,
         shops: items,
         vertical: vertical,
         isNew: isNew,
@@ -754,7 +742,7 @@ class _DiscoverContent extends StatelessWidget {
                   if (ready)
                     SliverToBoxAdapter(child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: _shopMessages(vm, shops.length),
+                      child: _shopMessages(vm),
                     )),
                   if (!ready || shops.isEmpty)
                     SliverToBoxAdapter(child: Padding(

@@ -106,6 +106,29 @@ class AppValidators {
     return null;
   }
 
+  // Register uses the same checks for the live checklist and form submission.
+  // Check the original input so a space at either end is caught too.
+  static Map<String, bool> registrationChecks(String password) {
+    return {
+      '8 to 128 characters': password.length >= 8 && password.length <= 128,
+      'At least one digit (0-9)': RegExp(r'[0-9]').hasMatch(password),
+      'At least one special character (e.g. !, @, #)':
+          RegExp(r'[\p{P}\p{S}]', unicode: true).hasMatch(password),
+      'No spaces': password.isNotEmpty && !RegExp(r'\s').hasMatch(password),
+    };
+  }
+
+  // Older accounts can still sign in with their existing password.
+  static String? registrationPassword(String? value) {
+    final password = value ?? '';
+    final error = newPassword(password);
+    if (error != null) return error;
+    for (final rule in registrationChecks(password).entries) {
+      if (!rule.value) return rule.key;
+    }
+    return null;
+  }
+
   // Checks whether both password fields match.
   static String? confirmPassword(String? value, String password) {
     if ((value ?? '').isEmpty) return 'Confirm your password';

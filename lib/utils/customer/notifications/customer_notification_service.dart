@@ -1,4 +1,3 @@
-
 // Creates, schedules and cancels local customer device notifications.
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -107,50 +106,65 @@ class NotificationService {
     );
   }
 
-  // Keep only the current confirmed appointments scheduled on this device.
+  // Open the app notification page or its appointment channel.
+  static const _settings = MethodChannel('kapaltime/reminders');
+
+  static Future<Map<String, bool>> deviceStatus() async =>
+      await _settings.invokeMapMethod<String, bool>('status') ?? {};
+
+  static Future<bool> openSettings(String page) async =>
+      await _settings.invokeMethod<bool>(page) ?? false;
+
+  // Keep the existing 24-hour ID. A separate ID lets both alerts coexist.
   static Future<void> syncAppointmentReminders(String uid,
       List<CustomerAppointment> bookings, bool enabled, {bool force = false}) async {
     final now = DateTime.now();
-    final wanted = <int, CustomerAppointment>{
-      if (enabled)
-        for (final booking in bookings)
-          if (hasUpcomingReminder(booking, now))
-            customerId(uid, appointmentReminderId(booking)): booking,
-    };
-    final pending = await _notifications.pendingNotificationRequests();
-    for (final item in pending) {
-      final data = readPayload(item.payload);
-      if (data?['uid'] != uid) continue;
-      final id = data?['noticeId'];
-      if (id is String && id.contains(':reminder:')) {
-        if (!wanted.containsKey(item.id) || force) {
-          await _notifications.cancel(id: item.id);
-        } else {
-          // The same appointment and time are already scheduled.
-          wanted.remove(item.id);
-        }
+    final wanted = <int, ({String id, String title, DateTime time, CustomerAppointment booking})>{};
+
+    void add(CustomerAppointment booking, String id, String title, DateTime time) {
+      if (time.isAfter(now)) {
+        wanted[customerId(uid, id)] = (id: id, title: title, time: time, booking: booking);
       }
     }
+
+    if (enabled) {
+      for (final booking in bookings) {
+        if (!hasUpcomingReminder(booking, now)) continue;
+        final id = appointmentReminderId(booking);
+        add(booking, id, 'Appointment tomorrow', appointmentReminderTime(booking));
+        // Same-day bookings still get this alert even when the day-before time passed.
+        add(booking, '$id:start', 'Appointment reminder', booking.startTime);
+      }
+    }
+
+    // Remove outdated times after a cancellation or reschedule, only for this account.
+    for (final item in await _notifications.pendingNotificationRequests()) {
+      final data = readPayload(item.payload);
+      final id = data?['noticeId'];
+      if (data?['uid'] != uid || id is! String || !id.contains(':reminder:')) continue;
+      if (!wanted.containsKey(item.id)) {
+        await _notifications.cancel(id: item.id);
+      } else if (!force) {
+        wanted.remove(item.id);
+      }
+    }
+    if (wanted.isEmpty) return;
+
     for (final entry in wanted.entries) {
-      final booking = entry.value;
-      final scheduled = tz.TZDateTime.from(appointmentReminderTime(booking), tz.local);
+      final alert = entry.value;
+      final scheduled = tz.TZDateTime.from(alert.time, tz.local);
       if (!scheduled.isAfter(tz.TZDateTime.now(tz.local))) continue;
-      Future<void> schedule(AndroidScheduleMode mode) => _notifications.zonedSchedule(
+
+      // Standard reminders work without asking for special alarm access.
+      await _notifications.zonedSchedule(
         id: entry.key,
-        title: 'Appointment tomorrow',
-        body: appointmentNotificationText(booking),
+        title: alert.title,
+        body: appointmentNotificationText(alert.booking),
         scheduledDate: scheduled,
         notificationDetails: details(CustomerNotificationType.reminder),
-        androidScheduleMode: mode,
-        payload: payload(uid, booking.id, appointmentReminderId(booking)),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: payload(uid, alert.booking.id, alert.id),
       );
-      try {
-        await schedule(AndroidScheduleMode.exactAllowWhileIdle);
-      } on PlatformException catch (e) {
-        if (e.code != 'exact_alarms_not_permitted') rethrow;
-        // Android may delay reminders if precise alarms are not allowed.
-        await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
-      }
     }
   }
 
@@ -160,13 +174,6 @@ class NotificationService {
     for (final id in ids) {
       await _notifications.cancel(id: customerId(uid, id));
     }
-  }
-
-  // Requests permission to schedule reminders at exact times.
-  static Future<bool> requestExactAlarms() async {
-    final android = _notifications.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
-    return await android?.requestExactAlarmsPermission() ?? false;
   }
 
   // Cancels the selected notice on the device.

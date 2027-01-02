@@ -4,9 +4,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 
 import '../model/user_model.dart';
+import '../utils/authentication/google_account_service.dart';
 import 'user_repo.dart';
 
 class UserRepoImpl implements UserRepo {
@@ -20,8 +20,6 @@ class UserRepoImpl implements UserRepo {
   // All customer documents are stored here.
   late final CollectionReference<Map<String, dynamic>> collection =
   db.collection('users');
-
-  Future<void>? _googleInitialization;
 
   // Check that the signed-in user matches the ID.
   User getCurrentUser(String id) {
@@ -40,18 +38,6 @@ class UserRepoImpl implements UserRepo {
   @override
   bool get hasGoogle => auth.currentUser?.providerData
       .any((p) => p.providerId == 'google.com') ?? false;
-
-  // Get the Google account credential.
-  Future<AuthCredential> googleCredential() async {
-    _googleInitialization ??= GoogleSignIn.instance.initialize();
-    await _googleInitialization;
-    final account = await GoogleSignIn.instance.authenticate();
-    final token = account.authentication.idToken;
-    if (token == null) {
-      throw FirebaseAuthException(code: 'google-missing-token');
-    }
-    return GoogleAuthProvider.credential(idToken: token);
-  }
 
   // Only allow verified users to sign in.
   Future<String> requireVerifiedUser(User? user) async {
@@ -104,18 +90,77 @@ class UserRepoImpl implements UserRepo {
     return user.uid;
   }
 
-  // Sign in using Google.
+  // The phone supplies a token. Firebase verifies it before we use any profile.
   @override
-  Future<String> googleLogin() async {
-    // Use the Google credential to sign in to Firebase Auth.
-    final credential = await googleCredential();
-    final result = await auth.signInWithCredential(credential);
+  Future<UserModel> googleLogin() async {
+    var stage = 'account';
     try {
-      return await requireVerifiedUser(result.user);
-    } catch (_) {
-      await signOut();
+      final credential = await GoogleAccountService.credential();
+      stage = 'firebase';
+      final result = await auth.signInWithCredential(credential);
+      stage = 'verification';
+      final uid = await requireVerifiedUser(result.user);
+      stage = 'profile';
+      return await googleCustomer(uid);
+    } on FirebaseException catch (error) {
+      debugPrint('Google sign-in: $stage/${error.code}');
+      if (stage == 'profile' && error.code == 'permission-denied') {
+        throw FirebaseAuthException(code: 'google-profile-denied');
+      }
+      rethrow;
+    } catch (error) {
+      debugPrint('Google sign-in: $stage/${error.runtimeType}');
       rethrow;
     }
+  }
+
+  // Reuse the verified account. A retry after an interrupted setup also lands here.
+  Future<UserModel> googleCustomer(String uid) async {
+    final user = getCurrentUser(uid);
+    final email = user.email;
+    if (!user.emailVerified || email == null || email.isEmpty) {
+      throw FirebaseAuthException(code: 'email-not-verified');
+    }
+
+    final ref = collection.doc(uid);
+    // If two phones sign in together, Firestore retries before replacing any data.
+    return db.runTransaction<UserModel>((transaction) async {
+      final data = (await transaction.get(ref)).data();
+      if (data != null) {
+        final saved = UserModel.fromMap(data);
+        if (saved.role != 'customer') {
+          throw Exception('wrong-role-${saved.role}');
+        }
+        if (saved.email != email) {
+          transaction.update(ref, {'email': email});
+          saved.email = email;
+        }
+        return saved;
+      }
+
+      // Firestore requires both names and bookings allow 60 characters in total.
+      // Keep a single Google name and use an editable label for a missing surname.
+      final words = (user.displayName ?? '').trim().split(RegExp(r'\s+'));
+      var first = words.first;
+      var last = words.length > 1 ? words.skip(1).join(' ') : 'Customer';
+      if (first.isEmpty || '$first $last'.length > 60) {
+        first = 'KapalTime';
+        last = 'Customer';
+      }
+
+      // Edit Profile can fill in the phone and address later.
+      final customer = UserModel(
+        id: uid,
+        firstName: first,
+        lastName: last,
+        contact: '',
+        email: email,
+        address: '',
+        role: 'customer',
+      );
+      transaction.set(ref, customer.toMap());
+      return customer;
+    });
   }
 
   // Send the verification email.
@@ -152,15 +197,9 @@ class UserRepoImpl implements UserRepo {
   // Sign out of Firebase and Google.
   @override
   Future<void> signOut() async {
+    final googleAccount = hasGoogle;
     await auth.signOut();
-    if (_googleInitialization != null) {
-      try {
-        await _googleInitialization;
-        await GoogleSignIn.instance.signOut();
-      } catch (e) {
-        debugPrint('Google account picker sign-out failed.');
-      }
-    }
+    if (googleAccount) await GoogleAccountService.clear();
   }
 
   // Use the authenticated ID and email before saving.
@@ -319,10 +358,11 @@ class UserRepoImpl implements UserRepo {
   @override
   Future<void> deleteAccount(String id, String password) async {
     User user = getCurrentUser(id);
+    final googleAccount = hasGoogle;
     if (hasPassword) {
       user = await verifyPassword(id, password);
     } else if (hasGoogle) {
-      final credential = await googleCredential();
+      final credential = await GoogleAccountService.credential();
       await user.reauthenticateWithCredential(credential);
       user = getCurrentUser(id);
     } else {
@@ -345,11 +385,6 @@ class UserRepoImpl implements UserRepo {
       }
       rethrow;
     }
-    // Clear the Google session after deletion.
-    if (_googleInitialization != null) {
-      try {
-        await GoogleSignIn.instance.signOut();
-      } catch (_) {}
-    }
+    if (googleAccount) await GoogleAccountService.clear();
   }
 }
